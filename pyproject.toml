@@ -26,6 +26,7 @@ dependencies = [
     "uvicorn[standard]>=0.32.0",
     "pydantic>=2.10.0",
     "pydantic-settings>=2.6.0",
+    "email-validator>=2.1.0",
     # Async HTTP client
     "httpx>=0.28.0",
     # Database
@@ -135,7 +136,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "backend/api/**/*.py" = ["ARG001"]
 "backend/modules/**/router.py" = ["ARG001"]
-"backend/tests/**/*.py" = ["ARG001"]
+"backend/tests/**/*.py" = ["ARG001", "ARG002"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["backend"]
