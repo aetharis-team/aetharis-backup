@@ -10,7 +10,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Aetharis",
         description="Modular space operations platform",
-        version="0.2.0",
+        version="0.3.0",
     )
 
     app.include_router(auth_router, prefix="/api/v1")

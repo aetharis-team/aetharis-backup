@@ -5,6 +5,25 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-02-14
+
+### Added
+
+- Security utilities: bcrypt password hashing, JWT access/refresh tokens, API key generation with SHA-256 (`backend/core/security.py`)
+- User model with UUID PK, email unique, RBAC via StrEnum (USER/PREMIUM/ADMIN) (`backend/core/models.py`)
+- ApiKey model with FK to users, SHA-256 hash, expiration (`backend/core/models.py`)
+- Pydantic schemas for auth: RegisterRequest, LoginRequest, TokenResponse, UserResponse (`backend/core/schemas.py`)
+- FastAPI dependencies: get_db, get_current_user (JWT + API key), require_role factory (`backend/core/deps.py`)
+- Auth endpoints: POST /auth/register (201), POST /auth/login, POST /auth/refresh, GET /auth/me (`backend/api/v1/auth.py`)
+- Auth router integrated in main.py
+- Shared test fixtures: test_engine (SQLite), test_session, test_app, test_client, test_user (`backend/tests/conftest.py`)
+- 52 new unit tests (security: 18, models: 6, schemas: 6, deps: 9, auth: 13)
+- Added email-validator dependency for Pydantic EmailStr
+
+### Changed
+
+- Switched from passlib to direct bcrypt usage (passlib incompatible with bcrypt 5.x)
+
 ## [0.2.0] - 2026-02-13
 
 ### Added
