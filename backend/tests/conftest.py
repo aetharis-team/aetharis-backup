@@ -1,9 +1,80 @@
 """Root test configuration for Aetharis."""
 
+from collections.abc import AsyncGenerator
+
 import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+
+from backend.core.database import Base
+from backend.core.models import User
+from backend.core.security import hash_password
 
 
 @pytest.fixture
 def anyio_backend() -> str:
     """Use asyncio as the async backend."""
     return "asyncio"
+
+
+@pytest.fixture
+async def test_engine():
+    """SQLite async in-memory engine with all tables created."""
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    yield engine
+    await engine.dispose()
+
+
+@pytest.fixture
+async def test_session(test_engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
+    """Async session bound to the test engine."""
+    maker = async_sessionmaker(test_engine, expire_on_commit=False)
+    async with maker() as session:
+        yield session
+
+
+@pytest.fixture
+async def test_app(test_engine: AsyncEngine) -> AsyncGenerator[FastAPI, None]:
+    """FastAPI app with DB dependency overridden to use SQLite."""
+    from backend.core.deps import get_db
+    from backend.main import create_app
+
+    app = create_app()
+
+    async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
+        maker = async_sessionmaker(test_engine, expire_on_commit=False)
+        async with maker() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    yield app
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def test_client(test_app: FastAPI) -> AsyncGenerator[AsyncClient, None]:
+    """httpx AsyncClient for testing FastAPI endpoints."""
+    transport = ASGITransport(app=test_app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+
+
+@pytest.fixture
+async def test_user(test_session: AsyncSession) -> User:
+    """Create a standard test user in the DB."""
+    user = User(
+        email="testuser@example.com",
+        hashed_password=hash_password("testpass123"),
+    )
+    test_session.add(user)
+    await test_session.commit()
+    await test_session.refresh(user)
+    return user
