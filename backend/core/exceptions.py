@@ -1,0 +1,62 @@
+"""Structured exception hierarchy and handlers for Aetharis."""
+
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+logger = logging.getLogger(__name__)
+
+
+class AetharisError(Exception):
+    """Base exception for all Aetharis domain errors."""
+
+    def __init__(self, status_code: int, detail: str) -> None:
+        self.status_code = status_code
+        self.detail = detail
+        super().__init__(detail)
+
+
+class NotFoundError(AetharisError):
+    """Resource not found (404)."""
+
+    def __init__(self, detail: str = "Not found") -> None:
+        super().__init__(status_code=404, detail=detail)
+
+
+class ConflictError(AetharisError):
+    """Resource conflict (409)."""
+
+    def __init__(self, detail: str = "Conflict") -> None:
+        super().__init__(status_code=409, detail=detail)
+
+
+class ForbiddenError(AetharisError):
+    """Access forbidden (403)."""
+
+    def __init__(self, detail: str = "Forbidden") -> None:
+        super().__init__(status_code=403, detail=detail)
+
+
+class ServiceUnavailableError(AetharisError):
+    """External service unavailable (503)."""
+
+    def __init__(self, detail: str = "Service unavailable") -> None:
+        super().__init__(status_code=503, detail=detail)
+
+
+def install_exception_handlers(app: FastAPI) -> None:
+    """Register exception handlers on the FastAPI app."""
+
+    @app.exception_handler(AetharisError)
+    async def aetharis_error_handler(
+        request: Request, exc: AetharisError  # noqa: ARG001
+    ) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+    @app.exception_handler(Exception)
+    async def generic_error_handler(
+        request: Request, exc: Exception  # noqa: ARG001
+    ) -> JSONResponse:
+        logger.exception("Unhandled exception: %s", exc)
+        return JSONResponse(status_code=500, content={"detail": "Internal server error"})
