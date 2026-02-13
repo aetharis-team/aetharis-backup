@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: aetharis_test
+          POSTGRES_USER: aetharis
+          POSTGRES_PASSWORD: aetharis
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aetharis -d aetharis_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Ruff lint
+        run: ruff check backend/
+
+      - name: Ruff format check
+        run: ruff format --check backend/
+
+      - name: Mypy type check
+        run: mypy backend/ --exclude 'backend/tests'
+
+      - name: Pytest
+        env:
+          DATABASE_URL: postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis_test
+          REDIS_URL: redis://localhost:6379/0
+          SECRET_KEY: test-secret-key
+          APP_ENV: test
+        run: pytest backend/tests/ -x --tb=short -q
+
+      - name: Pip audit
+        run: pip-audit --strict --desc
