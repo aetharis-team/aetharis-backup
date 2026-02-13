@@ -1,10 +1,10 @@
-"""ORM models for users and API keys."""
+"""ORM models for users, API keys, and user settings."""
 
 import uuid
 from datetime import UTC, datetime
 from enum import StrEnum
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, Uuid
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.core.database import Base
@@ -50,3 +50,20 @@ class ApiKey(Base):
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), default=None)
+
+
+DEFAULT_ENABLED_MODULES = ["cosmic_queries", "discovery_engine"]
+
+
+class UserSettings(Base):
+    """Per-user settings (enabled modules, preferences)."""
+
+    __tablename__ = "user_settings"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    enabled_modules: Mapped[list] = mapped_column(
+        JSON, default=lambda: list(DEFAULT_ENABLED_MODULES), nullable=False
+    )

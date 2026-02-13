@@ -3,6 +3,11 @@
 from fastapi import FastAPI
 
 from backend.api.v1.auth import router as auth_router
+from backend.core.exceptions import install_exception_handlers
+from backend.core.middleware import install_middleware
+from backend.core.module_registry import ModuleRegistry
+
+registry = ModuleRegistry()
 
 
 def create_app() -> FastAPI:
@@ -13,7 +18,11 @@ def create_app() -> FastAPI:
         version="0.3.0",
     )
 
+    install_middleware(app)
+    install_exception_handlers(app)
+
     app.include_router(auth_router, prefix="/api/v1")
+    registry.mount_routes(app)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
