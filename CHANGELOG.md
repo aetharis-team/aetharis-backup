@@ -5,6 +5,18 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-02-14
+
+### Added
+
+- BaseModule abstract class with ModuleManifest and ModuleTier (FREE/PREMIUM) (`backend/core/base_module.py`)
+- ModuleRegistry for module registration, listing, tier filtering, and route mounting (`backend/core/module_registry.py`)
+- Structured exception hierarchy: AetharisError, NotFoundError, ConflictError, ForbiddenError, ServiceUnavailableError (`backend/core/exceptions.py`)
+- Middleware stack: RequestIdMiddleware (UUID), SecurityHeadersMiddleware (nosniff, DENY, referrer, permissions), CORSMiddleware (`backend/core/middleware.py`)
+- UserSettings model with enabled_modules JSON field and per-user uniqueness (`backend/core/models.py`)
+- Middleware and exception handlers integrated in app factory (`backend/main.py`)
+- 40 new unit tests (base_module: 9, registry: 8, exceptions: 9, middleware: 8, user_settings: 6)
+
 ## [0.3.0] - 2026-02-14
 
 ### Added
