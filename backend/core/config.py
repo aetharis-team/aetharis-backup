@@ -1,0 +1,61 @@
+"""Centralized configuration using Pydantic Settings v2."""
+
+from functools import lru_cache
+
+from pydantic import computed_field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Application settings loaded from environment variables."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # Application
+    app_env: str = "development"
+    debug: bool = False
+    log_level: str = "DEBUG"
+
+    # Security
+    secret_key: str = "dev-secret-change-in-production"
+    access_token_expire_minutes: int = 30
+    refresh_token_expire_days: int = 7
+
+    # Database
+    database_url: str = "postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis"
+
+    # Redis
+    redis_url: str = "redis://localhost:6379/0"
+
+    # CORS (comma-separated string in env, exposed as list via computed field)
+    cors_origins_str: str = "http://localhost:5173,http://localhost:3000"
+
+    # External APIs
+    spacetrack_user: str | None = None
+    spacetrack_password: str | None = None
+    external_api_timeout: int = 120
+
+    # LLM
+    use_local_llm: bool = True
+    llm_local_url: str = "http://localhost:1234/v1"
+    openai_api_key: str | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins_str.split(",") if o.strip()]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def is_spacetrack_configured(self) -> bool:
+        return bool(self.spacetrack_user and self.spacetrack_password)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return cached Settings instance."""
+    return Settings()
