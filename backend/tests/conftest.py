@@ -3,6 +3,7 @@
 from collections.abc import AsyncGenerator
 
 import pytest
+from fakeredis.aioredis import FakeRedis
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import (
@@ -15,6 +16,7 @@ from sqlalchemy.ext.asyncio import (
 from backend.core.database import Base
 from backend.core.models import User
 from backend.core.security import hash_password
+from backend.shared.cache import RedisCache
 
 
 @pytest.fixture
@@ -65,6 +67,20 @@ async def test_client(test_app: FastAPI) -> AsyncGenerator[AsyncClient, None]:
     transport = ASGITransport(app=test_app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
+
+
+@pytest.fixture
+async def fake_redis():
+    """In-memory Redis for testing."""
+    r = FakeRedis()
+    yield r
+    await r.aclose()
+
+
+@pytest.fixture
+def cache(fake_redis: FakeRedis) -> RedisCache:
+    """RedisCache backed by fakeredis."""
+    return RedisCache(redis=fake_redis, prefix="aetharis")
 
 
 @pytest.fixture
