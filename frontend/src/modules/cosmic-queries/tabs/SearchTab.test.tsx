@@ -1,0 +1,89 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import SearchTab from "./SearchTab";
+
+const mockUseCatalogs = vi.fn();
+const mockUseQueryCatalog = vi.fn();
+const mockUseCrossmatch = vi.fn();
+
+vi.mock("../api", () => ({
+  useCatalogs: () => mockUseCatalogs(),
+  useQueryCatalog: () => mockUseQueryCatalog(),
+  useCrossmatch: () => mockUseCrossmatch(),
+  useResolveObject: vi.fn().mockReturnValue({ data: undefined, isLoading: false, isError: false }),
+}));
+
+function createWrapper() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  };
+}
+
+const defaultQueryState = {
+  data: undefined,
+  isLoading: false,
+  isFetching: false,
+  isError: false,
+  error: null,
+};
+
+describe("SearchTab", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseCatalogs.mockReturnValue({
+      data: {
+        catalogs: {
+          gaia: { name: "Gaia DR3", description: "ESA Gaia", bands: ["G"], wavelength: "optical", coverage: "all-sky" },
+        },
+      },
+      isLoading: false,
+    });
+    mockUseQueryCatalog.mockReturnValue(defaultQueryState);
+    mockUseCrossmatch.mockReturnValue(defaultQueryState);
+  });
+
+  it("renders coordinate inputs and search button", () => {
+    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText(/RA/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Dec/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Radius/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^search$/i })).toBeInTheDocument();
+  });
+
+  it("renders name resolver input", () => {
+    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText(/object name/i)).toBeInTheDocument();
+  });
+
+  it("disables search button when RA and Dec are both 0", () => {
+    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    expect(screen.getByRole("button", { name: /^search$/i })).toBeDisabled();
+  });
+
+  it("shows catalog selector in search mode", () => {
+    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    expect(screen.getByText("Catalogs")).toBeInTheDocument();
+    expect(screen.getByText("Gaia DR3")).toBeInTheDocument();
+  });
+
+  it("switches to crossmatch mode and shows options", async () => {
+    const user = userEvent.setup();
+    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("button", { name: /cross-match/i }));
+    expect(screen.getByLabelText(/max separation/i)).toBeInTheDocument();
+    expect(screen.getByText("2MASS")).toBeInTheDocument();
+  });
+
+  it("shows error when query fails", () => {
+    mockUseQueryCatalog.mockReturnValue({
+      ...defaultQueryState,
+      isError: true,
+      error: new Error("Network error"),
+    });
+    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    expect(screen.getByRole("alert")).toHaveTextContent(/network error/i);
+  });
+});

@@ -1,0 +1,58 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import AnomaliesTab from "./AnomaliesTab";
+
+const mockDetectMutation = { mutate: vi.fn(), isPending: false };
+const mockInterpretMutation = { mutate: vi.fn(), isPending: false };
+const mockLLMStatus = { data: { available: true }, isLoading: false };
+
+vi.mock("../api", () => ({
+  useDetectAnomalies: () => mockDetectMutation,
+  useInterpretAnomaly: () => mockInterpretMutation,
+  useLLMStatus: () => mockLLMStatus,
+}));
+
+function createWrapper() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  };
+}
+
+const mockData = [
+  { ra: 83.63, dec: 22.01, mag: 5.2 },
+  { ra: 10.68, dec: 41.27, mag: 3.4 },
+];
+
+describe("AnomaliesTab", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("shows empty state when no data", () => {
+    render(<AnomaliesTab data={[]} />, { wrapper: createWrapper() });
+    expect(screen.getByText(/run a search/i)).toBeInTheDocument();
+  });
+
+  it("renders detect button when data is available", () => {
+    render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });
+    expect(screen.getByRole("button", { name: /detect anomalies/i })).toBeInTheDocument();
+  });
+
+  it("calls detect mutation on button click", async () => {
+    const user = userEvent.setup();
+    render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("button", { name: /detect anomalies/i }));
+    expect(mockDetectMutation.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ data: mockData, sigma_threshold: 3.0 }),
+      expect.any(Object),
+    );
+  });
+
+  it("shows loading spinner when detecting", () => {
+    mockDetectMutation.isPending = true;
+    render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    mockDetectMutation.isPending = false;
+  });
+});

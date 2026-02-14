@@ -1,0 +1,121 @@
+// -- Request types -----------------------------------------------------------
+
+export interface QueryParams {
+  ra: number;
+  dec: number;
+  radius: number;
+  limit: number;
+  offset: number;
+  catalogs: string[];
+}
+
+export interface CrossmatchParams {
+  ra: number;
+  dec: number;
+  radius: number;
+  limit: number;
+  offset: number;
+  max_sep_arcsec: number;
+  include_2mass: boolean;
+  include_sdss: boolean;
+  include_allwise: boolean;
+  include_panstarrs: boolean;
+  include_galex: boolean;
+  include_apass: boolean;
+  include_hipparcos: boolean;
+}
+
+export interface AnomalyRequest {
+  data: Record<string, unknown>[];
+  sigma_threshold: number;
+  detect_photometric: boolean;
+  detect_astrometric: boolean;
+  detect_color: boolean;
+  detect_missing: boolean;
+}
+
+export interface SavedQueryCreate {
+  name: string;
+  description?: string;
+  query_params: Record<string, unknown>;
+}
+
+// -- Response types ----------------------------------------------------------
+
+export interface QueryResponse {
+  success: boolean;
+  count: number;
+  data: Record<string, unknown>[];
+  message?: string;
+  catalog?: string;
+}
+
+export interface CatalogInfo {
+  name: string;
+  description: string;
+  bands: string[];
+  wavelength: string;
+  coverage: string;
+}
+
+export interface CatalogsResponse {
+  catalogs: Record<string, CatalogInfo>;
+}
+
+export interface ObjectResolveResponse {
+  name: string;
+  ra: number;
+  dec: number;
+}
+
+export interface AnomalyResponse {
+  success: boolean;
+  total_sources: number;
+  sources_with_anomalies: number;
+  total_anomalies: number;
+  anomaly_rate: number;
+  by_type: Record<string, number>;
+  by_severity: Record<string, number>;
+  top_anomalies: Record<string, unknown>[];
+  source_anomalies: Record<string, unknown>;
+}
+
+export interface InterpretAnomalyResponse {
+  success: boolean;
+  interpretation?: string;
+  error?: string;
+}
+
+export interface LLMStatusResponse {
+  available: boolean;
+  provider?: string;
+  model?: string;
+  error?: string;
+}
+
+export interface QueryHistoryEntry {
+  id: string;
+  catalog_type: string;
+  catalog_name: string;
+  query_params: Record<string, unknown>;
+  result_count: number;
+  result_summary?: Record<string, unknown>;
+  display_label: string;
+  is_favorite: boolean;
+  created_at: string;
+}
+
+export interface SavedQueryEntry {
+  id: string;
+  name: string;
+  description?: string;
+  query_params: Record<string, unknown>;
+  created_at: string;
+  updated_at?: string;
+}
+
+// -- UI types ----------------------------------------------------------------
+
+export type TabId = "search" | "results" | "anomalies" | "history";
+export type AnomalyType = "photometric" | "astrometric" | "color" | "missing";
+export type AnomalySeverity = "high" | "medium" | "low";
