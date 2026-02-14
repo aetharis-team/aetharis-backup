@@ -8,12 +8,14 @@ from backend.core.middleware import install_middleware
 from backend.core.module_registry import ModuleRegistry
 from backend.modules.cosmic_queries import CosmicQueriesModule
 from backend.modules.discovery_engine import DiscoveryEngineModule
+from backend.modules.globe_3d import Globe3DModule
 from backend.modules.launch_risk import LaunchRiskModule
 
 registry = ModuleRegistry()
 registry.register(CosmicQueriesModule())
 registry.register(DiscoveryEngineModule())
 registry.register(LaunchRiskModule())
+registry.register(Globe3DModule())
 
 
 def create_app() -> FastAPI:
