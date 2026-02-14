@@ -1,0 +1,36 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import DensityAnalysisCard from "./DensityAnalysisCard";
+import type { DensityAnalysis } from "../types";
+
+const mockDensity: DensityAnalysis = {
+  total_objects: 500,
+  debris_count: 200,
+  satellite_count: 250,
+  rocket_body_count: 50,
+  altitude_band: "350-450 km",
+  shell_volume_km3: 1e9,
+  density_per_1000km3: 0.5,
+  risk_level: "moderate",
+};
+
+describe("DensityAnalysisCard", () => {
+  it("renders object counts", () => {
+    render(<DensityAnalysisCard density={mockDensity} />);
+    expect(screen.getByText("500")).toBeInTheDocument();
+    expect(screen.getByText("200")).toBeInTheDocument();
+    expect(screen.getByText("250")).toBeInTheDocument();
+    expect(screen.getByText("50")).toBeInTheDocument();
+  });
+
+  it("renders altitude band and density", () => {
+    render(<DensityAnalysisCard density={mockDensity} />);
+    expect(screen.getByText(/350-450 km/)).toBeInTheDocument();
+    expect(screen.getByText(/0\.5000/)).toBeInTheDocument();
+  });
+
+  it("renders risk level badge", () => {
+    render(<DensityAnalysisCard density={mockDensity} />);
+    expect(screen.getByText("moderate")).toBeInTheDocument();
+  });
+});
