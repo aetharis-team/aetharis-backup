@@ -1,0 +1,239 @@
+"""CatalogService -- orchestrates VizieR queries, crossmatch, LLM, and history."""
+
+from __future__ import annotations
+
+import logging
+import re
+import uuid
+from typing import TYPE_CHECKING, Any
+
+import pandas as pd
+
+from backend.modules.cosmic_queries.models import QueryHistory
+from backend.shared.data_sources.vizier import (
+    CATALOG_INFO,
+    CATALOGS,
+    crossmatch_catalogs,
+    get_available_catalogs,
+)
+from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from backend.shared.cache import RedisCache
+    from backend.shared.data_sources.vizier import VizierSource
+    from backend.shared.llm.client import LLMClient
+
+logger = logging.getLogger(__name__)
+
+VALID_CATALOGS = set(CATALOGS.keys())
+
+
+class CatalogService:
+    """Service layer for astronomical catalog queries."""
+
+    def __init__(
+        self,
+        vizier: VizierSource,
+        cache: RedisCache,
+        db: AsyncSession,
+        llm: LLMClient | None = None,
+    ) -> None:
+        self._vizier = vizier
+        self._cache = cache
+        self._db = db
+        self._llm = llm
+
+    # -- Helpers ---------------------------------------------------------------
+
+    @staticmethod
+    def _sanitize_object_name(name: str) -> str:
+        """Remove control chars, normalize whitespace, truncate."""
+        name = re.sub(r"[\x00-\x1f]", "", name)
+        name = " ".join(name.split())
+        return name[:200]
+
+    # -- Catalog listing -------------------------------------------------------
+
+    async def list_catalogs(self) -> dict[str, dict[str, Any]]:
+        return get_available_catalogs()
+
+    # -- Object resolution -----------------------------------------------------
+
+    async def resolve_object(self, name: str) -> dict[str, Any] | None:
+        clean_name = self._sanitize_object_name(name)
+        return await self._vizier.resolve_object_name(clean_name)
+
+    # -- Catalog queries -------------------------------------------------------
+
+    async def query_catalog(
+        self,
+        catalog_name: str,
+        *,
+        ra: float,
+        dec: float,
+        radius: float = 0.1,
+        limit: int = 500,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        if catalog_name.lower() not in VALID_CATALOGS:
+            return {
+                "success": False,
+                "count": 0,
+                "data": [],
+                "message": f"Unknown catalog: {catalog_name}",
+            }
+
+        df = await self._vizier.query_catalog(
+            catalog_name.lower(), ra, dec, radius, limit
+        )
+
+        if df.empty:
+            return {
+                "success": True,
+                "count": 0,
+                "data": [],
+                "catalog": catalog_name,
+            }
+
+        if offset > 0:
+            df = df.iloc[offset:]
+
+        df = df.fillna("")
+        records = df.to_dict(orient="records")
+
+        return {
+            "success": True,
+            "count": len(records),
+            "data": records,
+            "catalog": catalog_name,
+        }
+
+    async def query_multi(
+        self,
+        *,
+        catalogs: list[str],
+        ra: float,
+        dec: float,
+        radius: float = 0.1,
+        limit: int = 500,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        results = await self._vizier.query_multiple_catalogs(
+            catalogs, ra, dec, radius, limit
+        )
+
+        all_records: list[dict[str, Any]] = []
+        for _cat_name, df in results.items():
+            df = df.fillna("")
+            all_records.extend(df.to_dict(orient="records"))
+
+        if offset > 0:
+            all_records = all_records[offset:]
+
+        return {
+            "success": True,
+            "count": len(all_records),
+            "data": all_records,
+        }
+
+    # -- Crossmatch ------------------------------------------------------------
+
+    async def crossmatch(
+        self,
+        *,
+        ra: float,
+        dec: float,
+        radius: float = 0.1,
+        limit: int = 500,
+        offset: int = 0,
+        max_sep_arcsec: float = 2.0,
+        include_2mass: bool = True,
+        include_sdss: bool = False,
+        include_allwise: bool = False,
+        include_panstarrs: bool = False,
+        include_galex: bool = False,
+        include_apass: bool = False,
+        include_hipparcos: bool = False,
+    ) -> dict[str, Any]:
+        base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, limit)
+        if base_df.empty:
+            return {"success": True, "count": 0, "data": []}
+
+        catalog_flags = {
+            "2mass": include_2mass,
+            "sdss": include_sdss,
+            "allwise": include_allwise,
+            "panstarrs": include_panstarrs,
+            "galex": include_galex,
+            "apass": include_apass,
+            "hipparcos": include_hipparcos,
+        }
+
+        result_df = base_df
+        for cat_name, should_include in catalog_flags.items():
+            if should_include:
+                cat_df = await self._vizier.query_catalog(cat_name, ra, dec, radius, limit)
+                if not cat_df.empty:
+                    result_df = crossmatch_catalogs(
+                        result_df, cat_df, max_sep_arcsec=max_sep_arcsec
+                    )
+
+        if offset > 0:
+            result_df = result_df.iloc[offset:]
+
+        result_df = result_df.fillna("")
+        records = result_df.to_dict(orient="records")
+
+        return {"success": True, "count": len(records), "data": records}
+
+    # -- LLM -------------------------------------------------------------------
+
+    async def get_llm_status(self) -> dict[str, Any]:
+        if self._llm is None:
+            return {
+                "available": False,
+                "error": "No LLM configured.",
+            }
+        return self._llm.get_status()
+
+    async def interpret_anomaly(self, anomaly: dict[str, Any]) -> dict[str, Any]:
+        if self._llm is None or not self._llm.is_available:
+            return {
+                "success": False,
+                "error": "LLM not available",
+            }
+        try:
+            result = await llm_interpret_anomaly(self._llm, anomaly)
+            return {"success": True, "interpretation": result}
+        except Exception as e:
+            logger.error("LLM interpretation failed: %s", e, exc_info=True)
+            return {"success": False, "error": str(e)}
+
+    # -- History ---------------------------------------------------------------
+
+    async def save_query_history(
+        self,
+        *,
+        user_id: uuid.UUID,
+        catalog_type: str,
+        catalog_name: str,
+        query_params: dict[str, Any],
+        result_count: int,
+        display_label: str,
+        result_summary: dict[str, Any] | None = None,
+    ) -> QueryHistory:
+        entry = QueryHistory(
+            user_id=user_id,
+            catalog_type=catalog_type,
+            catalog_name=catalog_name,
+            query_params=query_params,
+            result_count=result_count,
+            display_label=display_label,
+            result_summary=result_summary,
+        )
+        self._db.add(entry)
+        await self._db.commit()
+        await self._db.refresh(entry)
+        return entry
