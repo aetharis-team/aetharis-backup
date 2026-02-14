@@ -1,0 +1,132 @@
+import { useCallback, useState } from "react";
+import { useLocation } from "react-router-dom";
+import {
+  Telescope,
+  Sparkles,
+  Rocket,
+  Globe,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Lock,
+  type LucideIcon,
+} from "lucide-react";
+import { motion } from "motion/react";
+import { useAuthStore } from "@/store/auth";
+import { useKeyboard } from "@/shared/hooks/useKeyboard";
+
+const MODULE_ICONS: Record<string, LucideIcon> = {
+  cosmic_queries: Telescope,
+  discovery_engine: Sparkles,
+  launch_risk: Rocket,
+  globe_3d: Globe,
+};
+
+interface SidebarProps {
+  collapsed: boolean;
+  onToggle: () => void;
+  modules: Array<{
+    name: string;
+    displayName: string;
+    locked: boolean;
+    enabled: boolean;
+  }>;
+}
+
+export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) {
+  const location = useLocation();
+  const clearAuth = useAuthStore((s) => s.clearAuth);
+  const userEmail = useAuthStore((s) => s.user?.email);
+  const [hoveredModule, setHoveredModule] = useState<string | null>(null);
+
+  const handleToggle = useCallback(() => onToggle(), [onToggle]);
+  useKeyboard("[", handleToggle);
+
+  return (
+    <motion.aside
+      data-testid="sidebar"
+      animate={{ width: collapsed ? 64 : 260 }}
+      transition={{ duration: 0.3, ease: "easeInOut" }}
+      className="flex h-full flex-col border-r border-graphite bg-obsidian"
+    >
+      {/* Toggle button */}
+      <div className="flex h-14 items-center justify-end px-3">
+        <button
+          onClick={onToggle}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          className="rounded p-1 text-text-tertiary hover:bg-slate hover:text-text-secondary"
+        >
+          {collapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+        </button>
+      </div>
+
+      {/* Module navigation */}
+      <nav className="flex-1 space-y-1 px-2">
+        {modules.map((mod) => {
+          const Icon = MODULE_ICONS[mod.name] ?? Telescope;
+          const isActive = location.pathname.startsWith(`/modules/${mod.name.replace(/_/g, "-")}`);
+          const isHovered = hoveredModule === mod.name;
+
+          return (
+            <button
+              key={mod.name}
+              onMouseEnter={() => setHoveredModule(mod.name)}
+              onMouseLeave={() => setHoveredModule(null)}
+              disabled={mod.locked}
+              className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+                isActive
+                  ? "bg-stellar/10 text-stellar"
+                  : mod.locked
+                    ? "cursor-not-allowed text-text-tertiary"
+                    : "text-text-secondary hover:bg-slate hover:text-text-primary"
+              }`}
+            >
+              <span className="relative flex-shrink-0">
+                <Icon size={20} />
+                {mod.enabled && !mod.locked && (
+                  <span
+                    className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-emission animate-led-pulse"
+                    aria-label="Active"
+                  />
+                )}
+              </span>
+              {!collapsed && (
+                <motion.span
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="truncate"
+                >
+                  {mod.displayName}
+                  {mod.locked && (
+                    <Lock size={12} className="ml-1 inline-block" aria-label="Premium" />
+                  )}
+                </motion.span>
+              )}
+              {collapsed && isHovered && (
+                <div className="absolute left-16 z-50 whitespace-nowrap rounded bg-slate px-2 py-1 text-xs text-text-primary shadow-lg">
+                  {mod.displayName}
+                  {mod.locked && " (Premium)"}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* User section */}
+      <div className="border-t border-graphite p-3">
+        {!collapsed && (
+          <p className="mb-2 truncate text-xs text-text-tertiary">{userEmail}</p>
+        )}
+        <button
+          onClick={clearAuth}
+          aria-label="Logout"
+          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-text-secondary hover:bg-slate hover:text-flare"
+        >
+          <LogOut size={16} />
+          {!collapsed && <span>Logout</span>}
+        </button>
+      </div>
+    </motion.aside>
+  );
+}

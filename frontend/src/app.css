@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  /* Colors */
+  --color-void: #06080f;
+  --color-obsidian: #0d1117;
+  --color-slate: #161b22;
+  --color-graphite: #21262d;
+  --color-stellar: #e3a547;
+  --color-signal: #58a6ff;
+  --color-emission: #3fb950;
+  --color-flare: #f85149;
+  --color-caution: #d29922;
+  --color-frost: #8b949e;
+
+  /* Text */
+  --color-text-primary: #e6edf3;
+  --color-text-secondary: #8b949e;
+  --color-text-tertiary: #484f58;
+
+  /* Fonts */
+  --font-display: "Syne", sans-serif;
+  --font-body: "DM Sans", sans-serif;
+  --font-data: "JetBrains Mono", monospace;
+
+  /* Animations */
+  --animate-scan-line: scan-line 1.5s ease-in-out infinite;
+  --animate-led-pulse: led-pulse 2s ease-in-out infinite;
+}
+
+@keyframes scan-line {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scaleX(0.6);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes led-pulse {
+  0%,
+  100% {
+    opacity: 0.4;
+    box-shadow: 0 0 4px currentColor;
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 12px currentColor;
+  }
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-void);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
