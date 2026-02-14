@@ -4,11 +4,11 @@ import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import (
+    JSON,
     DateTime,
     Float,
     ForeignKey,
     Integer,
-    JSON,
     String,
     Uuid,
 )

@@ -1,6 +1,5 @@
 """Tests for launch_risk RiskService -- calculations, scoring, recommendations."""
 
-import math
 import uuid
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock
@@ -9,7 +8,6 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.modules.launch_risk.service import RiskService
-
 
 # -- Helpers ------------------------------------------------------------------
 
@@ -159,7 +157,7 @@ class TestCalculateCollisionProbability:
 
     def test_invalid_positions_filtered(self):
         objects = [{"name": "BAD", "lat": None, "lon": None, "alt_km": None}]
-        prob, approaches = RiskService.calculate_collision_probability(
+        prob, _approaches = RiskService.calculate_collision_probability(
             _site(), _orbit(), objects
         )
         assert prob == 0.001
@@ -175,7 +173,7 @@ class TestCalculateCollisionProbability:
             lon=-80.5,
             alt_km=200.0,
         )
-        prob, approaches = RiskService.calculate_collision_probability(
+        prob, _approaches = RiskService.calculate_collision_probability(
             site, orbit, [obj], threshold_km=50.0
         )
         assert prob >= 0.001

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import logging
 import math
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -359,7 +359,7 @@ class RiskService:
         """Generate suggested launch windows over 72h."""
         from datetime import timedelta
 
-        base_dt = datetime.now(timezone.utc).replace(
+        base_dt = datetime.now(UTC).replace(
             hour=base_hour, minute=0, second=0, microsecond=0
         )
         num_windows = hours_ahead // interval_hours
