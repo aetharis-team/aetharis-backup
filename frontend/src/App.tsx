@@ -3,6 +3,8 @@ import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useAuthStore } from "@/store/auth";
 import Login from "@/core/auth/Login";
 import Register from "@/core/auth/Register";
+import Shell from "@/core/layout/Shell";
+import CosmicQueriesPage from "@/modules/cosmic-queries/CosmicQueriesPage";
 
 function ProtectedRoute() {
   const tokens = useAuthStore((s) => s.tokens);
@@ -27,13 +29,20 @@ function ProtectedRoute() {
   return <Outlet />;
 }
 
+function ShellWrapper() {
+  return <Shell />;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route element={<ProtectedRoute />}>
-        <Route path="/*" element={<div>Aetharis Shell (placeholder)</div>} />
+        <Route element={<ShellWrapper />}>
+          <Route path="/modules/cosmic-queries" element={<CosmicQueriesPage />} />
+          <Route path="/" element={<Navigate to="/modules/cosmic-queries" replace />} />
+        </Route>
       </Route>
     </Routes>
   );

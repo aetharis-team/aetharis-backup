@@ -54,7 +54,7 @@ export default function AnomalyCard({
               {severity}
             </Badge>
           </div>
-          {anomaly.source_id && (
+          {anomaly.source_id != null && (
             <p className="text-xs text-text-tertiary">
               Source: {String(anomaly.source_id)}
             </p>
@@ -70,9 +70,9 @@ export default function AnomalyCard({
           Interpret
         </Button>
       </div>
-      {interpretation && (
+      {interpretation != null && interpretation !== "" && (
         <div className="mt-3 rounded bg-slate p-3 text-sm text-text-secondary">
-          {interpretation}
+          {String(interpretation)}
         </div>
       )}
     </Card>

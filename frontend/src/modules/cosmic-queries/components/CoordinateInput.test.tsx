@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import CoordinateInput from "./CoordinateInput";
 
 const defaultValue = { ra: 83.63, dec: 22.01, radius: 0.1 };
