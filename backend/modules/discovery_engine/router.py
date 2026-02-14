@@ -165,7 +165,7 @@ async def scan_region(
     # Query Gaia
     try:
         gaia_result = await vizier.query_catalog(
-            "gaia", ra=ra, dec=dec, radius=body.radius_deg, limit=500
+            "gaia", ra=ra, dec=dec, radius_deg=body.radius_deg, limit=500
         )
     except Exception as exc:
         raise ServiceUnavailableError(f"Gaia query failed: {exc}") from exc

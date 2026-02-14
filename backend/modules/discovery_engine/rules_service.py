@@ -347,38 +347,40 @@ class RulesService:
 
         result = False
         sigma = 0.0
+        exp_f = float(expected) if isinstance(expected, (int, float)) and not isinstance(expected, bool) else 0.0
 
         if operator == ">":
-            result = actual_val > expected
-            if result and expected > 0:
-                sigma = (actual_val - expected) / max(expected * 0.1, 1)
+            result = actual_val > exp_f
+            if result and exp_f > 0:
+                sigma = (actual_val - exp_f) / max(exp_f * 0.1, 1)
         elif operator == ">=":
-            result = actual_val >= expected
-            if result and expected > 0:
-                sigma = (actual_val - expected) / max(expected * 0.1, 1)
+            result = actual_val >= exp_f
+            if result and exp_f > 0:
+                sigma = (actual_val - exp_f) / max(exp_f * 0.1, 1)
         elif operator == "<":
-            result = actual_val < expected
-            if result and expected != 0:
-                sigma = (expected - actual_val) / max(abs(expected) * 0.1, 1)
+            result = actual_val < exp_f
+            if result and exp_f != 0:
+                sigma = (exp_f - actual_val) / max(abs(exp_f) * 0.1, 1)
         elif operator == "<=":
-            result = actual_val <= expected
-            if result and expected != 0:
-                sigma = (expected - actual_val) / max(abs(expected) * 0.1, 1)
+            result = actual_val <= exp_f
+            if result and exp_f != 0:
+                sigma = (exp_f - actual_val) / max(abs(exp_f) * 0.1, 1)
         elif operator == "==":
             if isinstance(expected, bool):
                 result = bool(actual_val) == expected if actual_val is not None else actual == expected
             else:
-                result = abs(actual_val - expected) < 0.001
+                result = abs(actual_val - exp_f) < 0.001
             sigma = 3.0 if result else 0.0
         elif operator == "!=":
-            result = abs(actual_val - expected) >= 0.001
+            result = abs(actual_val - exp_f) >= 0.001
             sigma = 3.0 if result else 0.0
         elif operator == "between":
             if isinstance(expected, (list, tuple)) and len(expected) == 2:
-                result = expected[0] <= actual_val <= expected[1]
+                lo, hi = float(expected[0]), float(expected[1])
+                result = lo <= actual_val <= hi
                 if result:
-                    center = (expected[0] + expected[1]) / 2
-                    half_range = (expected[1] - expected[0]) / 2
+                    center = (lo + hi) / 2
+                    half_range = (hi - lo) / 2
                     sigma = abs(actual_val - center) / max(half_range * 0.3, 1)
 
         return (result, max(sigma, 0))

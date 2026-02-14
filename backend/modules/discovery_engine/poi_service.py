@@ -177,7 +177,7 @@ class POIService:
             .where(POI.user_id == user_id)
             .group_by(POI.status)
         )
-        by_status = dict(status_result.all())
+        by_status: dict[str, int] = {row[0]: row[1] for row in status_result.all()}
 
         # Avg score
         avg_result = await self._session.execute(
