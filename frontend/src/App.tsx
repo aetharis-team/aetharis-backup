@@ -5,6 +5,7 @@ import Login from "@/core/auth/Login";
 import Register from "@/core/auth/Register";
 import Shell from "@/core/layout/Shell";
 import CosmicQueriesPage from "@/modules/cosmic-queries/CosmicQueriesPage";
+import DiscoveryEnginePage from "@/modules/discovery-engine/DiscoveryEnginePage";
 
 function ProtectedRoute() {
   const tokens = useAuthStore((s) => s.tokens);
@@ -41,6 +42,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<ShellWrapper />}>
           <Route path="/modules/cosmic-queries" element={<CosmicQueriesPage />} />
+          <Route path="/modules/discovery-engine" element={<DiscoveryEnginePage />} />
           <Route path="/" element={<Navigate to="/modules/cosmic-queries" replace />} />
         </Route>
       </Route>

@@ -1,0 +1,80 @@
+import { useCallback } from "react";
+import { Badge, Button, Card } from "@/shared/components";
+import type { RuleResponse } from "../types";
+
+interface RuleCardProps {
+  rule: RuleResponse;
+  onToggle: (ruleId: string) => void;
+  onDelete: (ruleId: string) => void;
+}
+
+const priorityVariant: Record<string, "danger" | "warning" | "info" | "success"> = {
+  critical: "danger",
+  high: "warning",
+  medium: "info",
+  low: "success",
+};
+
+const priorityColor: Record<string, string> = {
+  critical: "#f85149",
+  high: "#d29922",
+  medium: "#58a6ff",
+  low: "#8b949e",
+};
+
+export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
+  const handleToggle = useCallback(() => onToggle(rule.id), [rule.id, onToggle]);
+  const handleDelete = useCallback(() => onDelete(rule.id), [rule.id, onDelete]);
+
+  return (
+    <Card spectralColor={priorityColor[rule.priority] ?? "#58a6ff"}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-text-primary">{rule.name}</span>
+            <Badge variant={priorityVariant[rule.priority] ?? "info"} size="sm">
+              {rule.priority}
+            </Badge>
+            {rule.is_preset && (
+              <Badge variant="success" size="sm">preset</Badge>
+            )}
+          </div>
+          {rule.description && (
+            <p className="text-xs text-text-secondary">{rule.description}</p>
+          )}
+          <div className="space-y-1">
+            {rule.conditions.map((cond, i) => (
+              <p key={i} className="font-data text-xs text-text-tertiary">
+                {String(cond.field)} {String(cond.operator)} {cond.value != null ? String(cond.value) : ""}
+              </p>
+            ))}
+          </div>
+          {rule.tags.length > 0 && (
+            <div className="flex gap-1">
+              {rule.tags.map((tag) => (
+                <span key={tag} className="rounded bg-slate px-2 py-0.5 text-xs text-text-secondary">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="flex flex-shrink-0 items-center gap-2">
+          <label className="flex cursor-pointer items-center">
+            <input
+              type="checkbox"
+              checked={rule.enabled}
+              onChange={handleToggle}
+              className="accent-stellar"
+            />
+          </label>
+          {!rule.is_preset && (
+            <Button variant="danger" size="sm" onClick={handleDelete}>
+              Delete
+            </Button>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}

@@ -1,0 +1,130 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderHook, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createElement, type ReactNode } from "react";
+import { apiClient } from "@/api/client";
+import {
+  discoveryKeys,
+  useRules,
+  usePOIs,
+  useScan,
+  useCreateRule,
+  useToggleRule,
+  useDeleteRule,
+} from "./api";
+
+vi.mock("@/api/client", () => ({
+  apiClient: {
+    get: vi.fn(),
+    post: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+function createWrapper() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+  return function Wrapper({ children }: { children: ReactNode }) {
+    return createElement(QueryClientProvider, { client: queryClient }, children);
+  };
+}
+
+describe("discoveryKeys", () => {
+  it("produces correct key hierarchy", () => {
+    expect(discoveryKeys.all).toEqual(["discovery-engine"]);
+    expect(discoveryKeys.rules()).toEqual(["discovery-engine", "rules"]);
+    expect(discoveryKeys.pois({})).toEqual(["discovery-engine", "pois", {}]);
+    expect(discoveryKeys.poi("abc")).toEqual(["discovery-engine", "poi", "abc"]);
+    expect(discoveryKeys.stats()).toEqual(["discovery-engine", "stats"]);
+  });
+});
+
+describe("useRules", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("calls GET /discovery-engine/rules", async () => {
+    const mockData = [{ id: "1", name: "High Proper Motion", is_preset: true }];
+    vi.mocked(apiClient.get).mockResolvedValue({ data: mockData });
+
+    const { result } = renderHook(() => useRules(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.get).toHaveBeenCalledWith("/discovery-engine/rules");
+    expect(result.current.data).toEqual(mockData);
+  });
+});
+
+describe("usePOIs", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("calls GET /discovery-engine/pois with filters", async () => {
+    const mockData = { total: 1, pois: [{ id: "p1", score: 85 }] };
+    vi.mocked(apiClient.get).mockResolvedValue({ data: mockData });
+
+    const filters = { status: "new", min_score: 50, limit: 20, offset: 0 };
+    const { result } = renderHook(() => usePOIs(filters), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.get).toHaveBeenCalledWith("/discovery-engine/pois", { params: filters });
+    expect(result.current.data).toEqual(mockData);
+  });
+});
+
+describe("useScan", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("POSTs to /discovery-engine/scan", async () => {
+    const mockResponse = { success: true, sources_scanned: 100, anomalies_found: 5, pois_found: 3, pois: [] };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockResponse });
+
+    const { result } = renderHook(() => useScan(), { wrapper: createWrapper() });
+    const req = { ra: 83.63, dec: 22.01, radius_deg: 0.5, match_external: true };
+    result.current.mutate(req);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith("/discovery-engine/scan", req);
+    expect(result.current.data).toEqual(mockResponse);
+  });
+});
+
+describe("useCreateRule", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("POSTs to /discovery-engine/rules and invalidates rules cache", async () => {
+    const mockRule = { id: "r1", name: "Custom Rule" };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockRule });
+
+    const { result } = renderHook(() => useCreateRule(), { wrapper: createWrapper() });
+    const body = { name: "Custom Rule", conditions: [{ field: "pm", operator: ">", value: 100 }], priority: "high" as const, tags: [] };
+    result.current.mutate(body);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith("/discovery-engine/rules", body);
+  });
+});
+
+describe("useToggleRule", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("POSTs to /discovery-engine/rules/{id}/toggle", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { enabled: false } });
+
+    const { result } = renderHook(() => useToggleRule(), { wrapper: createWrapper() });
+    result.current.mutate("rule-123");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith("/discovery-engine/rules/rule-123/toggle");
+  });
+});
+
+describe("useDeleteRule", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("DELETEs /discovery-engine/rules/{id}", async () => {
+    vi.mocked(apiClient.delete).mockResolvedValue({});
+
+    const { result } = renderHook(() => useDeleteRule(), { wrapper: createWrapper() });
+    result.current.mutate("rule-456");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.delete).toHaveBeenCalledWith("/discovery-engine/rules/rule-456");
+  });
+});

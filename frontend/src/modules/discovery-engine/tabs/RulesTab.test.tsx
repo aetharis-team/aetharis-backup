@@ -1,0 +1,57 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import RulesTab from "./RulesTab";
+
+const mockUseRules = vi.fn();
+const mockCreateRule = { mutate: vi.fn(), isPending: false };
+const mockToggleRule = { mutate: vi.fn(), isPending: false };
+const mockDeleteRule = { mutate: vi.fn(), isPending: false };
+
+vi.mock("../api", () => ({
+  useRules: () => mockUseRules(),
+  useCreateRule: () => mockCreateRule,
+  useToggleRule: () => mockToggleRule,
+  useDeleteRule: () => mockDeleteRule,
+}));
+
+const sampleRules = [
+  {
+    id: "r1", name: "High Proper Motion", description: "Preset rule",
+    conditions: [{ field: "pm_total", operator: ">", value: 100 }],
+    priority: "high", enabled: true, is_preset: true, tags: ["astrometric"],
+    created_at: "2026-01-01T00:00:00Z",
+  },
+  {
+    id: "r2", name: "My Custom Rule", description: "User rule",
+    conditions: [{ field: "mag_g", operator: "<", value: 15 }],
+    priority: "medium", enabled: true, is_preset: false, tags: [],
+    created_at: "2026-01-02T00:00:00Z",
+  },
+];
+
+describe("RulesTab", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseRules.mockReturnValue({ data: sampleRules, isLoading: false });
+  });
+
+  it("renders Presets and Custom sections", () => {
+    render(<RulesTab />);
+    expect(screen.getByText("Presets")).toBeInTheDocument();
+    expect(screen.getByText("Custom")).toBeInTheDocument();
+  });
+
+  it("renders rule cards with names", () => {
+    render(<RulesTab />);
+    expect(screen.getByText("High Proper Motion")).toBeInTheDocument();
+    expect(screen.getByText("My Custom Rule")).toBeInTheDocument();
+  });
+
+  it("opens New Rule form on button click", async () => {
+    const user = userEvent.setup();
+    render(<RulesTab />);
+    await user.click(screen.getByRole("button", { name: /new rule/i }));
+    expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
+  });
+});

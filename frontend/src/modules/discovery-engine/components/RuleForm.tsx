@@ -1,0 +1,148 @@
+import { useCallback, useState } from "react";
+import { Button } from "@/shared/components";
+import type { RuleCreate, RuleCondition, RulePriority } from "../types";
+
+interface RuleFormProps {
+  onSubmit: (rule: RuleCreate) => void;
+  isLoading?: boolean;
+}
+
+const EMPTY_CONDITION: RuleCondition = { field: "", operator: ">", value: undefined };
+
+export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<RulePriority>("medium");
+  const [conditions, setConditions] = useState<RuleCondition[]>([{ ...EMPTY_CONDITION }]);
+
+  const handleAddCondition = useCallback(() => {
+    setConditions((prev) => [...prev, { ...EMPTY_CONDITION }]);
+  }, []);
+
+  const handleRemoveCondition = useCallback((index: number) => {
+    setConditions((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const handleConditionChange = useCallback(
+    (index: number, field: keyof RuleCondition, raw: string) => {
+      setConditions((prev) =>
+        prev.map((c, i) => {
+          if (i !== index) return c;
+          if (field === "value") {
+            const num = parseFloat(raw);
+            return { ...c, value: isNaN(num) ? undefined : num };
+          }
+          return { ...c, [field]: raw };
+        }),
+      );
+    },
+    [],
+  );
+
+  const handleSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!name.trim() || conditions.length === 0) return;
+      onSubmit({
+        name: name.trim(),
+        description: description.trim() || undefined,
+        conditions: conditions.filter((c) => c.field.trim()),
+        priority,
+        tags: [],
+      });
+    },
+    [name, description, priority, conditions, onSubmit],
+  );
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="rule-name" className="mb-1 block text-xs text-text-secondary">Name</label>
+          <input
+            id="rule-name"
+            type="text"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="w-full rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
+          />
+        </div>
+        <div>
+          <label htmlFor="rule-priority" className="mb-1 block text-xs text-text-secondary">Priority</label>
+          <select
+            id="rule-priority"
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as RulePriority)}
+            className="w-full rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
+          >
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+            <option value="critical">critical</option>
+          </select>
+        </div>
+      </div>
+      <div>
+        <label htmlFor="rule-description" className="mb-1 block text-xs text-text-secondary">Description</label>
+        <input
+          id="rule-description"
+          type="text"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className="w-full rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
+        />
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs text-text-secondary">Conditions</p>
+        {conditions.map((cond, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={cond.field}
+              onChange={(e) => handleConditionChange(i, "field", e.target.value)}
+              placeholder="Field"
+              className="w-32 rounded border border-graphite bg-slate px-2 py-1 font-data text-sm text-text-primary placeholder:text-text-tertiary"
+            />
+            <select
+              value={cond.operator}
+              onChange={(e) => handleConditionChange(i, "operator", e.target.value)}
+              className="rounded border border-graphite bg-slate px-2 py-1 text-sm text-text-primary"
+            >
+              {[">", "<", ">=", "<=", "==", "!=", "between", "is_null", "not_null"].map((op) => (
+                <option key={op} value={op}>{op}</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={cond.value != null ? String(cond.value) : ""}
+              onChange={(e) => handleConditionChange(i, "value", e.target.value)}
+              placeholder="Value"
+              className="w-24 rounded border border-graphite bg-slate px-2 py-1 font-data text-sm text-text-primary placeholder:text-text-tertiary"
+            />
+            {conditions.length > 1 && (
+              <button
+                type="button"
+                onClick={() => handleRemoveCondition(i)}
+                className="text-xs text-flare hover:text-flare/80"
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={handleAddCondition}
+          className="text-xs text-signal hover:text-signal/80"
+        >
+          Add condition
+        </button>
+      </div>
+
+      <Button size="md" isLoading={isLoading} disabled={!name.trim()}>
+        Create rule
+      </Button>
+    </form>
+  );
+}

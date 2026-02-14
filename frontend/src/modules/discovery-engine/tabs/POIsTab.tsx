@@ -1,0 +1,155 @@
+import { useCallback, useState } from "react";
+import { LoadingSpinner } from "@/shared/components";
+import { usePOIs, useUpdatePOIStatus, useInterpretPOI } from "../api";
+import type { POIStatus } from "../types";
+import POICard from "../components/POICard";
+
+const PAGE_SIZE = 20;
+
+export default function POIsTab() {
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [minScore, setMinScore] = useState<string>("");
+  const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0 });
+
+  const { data, isLoading } = usePOIs(appliedFilters);
+  const updateStatus = useUpdatePOIStatus();
+  const interpretMutation = useInterpretPOI();
+
+  const handleApply = useCallback(() => {
+    const filters: Record<string, unknown> = { limit: PAGE_SIZE, offset: 0 };
+    if (statusFilter !== "all") filters.status = statusFilter;
+    if (minScore !== "") filters.min_score = parseFloat(minScore);
+    setAppliedFilters(filters);
+  }, [statusFilter, minScore]);
+
+  const handleStatusChange = useCallback(
+    (poiId: string, status: POIStatus) => {
+      updateStatus.mutate({ poiId, body: { status } });
+    },
+    [updateStatus],
+  );
+
+  const handleInterpret = useCallback(
+    (poiId: string) => {
+      interpretMutation.mutate(poiId);
+    },
+    [interpretMutation],
+  );
+
+  const handlePrev = useCallback(() => {
+    setAppliedFilters((prev) => ({
+      ...prev,
+      offset: Math.max(0, (prev.offset as number) - PAGE_SIZE),
+    }));
+  }, []);
+
+  const handleNext = useCallback(() => {
+    setAppliedFilters((prev) => ({
+      ...prev,
+      offset: (prev.offset as number) + PAGE_SIZE,
+    }));
+  }, []);
+
+  const offset = (appliedFilters.offset as number) || 0;
+  const total = data?.total ?? 0;
+
+  return (
+    <div className="space-y-4">
+      {/* Filters */}
+      <div className="flex items-end gap-4">
+        <div>
+          <label htmlFor="poi-status-filter" className="mb-1 block text-xs text-text-secondary">
+            Filter status
+          </label>
+          <select
+            id="poi-status-filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
+          >
+            <option value="all">All</option>
+            <option value="new">new</option>
+            <option value="reviewed">reviewed</option>
+            <option value="archived">archived</option>
+            <option value="false_positive">false_positive</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="poi-min-score" className="mb-1 block text-xs text-text-secondary">
+            Min score
+          </label>
+          <input
+            id="poi-min-score"
+            type="number"
+            value={minScore}
+            onChange={(e) => setMinScore(e.target.value)}
+            min={0}
+            max={100}
+            step="any"
+            placeholder="0"
+            className="w-24 rounded border border-graphite bg-slate px-3 py-1.5 font-data text-sm text-text-primary placeholder:text-text-tertiary"
+          />
+        </div>
+        <button
+          onClick={handleApply}
+          className="rounded bg-stellar px-4 py-1.5 text-sm font-medium text-obsidian hover:bg-stellar/90"
+        >
+          Apply
+        </button>
+      </div>
+
+      {/* Count */}
+      <p className="text-sm text-text-secondary">{total} POIs</p>
+
+      {/* Loading */}
+      {isLoading && (
+        <div className="flex justify-center py-8">
+          <LoadingSpinner size="md" />
+        </div>
+      )}
+
+      {/* Empty state */}
+      {!isLoading && total === 0 && (
+        <p className="py-8 text-center text-sm text-text-tertiary">No points of interest found.</p>
+      )}
+
+      {/* POI list */}
+      {data && data.pois.length > 0 && (
+        <div className="space-y-3">
+          {data.pois.map((poi) => (
+            <POICard
+              key={poi.id}
+              poi={poi}
+              onStatusChange={handleStatusChange}
+              onInterpret={handleInterpret}
+              isInterpreting={interpretMutation.isPending}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {total > PAGE_SIZE && (
+        <div className="flex items-center justify-between">
+          <button
+            onClick={handlePrev}
+            disabled={offset === 0}
+            className="rounded border border-graphite px-3 py-1 text-sm text-text-secondary hover:bg-slate disabled:opacity-40"
+          >
+            Prev
+          </button>
+          <span className="text-xs text-text-tertiary">
+            {offset + 1}-{Math.min(offset + PAGE_SIZE, total)} of {total}
+          </span>
+          <button
+            onClick={handleNext}
+            disabled={offset + PAGE_SIZE >= total}
+            className="rounded border border-graphite px-3 py-1 text-sm text-text-secondary hover:bg-slate disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
