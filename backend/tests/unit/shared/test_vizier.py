@@ -1,0 +1,444 @@
+"""Tests for VizieR data source (backend.shared.data_sources.vizier)."""
+
+from __future__ import annotations
+
+from unittest.mock import MagicMock, patch
+
+import numpy as np
+import pandas as pd
+import pytest
+from fakeredis.aioredis import FakeRedis
+
+from backend.shared.cache import RedisCache
+from backend.shared.data_sources.vizier import (
+    CATALOG_INFO,
+    CATALOGS,
+    SimbadError,
+    VizierSource,
+    crossmatch_catalogs,
+    get_available_catalogs,
+)
+
+
+@pytest.fixture
+async def fake_redis():
+    r = FakeRedis()
+    yield r
+    await r.aclose()
+
+
+@pytest.fixture
+def cache(fake_redis: FakeRedis) -> RedisCache:
+    return RedisCache(redis=fake_redis, prefix="aetharis")
+
+
+@pytest.fixture
+def vizier(cache: RedisCache) -> VizierSource:
+    return VizierSource(cache=cache)
+
+
+# -- Helpers ------------------------------------------------------------------
+
+
+def _make_vizier_result(columns_data: dict) -> list:
+    """Build a mock Vizier query_region return value (list of one table)."""
+    df = pd.DataFrame(columns_data)
+    mock_table = MagicMock()
+    mock_table.to_pandas.return_value = df
+    return [mock_table]
+
+
+# -- Catalog config -----------------------------------------------------------
+
+
+class TestCatalogConfig:
+    def test_catalogs_dict_has_gaia(self):
+        assert "gaia" in CATALOGS
+        assert CATALOGS["gaia"] == "I/355/gaiadr3"
+
+    def test_catalog_info_matches_catalogs(self):
+        for key in ["gaia", "2mass", "sdss", "allwise"]:
+            assert key in CATALOG_INFO
+            assert "name" in CATALOG_INFO[key]
+
+    def test_get_available_catalogs(self):
+        assert get_available_catalogs() is CATALOG_INFO
+
+
+# -- Cache hit/miss -----------------------------------------------------------
+
+
+class TestCacheHitMiss:
+    async def test_cache_hit_returns_cached_data(self, vizier: VizierSource) -> None:
+        cached = [{"source_id": "12345", "ra": 180.0, "dec": 45.0, "phot_g_mean_mag": 15.0}]
+        await vizier._cache.set("vizier", "gaia:180.0:45.0:0.1:1000", cached, ttl=3600)
+
+        with patch.object(vizier, "_query_vizier") as mock_q:
+            result = await vizier.query_gaia(180.0, 45.0, 0.1, 1000)
+        assert isinstance(result, pd.DataFrame)
+        assert len(result) == 1
+        mock_q.assert_not_called()
+
+    async def test_cache_miss_calls_vizier(self, vizier: VizierSource) -> None:
+        with patch.object(vizier, "_query_vizier") as mock_q:
+            mock_q.return_value = pd.DataFrame({"ra": [180.0], "dec": [45.0]})
+            result = await vizier.query_gaia(180.0, 45.0)
+        assert not result.empty
+        mock_q.assert_called_once()
+
+
+# -- Query functions via Vizier (cache miss path) ----------------------------
+
+
+class TestQueryGaia:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_gaia_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "Source": [123], "RA_ICRS": [180.0], "DE_ICRS": [45.0],
+            "Plx": [1.2], "e_Plx": [0.1], "pmRA": [-3.5], "pmDE": [2.1],
+            "Gmag": [14.5], "BPmag": [15.0], "RPmag": [13.8], "BP-RP": [1.2],
+            "RV": [10.0], "Teff": [5800], "logg": [4.4],
+        })
+        result = await vizier.query_gaia(180.0, 45.0, 0.1, 100)
+        assert "source_id" in result.columns
+        assert "ra" in result.columns
+        assert result.iloc[0]["catalog"] == "gaia"
+
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_gaia_empty(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = []
+        result = await vizier.query_gaia(180.0, 45.0)
+        assert result.empty
+
+
+class TestQuery2mass:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_2mass_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "RAJ2000": [180.0], "DEJ2000": [45.0],
+            "Jmag": [13.5], "e_Jmag": [0.03], "Hmag": [12.8], "e_Hmag": [0.03],
+            "Kmag": [12.5], "e_Kmag": [0.03], "2MASS": ["J12000000+4500000"],
+        })
+        result = await vizier.query_2mass(180.0, 45.0)
+        assert "j_mag" in result.columns
+        assert "tmass_id" in result.columns
+        assert result.iloc[0]["catalog"] == "2mass"
+
+
+class TestQuerySdss:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_sdss_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "RA_ICRS": [180.0], "DE_ICRS": [45.0],
+            "umag": [18.0], "gmag": [17.0], "rmag": [16.5], "imag": [16.0], "zmag": [15.8],
+            "e_umag": [0.05], "e_gmag": [0.03], "e_rmag": [0.02],
+            "e_imag": [0.02], "e_zmag": [0.03], "objID": [1237648720693755904],
+        })
+        result = await vizier.query_sdss(180.0, 45.0)
+        assert "sdss_g" in result.columns
+        assert result.iloc[0]["catalog"] == "sdss"
+
+
+class TestQueryAllwise:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_allwise_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "AllWISE": ["J120000.00+450000.0"], "RAJ2000": [180.0], "DEJ2000": [45.0],
+            "W1mag": [12.0], "e_W1mag": [0.02], "W2mag": [11.8], "e_W2mag": [0.02],
+            "W3mag": [11.5], "e_W3mag": [0.05], "W4mag": [9.0], "e_W4mag": [0.1],
+            "Jmag": [13.5], "Hmag": [12.8], "Kmag": [12.5],
+        })
+        result = await vizier.query_allwise(180.0, 45.0)
+        assert "allwise_id" in result.columns
+        assert "w1_mag" in result.columns
+        assert result.iloc[0]["catalog"] == "allwise"
+
+
+class TestQueryPanstarrs:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_panstarrs_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "objID": [12345], "RAJ2000": [180.0], "DEJ2000": [45.0],
+            "gmag": [17.0], "e_gmag": [0.01], "rmag": [16.5], "e_rmag": [0.01],
+            "imag": [16.0], "e_imag": [0.01], "zmag": [15.8], "e_zmag": [0.02],
+            "ymag": [15.5], "e_ymag": [0.02],
+        })
+        result = await vizier.query_panstarrs(180.0, 45.0)
+        assert "ps1_id" in result.columns
+        assert result.iloc[0]["catalog"] == "panstarrs"
+
+
+class TestQueryGalex:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_galex_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "objID": [67890], "RAJ2000": [180.0], "DEJ2000": [45.0],
+            "FUVmag": [20.0], "e_FUVmag": [0.1], "NUVmag": [19.5], "e_NUVmag": [0.08],
+        })
+        result = await vizier.query_galex(180.0, 45.0)
+        assert "fuv_mag" in result.columns
+        assert result.iloc[0]["catalog"] == "galex"
+
+
+class TestQueryApass:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_apass_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "recno": [1], "RAJ2000": [180.0], "DEJ2000": [45.0],
+            "Bmag": [15.0], "e_Bmag": [0.02], "Vmag": [14.5], "e_Vmag": [0.02],
+            "g'mag": [14.8], "e_g'mag": [0.02], "r'mag": [14.3], "e_r'mag": [0.02],
+            "i'mag": [14.0], "e_i'mag": [0.02],
+        })
+        result = await vizier.query_apass(180.0, 45.0)
+        assert "apass_b" in result.columns
+        assert result.iloc[0]["catalog"] == "apass"
+
+
+class TestQueryHipparcos:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_hipparcos_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "HIP": [12345], "RAhms": ["12 00 00.0"], "DEdms": ["+45 00 00"],
+            "RArad": [np.radians(180.0)], "DErad": [np.radians(45.0)],
+            "Vmag": [7.5], "Plx": [10.0], "e_Plx": [0.5],
+            "pmRA": [-3.5], "pmDE": [2.1], "B-V": [0.65], "SpType": ["G2V"],
+        })
+        result = await vizier.query_hipparcos(180.0, 45.0)
+        assert "hip_id" in result.columns
+        assert abs(result.iloc[0]["ra"] - 180.0) < 0.01
+        assert result.iloc[0]["catalog"] == "hipparcos"
+
+
+class TestQueryRosat:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_rosat_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "1RXS": ["1RXS J120000.0+450000"], "RAJ2000": [180.0], "DEJ2000": [45.0],
+            "Count": [0.15], "e_Count": [0.03], "HR1": [0.5], "HR2": [-0.1], "Extent": [0],
+        })
+        result = await vizier.query_rosat(180.0, 45.0)
+        assert "rosat_id" in result.columns
+        assert "xray_count" in result.columns
+        assert result.iloc[0]["catalog"] == "rosat"
+
+
+# -- Stale cache fallback on error -------------------------------------------
+
+
+class TestStaleCacheFallback:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_vizier_error_returns_stale(
+        self, mock_vizier_cls, vizier: VizierSource
+    ) -> None:
+        # Pre-populate cache
+        await vizier._cache.set(
+            "vizier", "gaia:180.0:45.0:0.1:1000",
+            [{"ra": 180.0, "dec": 45.0, "source_id": "stale"}], ttl=1,
+        )
+        # Expire it logically
+        import json
+        raw_key = "aetharis:vizier:gaia:180.0:45.0:0.1:1000"
+        raw = await vizier._cache._redis.get(raw_key)
+        payload = json.loads(raw)
+        payload["_expires_at"] = 0
+        await vizier._cache._redis.set(raw_key, json.dumps(payload))
+
+        mock_vizier_cls.return_value.query_region.side_effect = Exception("timeout")
+        result = await vizier.query_gaia(180.0, 45.0, 0.1, 1000)
+        assert len(result) == 1
+        assert result.iloc[0]["source_id"] == "stale"
+
+
+# -- query_catalog / query_multiple -------------------------------------------
+
+
+class TestQueryCatalog:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_unknown_catalog_returns_empty(
+        self, mock_vizier_cls, vizier: VizierSource
+    ) -> None:
+        result = await vizier.query_catalog("nonexistent", 180.0, 45.0)
+        assert result.empty
+
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_routes_to_correct_function(
+        self, mock_vizier_cls, vizier: VizierSource
+    ) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "Source": [1], "RA_ICRS": [180.0], "DE_ICRS": [45.0],
+            "Plx": [1.0], "e_Plx": [0.1], "pmRA": [0.0], "pmDE": [0.0],
+            "Gmag": [14.0], "BPmag": [14.5], "RPmag": [13.5], "BP-RP": [1.0],
+            "RV": [0.0], "Teff": [5500], "logg": [4.4],
+        })
+        result = await vizier.query_catalog("gaia", 180.0, 45.0)
+        assert not result.empty
+
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_case_insensitive(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
+            "Source": [1], "RA_ICRS": [180.0], "DE_ICRS": [45.0],
+            "Plx": [1.0], "e_Plx": [0.1], "pmRA": [0.0], "pmDE": [0.0],
+            "Gmag": [14.0], "BPmag": [14.5], "RPmag": [13.5], "BP-RP": [1.0],
+            "RV": [0.0], "Teff": [5500], "logg": [4.4],
+        })
+        result = await vizier.query_catalog("GAIA", 180.0, 45.0)
+        assert not result.empty
+
+
+# -- Crossmatch ---------------------------------------------------------------
+
+
+class TestCrossmatchEdgeCases:
+    def test_empty_df1_returns_df1(self):
+        df1 = pd.DataFrame(columns=["ra", "dec"])
+        df2 = pd.DataFrame({"ra": [10.0], "dec": [20.0]})
+        result = crossmatch_catalogs(df1, df2)
+        assert result.empty
+
+    def test_empty_df2_returns_df1(self):
+        df1 = pd.DataFrame({"ra": [10.0], "dec": [20.0], "mag": [15.0]})
+        df2 = pd.DataFrame(columns=["ra", "dec"])
+        result = crossmatch_catalogs(df1, df2)
+        assert len(result) == 1
+
+    def test_all_nan_coords_df1(self):
+        df1 = pd.DataFrame({"ra": [np.nan], "dec": [np.nan]})
+        df2 = pd.DataFrame({"ra": [10.0], "dec": [20.0]})
+        result = crossmatch_catalogs(df1, df2)
+        pd.testing.assert_frame_equal(result, df1)
+
+    def test_all_nan_coords_df2(self):
+        df1 = pd.DataFrame({"ra": [10.0], "dec": [20.0]})
+        df2 = pd.DataFrame({"ra": [np.nan], "dec": [np.nan]})
+        result = crossmatch_catalogs(df1, df2)
+        pd.testing.assert_frame_equal(result, df1)
+
+
+class TestCrossmatchMatching:
+    @pytest.fixture
+    def close_pair(self):
+        df1 = pd.DataFrame({"ra": [10.0, 20.0], "dec": [45.0, 45.0], "source_id": ["a", "b"]})
+        df2 = pd.DataFrame({
+            "ra": [10.00005, 20.00005], "dec": [45.00005, 45.00005], "j_mag": [14.0, 15.0],
+        })
+        return df1, df2
+
+    @pytest.fixture
+    def far_pair(self):
+        df1 = pd.DataFrame({"ra": [10.0], "dec": [45.0], "source_id": ["a"]})
+        df2 = pd.DataFrame({"ra": [10.1], "dec": [45.1], "j_mag": [14.0]})
+        return df1, df2
+
+    def test_close_match(self, close_pair):
+        df1, df2 = close_pair
+        result = crossmatch_catalogs(df1, df2, max_sep_arcsec=2.0)
+        assert "j_mag" in result.columns
+        assert "xmatch_dist_arcsec" in result.columns
+        assert result["xmatch_dist_arcsec"].notna().all()
+
+    def test_no_match_beyond_threshold(self, far_pair):
+        df1, df2 = far_pair
+        result = crossmatch_catalogs(df1, df2, max_sep_arcsec=2.0)
+        assert result["xmatch_dist_arcsec"].isna().all()
+
+    def test_column_suffix(self, close_pair):
+        df1, df2 = close_pair
+        result = crossmatch_catalogs(df1, df2, suffix="_cat2")
+        assert "ra_cat2" in result.columns
+        assert "dec_cat2" in result.columns
+
+    def test_xmatch_idx_dropped(self, close_pair):
+        df1, df2 = close_pair
+        result = crossmatch_catalogs(df1, df2)
+        assert "xmatch_idx" not in result.columns
+
+    def test_string_columns_preserved(self, close_pair):
+        df1, _ = close_pair
+        df2 = pd.DataFrame({
+            "ra": [10.00005, 20.00005], "dec": [45.00005, 45.00005],
+            "j_mag": [14.0, 15.0], "tmass_id": ["05350404-0528206", "05350391-0528087"],
+        })
+        result = crossmatch_catalogs(df1, df2, max_sep_arcsec=2.0)
+        assert "tmass_id" in result.columns
+        assert result["tmass_id"].notna().all()
+
+    @patch(
+        "backend.shared.data_sources.vizier.match_coordinates_sky",
+        side_effect=ModuleNotFoundError("No module named 'scipy'"),
+    )
+    def test_scipy_missing_raises(self, mock_mcs):
+        df1 = pd.DataFrame({"ra": [10.0], "dec": [45.0]})
+        df2 = pd.DataFrame({"ra": [10.0001], "dec": [45.0001]})
+        with pytest.raises(RuntimeError, match="scipy is required"):
+            crossmatch_catalogs(df1, df2)
+
+
+# -- SIMBAD name resolution ---------------------------------------------------
+
+
+class TestResolveObjectName:
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_resolve_known_object(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        mock_result = MagicMock()
+        mock_result.__len__ = lambda _self: 1
+        mock_result.columns = ["ra", "dec"]
+        mock_result.__getitem__ = lambda _self, key: {"ra": [83.82208], "dec": [-5.39111]}[key]
+        mock_simbad_cls.query_object.return_value = mock_result
+        result = await vizier.resolve_object_name("M42")
+        assert result is not None
+        assert "ra" in result
+        assert result["name"] == "M42"
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_resolve_unknown_object(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        mock_simbad_cls.query_object.return_value = None
+        result = await vizier.resolve_object_name("FAKE_XYZ")
+        assert result is None
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_connection_error_raises(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        mock_simbad_cls.query_object.side_effect = ConnectionError("refused")
+        with pytest.raises(SimbadError):
+            await vizier.resolve_object_name("M42")
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_timeout_raises(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        mock_simbad_cls.query_object.side_effect = TimeoutError("timed out")
+        with pytest.raises(SimbadError):
+            await vizier.resolve_object_name("M42")
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_generic_error_returns_none(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        mock_simbad_cls.query_object.side_effect = ValueError("some error")
+        result = await vizier.resolve_object_name("M42")
+        assert result is None
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_missing_ra_dec_returns_none(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        mock_result = MagicMock()
+        mock_result.__len__ = lambda _self: 1
+        mock_result.columns = ["main_id", "otype"]
+        mock_simbad_cls.query_object.return_value = mock_result
+        result = await vizier.resolve_object_name("M42")
+        assert result is None
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_network_keyword_in_generic_error(
+        self, mock_simbad_cls, vizier: VizierSource
+    ) -> None:
+        mock_simbad_cls.query_object.side_effect = RuntimeError("connection reset by peer")
+        with pytest.raises(SimbadError):
+            await vizier.resolve_object_name("M42")
+
+
+# -- Mock fallback -----------------------------------------------------------
+
+
+class TestMockFallback:
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_mock_mode_returns_data(self, mock_vizier_cls, cache: RedisCache) -> None:
+        vizier = VizierSource(cache=cache, use_mock_data=True)
+        result = await vizier.query_gaia(180.0, 45.0)
+        assert isinstance(result, pd.DataFrame)
+        # VizieR should NOT have been called
+        mock_vizier_cls.return_value.query_region.assert_not_called()
