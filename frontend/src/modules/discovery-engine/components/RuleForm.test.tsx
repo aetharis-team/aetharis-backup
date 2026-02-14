@@ -23,8 +23,8 @@ describe("RuleForm", () => {
     const user = userEvent.setup();
     render(<RuleForm onSubmit={onSubmit} />);
     await user.type(screen.getByLabelText(/name/i), "My Rule");
-    await user.type(screen.getAllByPlaceholderText(/field/i)[0], "pm_total");
-    await user.type(screen.getAllByPlaceholderText(/value/i)[0], "50");
+    await user.type(screen.getAllByPlaceholderText(/field/i)[0]!, "pm_total");
+    await user.type(screen.getAllByPlaceholderText(/value/i)[0]!, "50");
     await user.click(screen.getByRole("button", { name: /create rule/i }));
     expect(onSubmit).toHaveBeenCalledWith(
       expect.objectContaining({
