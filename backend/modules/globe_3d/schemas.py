@@ -44,6 +44,7 @@ class SavedViewUpdate(BaseModel):
     camera_orientation: dict[str, Any] | None = None
     tracked_object_ids: list[int] | None = None
     filters: dict[str, Any] | None = None
+    is_default: bool | None = None
 
 
 class TrackedObjectCreate(BaseModel):

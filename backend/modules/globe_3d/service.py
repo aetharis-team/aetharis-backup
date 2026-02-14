@@ -1,0 +1,371 @@
+"""Globe3DService -- CZML generation, orbital ops, saved views and tracking."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+
+from sqlalchemy import select, update
+
+from backend.core.exceptions import ConflictError, NotFoundError
+from backend.modules.globe_3d.models import SavedView, TrackedObject
+from backend.modules.globe_3d.schemas import (
+    CZMLResponse,
+    GroundTrackPoint,
+    GroundTrackResponse,
+    OrbitalInfoResponse,
+    VisibilityResponse,
+)
+from backend.shared.data_sources.celestrak import fetch_tle, get_satellite_by_norad
+from backend.shared.orbital.calculations import get_orbit_info
+from backend.shared.orbital.czml import generate_czml
+from backend.shared.orbital.propagator import check_visibility, propagate_orbit
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from backend.modules.globe_3d.schemas import (
+        SavedViewCreate,
+        SavedViewUpdate,
+        TrackedObjectCreate,
+        TrackedObjectUpdate,
+    )
+    from backend.shared.cache import RedisCache
+
+logger = logging.getLogger(__name__)
+
+
+class Globe3DService:
+    """Service layer for 3D globe visualization."""
+
+    def __init__(self, db: AsyncSession, cache: RedisCache) -> None:
+        self._db = db
+        self._cache = cache
+
+    # -- CZML / Orbital -------------------------------------------------------
+
+    async def _fetch_satellites(
+        self,
+        norad_ids: list[int] | None = None,
+        category: str | None = None,
+    ) -> list[Any]:
+        """Fetch satellite objects from Celestrak by NORAD IDs or category."""
+        if category:
+            return await fetch_tle(self._cache, category=category)
+
+        if not norad_ids:
+            return []
+
+        # Fetch from multiple categories to find the satellites
+        all_sats = await fetch_tle(self._cache, category="active", limit=5000)
+        found = []
+        for nid in norad_ids:
+            sat = get_satellite_by_norad(nid, all_sats)
+            if sat:
+                found.append(sat)
+            else:
+                logger.warning("TLE not found for NORAD ID %d, skipping", nid)
+        return found
+
+    async def generate_czml(
+        self,
+        norad_ids: list[int] | None = None,
+        category: str | None = None,
+        propagation_minutes: int = 90,
+        step_seconds: int = 60,
+    ) -> CZMLResponse:
+        """Generate CZML data for Cesium visualization."""
+        satellites = await self._fetch_satellites(norad_ids, category)
+
+        if not satellites:
+            return CZMLResponse(
+                czml=[{
+                    "id": "document",
+                    "name": "Satellites",
+                    "version": "1.0",
+                }],
+                object_count=0,
+            )
+
+        # Propagate orbits and build satellite dicts for CZML
+        sat_dicts: list[dict[str, Any]] = []
+        hours_ahead = propagation_minutes / 60.0
+        step_minutes = step_seconds / 60.0
+
+        for sat in satellites:
+            try:
+                trajectory = await propagate_orbit(
+                    sat.tle_line1,
+                    sat.tle_line2,
+                    hours_ahead=int(hours_ahead) or 1,
+                    step_minutes=max(1, int(step_minutes)),
+                )
+                # Build cartographic degrees array for CZML
+                cartographic: list[float] = []
+                for pt in trajectory:
+                    elapsed = 0  # simplified
+                    cartographic.extend([pt["lon"], pt["lat"], pt["alt_km"] * 1000])
+
+                sat_dict = sat.to_dict()
+                sat_dict["trajectory"] = cartographic
+                sat_dict["object_type"] = "PAYLOAD"
+                sat_dicts.append(sat_dict)
+            except Exception as exc:
+                logger.warning(
+                    "Failed to propagate orbit for %s (NORAD %d): %s",
+                    sat.name, sat.norad_id, exc,
+                )
+
+        czml_packets = generate_czml(sat_dicts, hours_ahead=int(hours_ahead) or 1)
+        return CZMLResponse(czml=czml_packets, object_count=len(sat_dicts))
+
+    async def get_ground_track(
+        self,
+        norad_id: int,
+        duration_minutes: int = 90,
+        step_seconds: int = 60,
+    ) -> GroundTrackResponse:
+        """Get ground track points for a satellite."""
+        satellites = await self._fetch_satellites(norad_ids=[norad_id])
+        if not satellites:
+            raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
+
+        sat = satellites[0]
+        hours = duration_minutes / 60.0
+        step_min = step_seconds / 60.0
+
+        trajectory = await propagate_orbit(
+            sat.tle_line1,
+            sat.tle_line2,
+            hours_ahead=int(hours) or 1,
+            step_minutes=max(1, int(step_min)),
+        )
+
+        points = [
+            GroundTrackPoint(
+                lat=pt["lat"],
+                lon=pt["lon"],
+                alt_km=pt["alt_km"],
+                time=pt["time"],
+            )
+            for pt in trajectory
+        ]
+
+        return GroundTrackResponse(
+            norad_id=norad_id,
+            points=points,
+            duration_minutes=duration_minutes,
+        )
+
+    async def check_satellite_visibility(
+        self,
+        norad_id: int,
+        observer_lat: float,
+        observer_lon: float,
+        observer_alt: float = 0,
+    ) -> VisibilityResponse:
+        """Check satellite visibility from an observer location."""
+        satellites = await self._fetch_satellites(norad_ids=[norad_id])
+        if not satellites:
+            raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
+
+        sat = satellites[0]
+        result = await check_visibility(
+            sat.tle_line1, sat.tle_line2,
+            observer_lat, observer_lon, observer_alt,
+        )
+
+        return VisibilityResponse(
+            norad_id=norad_id,
+            altitude_deg=result["altitude_deg"],
+            azimuth_deg=result["azimuth_deg"],
+            distance_km=result["distance_km"],
+            is_visible=result["is_visible"],
+        )
+
+    async def get_orbital_info(self, norad_id: int) -> OrbitalInfoResponse:
+        """Get orbital parameters for a satellite."""
+        satellites = await self._fetch_satellites(norad_ids=[norad_id])
+        if not satellites:
+            raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
+
+        sat = satellites[0]
+        info = get_orbit_info(sat.tle_line1, sat.tle_line2)
+
+        if "error" in info:
+            return OrbitalInfoResponse(norad_id=norad_id, error=info["error"])
+
+        return OrbitalInfoResponse(norad_id=norad_id, **info)
+
+    # -- CRUD saved_views -----------------------------------------------------
+
+    async def create_view(self, user_id: uuid.UUID, data: SavedViewCreate) -> SavedView:
+        """Create a saved globe view."""
+        # Check for duplicate name
+        result = await self._db.execute(
+            select(SavedView).where(
+                SavedView.user_id == user_id,
+                SavedView.name == data.name,
+            )
+        )
+        if result.scalar_one_or_none():
+            raise ConflictError(f"View '{data.name}' already exists")
+
+        view = SavedView(
+            user_id=user_id,
+            name=data.name,
+            description=data.description,
+            camera_position=data.camera_position.model_dump(),
+            camera_orientation=data.camera_orientation,
+            tracked_object_ids=data.tracked_object_ids,
+            filters=data.filters,
+        )
+        self._db.add(view)
+        await self._db.commit()
+        await self._db.refresh(view)
+        return view
+
+    async def list_views(self, user_id: uuid.UUID) -> list[SavedView]:
+        """List all saved views for a user."""
+        result = await self._db.execute(
+            select(SavedView)
+            .where(SavedView.user_id == user_id)
+            .order_by(SavedView.created_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def get_view(self, user_id: uuid.UUID, view_id: uuid.UUID) -> SavedView:
+        """Get a specific saved view."""
+        result = await self._db.execute(
+            select(SavedView).where(
+                SavedView.id == view_id,
+                SavedView.user_id == user_id,
+            )
+        )
+        view = result.scalar_one_or_none()
+        if not view:
+            raise NotFoundError("View not found")
+        return view
+
+    async def update_view(
+        self, user_id: uuid.UUID, view_id: uuid.UUID, data: SavedViewUpdate
+    ) -> SavedView:
+        """Update a saved view."""
+        view = await self.get_view(user_id, view_id)
+
+        update_data = data.model_dump(exclude_unset=True)
+
+        # Handle is_default: clear other defaults first
+        if update_data.get("is_default") is True:
+            await self._db.execute(
+                update(SavedView)
+                .where(SavedView.user_id == user_id, SavedView.is_default.is_(True))
+                .values(is_default=False)
+            )
+
+        if "camera_position" in update_data and update_data["camera_position"] is not None:
+            update_data["camera_position"] = update_data["camera_position"].model_dump()
+
+        for key, value in update_data.items():
+            setattr(view, key, value)
+
+        view.updated_at = datetime.now(UTC)
+        await self._db.commit()
+        await self._db.refresh(view)
+        return view
+
+    async def delete_view(self, user_id: uuid.UUID, view_id: uuid.UUID) -> None:
+        """Delete a saved view."""
+        view = await self.get_view(user_id, view_id)
+        await self._db.delete(view)
+        await self._db.commit()
+
+    # -- CRUD tracked_objects -------------------------------------------------
+
+    async def track_object(
+        self, user_id: uuid.UUID, data: TrackedObjectCreate
+    ) -> TrackedObject:
+        """Start tracking a satellite."""
+        # Check for duplicate
+        result = await self._db.execute(
+            select(TrackedObject).where(
+                TrackedObject.user_id == user_id,
+                TrackedObject.norad_id == data.norad_id,
+            )
+        )
+        if result.scalar_one_or_none():
+            raise ConflictError(f"Already tracking NORAD ID {data.norad_id}")
+
+        obj = TrackedObject(
+            user_id=user_id,
+            norad_id=data.norad_id,
+            custom_label=data.custom_label,
+            custom_color=data.custom_color,
+            notes=data.notes,
+            is_favorite=data.is_favorite,
+        )
+        self._db.add(obj)
+        await self._db.commit()
+        await self._db.refresh(obj)
+        return obj
+
+    async def list_tracked(self, user_id: uuid.UUID) -> list[TrackedObject]:
+        """List all tracked objects for a user."""
+        result = await self._db.execute(
+            select(TrackedObject)
+            .where(TrackedObject.user_id == user_id)
+            .order_by(TrackedObject.created_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def update_tracked(
+        self, user_id: uuid.UUID, tracked_id: uuid.UUID, data: TrackedObjectUpdate
+    ) -> TrackedObject:
+        """Update a tracked object."""
+        result = await self._db.execute(
+            select(TrackedObject).where(
+                TrackedObject.id == tracked_id,
+                TrackedObject.user_id == user_id,
+            )
+        )
+        obj = result.scalar_one_or_none()
+        if not obj:
+            raise NotFoundError("Tracked object not found")
+
+        for key, value in data.model_dump(exclude_unset=True).items():
+            setattr(obj, key, value)
+
+        await self._db.commit()
+        await self._db.refresh(obj)
+        return obj
+
+    async def untrack_object(self, user_id: uuid.UUID, tracked_id: uuid.UUID) -> None:
+        """Stop tracking a satellite."""
+        result = await self._db.execute(
+            select(TrackedObject).where(
+                TrackedObject.id == tracked_id,
+                TrackedObject.user_id == user_id,
+            )
+        )
+        obj = result.scalar_one_or_none()
+        if not obj:
+            raise NotFoundError("Tracked object not found")
+        await self._db.delete(obj)
+        await self._db.commit()
+
+    async def get_tracked_czml(
+        self, user_id: uuid.UUID, propagation_minutes: int = 90
+    ) -> CZMLResponse:
+        """Generate CZML for all tracked objects of a user."""
+        tracked = await self.list_tracked(user_id)
+        if not tracked:
+            return CZMLResponse(
+                czml=[{"id": "document", "name": "Tracked", "version": "1.0"}],
+                object_count=0,
+            )
+        norad_ids = [t.norad_id for t in tracked]
+        return await self.generate_czml(
+            norad_ids=norad_ids, propagation_minutes=propagation_minutes
+        )

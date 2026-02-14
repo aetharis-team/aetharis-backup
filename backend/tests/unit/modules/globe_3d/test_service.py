@@ -1,0 +1,443 @@
+"""Tests for Globe3DService -- CZML generation, orbital ops, CRUD."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from sqlalchemy import select
+
+from backend.modules.globe_3d.models import SavedView, TrackedObject
+from backend.modules.globe_3d.service import Globe3DService
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from backend.core.models import User
+    from backend.shared.cache import RedisCache
+
+
+# -- Helpers ------------------------------------------------------------------
+
+
+def _make_satellite(norad_id: int = 25544, name: str = "ISS"):
+    """Create a mock Satellite-like object."""
+    sat = MagicMock()
+    sat.name = name
+    sat.norad_id = norad_id
+    sat.tle_line1 = "1 25544U 98067A   21256.71430694  .00001067  00000-0  30374-4 0  9993"
+    sat.tle_line2 = "2 25544  51.6436 213.5765 0001402 304.2495 203.4543 15.48919755302169"
+    sat.to_dict = lambda: {
+        "name": name,
+        "norad_id": norad_id,
+        "tle_line1": sat.tle_line1,
+        "tle_line2": sat.tle_line2,
+    }
+    return sat
+
+
+def _camera() -> dict:
+    return {"longitude": 2.35, "latitude": 48.86, "height": 10_000_000}
+
+
+# -- CZML / Orbital -----------------------------------------------------------
+
+
+class TestGenerateCZML:
+    """CZML generation via shared orbital utilities."""
+
+    @pytest.mark.anyio
+    async def test_generate_czml_by_norad_ids(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                return_value=[
+                    {"time": "2026-01-01T00:00:00", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66},
+                ],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.generate_czml",
+                return_value=[{"id": "document"}, {"id": "sat_25544"}],
+            ),
+        ):
+            resp = await svc.generate_czml(norad_ids=[25544])
+
+        assert resp.object_count == 1
+        assert len(resp.czml) == 2
+
+    @pytest.mark.anyio
+    async def test_generate_czml_by_category(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        sats = [_make_satellite(25544, "ISS"), _make_satellite(48274, "CSS")]
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=sats,
+            ),
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                return_value=[
+                    {"time": "2026-01-01T00:00:00", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66},
+                ],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.generate_czml",
+                return_value=[{"id": "document"}, {"id": "sat_25544"}, {"id": "sat_48274"}],
+            ),
+        ):
+            resp = await svc.generate_czml(category="stations")
+
+        assert resp.object_count == 2
+
+    @pytest.mark.anyio
+    async def test_generate_czml_correct_object_count(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(5)]
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=sats,
+            ),
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                return_value=[{"time": "t", "lat": 0, "lon": 0, "alt_km": 400, "velocity_km_s": 7.66}],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.generate_czml",
+                return_value=[{"id": "document"}] + [{"id": f"sat_{i}"} for i in range(5)],
+            ),
+        ):
+            resp = await svc.generate_czml(norad_ids=[0, 1, 2, 3, 4])
+
+        assert resp.object_count == 5
+
+    @pytest.mark.anyio
+    async def test_generate_czml_tle_not_found_skips(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+
+        with patch(
+            "backend.modules.globe_3d.service.fetch_tle",
+            new_callable=AsyncMock,
+            return_value=[],
+        ):
+            resp = await svc.generate_czml(norad_ids=[99999])
+
+        assert resp.object_count == 0
+        assert len(resp.czml) >= 1  # at least the document packet
+
+
+class TestGetGroundTrack:
+    @pytest.mark.anyio
+    async def test_ground_track_returns_points(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                return_value=[
+                    {"time": "2026-01-01T00:00:00", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66},
+                    {"time": "2026-01-01T00:01:00", "lat": 10.5, "lon": 20.5, "alt_km": 408.1, "velocity_km_s": 7.66},
+                ],
+            ),
+        ):
+            resp = await svc.get_ground_track(25544)
+
+        assert resp.norad_id == 25544
+        assert len(resp.points) == 2
+        assert resp.points[0].lat == 10.0
+
+    @pytest.mark.anyio
+    async def test_ground_track_tle_not_found(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+
+        with patch(
+            "backend.modules.globe_3d.service.fetch_tle",
+            new_callable=AsyncMock,
+            return_value=[],
+        ):
+            with pytest.raises(Exception, match="not found"):
+                await svc.get_ground_track(99999)
+
+
+class TestCheckVisibility:
+    @pytest.mark.anyio
+    async def test_visibility_returns_result(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.check_visibility",
+                new_callable=AsyncMock,
+                return_value={
+                    "altitude_deg": 45.2,
+                    "azimuth_deg": 135.6,
+                    "distance_km": 450.2,
+                    "is_visible": True,
+                },
+            ),
+        ):
+            resp = await svc.check_satellite_visibility(
+                25544, observer_lat=48.86, observer_lon=2.35
+            )
+
+        assert resp.is_visible is True
+        assert resp.altitude_deg == 45.2
+
+
+class TestGetOrbitalInfo:
+    @pytest.mark.anyio
+    async def test_orbital_info_returns_params(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.get_orbit_info",
+                return_value={
+                    "inclination_deg": 51.64,
+                    "eccentricity": 0.0001402,
+                    "period_minutes": 92.87,
+                    "altitude_km_approx": 408.0,
+                    "orbit_type": "LEO",
+                    "raan_deg": 213.58,
+                    "arg_perigee_deg": 304.25,
+                    "mean_motion_rev_day": 15.49,
+                },
+            ),
+        ):
+            resp = await svc.get_orbital_info(25544)
+
+        assert resp.orbit_type == "LEO"
+        assert resp.norad_id == 25544
+
+
+# -- CRUD SavedViews ----------------------------------------------------------
+
+
+class TestSavedViewsCRUD:
+    @pytest.mark.anyio
+    async def test_create_view(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import SavedViewCreate
+
+        data = SavedViewCreate(name="My View", camera_position=_camera())
+        view = await svc.create_view(test_user.id, data)
+
+        assert view.name == "My View"
+        assert view.id is not None
+
+    @pytest.mark.anyio
+    async def test_list_views(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import SavedViewCreate
+
+        await svc.create_view(test_user.id, SavedViewCreate(name="V1", camera_position=_camera()))
+        await svc.create_view(test_user.id, SavedViewCreate(name="V2", camera_position=_camera()))
+
+        views = await svc.list_views(test_user.id)
+        assert len(views) == 2
+
+    @pytest.mark.anyio
+    async def test_get_view(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import SavedViewCreate
+
+        created = await svc.create_view(test_user.id, SavedViewCreate(name="Get", camera_position=_camera()))
+        view = await svc.get_view(test_user.id, created.id)
+        assert view.name == "Get"
+
+    @pytest.mark.anyio
+    async def test_get_view_wrong_user(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import SavedViewCreate
+
+        created = await svc.create_view(test_user.id, SavedViewCreate(name="Private", camera_position=_camera()))
+        other_user_id = uuid.uuid4()
+
+        with pytest.raises(Exception):
+            await svc.get_view(other_user_id, created.id)
+
+    @pytest.mark.anyio
+    async def test_update_view(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import SavedViewCreate, SavedViewUpdate
+
+        created = await svc.create_view(test_user.id, SavedViewCreate(name="Old", camera_position=_camera()))
+        updated = await svc.update_view(test_user.id, created.id, SavedViewUpdate(name="New"))
+        assert updated.name == "New"
+
+    @pytest.mark.anyio
+    async def test_delete_view(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import SavedViewCreate
+
+        created = await svc.create_view(test_user.id, SavedViewCreate(name="Del", camera_position=_camera()))
+        await svc.delete_view(test_user.id, created.id)
+
+        with pytest.raises(Exception):
+            await svc.get_view(test_user.id, created.id)
+
+    @pytest.mark.anyio
+    async def test_create_duplicate_name_raises(
+        self, test_session: AsyncSession, cache: RedisCache, test_user: User
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import SavedViewCreate
+
+        await svc.create_view(test_user.id, SavedViewCreate(name="Dup", camera_position=_camera()))
+        with pytest.raises(Exception):
+            await svc.create_view(test_user.id, SavedViewCreate(name="Dup", camera_position=_camera()))
+
+    @pytest.mark.anyio
+    async def test_set_default_view(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import SavedViewCreate, SavedViewUpdate
+
+        v1 = await svc.create_view(test_user.id, SavedViewCreate(name="V1", camera_position=_camera()))
+        v2 = await svc.create_view(test_user.id, SavedViewCreate(name="V2", camera_position=_camera()))
+
+        await svc.update_view(test_user.id, v1.id, SavedViewUpdate(is_default=True))
+        await svc.update_view(test_user.id, v2.id, SavedViewUpdate(is_default=True))
+
+        # v1 should no longer be default
+        refreshed_v1 = await svc.get_view(test_user.id, v1.id)
+        refreshed_v2 = await svc.get_view(test_user.id, v2.id)
+        assert refreshed_v1.is_default is False
+        assert refreshed_v2.is_default is True
+
+
+# -- CRUD TrackedObjects ------------------------------------------------------
+
+
+class TestTrackedObjectsCRUD:
+    @pytest.mark.anyio
+    async def test_track_object(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        obj = await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
+        assert obj.norad_id == 25544
+
+    @pytest.mark.anyio
+    async def test_list_tracked(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
+        await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=48274))
+
+        tracked = await svc.list_tracked(test_user.id)
+        assert len(tracked) == 2
+
+    @pytest.mark.anyio
+    async def test_update_tracked(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate, TrackedObjectUpdate
+
+        created = await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
+        updated = await svc.update_tracked(
+            test_user.id, created.id, TrackedObjectUpdate(custom_label="ISS")
+        )
+        assert updated.custom_label == "ISS"
+
+    @pytest.mark.anyio
+    async def test_untrack_object(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        created = await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
+        await svc.untrack_object(test_user.id, created.id)
+
+        tracked = await svc.list_tracked(test_user.id)
+        assert len(tracked) == 0
+
+    @pytest.mark.anyio
+    async def test_track_duplicate_norad_raises(
+        self, test_session: AsyncSession, cache: RedisCache, test_user: User
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
+        with pytest.raises(Exception):
+            await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
+
+    @pytest.mark.anyio
+    async def test_get_tracked_czml(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
+        sat = _make_satellite()
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                return_value=[{"time": "t", "lat": 0, "lon": 0, "alt_km": 400, "velocity_km_s": 7.66}],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.generate_czml",
+                return_value=[{"id": "document"}, {"id": "sat_25544"}],
+            ),
+        ):
+            resp = await svc.get_tracked_czml(test_user.id)
+
+        assert resp.object_count >= 1
