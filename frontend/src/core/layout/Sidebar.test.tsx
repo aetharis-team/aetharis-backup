@@ -1,0 +1,101 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import Sidebar from "./Sidebar";
+
+const mockClearAuth = vi.fn();
+
+vi.mock("@/store/auth", () => ({
+  useAuthStore: vi.fn((selector: (s: Record<string, unknown>) => unknown) =>
+    selector({
+      user: { email: "test@test.com" },
+      clearAuth: mockClearAuth,
+    }),
+  ),
+}));
+
+const mockModules = [
+  { name: "cosmic_queries", displayName: "Cosmic Queries", locked: false, enabled: true },
+  { name: "discovery_engine", displayName: "Discovery Engine", locked: false, enabled: true },
+  { name: "launch_risk", displayName: "Launch Risk", locked: true, enabled: false },
+  { name: "globe_3d", displayName: "Globe 3D", locked: true, enabled: false },
+];
+
+function renderSidebar(collapsed = true, onToggle = vi.fn()) {
+  return {
+    onToggle,
+    ...render(
+      <MemoryRouter>
+        <Sidebar collapsed={collapsed} onToggle={onToggle} modules={mockModules} />
+      </MemoryRouter>,
+    ),
+  };
+}
+
+describe("Sidebar", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("renders sidebar element", () => {
+    renderSidebar();
+    expect(screen.getByTestId("sidebar")).toBeInTheDocument();
+  });
+
+  it("shows expand button when collapsed", () => {
+    renderSidebar(true);
+    expect(screen.getByLabelText("Expand sidebar")).toBeInTheDocument();
+  });
+
+  it("shows collapse button when expanded", () => {
+    renderSidebar(false);
+    expect(screen.getByLabelText("Collapse sidebar")).toBeInTheDocument();
+  });
+
+  it("calls onToggle when toggle button is clicked", async () => {
+    const user = userEvent.setup();
+    const { onToggle } = renderSidebar(true);
+    await user.click(screen.getByLabelText("Expand sidebar"));
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("toggles via [ key", () => {
+    const onToggle = vi.fn();
+    renderSidebar(true, onToggle);
+    fireEvent.keyDown(window, { key: "[" });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows module names when expanded", () => {
+    renderSidebar(false);
+    expect(screen.getByText("Cosmic Queries")).toBeInTheDocument();
+    expect(screen.getByText("Discovery Engine")).toBeInTheDocument();
+    expect(screen.getByText("Launch Risk")).toBeInTheDocument();
+    expect(screen.getByText("Globe 3D")).toBeInTheDocument();
+  });
+
+  it("shows lock icon for premium modules", () => {
+    renderSidebar(false);
+    const lockIcons = screen.getAllByLabelText("Premium");
+    expect(lockIcons.length).toBe(2);
+  });
+
+  it("shows LED pulse for active enabled modules", () => {
+    renderSidebar(false);
+    const activeLeds = screen.getAllByLabelText("Active");
+    expect(activeLeds.length).toBe(2);
+  });
+
+  it("shows logout button", () => {
+    renderSidebar(false);
+    expect(screen.getByLabelText("Logout")).toBeInTheDocument();
+  });
+
+  it("calls clearAuth on logout click", async () => {
+    const user = userEvent.setup();
+    renderSidebar(false);
+    await user.click(screen.getByLabelText("Logout"));
+    expect(mockClearAuth).toHaveBeenCalledTimes(1);
+  });
+});

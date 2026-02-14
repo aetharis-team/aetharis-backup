@@ -1,0 +1,16 @@
+import { useAuthStore } from "@/store/auth";
+
+export default function TopBar() {
+  return (
+    <header className="flex h-14 items-center justify-between border-b border-graphite bg-obsidian px-6">
+      <h1 className="font-display text-lg font-semibold text-text-primary">
+        Aetharis
+      </h1>
+      <div className="flex items-center gap-4">
+        <span className="text-sm text-text-secondary">
+          {useAuthStore((s) => s.user?.email)}
+        </span>
+      </div>
+    </header>
+  );
+}
