@@ -1,0 +1,416 @@
+"""API router for the Discovery Engine module."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from typing import TYPE_CHECKING, Any
+
+from fastapi import APIRouter, Depends, Query
+
+from backend.core.deps import get_cache, get_current_user, get_db
+from backend.core.exceptions import NotFoundError, ServiceUnavailableError
+from backend.modules.discovery_engine.poi_service import POIService
+from backend.modules.discovery_engine.rules_service import (
+    RulesService,
+    get_preset_rules,
+)
+from backend.modules.discovery_engine.schemas import (
+    BatchPOICreate,
+    DiscoveryRuleCreate,
+    DiscoveryRuleResponse,
+    ExternalMatchResponse,
+    InterpretResponse,
+    POIListResponse,
+    POIResponse,
+    POIStatsResponse,
+    ScanRequest,
+    ScanResponse,
+    StatusUpdateRequest,
+)
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from backend.core.models import User
+    from backend.shared.cache import RedisCache
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter()
+
+
+def _poi_to_response(poi: Any) -> POIResponse:
+    """Convert a POI ORM object to a response schema."""
+    ext_matches = []
+    if hasattr(poi, "external_matches") and poi.external_matches:
+        for m in poi.external_matches:
+            ep = m.external_poi
+            ext_matches.append(ExternalMatchResponse(
+                external_id=ep.external_id,
+                source=ep.source,
+                name=ep.name,
+                object_type=ep.object_type,
+                separation_arcsec=m.separation_arcsec,
+                confidence=m.confidence,
+            ))
+    return POIResponse(
+        id=poi.id,
+        source_id=poi.source_id,
+        rule_id=poi.rule_id,
+        rule_name=poi.rule_name,
+        status=poi.status,
+        score=poi.score,
+        ra=poi.ra,
+        dec=poi.dec,
+        source_data=poi.source_data,
+        anomalies=poi.anomalies,
+        interpretation=poi.interpretation,
+        notes=poi.notes,
+        region=poi.region,
+        created_at=poi.created_at,
+        updated_at=poi.updated_at,
+        external_matches=ext_matches,
+    )
+
+
+# -- Rules -------------------------------------------------------------------
+
+
+@router.get("/rules", response_model=list[DiscoveryRuleResponse])
+async def list_rules(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[DiscoveryRuleResponse]:
+    """List all rules (preset + custom)."""
+    svc = POIService(db)
+    db_rules = await svc.list_rules(user_id=user.id)
+    return [DiscoveryRuleResponse.model_validate(r, from_attributes=True) for r in db_rules]
+
+
+@router.post("/rules", response_model=DiscoveryRuleResponse, status_code=201)
+async def create_rule(
+    body: DiscoveryRuleCreate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> DiscoveryRuleResponse:
+    """Create a custom discovery rule."""
+    svc = POIService(db)
+    rule = await svc.save_rule(
+        user_id=user.id,
+        name=body.name,
+        description=body.description,
+        conditions=[c.model_dump() for c in body.conditions],
+        priority=body.priority.value,
+        tags=body.tags,
+    )
+    return DiscoveryRuleResponse.model_validate(rule, from_attributes=True)
+
+
+@router.post("/rules/{rule_id}/toggle")
+async def toggle_rule(
+    rule_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Toggle a rule's enabled state."""
+    svc = POIService(db)
+    new_state = await svc.toggle_rule(rule_id)
+    if new_state is None:
+        raise NotFoundError("Rule not found")
+    return {"enabled": new_state}
+
+
+@router.delete("/rules/{rule_id}", status_code=204)
+async def delete_rule(
+    rule_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Delete a custom rule (presets cannot be deleted)."""
+    svc = POIService(db)
+    if not await svc.delete_rule(rule_id):
+        raise NotFoundError("Rule not found or is a preset")
+
+
+# -- Scan --------------------------------------------------------------------
+
+
+@router.post("/scan", response_model=ScanResponse)
+async def scan_region(
+    body: ScanRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
+) -> ScanResponse:
+    """Scan a sky region for Points of Interest."""
+    from backend.modules.cosmic_queries.anomaly_service import AnomalyService
+    from backend.shared.data_sources.vizier import VizierSource
+
+    vizier = VizierSource(cache=cache, use_mock_data=True)
+
+    # Resolve coordinates
+    ra = body.ra
+    dec = body.dec
+    if body.target and (ra is None or dec is None):
+        resolved = await vizier.resolve_object_name(body.target)
+        if resolved is None:
+            raise NotFoundError(f"Object '{body.target}' not found")
+        ra = resolved["ra"]
+        dec = resolved["dec"]
+
+    if ra is None or dec is None:
+        raise NotFoundError("Coordinates or target name required")
+
+    # Query Gaia
+    try:
+        gaia_result = await vizier.query_catalog(
+            "gaia", ra=ra, dec=dec, radius=body.radius_deg, limit=500
+        )
+    except Exception as exc:
+        raise ServiceUnavailableError(f"Gaia query failed: {exc}") from exc
+
+    data = gaia_result.get("data", [])
+    if not data:
+        return ScanResponse(success=True, sources_scanned=0, anomalies_found=0, pois_found=0)
+
+    # Detect anomalies
+    anomaly_svc = AnomalyService()
+    anomaly_result = anomaly_svc.analyze_crossmatch_data(data)
+    source_anomalies = anomaly_result.get("source_anomalies", {})
+
+    # Convert to anomalies_by_source format
+    import pandas as pd
+    anomalies_by_source: dict[str, list[dict[str, Any]]] = {}
+    for sid, info in source_anomalies.items():
+        anomalies_by_source[sid] = info.get("anomalies", [])
+
+    # Evaluate rules
+    df = pd.DataFrame(data)
+    rules_svc = RulesService()
+    poi_results = rules_svc.evaluate_dataframe(df, anomalies_by_source)
+
+    # Persist POIs
+    poi_svc = POIService(db)
+    created_pois = []
+    for pr in poi_results:
+        # Find or create rule in DB for FK reference
+        db_rule = await _ensure_rule_in_db(poi_svc, pr.rule_id, pr.rule_name, user.id)
+        try:
+            poi = await poi_svc.create_poi(
+                user_id=user.id,
+                source_id=pr.source_id,
+                rule_id=db_rule.id,
+                rule_name=pr.rule_name,
+                score=pr.score,
+                ra=pr.ra,
+                dec=pr.dec,
+                source_data=pr.source_data,
+                anomalies=pr.anomalies,
+                region=body.target,
+            )
+            created_pois.append(poi)
+        except Exception:
+            logger.debug("Skipping duplicate POI %s", pr.source_id)
+
+    return ScanResponse(
+        success=True,
+        sources_scanned=len(data),
+        anomalies_found=anomaly_result.get("total_anomalies", 0),
+        pois_found=len(created_pois),
+        pois=[_poi_to_response(p) for p in created_pois],
+    )
+
+
+async def _ensure_rule_in_db(
+    poi_svc: POIService, preset_id: str, rule_name: str, user_id: uuid.UUID
+) -> Any:
+    """Ensure a preset rule exists in DB. Create if needed."""
+    from sqlalchemy import select
+
+    from backend.modules.discovery_engine.models import DiscoveryRule as RuleModel
+
+    result = await poi_svc._session.execute(
+        select(RuleModel).where(RuleModel.name == rule_name).limit(1)
+    )
+    existing = result.scalar_one_or_none()
+    if existing:
+        return existing
+
+    presets = get_preset_rules()
+    preset = next((p for p in presets if p.id == preset_id), None)
+    conditions = [{"field": c.field, "operator": c.operator, "value": c.value} for c in preset.conditions] if preset else []
+
+    return await poi_svc.save_rule(
+        name=rule_name,
+        conditions=conditions,
+        priority=preset.priority.value if preset else "medium",
+        tags=preset.tags if preset else [],
+        is_preset=True,
+    )
+
+
+# -- POIs --------------------------------------------------------------------
+
+
+@router.get("/pois", response_model=POIListResponse)
+async def list_pois(
+    status: str | None = Query(None),
+    min_score: float | None = Query(None, ge=0, le=100),
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> POIListResponse:
+    """List POIs with optional filtering."""
+    svc = POIService(db)
+    pois = await svc.list_pois(
+        user_id=user.id, status=status, min_score=min_score,
+        limit=limit, offset=offset,
+    )
+    return POIListResponse(
+        total=len(pois),
+        pois=[_poi_to_response(p) for p in pois],
+    )
+
+
+@router.get("/pois/{poi_id}", response_model=POIResponse)
+async def get_poi(
+    poi_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> POIResponse:
+    """Get a specific POI."""
+    svc = POIService(db)
+    poi = await svc.get_poi(poi_id)
+    if not poi:
+        raise NotFoundError("POI not found")
+    return _poi_to_response(poi)
+
+
+@router.post("/pois/batch")
+async def batch_create_pois(
+    body: BatchPOICreate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Batch create POIs from external source (e.g. Cosmic Queries)."""
+    svc = POIService(db)
+    created = 0
+    failed = 0
+    for item in body.pois:
+        try:
+            rule_id = uuid.UUID(item.rule_id) if len(item.rule_id) > 10 else None
+        except (ValueError, AttributeError):
+            rule_id = None
+
+        if rule_id is None:
+            db_rule = await _ensure_rule_in_db(svc, item.rule_id, item.rule_name, user.id)
+            rule_id = db_rule.id
+
+        try:
+            await svc.create_poi(
+                user_id=user.id,
+                source_id=item.source_id,
+                rule_id=rule_id,
+                rule_name=item.rule_name,
+                score=item.score,
+                ra=item.ra,
+                dec=item.dec,
+                source_data=item.source_data,
+                anomalies=item.anomalies,
+            )
+            created += 1
+        except Exception:
+            failed += 1
+
+    return {"success": True, "created": created, "failed": failed}
+
+
+@router.post("/pois/{poi_id}/status")
+async def update_poi_status(
+    poi_id: uuid.UUID,
+    body: StatusUpdateRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Update a POI's status."""
+    svc = POIService(db)
+    if not await svc.update_poi_status(poi_id, body.status.value, body.notes):
+        raise NotFoundError("POI not found")
+    return {"success": True}
+
+
+@router.post("/pois/{poi_id}/interpret", response_model=InterpretResponse)
+async def interpret_poi(
+    poi_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
+) -> InterpretResponse:
+    """Generate LLM interpretation for a POI."""
+    svc = POIService(db)
+    poi = await svc.get_poi(poi_id)
+    if not poi:
+        raise NotFoundError("POI not found")
+
+    try:
+        from backend.core.config import get_settings
+        from backend.shared.llm.agents import interpret_anomaly
+        from backend.shared.llm.client import create_llm_client
+
+        settings = get_settings()
+        llm = create_llm_client(settings)
+        if not llm or not llm.is_available:
+            return InterpretResponse(success=False, error="LLM service unavailable")
+
+        anomaly_data = {
+            "source_id": poi.source_id,
+            "rule_name": poi.rule_name,
+            "score": poi.score,
+            "ra": poi.ra,
+            "dec": poi.dec,
+            "anomalies": poi.anomalies,
+            "source_data": poi.source_data,
+        }
+        interpretation = await interpret_anomaly(llm, anomaly_data)
+        await svc.update_poi_interpretation(poi_id, interpretation)
+        return InterpretResponse(success=True, interpretation=interpretation)
+    except Exception as exc:
+        logger.warning("Interpretation failed for POI %s: %s", poi_id, exc)
+        return InterpretResponse(success=False, error=str(exc))
+
+
+@router.delete("/pois/{poi_id}", status_code=204)
+async def delete_poi(
+    poi_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Delete a POI."""
+    svc = POIService(db)
+    if not await svc.delete_poi(poi_id):
+        raise NotFoundError("POI not found")
+
+
+# -- Stats -------------------------------------------------------------------
+
+
+@router.get("/stats", response_model=POIStatsResponse)
+async def get_stats(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> POIStatsResponse:
+    """Get discovery statistics."""
+    svc = POIService(db)
+    stats = await svc.get_poi_stats(user.id)
+    db_rules = await svc.list_rules(user_id=user.id)
+    preset_count = sum(1 for r in db_rules if r.is_preset)
+    custom_count = sum(1 for r in db_rules if not r.is_preset)
+
+    return POIStatsResponse(
+        total=stats["total"],
+        by_status=stats["by_status"],
+        avg_score=stats["avg_score"],
+        rules={"preset_count": preset_count, "custom_count": custom_count},
+    )

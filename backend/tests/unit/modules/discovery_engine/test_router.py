@@ -1,0 +1,348 @@
+"""Tests for Discovery Engine router and module registration."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+from backend.core.base_module import ModuleTier
+
+if TYPE_CHECKING:
+    from httpx import AsyncClient
+
+MODULE_PREFIX = "/api/v1/modules/discovery-engine"
+
+
+# -- Module manifest ---------------------------------------------------------
+
+
+class TestModuleManifest:
+    def test_manifest_name(self):
+        from backend.modules.discovery_engine import DiscoveryEngineModule
+        m = DiscoveryEngineModule()
+        assert m.manifest.name == "discovery_engine"
+
+    def test_manifest_display_name(self):
+        from backend.modules.discovery_engine import DiscoveryEngineModule
+        m = DiscoveryEngineModule()
+        assert m.manifest.display_name == "Discovery Engine"
+
+    def test_manifest_tier(self):
+        from backend.modules.discovery_engine import DiscoveryEngineModule
+        m = DiscoveryEngineModule()
+        assert m.manifest.tier == ModuleTier.FREE
+
+    def test_manifest_version(self):
+        from backend.modules.discovery_engine import DiscoveryEngineModule
+        m = DiscoveryEngineModule()
+        assert m.manifest.version == "0.9.0"
+
+    def test_prefix(self):
+        from backend.modules.discovery_engine import DiscoveryEngineModule
+        m = DiscoveryEngineModule()
+        assert m.prefix == "/discovery-engine"
+
+
+class TestModuleRegistration:
+    def test_register_in_registry(self):
+        from backend.core.module_registry import ModuleRegistry
+        from backend.modules.discovery_engine import DiscoveryEngineModule
+
+        reg = ModuleRegistry()
+        mod = DiscoveryEngineModule()
+        reg.register(mod)
+        assert reg.get("discovery_engine") is mod
+
+    def test_registered_in_main(self):
+        from backend.main import registry
+        assert registry.get("discovery_engine") is not None
+
+
+# -- Auth required -----------------------------------------------------------
+
+
+class TestAuthRequired:
+    @pytest.mark.anyio
+    async def test_rules_no_auth_401(self, de_client: AsyncClient):
+        resp = await de_client.get(f"{MODULE_PREFIX}/rules")
+        assert resp.status_code == 401
+
+    @pytest.mark.anyio
+    async def test_pois_no_auth_401(self, de_client: AsyncClient):
+        resp = await de_client.get(f"{MODULE_PREFIX}/pois")
+        assert resp.status_code == 401
+
+    @pytest.mark.anyio
+    async def test_scan_no_auth_401(self, de_client: AsyncClient):
+        resp = await de_client.post(f"{MODULE_PREFIX}/scan", json={"target": "M31"})
+        assert resp.status_code == 401
+
+    @pytest.mark.anyio
+    async def test_stats_no_auth_401(self, de_client: AsyncClient):
+        resp = await de_client.get(f"{MODULE_PREFIX}/stats")
+        assert resp.status_code == 401
+
+    @pytest.mark.anyio
+    async def test_create_rule_no_auth_401(self, de_client: AsyncClient):
+        resp = await de_client.post(f"{MODULE_PREFIX}/rules", json={})
+        assert resp.status_code == 401
+
+    @pytest.mark.anyio
+    async def test_delete_poi_no_auth_401(self, de_client: AsyncClient):
+        resp = await de_client.delete(
+            f"{MODULE_PREFIX}/pois/00000000-0000-0000-0000-000000000001"
+        )
+        assert resp.status_code == 401
+
+
+# -- Rules endpoints ---------------------------------------------------------
+
+
+class TestRulesEndpoints:
+    @pytest.mark.anyio
+    async def test_list_rules_empty(self, de_client: AsyncClient, de_auth_headers):
+        resp = await de_client.get(f"{MODULE_PREFIX}/rules", headers=de_auth_headers)
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+    @pytest.mark.anyio
+    async def test_create_rule(self, de_client: AsyncClient, de_auth_headers):
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/rules",
+            json={
+                "name": "test_rule",
+                "conditions": [
+                    {"field": "bp_rp", "operator": ">", "value": 3.0},
+                ],
+                "priority": "high",
+                "tags": ["test"],
+            },
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 201
+        data = resp.json()
+        assert data["name"] == "test_rule"
+        assert data["priority"] == "high"
+        assert data["enabled"] is True
+        assert data["is_preset"] is False
+
+    @pytest.mark.anyio
+    async def test_create_and_list_rule(self, de_client: AsyncClient, de_auth_headers):
+        await de_client.post(
+            f"{MODULE_PREFIX}/rules",
+            json={
+                "name": "my_rule",
+                "conditions": [{"field": "g_mag", "operator": "<", "value": 10}],
+                "priority": "medium",
+            },
+            headers=de_auth_headers,
+        )
+        resp = await de_client.get(f"{MODULE_PREFIX}/rules", headers=de_auth_headers)
+        assert resp.status_code == 200
+        rules = resp.json()
+        assert len(rules) == 1
+        assert rules[0]["name"] == "my_rule"
+
+    @pytest.mark.anyio
+    async def test_toggle_rule(self, de_client: AsyncClient, de_auth_headers):
+        create_resp = await de_client.post(
+            f"{MODULE_PREFIX}/rules",
+            json={
+                "name": "toggle_me",
+                "conditions": [{"field": "bp_rp", "operator": ">", "value": 1}],
+                "priority": "low",
+            },
+            headers=de_auth_headers,
+        )
+        rule_id = create_resp.json()["id"]
+
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/rules/{rule_id}/toggle",
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json()["enabled"] is False
+
+    @pytest.mark.anyio
+    async def test_toggle_nonexistent_rule_404(self, de_client: AsyncClient, de_auth_headers):
+        fake_id = "00000000-0000-0000-0000-000000000099"
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/rules/{fake_id}/toggle",
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_delete_rule(self, de_client: AsyncClient, de_auth_headers):
+        create_resp = await de_client.post(
+            f"{MODULE_PREFIX}/rules",
+            json={
+                "name": "delete_me",
+                "conditions": [{"field": "x", "operator": "==", "value": 1}],
+                "priority": "low",
+            },
+            headers=de_auth_headers,
+        )
+        rule_id = create_resp.json()["id"]
+
+        resp = await de_client.delete(
+            f"{MODULE_PREFIX}/rules/{rule_id}",
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 204
+
+    @pytest.mark.anyio
+    async def test_delete_nonexistent_rule_404(self, de_client: AsyncClient, de_auth_headers):
+        fake_id = "00000000-0000-0000-0000-000000000099"
+        resp = await de_client.delete(
+            f"{MODULE_PREFIX}/rules/{fake_id}",
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 404
+
+
+# -- POI endpoints -----------------------------------------------------------
+
+
+class TestPOIEndpoints:
+    @pytest.mark.anyio
+    async def test_list_pois_empty(self, de_client: AsyncClient, de_auth_headers):
+        resp = await de_client.get(f"{MODULE_PREFIX}/pois", headers=de_auth_headers)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["total"] == 0
+        assert data["pois"] == []
+
+    @pytest.mark.anyio
+    async def test_get_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
+        fake_id = "00000000-0000-0000-0000-000000000001"
+        resp = await de_client.get(
+            f"{MODULE_PREFIX}/pois/{fake_id}",
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_delete_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
+        fake_id = "00000000-0000-0000-0000-000000000001"
+        resp = await de_client.delete(
+            f"{MODULE_PREFIX}/pois/{fake_id}",
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_update_status_not_found(self, de_client: AsyncClient, de_auth_headers):
+        fake_id = "00000000-0000-0000-0000-000000000001"
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/pois/{fake_id}/status",
+            json={"status": "reviewed"},
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_interpret_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
+        fake_id = "00000000-0000-0000-0000-000000000001"
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/pois/{fake_id}/interpret",
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_batch_create_pois(self, de_client: AsyncClient, de_auth_headers):
+        # First create a rule so we have a valid rule_id
+        rule_resp = await de_client.post(
+            f"{MODULE_PREFIX}/rules",
+            json={
+                "name": "batch_rule",
+                "conditions": [{"field": "x", "operator": ">", "value": 0}],
+                "priority": "medium",
+            },
+            headers=de_auth_headers,
+        )
+        rule_id = rule_resp.json()["id"]
+
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/pois/batch",
+            json={
+                "pois": [
+                    {
+                        "source_id": "src_1",
+                        "rule_id": rule_id,
+                        "rule_name": "batch_rule",
+                        "score": 55.0,
+                        "ra": 180.0,
+                        "dec": 45.0,
+                        "source_data": {"phot_g_mean_mag": 12.0},
+                        "anomalies": [],
+                    },
+                ],
+            },
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["success"] is True
+        assert data["created"] == 1
+        assert data["failed"] == 0
+
+
+# -- Scan endpoint -----------------------------------------------------------
+
+
+class TestScanEndpoint:
+    @pytest.mark.anyio
+    async def test_scan_target_not_found(self, de_client: AsyncClient, de_auth_headers):
+        with patch(
+            "backend.shared.data_sources.vizier.VizierSource",
+        ) as MockVizier:
+            instance = AsyncMock()
+            instance.resolve_object_name = AsyncMock(return_value=None)
+            MockVizier.return_value = instance
+
+            resp = await de_client.post(
+                f"{MODULE_PREFIX}/scan",
+                json={"target": "NonExistentObject123"},
+                headers=de_auth_headers,
+            )
+            assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_scan_empty_region(self, de_client: AsyncClient, de_auth_headers):
+        with patch(
+            "backend.shared.data_sources.vizier.VizierSource",
+        ) as MockVizier:
+            instance = AsyncMock()
+            instance.resolve_object_name = AsyncMock(
+                return_value={"ra": 10.0, "dec": 41.0}
+            )
+            instance.query_catalog = AsyncMock(return_value={"data": []})
+            MockVizier.return_value = instance
+
+            resp = await de_client.post(
+                f"{MODULE_PREFIX}/scan",
+                json={"target": "M31"},
+                headers=de_auth_headers,
+            )
+            assert resp.status_code == 200
+            data = resp.json()
+            assert data["success"] is True
+            assert data["sources_scanned"] == 0
+
+
+# -- Stats endpoint ----------------------------------------------------------
+
+
+class TestStatsEndpoint:
+    @pytest.mark.anyio
+    async def test_stats_empty(self, de_client: AsyncClient, de_auth_headers):
+        resp = await de_client.get(f"{MODULE_PREFIX}/stats", headers=de_auth_headers)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["total"] == 0
+        assert data["avg_score"] == 0.0
+        assert "rules" in data

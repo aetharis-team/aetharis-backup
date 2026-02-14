@@ -5,7 +5,6 @@ Async SQLAlchemy CRUD for POIs, discovery rules, external POIs, and matches.
 
 from __future__ import annotations
 
-import uuid as uuid_mod
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -13,13 +12,15 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 from backend.modules.discovery_engine.models import (
+    POI,
     DiscoveryRule,
     ExternalPOI,
-    POI,
     POIExternalMatch,
 )
 
 if TYPE_CHECKING:
+    import uuid as uuid_mod
+
     from sqlalchemy.ext.asyncio import AsyncSession
 
 
@@ -121,10 +122,7 @@ class POIService:
             query = query.where(POI.score >= min_score)
 
         order_col = getattr(POI, order_by, POI.score)
-        if descending:
-            query = query.order_by(order_col.desc())
-        else:
-            query = query.order_by(order_col.asc())
+        query = query.order_by(order_col.desc()) if descending else query.order_by(order_col.asc())
 
         query = query.limit(limit).offset(offset)
         result = await self._session.execute(query)

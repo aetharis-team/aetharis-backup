@@ -5,7 +5,7 @@ import uuid
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.modules.discovery_engine.models import DiscoveryRule, ExternalPOI, POI
+from backend.modules.discovery_engine.models import DiscoveryRule
 from backend.modules.discovery_engine.poi_service import POIService
 
 

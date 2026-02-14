@@ -102,7 +102,7 @@ class TestPOIsTable:
 
     @pytest.mark.anyio
     async def test_default_status_new(self, test_session: AsyncSession):
-        from backend.modules.discovery_engine.models import DiscoveryRule, POI
+        from backend.modules.discovery_engine.models import POI, DiscoveryRule
 
         rule = DiscoveryRule(name="r", conditions=[])
         test_session.add(rule)

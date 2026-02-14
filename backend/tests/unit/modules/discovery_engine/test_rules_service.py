@@ -1,6 +1,5 @@
 """Tests for RulesService -- preset rules, evaluation, operators, scoring."""
 
-import math
 
 import pandas as pd
 import pytest
@@ -14,7 +13,6 @@ from backend.modules.discovery_engine.rules_service import (
     get_preset_rules,
 )
 from backend.modules.discovery_engine.schemas import RulePriority
-
 
 # -- Preset rules -----------------------------------------------------------
 

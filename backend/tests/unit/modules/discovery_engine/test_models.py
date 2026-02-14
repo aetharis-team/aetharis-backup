@@ -8,9 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.modules.discovery_engine.models import (
+    POI,
     DiscoveryRule,
     ExternalPOI,
-    POI,
     POIExternalMatch,
 )
 
