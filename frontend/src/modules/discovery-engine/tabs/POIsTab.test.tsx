@@ -1,0 +1,75 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import POIsTab from "./POIsTab";
+
+const mockUsePOIs = vi.fn();
+const mockUpdateStatus = { mutate: vi.fn(), isPending: false };
+const mockInterpret = { mutate: vi.fn(), isPending: false };
+const mockDeletePOI = { mutate: vi.fn(), isPending: false };
+
+vi.mock("../api", () => ({
+  usePOIs: (...args: unknown[]) => mockUsePOIs(...args),
+  useUpdatePOIStatus: () => mockUpdateStatus,
+  useInterpretPOI: () => mockInterpret,
+  useDeletePOI: () => mockDeletePOI,
+}));
+
+const samplePOIs = [
+  {
+    id: "p1", source_id: "s1", rule_id: "r1", rule_name: "High PM",
+    status: "new", score: 90, ra: 10.5, dec: 20.3,
+    source_data: {}, anomalies: [], created_at: "2026-01-01T00:00:00Z",
+    external_matches: [],
+  },
+  {
+    id: "p2", source_id: "s2", rule_id: "r2", rule_name: "Color Excess",
+    status: "reviewed", score: 45, ra: 50.1, dec: -10.2,
+    source_data: {}, anomalies: [], created_at: "2026-01-02T00:00:00Z",
+    external_matches: [],
+  },
+];
+
+describe("POIsTab", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUsePOIs.mockReturnValue({
+      data: { total: 2, pois: samplePOIs },
+      isLoading: false,
+    });
+  });
+
+  it("renders status filter and min score input", () => {
+    render(<POIsTab />);
+    expect(screen.getByLabelText(/filter status/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/min score/i)).toBeInTheDocument();
+  });
+
+  it("renders POI cards with score and rule name", () => {
+    render(<POIsTab />);
+    expect(screen.getByText(/90/)).toBeInTheDocument();
+    expect(screen.getByText(/High PM/)).toBeInTheDocument();
+    expect(screen.getByText(/Color Excess/)).toBeInTheDocument();
+  });
+
+  it("displays total count", () => {
+    render(<POIsTab />);
+    expect(screen.getByText(/2 POIs/i)).toBeInTheDocument();
+  });
+
+  it("shows empty state when no POIs", () => {
+    mockUsePOIs.mockReturnValue({ data: { total: 0, pois: [] }, isLoading: false });
+    render(<POIsTab />);
+    expect(screen.getByText(/no points of interest/i)).toBeInTheDocument();
+  });
+
+  it("filters by status", async () => {
+    const user = userEvent.setup();
+    render(<POIsTab />);
+    await user.selectOptions(screen.getByLabelText(/filter status/i), "reviewed");
+    await user.click(screen.getByRole("button", { name: /apply/i }));
+    expect(mockUsePOIs).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "reviewed" }),
+    );
+  });
+});
