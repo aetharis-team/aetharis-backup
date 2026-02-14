@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.core.deps import get_cache, get_current_user, get_db, require_role
+from backend.core.deps import get_cache, get_db, require_role
 from backend.core.models import UserRole
 from backend.modules.globe_3d.schemas import (
     CZMLGenerateRequest,

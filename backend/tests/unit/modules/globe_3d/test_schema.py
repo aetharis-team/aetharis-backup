@@ -2,9 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-from sqlalchemy import inspect
-
 from backend.core.database import Base
 from backend.modules.globe_3d.models import SavedView, TrackedObject  # noqa: F401
 

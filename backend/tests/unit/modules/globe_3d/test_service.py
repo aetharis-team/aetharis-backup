@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy import select
 
-from backend.modules.globe_3d.models import SavedView, TrackedObject
+from backend.core.exceptions import ConflictError, NotFoundError
 from backend.modules.globe_3d.service import Globe3DService
 
 if TYPE_CHECKING:
@@ -187,13 +185,15 @@ class TestGetGroundTrack:
     ):
         svc = Globe3DService(db=test_session, cache=cache)
 
-        with patch(
-            "backend.modules.globe_3d.service.fetch_tle",
-            new_callable=AsyncMock,
-            return_value=[],
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=[],
+            ),
+            pytest.raises(Exception, match="not found"),
         ):
-            with pytest.raises(Exception, match="not found"):
-                await svc.get_ground_track(99999)
+            await svc.get_ground_track(99999)
 
 
 class TestCheckVisibility:
@@ -306,7 +306,7 @@ class TestSavedViewsCRUD:
         created = await svc.create_view(test_user.id, SavedViewCreate(name="Private", camera_position=_camera()))
         other_user_id = uuid.uuid4()
 
-        with pytest.raises(Exception):
+        with pytest.raises((NotFoundError, ConflictError)):
             await svc.get_view(other_user_id, created.id)
 
     @pytest.mark.anyio
@@ -326,7 +326,7 @@ class TestSavedViewsCRUD:
         created = await svc.create_view(test_user.id, SavedViewCreate(name="Del", camera_position=_camera()))
         await svc.delete_view(test_user.id, created.id)
 
-        with pytest.raises(Exception):
+        with pytest.raises((NotFoundError, ConflictError)):
             await svc.get_view(test_user.id, created.id)
 
     @pytest.mark.anyio
@@ -337,7 +337,7 @@ class TestSavedViewsCRUD:
         from backend.modules.globe_3d.schemas import SavedViewCreate
 
         await svc.create_view(test_user.id, SavedViewCreate(name="Dup", camera_position=_camera()))
-        with pytest.raises(Exception):
+        with pytest.raises((NotFoundError, ConflictError)):
             await svc.create_view(test_user.id, SavedViewCreate(name="Dup", camera_position=_camera()))
 
     @pytest.mark.anyio
@@ -411,7 +411,7 @@ class TestTrackedObjectsCRUD:
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
 
         await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
-        with pytest.raises(Exception):
+        with pytest.raises((NotFoundError, ConflictError)):
             await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
 
     @pytest.mark.anyio

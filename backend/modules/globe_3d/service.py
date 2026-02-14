@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -24,6 +23,8 @@ from backend.shared.orbital.czml import generate_czml
 from backend.shared.orbital.propagator import check_visibility, propagate_orbit
 
 if TYPE_CHECKING:
+    import uuid
+
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.modules.globe_3d.schemas import (
@@ -105,7 +106,6 @@ class Globe3DService:
                 # Build cartographic degrees array for CZML
                 cartographic: list[float] = []
                 for pt in trajectory:
-                    elapsed = 0  # simplified
                     cartographic.extend([pt["lon"], pt["lat"], pt["alt_km"] * 1000])
 
                 sat_dict = sat.to_dict()

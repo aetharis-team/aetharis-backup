@@ -21,7 +21,6 @@ from backend.modules.globe_3d.schemas import (
     VisibilityParams,
 )
 
-
 # -- SavedViewCreate ----------------------------------------------------------
 
 
