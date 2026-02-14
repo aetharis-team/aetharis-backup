@@ -5,6 +5,20 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-02-14
+
+### Added
+
+- Formula engine: asteval-based expression evaluator with security sandbox (`backend/shared/formula_engine.py`)
+- Formula storage: FormulaDefinition + FormulaVersion models with UUID PKs, module/key indexing, JSON parameters, versioning with revert support (`backend/shared/formula_models.py`, `backend/shared/formula_repository.py`)
+- Alembic migration for formula tables (`backend/migrations/versions/005_formula_tables.py`)
+- FormulaProvider: async loader with triple fallback (DB -> seed -> hardcoded defaults), per-module lazy loading (`backend/shared/formula_provider.py`)
+- Seed data: 18 formula definitions across 3 modules (launch_risk, cosmic_queries, discovery_engine) with scientifically sourced coefficients (`backend/shared/formula_seed.py`)
+- Formula CRUD API: GET/PUT/preview/revert endpoints at `/api/v1/formulas/` with admin-only write access (`backend/api/v1/formulas.py`, `backend/api/v1/formula_schemas.py`)
+- Seed data loader integrated in app startup (`backend/main.py`)
+- FormulaProvider wired into launch_risk, cosmic_queries, and discovery_engine routers for DB-driven coefficients
+- 151 new tests (formula engine, models, provider, repository, seed, API)
+
 ## [0.11.0] - 2026-02-14
 
 ### Added
