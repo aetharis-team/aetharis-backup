@@ -1,0 +1,403 @@
+"""Tests for launch_risk RiskService -- calculations, scoring, recommendations."""
+
+import uuid
+from datetime import UTC, datetime
+from unittest.mock import AsyncMock
+
+import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.modules.launch_risk.service import RiskService
+
+# -- Helpers ------------------------------------------------------------------
+
+
+def _site(lat: float = 28.396, lon: float = -80.605, **kw):
+    return {"lat": lat, "lon": lon, **kw}
+
+
+def _orbit(alt_min: int = 350, alt_max: int = 450, typical_inc: float = 51.6, **kw):
+    return {"alt_min": alt_min, "alt_max": alt_max, "typical_inc": typical_inc, **kw}
+
+
+def _space_object(
+    name: str = "OBJ",
+    norad_id: int = 10000,
+    object_type: str = "PAYLOAD",
+    lat: float = 29.0,
+    lon: float = -80.0,
+    alt_km: float = 400.0,
+):
+    return {
+        "name": name,
+        "norad_id": norad_id,
+        "object_type": object_type,
+        "lat": lat,
+        "lon": lon,
+        "alt_km": alt_km,
+    }
+
+
+# -- TestGetRiskLevel ---------------------------------------------------------
+
+
+class TestGetRiskLevel:
+    """Risk level from score."""
+
+    def test_low(self):
+        assert RiskService.get_risk_level(10) == "Low"
+
+    def test_medium(self):
+        assert RiskService.get_risk_level(30) == "Medium"
+
+    def test_high(self):
+        assert RiskService.get_risk_level(50) == "High"
+
+    def test_critical(self):
+        assert RiskService.get_risk_level(70) == "Critical"
+
+    def test_boundary_low_medium(self):
+        assert RiskService.get_risk_level(20) == "Medium"
+
+    def test_boundary_medium_high(self):
+        assert RiskService.get_risk_level(40) == "High"
+
+    def test_boundary_high_critical(self):
+        assert RiskService.get_risk_level(60) == "Critical"
+
+    def test_zero(self):
+        assert RiskService.get_risk_level(0) == "Low"
+
+
+# -- TestCalculateOrbitalDensity ---------------------------------------------
+
+
+class TestCalculateOrbitalDensity:
+    """Orbital density calculation."""
+
+    def test_empty_objects(self):
+        result = RiskService.calculate_orbital_density([], 350, 450)
+        assert result["total_objects"] == 0
+        assert result["risk_level"] == "unknown"
+
+    def test_counts_by_type(self):
+        objects = [
+            _space_object(object_type="DEBRIS"),
+            _space_object(object_type="DEBRIS"),
+            _space_object(object_type="ROCKET BODY"),
+            _space_object(object_type="PAYLOAD"),
+        ]
+        result = RiskService.calculate_orbital_density(objects, 350, 450)
+        assert result["debris_count"] == 2
+        assert result["rocket_body_count"] == 1
+        assert result["satellite_count"] == 1
+        assert result["total_objects"] == 4
+
+    def test_density_calculation(self):
+        objects = [_space_object() for _ in range(10)]
+        result = RiskService.calculate_orbital_density(objects, 350, 450)
+        assert result["density_per_1000km3"] >= 0
+        assert result["shell_volume_km3"] > 0
+        assert result["total_objects"] == 10
+
+    def test_risk_level_low(self):
+        result = RiskService.calculate_orbital_density([_space_object()], 350, 450)
+        # Single object in large volume -> low
+        assert result["risk_level"] == "low"
+
+
+# -- TestGenerateTrajectoryPoints --------------------------------------------
+
+
+class TestGenerateTrajectoryPoints:
+    """Trajectory generation."""
+
+    def test_default_30_points(self):
+        points = RiskService.generate_trajectory_points(_site(), _orbit())
+        assert len(points) == 30
+
+    def test_altitude_increases(self):
+        points = RiskService.generate_trajectory_points(_site(), _orbit())
+        assert points[0]["alt_km"] < points[-1]["alt_km"]
+
+    def test_starts_near_site(self):
+        site = _site(lat=28.396, lon=-80.605)
+        points = RiskService.generate_trajectory_points(site, _orbit())
+        assert abs(points[0]["lat"] - 28.396) < 0.1
+        assert abs(points[0]["lon"] - (-80.605)) < 0.1
+
+    def test_custom_num_points(self):
+        points = RiskService.generate_trajectory_points(_site(), _orbit(), num_points=10)
+        assert len(points) == 10
+
+    def test_near_pole(self):
+        site = _site(lat=89.5, lon=0.0)
+        orbit = _orbit(typical_inc=90.0)
+        points = RiskService.generate_trajectory_points(site, orbit)
+        assert len(points) == 30
+
+    def test_single_point(self):
+        points = RiskService.generate_trajectory_points(_site(), _orbit(), num_points=1)
+        assert len(points) == 1
+        assert points[0]["alt_km"] == 0
+
+
+# -- TestCalculateCollisionProbability ---------------------------------------
+
+
+class TestCalculateCollisionProbability:
+    """Collision probability calculation."""
+
+    def test_empty_objects(self):
+        prob, approaches = RiskService.calculate_collision_probability(
+            _site(), _orbit(), []
+        )
+        assert prob == 0.001
+        assert approaches == []
+
+    def test_invalid_positions_filtered(self):
+        objects = [{"name": "BAD", "lat": None, "lon": None, "alt_km": None}]
+        prob, _approaches = RiskService.calculate_collision_probability(
+            _site(), _orbit(), objects
+        )
+        assert prob == 0.001
+
+    def test_close_object_detected(self):
+        # Place object near trajectory
+        site = _site(lat=28.396, lon=-80.605)
+        orbit = _orbit(alt_min=350, alt_max=450)
+        obj = _space_object(
+            name="CLOSE OBJ",
+            norad_id=99999,
+            lat=28.5,
+            lon=-80.5,
+            alt_km=200.0,
+        )
+        prob, _approaches = RiskService.calculate_collision_probability(
+            site, orbit, [obj], threshold_km=50.0
+        )
+        assert prob >= 0.001
+
+    def test_deduplicate_norad(self):
+        site = _site(lat=28.396, lon=-80.605)
+        orbit = _orbit()
+        # Same NORAD ID, different positions
+        obj1 = _space_object(norad_id=11111, lat=28.5, lon=-80.5, alt_km=100)
+        obj2 = _space_object(norad_id=11111, lat=28.6, lon=-80.4, alt_km=150)
+        _, approaches = RiskService.calculate_collision_probability(
+            site, orbit, [obj1, obj2], threshold_km=100.0
+        )
+        norad_ids = [a["norad_id"] for a in approaches]
+        assert len(set(norad_ids)) == len(norad_ids)
+
+    def test_probability_increases_with_more_objects(self):
+        site = _site(lat=28.396, lon=-80.605)
+        orbit = _orbit()
+        few = [_space_object(norad_id=i, lat=28.5, lon=-80.5, alt_km=200) for i in range(2)]
+        many = [_space_object(norad_id=i, lat=28.5, lon=-80.5, alt_km=200) for i in range(20)]
+        prob_few, _ = RiskService.calculate_collision_probability(
+            site, orbit, few, threshold_km=100.0
+        )
+        prob_many, _ = RiskService.calculate_collision_probability(
+            site, orbit, many, threshold_km=100.0
+        )
+        assert prob_many >= prob_few
+
+
+# -- TestCalculateRiskFactors ------------------------------------------------
+
+
+class TestCalculateRiskFactors:
+    """5-factor risk scoring."""
+
+    def test_all_factors_computed(self):
+        density = {"density_per_1000km3": 0.005, "total_objects": 50}
+        factors = RiskService.calculate_risk_factors(density, 5.0, [{}] * 3, 12)
+        assert factors.debris_density > 0
+        assert factors.collision_probability > 0
+        assert factors.conjunction_events > 0
+        assert factors.orbital_congestion > 0
+        assert factors.temporal > 0
+
+    def test_temporal_day_higher_than_night(self):
+        density = {"density_per_1000km3": 0.001, "total_objects": 10}
+        day = RiskService.calculate_risk_factors(density, 1.0, [], 12)
+        night = RiskService.calculate_risk_factors(density, 1.0, [], 2)
+        assert day.temporal > night.temporal
+
+    def test_factors_capped(self):
+        density = {"density_per_1000km3": 1.0, "total_objects": 500}
+        factors = RiskService.calculate_risk_factors(density, 1000.0, [{}] * 100, 12)
+        assert factors.debris_density <= 25
+        assert factors.collision_probability <= 30
+        assert factors.conjunction_events <= 20
+        assert factors.orbital_congestion <= 15
+        assert factors.temporal <= 10
+
+    def test_log_collision_scoring(self):
+        """Verify log-scale collision probability scoring (NASA CARA correction)."""
+        density = {"density_per_1000km3": 0.001, "total_objects": 10}
+        # Low prob should produce low score
+        low = RiskService.calculate_risk_factors(density, 0.0001, [], 12)
+        # Higher prob should produce higher score
+        high = RiskService.calculate_risk_factors(density, 0.1, [], 12)
+        assert high.collision_probability > low.collision_probability
+
+
+# -- TestGenerateRecommendations ---------------------------------------------
+
+
+class TestGenerateRecommendations:
+    """Safety recommendations."""
+
+    def _make_factors(self, **kw):
+        from backend.modules.launch_risk.service import _RiskFactors
+        return _RiskFactors(**kw)
+
+    def test_low_risk_nominal(self):
+        factors = self._make_factors(debris_density=5.0, collision_probability=3.0)
+        recs = RiskService.generate_recommendations(factors, {}, [], 10.0)
+        assert any("nominal" in r.lower() for r in recs)
+
+    def test_high_debris_warning(self):
+        factors = self._make_factors(debris_density=20.0)
+        recs = RiskService.generate_recommendations(factors, {"debris_count": 10}, [], 40.0)
+        assert any("altitude" in r.lower() or "debris" in r.lower() for r in recs)
+
+    def test_many_approaches_warning(self):
+        factors = self._make_factors()
+        approaches = [{"distance_km": 5.0}] * 6
+        recs = RiskService.generate_recommendations(factors, {}, approaches, 30.0)
+        assert any("monitor" in r.lower() or "conjunction" in r.lower() for r in recs)
+
+    def test_high_collision_warning(self):
+        factors = self._make_factors(collision_probability=15.0)
+        recs = RiskService.generate_recommendations(factors, {}, [], 40.0)
+        assert any("conjunction" in r.lower() or "18 sds" in r.lower() for r in recs)
+
+    def test_critical_risk_delay(self):
+        factors = self._make_factors(debris_density=25, collision_probability=30)
+        recs = RiskService.generate_recommendations(factors, {"debris_count": 100}, [{}] * 10, 70.0)
+        assert any("delay" in r.lower() or "high risk" in r.lower() for r in recs)
+
+
+# -- TestGenerateOptimalWindows ----------------------------------------------
+
+
+class TestGenerateOptimalWindows:
+    """72h launch window forecast."""
+
+    def test_generates_windows(self):
+        windows = RiskService.generate_optimal_windows(12, 30.0)
+        assert len(windows) > 0
+
+    def test_sorted_by_risk(self):
+        windows = RiskService.generate_optimal_windows(12, 30.0)
+        scores = [w["risk_score"] for w in windows]
+        assert scores == sorted(scores)
+
+    def test_top3_marked_best(self):
+        windows = RiskService.generate_optimal_windows(12, 30.0)
+        best = [w for w in windows if w.get("is_best")]
+        assert len(best) == min(3, len(windows))
+
+    def test_risk_varies(self):
+        windows = RiskService.generate_optimal_windows(12, 30.0)
+        scores = {w["risk_score"] for w in windows}
+        assert len(scores) > 1  # Not all identical
+
+
+# -- TestAssessLaunchRisk (Integration) --------------------------------------
+
+
+class TestAssessLaunchRisk:
+    """End-to-end risk assessment."""
+
+    def test_returns_complete_result(self):
+        site = _site(lat=28.396, lon=-80.605)
+        orbit = _orbit()
+        dt = datetime(2026, 3, 15, 14, 0, tzinfo=UTC)
+        result = RiskService.assess_launch_risk(site, orbit, dt, [])
+        assert "overall_risk_score" in result
+        assert "risk_level" in result
+        assert "success_probability" in result
+        assert "collision_probability" in result
+        assert "conjunction_events" in result
+        assert "risk_factors" in result
+        assert "recommendations" in result
+        assert "optimal_windows" in result
+        assert "density_analysis" in result
+
+    def test_risk_level_valid(self):
+        site = _site()
+        orbit = _orbit()
+        dt = datetime(2026, 3, 15, 14, 0, tzinfo=UTC)
+        result = RiskService.assess_launch_risk(site, orbit, dt, [])
+        assert result["risk_level"] in {"Low", "Medium", "High", "Critical"}
+
+    def test_score_in_range(self):
+        site = _site()
+        orbit = _orbit()
+        dt = datetime(2026, 3, 15, 14, 0, tzinfo=UTC)
+        result = RiskService.assess_launch_risk(site, orbit, dt, [])
+        assert 0 <= result["overall_risk_score"] <= 100
+
+    def test_success_probability_in_range(self):
+        site = _site()
+        orbit = _orbit()
+        dt = datetime(2026, 3, 15, 14, 0, tzinfo=UTC)
+        result = RiskService.assess_launch_risk(site, orbit, dt, [])
+        assert 50 <= result["success_probability"] <= 99.5
+
+    def test_with_objects(self):
+        site = _site()
+        orbit = _orbit()
+        dt = datetime(2026, 3, 15, 14, 0, tzinfo=UTC)
+        objects = [
+            _space_object(norad_id=i, lat=29 + i * 0.1, lon=-80, alt_km=400)
+            for i in range(10)
+        ]
+        result = RiskService.assess_launch_risk(site, orbit, dt, objects)
+        assert result["overall_risk_score"] >= 0
+        assert isinstance(result["recommendations"], list)
+        assert len(result["recommendations"]) > 0
+
+    def test_recommendations_nonempty(self):
+        site = _site()
+        orbit = _orbit()
+        dt = datetime(2026, 3, 15, 14, 0, tzinfo=UTC)
+        result = RiskService.assess_launch_risk(site, orbit, dt, [])
+        assert len(result["recommendations"]) > 0
+
+
+# -- TestSaveAssessment ------------------------------------------------------
+
+
+class TestSaveAssessment:
+    """Persistence."""
+
+    @pytest.mark.anyio
+    async def test_save_assessment(self, test_session: AsyncSession):
+        svc = RiskService(db=test_session, cache=AsyncMock())
+        uid = uuid.uuid4()
+        result = {
+            "overall_risk_score": 25.0,
+            "risk_level": "Medium",
+            "success_probability": 87.5,
+            "collision_probability": 0.001,
+            "conjunction_events": 3,
+            "risk_factors": {"debris_density": 10.0, "total": 25.0},
+            "high_risk_objects": [],
+            "recommendations": ["Monitor"],
+            "optimal_windows": [],
+            "density_analysis": {"density": 0.005},
+        }
+        ra = await svc.save_assessment(
+            result=result,
+            user_id=uid,
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+        )
+        assert ra.id is not None
+        assert ra.overall_score == 25.0
+        assert ra.user_id == uid

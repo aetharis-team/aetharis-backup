@@ -5,6 +5,21 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.10.0] - 2026-02-14
+
+### Added
+
+- Launch Risk module: first PREMIUM module for satellite launch risk assessment and collision analysis (`backend/modules/launch_risk/`)
+- ORM model: `RiskAssessment` (lr_risk_assessments) with UUID PK, FK to users with CASCADE, 5 JSON columns (risk_factors, high_risk_objects, recommendations, optimal_windows, density_analysis), indexes on user_id and (launch_site, target_orbit) (`backend/modules/launch_risk/models.py`)
+- Alembic migration for launch risk table (`backend/migrations/versions/003_launch_risk_tables.py`)
+- Pydantic schemas: 10 schemas -- RiskAssessmentRequest, RiskFactorsSchema, HighRiskObjectSchema, RiskAssessmentResponse, LaunchSiteSchema/TargetOrbitSchema with list responses, OrbitalDataResponse, DataSourcesStatusResponse (`backend/modules/launch_risk/schemas.py`)
+- Launch site and orbit config: 10 launch sites (Cape Canaveral, Kourou, Vandenberg, Baikonur, Jiuquan, Tanegashima, Sriharikota, Plesetsk, Mahia Peninsula, Starbase Boca Chica), 6 target orbit regimes (LEO 400km, LEO 550km Starlink, SSO 600km, MEO 20000km, GTO, GEO) (`backend/modules/launch_risk/config.py`)
+- RiskService: 5-factor risk model (debris_density 0-25, collision_probability 0-30, conjunction_events 0-20, orbital_congestion 0-15, temporal 0-10), log-scale collision probability scoring aligned with NASA CARA thresholds, exponential trajectory model, vectorized NumPy distance calculations, orbital density analysis, recommendation generation, optimal launch window computation, DB persistence (`backend/modules/launch_risk/service.py`)
+- Formula definitions: 15 FormulaDefinition entries prefixed `launch_risk.*` with NASA CARA source attribution for collision probability correction (`backend/modules/launch_risk/formulas.py`)
+- API router: 11 endpoints under `/api/v1/modules/launch-risk/` -- sites list/detail, orbits list/detail, TLE categories/by-category, SpaceTrack status/objects, orbital-data, data-sources/status, POST /assess (PREMIUM only) (`backend/modules/launch_risk/router.py`)
+- Module registration: LaunchRiskModule (PREMIUM tier, v0.10.0) registered in app factory (`backend/modules/launch_risk/__init__.py`, `backend/main.py`)
+- 140 new unit tests (schema: 8, models: 9, schemas: 16, config: 9, service: 43, formulas: 14, router: 41)
+
 ## [0.9.0] - 2026-02-14
 
 ### Added
