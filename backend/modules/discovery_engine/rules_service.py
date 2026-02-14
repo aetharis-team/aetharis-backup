@@ -19,6 +19,8 @@ from backend.modules.discovery_engine.schemas import RulePriority
 if TYPE_CHECKING:
     import pandas as pd
 
+    from backend.shared.formula_provider import FormulaProvider
+
 logger = logging.getLogger(__name__)
 
 
@@ -108,7 +110,14 @@ def compute_poi_score(
 # -- Preset rules ------------------------------------------------------------
 
 
-def get_preset_rules() -> list[DiscoveryRule]:
+def _fc(formulas: FormulaProvider | None, key: str, param: str, default: Any) -> Any:
+    """Get coefficient from FormulaProvider or return default."""
+    if formulas is not None:
+        return formulas.get_coefficient(key, param, default)
+    return default
+
+
+def get_preset_rules(formulas: FormulaProvider | None = None) -> list[DiscoveryRule]:
     """Return the 6 built-in preset discovery rules."""
     return [
         DiscoveryRule(
@@ -116,9 +125,18 @@ def get_preset_rules() -> list[DiscoveryRule]:
             name="White Dwarf Hunt",
             description="Find nearby white dwarf candidates based on parallax and blue colors",
             conditions=[
-                RuleCondition(field="parallax", operator=">", value=20),
-                RuleCondition(field="bp_rp", operator="<", value=0.5),
-                RuleCondition(field="phot_g_mean_mag", operator=">", value=10),
+                RuleCondition(
+                    field="parallax", operator=">",
+                    value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "parallax_min", 20),
+                ),
+                RuleCondition(
+                    field="bp_rp", operator="<",
+                    value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "bp_rp_max", 0.5),
+                ),
+                RuleCondition(
+                    field="phot_g_mean_mag", operator=">",
+                    value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "g_mag_min", 10),
+                ),
             ],
             priority=RulePriority.HIGH,
             is_preset=True,
@@ -129,7 +147,10 @@ def get_preset_rules() -> list[DiscoveryRule]:
             name="Red Outliers",
             description="Find extremely red objects (cool stars, dusty sources, distant galaxies)",
             conditions=[
-                RuleCondition(field="bp_rp", operator=">", value=4.5),
+                RuleCondition(
+                    field="bp_rp", operator=">",
+                    value=_fc(formulas, "discovery_engine.red_outliers", "bp_rp_min", 4.5),
+                ),
             ],
             priority=RulePriority.MEDIUM,
             is_preset=True,
@@ -140,7 +161,10 @@ def get_preset_rules() -> list[DiscoveryRule]:
             name="Photometric Mismatch",
             description="Sources with significant photometric discordances between catalogs",
             conditions=[
-                RuleCondition(field="_photometric_sigma", operator=">", value=5),
+                RuleCondition(
+                    field="_photometric_sigma", operator=">",
+                    value=_fc(formulas, "discovery_engine.photometric_mismatch", "sigma_threshold", 5),
+                ),
             ],
             priority=RulePriority.HIGH,
             is_preset=True,
@@ -151,7 +175,10 @@ def get_preset_rules() -> list[DiscoveryRule]:
             name="Missing Crossmatch",
             description="Bright Gaia sources without expected 2MASS counterpart",
             conditions=[
-                RuleCondition(field="phot_g_mean_mag", operator="<", value=14),
+                RuleCondition(
+                    field="phot_g_mean_mag", operator="<",
+                    value=_fc(formulas, "discovery_engine.missing_crossmatch", "g_mag_max", 14),
+                ),
                 RuleCondition(field="j_mag", operator="is_null", value=None),
             ],
             priority=RulePriority.MEDIUM,
@@ -163,7 +190,10 @@ def get_preset_rules() -> list[DiscoveryRule]:
             name="High Proper Motion",
             description="Stars with high proper motion (fast-moving, likely nearby)",
             conditions=[
-                RuleCondition(field="_pm_total", operator=">", value=200),
+                RuleCondition(
+                    field="_pm_total", operator=">",
+                    value=_fc(formulas, "discovery_engine.high_proper_motion", "pm_total_min", 200),
+                ),
             ],
             priority=RulePriority.MEDIUM,
             is_preset=True,
@@ -189,8 +219,12 @@ def get_preset_rules() -> list[DiscoveryRule]:
 class RulesService:
     """Stateless rules evaluation engine."""
 
-    def __init__(self, rules: list[DiscoveryRule] | None = None) -> None:
-        self.rules = rules if rules is not None else get_preset_rules()
+    def __init__(
+        self,
+        rules: list[DiscoveryRule] | None = None,
+        formulas: FormulaProvider | None = None,
+    ) -> None:
+        self.rules = rules if rules is not None else get_preset_rules(formulas)
 
     def get_preset_rules(self) -> list[DiscoveryRule]:
         """Return the preset rules."""

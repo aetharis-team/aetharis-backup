@@ -28,6 +28,7 @@ from backend.modules.discovery_engine.schemas import (
     ScanResponse,
     StatusUpdateRequest,
 )
+from backend.shared.formula_provider import FormulaProvider
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -174,8 +175,12 @@ async def scan_region(
     if not data:
         return ScanResponse(success=True, sources_scanned=0, anomalies_found=0, pois_found=0)
 
+    # Load formula provider
+    provider = FormulaProvider(db=db)
+    await provider.load("discovery_engine")
+
     # Detect anomalies
-    anomaly_svc = AnomalyService()
+    anomaly_svc = AnomalyService(formulas=provider)
     anomaly_result = anomaly_svc.analyze_crossmatch_data(data)
     source_anomalies = anomaly_result.get("source_anomalies", {})
 
@@ -187,7 +192,7 @@ async def scan_region(
 
     # Evaluate rules
     df = pd.DataFrame(data)
-    rules_svc = RulesService()
+    rules_svc = RulesService(formulas=provider)
     poi_results = rules_svc.evaluate_dataframe(df, anomalies_by_source)
 
     # Persist POIs

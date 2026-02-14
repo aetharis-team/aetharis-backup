@@ -7,14 +7,13 @@ import math
 import pytest
 
 from backend.shared.formula_engine import (
+    MAX_EXPRESSION_LENGTH,
     EnrichedFormulaDefinition,
     FormulaDefinition,
     FormulaEngine,
     FormulaEvaluationError,
-    MAX_EXPRESSION_LENGTH,
     ParameterSpec,
 )
-
 
 # ---------------------------------------------------------------------------
 # FormulaDefinition (deplace depuis cosmic_queries/formulas.py)

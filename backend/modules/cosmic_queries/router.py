@@ -28,6 +28,7 @@ from backend.modules.cosmic_queries.schemas import (
 )
 from backend.modules.cosmic_queries.service import CatalogService
 from backend.shared.data_sources.vizier import VizierSource
+from backend.shared.formula_provider import FormulaProvider
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -163,8 +164,11 @@ async def crossmatch(
 async def detect_anomalies(
     req: AnomalyRequest,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ) -> AnomalyResponse:
-    svc = AnomalyService()
+    provider = FormulaProvider(db=db)
+    await provider.load("cosmic_queries")
+    svc = AnomalyService(formulas=provider)
     result = svc.analyze_crossmatch_data(
         req.data,
         sigma_threshold=req.sigma_threshold,

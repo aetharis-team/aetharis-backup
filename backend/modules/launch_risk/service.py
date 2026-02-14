@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.shared.cache import RedisCache
+    from backend.shared.formula_provider import FormulaProvider
 
 logger = logging.getLogger(__name__)
 
@@ -61,23 +62,39 @@ class _RiskFactors:
 # -- Service ------------------------------------------------------------------
 
 
+def _fc(formulas: FormulaProvider | None, key: str, param: str, default: Any) -> Any:
+    """Get coefficient from FormulaProvider or return default."""
+    if formulas is not None:
+        return formulas.get_coefficient(key, param, default)
+    return default
+
+
 class RiskService:
     """Launch risk assessment service."""
 
-    def __init__(self, db: AsyncSession, cache: RedisCache) -> None:
+    def __init__(
+        self, db: AsyncSession, cache: RedisCache, formulas: FormulaProvider | None = None
+    ) -> None:
         self._db = db
         self._cache = cache
+        self._formulas = formulas
 
     # -- Risk level -----------------------------------------------------------
 
     @staticmethod
-    def get_risk_level(score: float) -> str:
+    def get_risk_level(
+        score: float, formulas: FormulaProvider | None = None
+    ) -> str:
         """Determine risk level from score."""
-        if score < 20:
+        k = "launch_risk.risk_level_thresholds"
+        low = _fc(formulas, k, "low", 20)
+        medium = _fc(formulas, k, "medium", 40)
+        high = _fc(formulas, k, "high", 60)
+        if score < low:
             return "Low"
-        if score < 40:
+        if score < medium:
             return "Medium"
-        if score < 60:
+        if score < high:
             return "High"
         return "Critical"
 
@@ -260,42 +277,45 @@ class RiskService:
         collision_prob: float,
         close_approaches: list[dict[str, Any]],
         launch_hour: int,
+        formulas: FormulaProvider | None = None,
     ) -> _RiskFactors:
         """Calculate the 5 risk factors with log-scale Pc scoring."""
         factors = _RiskFactors()
 
         # 1. Debris density (0-25)
         density = density_analysis.get("density_per_1000km3", 0)
-        factors.debris_density = min(density * 2500, 25)
+        dd_k = _fc(formulas, "launch_risk.debris_density_scale", "k", 2500)
+        dd_max = _fc(formulas, "launch_risk.debris_density_scale", "max_score", 25)
+        factors.debris_density = min(density * dd_k, dd_max)
 
         # 2. Collision probability (0-30) -- LOG SCALE (NASA CARA correction)
-        # Old (linear): min(prob * 0.3, 30)
-        # New (log): -log10(max(prob, 1e-10)) * k, capped at 30
-        # k=10, aligned with NASA CARA thresholds (1e-7=attention, 1e-4=maneuver)
-        clamped_prob = max(collision_prob, 1e-10)
-        factors.collision_probability = min(-math.log10(clamped_prob) * 10, 30)
-        # Invert so higher prob = higher score: 30 - log_score
-        # -log10(1e-10) = 10 -> 10*10 = 100 -> capped 30 (very low prob = low score)
-        # -log10(0.1) = 1 -> 10 (high prob = higher score)
-        # Actually: -log10(high_prob) gives LOW value -> need to invert
-        # Score = max(0, 30 - (-log10(prob) * k_inv))  or direct mapping
-        # Simpler: higher prob -> lower -log10 -> we want higher score
-        # So: score = min(max(0, 30 + log10(clamped_prob) * 3), 30)
-        log_val = math.log10(clamped_prob)  # negative for prob < 1
-        factors.collision_probability = min(max(0, 30 + log_val * 3), 30)
+        cp_k = _fc(formulas, "launch_risk.collision_prob_scale_log", "k", 3)
+        cp_floor = _fc(formulas, "launch_risk.collision_prob_scale_log", "floor", 1e-10)
+        cp_max = _fc(formulas, "launch_risk.collision_prob_scale_log", "max_score", 30)
+        clamped_prob = max(collision_prob, cp_floor)
+        log_val = math.log10(clamped_prob)
+        factors.collision_probability = min(max(0, cp_max + log_val * cp_k), cp_max)
 
         # 3. Conjunction events (0-20)
-        factors.conjunction_events = min(len(close_approaches) * 2, 20)
+        ce_k = _fc(formulas, "launch_risk.conjunction_events_scale", "k", 2)
+        ce_max = _fc(formulas, "launch_risk.conjunction_events_scale", "max_score", 20)
+        factors.conjunction_events = min(len(close_approaches) * ce_k, ce_max)
 
         # 4. Orbital congestion (0-15)
+        oc_div = _fc(formulas, "launch_risk.orbital_congestion_scale", "divisor", 10)
+        oc_max = _fc(formulas, "launch_risk.orbital_congestion_scale", "max_score", 15)
         total_objects = density_analysis.get("total_objects", 0)
-        factors.orbital_congestion = min(total_objects / 10, 15)
+        factors.orbital_congestion = min(total_objects / oc_div, oc_max)
 
         # 5. Temporal factor (0-10) -- heuristic
-        if 6 <= launch_hour <= 18:
-            factors.temporal = 6
+        t_day = _fc(formulas, "launch_risk.temporal_factor", "day", 6)
+        t_night = _fc(formulas, "launch_risk.temporal_factor", "night", 3)
+        t_start = _fc(formulas, "launch_risk.temporal_factor", "start", 6)
+        t_end = _fc(formulas, "launch_risk.temporal_factor", "end", 18)
+        if t_start <= launch_hour <= t_end:
+            factors.temporal = t_day
         else:
-            factors.temporal = 3
+            factors.temporal = t_night
 
         return factors
 
@@ -307,38 +327,50 @@ class RiskService:
         density_analysis: dict[str, Any],
         close_approaches: list[dict[str, Any]],
         overall_score: float,
+        formulas: FormulaProvider | None = None,
     ) -> list[str]:
         """Generate safety recommendations based on analysis."""
         recommendations: list[str] = []
 
-        if risk_factors.debris_density > 15:
+        rk = "launch_risk.rec_thresholds"
+        debris_t = _fc(formulas, rk, "debris", 15)
+        conj_t = _fc(formulas, rk, "conj", 5)
+        coll_t = _fc(formulas, rk, "coll", 10)
+        count_t = _fc(formulas, rk, "count", 50)
+
+        if risk_factors.debris_density > debris_t:
             recommendations.append("Consider altitude adjustment to reduce debris exposure")
 
-        if len(close_approaches) > 5:
+        if len(close_approaches) > conj_t:
             recommendations.append(
                 f"Monitor {len(close_approaches)} tracked objects with close approach potential"
             )
 
-        if risk_factors.collision_probability > 10:
+        if risk_factors.collision_probability > coll_t:
             recommendations.append(
                 "Recommend detailed conjunction assessment with 18 SDS data"
             )
 
         debris_count = density_analysis.get("debris_count", 0)
-        if debris_count > 50:
+        if debris_count > count_t:
             recommendations.append(
                 "High debris population in target orbit - consider collision avoidance maneuver capability"
             )
 
-        if overall_score < 20:
+        rlk = "launch_risk.risk_level_thresholds"
+        low_t = _fc(formulas, rlk, "low", 20)
+        med_t = _fc(formulas, rlk, "medium", 40)
+        high_t = _fc(formulas, rlk, "high", 60)
+
+        if overall_score < low_t:
             recommendations.append(
                 "Launch conditions nominal - proceed with standard protocols"
             )
-        elif overall_score < 40:
+        elif overall_score < med_t:
             recommendations.append(
                 "Elevated awareness recommended - monitor conjunction warnings"
             )
-        elif overall_score < 60:
+        elif overall_score < high_t:
             recommendations.append("Consider launch window optimization to reduce risk")
         else:
             recommendations.append(
@@ -414,6 +446,7 @@ class RiskService:
         target_orbit: dict[str, Any],
         launch_datetime: datetime,
         space_objects: list[dict[str, Any]],
+        formulas: FormulaProvider | None = None,
     ) -> dict[str, Any]:
         """Perform comprehensive launch risk assessment."""
         alt_min = target_orbit.get("alt_min", 350)
@@ -423,23 +456,29 @@ class RiskService:
             space_objects, alt_min, alt_max
         )
 
+        threshold = _fc(formulas, "launch_risk.conjunction_threshold_km", "threshold", 20.0)
         collision_prob, close_approaches = RiskService.calculate_collision_probability(
-            launch_site, target_orbit, space_objects, threshold_km=20.0
+            launch_site, target_orbit, space_objects, threshold_km=threshold
         )
 
         launch_hour = launch_datetime.hour if launch_datetime else 12
         risk_factors = RiskService.calculate_risk_factors(
-            density_analysis, collision_prob, close_approaches, launch_hour
+            density_analysis, collision_prob, close_approaches, launch_hour,
+            formulas=formulas,
         )
 
         overall_risk = min(max(risk_factors.total, 0), 100)
-        risk_level = RiskService.get_risk_level(overall_risk)
+        risk_level = RiskService.get_risk_level(overall_risk, formulas=formulas)
 
         base_success = 100 - overall_risk
-        success_probability = max(min(base_success * 0.98, 99.5), 50)
+        sp_factor = _fc(formulas, "launch_risk.success_probability_cap", "factor", 0.98)
+        sp_cap = _fc(formulas, "launch_risk.success_probability_cap", "cap", 99.5)
+        sp_floor = _fc(formulas, "launch_risk.success_probability_cap", "floor", 50)
+        success_probability = max(min(base_success * sp_factor, sp_cap), sp_floor)
 
         recommendations = RiskService.generate_recommendations(
-            risk_factors, density_analysis, close_approaches, overall_risk
+            risk_factors, density_analysis, close_approaches, overall_risk,
+            formulas=formulas,
         )
 
         optimal_windows = RiskService.generate_optimal_windows(
