@@ -1,0 +1,72 @@
+import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
+import ResultsTab from "./ResultsTab";
+import type { RiskAssessmentResponse } from "../types";
+
+const mockResult: RiskAssessmentResponse = {
+  overall_score: 42.5,
+  risk_level: "Medium",
+  success_probability: 0.85,
+  collision_probability: 0.0003,
+  conjunction_events: 2,
+  risk_factors: {
+    debris_density: 12.5,
+    collision_probability: 18.0,
+    conjunction_events: 8.0,
+    orbital_congestion: 6.5,
+    temporal: 4.0,
+    total: 49.0,
+  },
+  high_risk_objects: [
+    { norad_id: 25544, name: "ISS (ZARYA)", distance_km: 12.3, risk_level: "moderate", object_type: "PAYLOAD" },
+  ],
+  recommendations: ["Proceed with caution", "Monitor conjunction events"],
+  optimal_windows: [],
+  density_analysis: {
+    total_objects: 500,
+    debris_count: 200,
+    satellite_count: 250,
+    rocket_body_count: 50,
+    altitude_band: "350-450 km",
+    shell_volume_km3: 1e9,
+    density_per_1000km3: 0.5,
+    risk_level: "moderate",
+  },
+};
+
+describe("ResultsTab", () => {
+  it("renders empty state when no results", () => {
+    render(<ResultsTab result={null} />);
+    expect(screen.getByText(/No assessment results yet/)).toBeInTheDocument();
+  });
+
+  it("renders RiskScoreDisplay with score and level", () => {
+    render(<ResultsTab result={mockResult} />);
+    expect(screen.getByText("42.5")).toBeInTheDocument();
+    expect(screen.getByText("Medium")).toBeInTheDocument();
+  });
+
+  it("renders RiskFactorsCard", () => {
+    render(<ResultsTab result={mockResult} />);
+    expect(screen.getByText("Risk Factors")).toBeInTheDocument();
+    expect(screen.getByText("49.0 / 100")).toBeInTheDocument();
+  });
+
+  it("renders HighRiskObjectsTable", () => {
+    render(<ResultsTab result={mockResult} />);
+    expect(screen.getByText("ISS (ZARYA)")).toBeInTheDocument();
+  });
+
+  it("renders DensityAnalysisCard", () => {
+    render(<ResultsTab result={mockResult} />);
+    expect(screen.getByText("Orbital Density Analysis")).toBeInTheDocument();
+    expect(screen.getByText("500")).toBeInTheDocument();
+  });
+
+  it("renders recommendations list", () => {
+    render(<ResultsTab result={mockResult} />);
+    expect(screen.getByText("Recommendations")).toBeInTheDocument();
+    expect(screen.getByText("Proceed with caution")).toBeInTheDocument();
+    expect(screen.getByText("Monitor conjunction events")).toBeInTheDocument();
+  });
+});
