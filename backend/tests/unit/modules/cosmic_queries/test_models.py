@@ -191,7 +191,7 @@ class TestSavedQueryCRUD:
 
         sq2 = SavedQuery(user_id=uid, name="dup", query_params={})
         test_session.add(sq2)
-        with pytest.raises(Exception):
+        with pytest.raises(Exception):  # noqa: B017
             await test_session.flush()
 
     @pytest.mark.anyio

@@ -1,18 +1,15 @@
 """Tests for AnomalyService -- anomaly detection with corrected Gaia formulas."""
 
-import numpy as np
 import pandas as pd
-import pytest
 
 from backend.modules.cosmic_queries.anomaly_service import (
     Anomaly,
-    AnomalyType,
     AnomalyService,
+    AnomalyType,
     compute_anomaly_score,
     get_severity,
     safe_source_id,
 )
-
 
 # -- Helpers -----------------------------------------------------------------
 
@@ -101,9 +98,7 @@ class TestPhotometricAnomalies:
         bp_rp = 1.5
         gaia_g = 12.0
         k_mag = 8.0
-        actual_g_k = gaia_g - k_mag  # = 4.0
-        expected_g_k = -0.0981 + 2.089 * bp_rp - 0.1579 * bp_rp**2
-        # expected_g_k ~ 2.78, so delta ~ 1.22, sigma ~ 1.22/0.3 ~ 4.1
+        # actual G-K = 4.0, expected ~ 2.78, delta ~ 1.22, sigma ~ 1.22/0.0855 ~ 14.3
 
         df = pd.DataFrame({
             "source_id": ["s1"],
@@ -262,13 +257,8 @@ class TestAnalyzeFullPipeline:
             sigma_threshold=1.0,
             detect_color=False,
         )
-        color_anomalies = [
-            a for a in result.get("all_anomalies", [])
-            if a.get("anomaly_type") == "color"
-        ]
         # Color detection disabled, so count should be 0
-        color_count = result["by_type"].get("color", 0)
-        assert color_count == 0
+        assert result["by_type"].get("color", 0) == 0
 
     def test_top_anomalies_sorted_by_score(self):
         data = []

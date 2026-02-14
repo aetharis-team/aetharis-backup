@@ -4,14 +4,11 @@ from __future__ import annotations
 
 import logging
 import re
-import uuid
+import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
-
-import pandas as pd
 
 from backend.modules.cosmic_queries.models import QueryHistory
 from backend.shared.data_sources.vizier import (
-    CATALOG_INFO,
     CATALOGS,
     crossmatch_catalogs,
     get_available_catalogs,

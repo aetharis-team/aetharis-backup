@@ -3,24 +3,20 @@
 from __future__ import annotations
 
 import logging
-import re
-import uuid
-from typing import Any
+import uuid  # noqa: TC003
+from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError
-from backend.core.models import User
 from backend.modules.cosmic_queries.anomaly_service import AnomalyService
 from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
     AnomalyResponse,
     CatalogsResponse,
-    CrossmatchParams,
     InterpretAnomalyRequest,
     InterpretAnomalyResponse,
     LLMStatusResponse,
@@ -31,8 +27,13 @@ from backend.modules.cosmic_queries.schemas import (
     SavedQueryResponse,
 )
 from backend.modules.cosmic_queries.service import CatalogService
-from backend.shared.cache import RedisCache
 from backend.shared.data_sources.vizier import VizierSource
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from backend.core.models import User
+    from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
 
@@ -60,7 +61,7 @@ async def list_catalogs(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-):
+) -> CatalogsResponse:
     svc = _build_service(db, cache)
     catalogs = await svc.list_catalogs()
     return CatalogsResponse(catalogs=catalogs)
@@ -72,7 +73,7 @@ async def resolve_object(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-):
+) -> ObjectResolveResponse:
     svc = _build_service(db, cache)
     result = await svc.resolve_object(name)
     if result is None:
@@ -94,7 +95,7 @@ async def query_multi(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-):
+) -> QueryResponse:
     svc = _build_service(db, cache)
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
@@ -113,7 +114,7 @@ async def query_catalog(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-):
+) -> QueryResponse:
     svc = _build_service(db, cache)
     result = await svc.query_catalog(
         catalog_name, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
@@ -142,7 +143,7 @@ async def crossmatch(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-):
+) -> QueryResponse:
     svc = _build_service(db, cache)
     result = await svc.crossmatch(
         ra=ra, dec=dec, radius=radius, limit=limit, offset=offset,
@@ -162,7 +163,7 @@ async def crossmatch(
 async def detect_anomalies(
     req: AnomalyRequest,
     user: User = Depends(get_current_user),
-):
+) -> AnomalyResponse:
     svc = AnomalyService()
     result = svc.analyze_crossmatch_data(
         req.data,
@@ -181,7 +182,7 @@ async def interpret_anomaly(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-):
+) -> InterpretAnomalyResponse:
     svc = _build_service(db, cache)
     result = await svc.interpret_anomaly(req.anomaly)
     return InterpretAnomalyResponse(**result)
@@ -195,7 +196,7 @@ async def llm_status(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-):
+) -> LLMStatusResponse:
     svc = _build_service(db, cache)
     status = await svc.get_llm_status()
     return LLMStatusResponse(**status)
@@ -208,7 +209,7 @@ async def llm_status(
 async def get_history(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-):
+) -> list[QueryHistoryResponse]:
     result = await db.execute(
         select(QueryHistory)
         .where(QueryHistory.user_id == user.id)
@@ -224,7 +225,7 @@ async def toggle_favorite(
     entry_id: uuid.UUID,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-):
+) -> dict[str, Any]:
     result = await db.execute(
         select(QueryHistory).where(
             QueryHistory.id == entry_id,
@@ -246,7 +247,7 @@ async def toggle_favorite(
 async def list_saved_queries(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-):
+) -> list[SavedQueryResponse]:
     result = await db.execute(
         select(SavedQuery)
         .where(SavedQuery.user_id == user.id)
@@ -261,7 +262,7 @@ async def create_saved_query(
     body: SavedQueryCreate,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-):
+) -> SavedQueryResponse:
     sq = SavedQuery(
         user_id=user.id,
         name=body.name,
@@ -279,7 +280,7 @@ async def delete_saved_query(
     query_id: uuid.UUID,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-):
+) -> None:
     result = await db.execute(
         select(SavedQuery).where(
             SavedQuery.id == query_id,

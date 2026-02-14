@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import uuid
-from collections.abc import AsyncGenerator
-from unittest.mock import AsyncMock, MagicMock, patch
+from collections.abc import AsyncGenerator  # noqa: TC003
+from unittest.mock import AsyncMock, patch
 
-import pandas as pd
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
@@ -22,7 +20,7 @@ MODULE_PREFIX = "/api/v1/modules/cosmic-queries"
 @pytest.fixture
 def cq_app(test_engine: AsyncEngine) -> FastAPI:
     """App with CosmicQueriesModule registered and deps overridden."""
-    from backend.core.deps import get_db, get_cache
+    from backend.core.deps import get_cache, get_db
     from backend.core.module_registry import ModuleRegistry
     from backend.modules.cosmic_queries import CosmicQueriesModule
 
@@ -41,8 +39,9 @@ def cq_app(test_engine: AsyncEngine) -> FastAPI:
         async with maker() as session:
             yield session
 
-    from backend.shared.cache import RedisCache
     from fakeredis.aioredis import FakeRedis
+
+    from backend.shared.cache import RedisCache
 
     test_cache = RedisCache(redis=FakeRedis(), prefix="test")
 

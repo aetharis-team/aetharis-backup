@@ -3,6 +3,7 @@
 import uuid
 from datetime import UTC, datetime
 
+import sqlalchemy as sa
 from sqlalchemy import (
     JSON,
     Boolean,
@@ -13,7 +14,6 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     Uuid,
-    false as sa_false,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -36,7 +36,7 @@ class QueryHistory(Base):
     result_summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     display_label: Mapped[str] = mapped_column(String(200), nullable=False)
     is_favorite: Mapped[bool] = mapped_column(
-        Boolean, default=False, server_default=sa_false(), nullable=False
+        Boolean, default=False, server_default=sa.false(), nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False

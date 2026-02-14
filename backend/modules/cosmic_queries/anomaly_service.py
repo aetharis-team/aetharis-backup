@@ -351,7 +351,7 @@ class AnomalyService:
             source_map.setdefault(a.source_id, []).append(a)
 
         source_anomalies = {}
-        top_list = []
+        top_list: list[dict[str, Any]] = []
         for sid, anoms in source_map.items():
             score = compute_anomaly_score(anoms)
             source_anomalies[sid] = {

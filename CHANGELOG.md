@@ -5,6 +5,21 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-02-14
+
+### Added
+
+- Cosmic Queries module: first business module connecting VizierSource, RedisCache, and LLMClient (`backend/modules/cosmic_queries/`)
+- ORM models: `QueryHistory` (cq_query_history) and `SavedQuery` (cq_saved_queries) with UUID PKs, FK to users, JSON params (`backend/modules/cosmic_queries/models.py`)
+- Alembic migration for cosmic queries tables (`backend/migrations/versions/001_cosmic_queries_tables.py`)
+- Pydantic schemas: 6 request + 8 response schemas with field validation (ra, dec, radius, sigma ranges) (`backend/modules/cosmic_queries/schemas.py`)
+- CatalogService: catalog listing, object resolution, single/multi-catalog queries, crossmatch, LLM status/interpretation, query history persistence (`backend/modules/cosmic_queries/service.py`)
+- AnomalyService: stateless anomaly detection with corrected Gaia EDR3 photometric formulas (Table 5.6 Gaia/SDSS, Table 5.7 Gaia/2MASS), astrometric vectorized detection, color range checks, missing crossmatch detection (`backend/modules/cosmic_queries/anomaly_service.py`)
+- Formula definitions: 5 FormulaDefinition dataclasses with EDR3 coefficients, severity thresholds, score weights, color range limits (`backend/modules/cosmic_queries/formulas.py`)
+- API router: 13 endpoints under `/api/v1/modules/cosmic-queries/` (catalogs, resolve, query, multi, crossmatch, anomalies, interpret, llm/status, history, favorite, saved-queries CRUD) (`backend/modules/cosmic_queries/router.py`)
+- Module registration: CosmicQueriesModule (FREE tier, v0.8.0) registered in app factory (`backend/modules/cosmic_queries/__init__.py`, `backend/main.py`)
+- 143 new unit tests (schema: 9, models: 12, schemas: 25, service: 35, anomaly_service: 26, formulas: 14, router: 22)
+
 ## [0.7.0] - 2026-02-14
 
 ### Added

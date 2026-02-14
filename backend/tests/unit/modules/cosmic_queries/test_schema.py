@@ -3,7 +3,7 @@
 import uuid
 
 import pytest
-from sqlalchemy import inspect, text
+from sqlalchemy import inspect
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 import backend.modules.cosmic_queries.models as _  # noqa: F401  register tables
@@ -98,7 +98,7 @@ class TestSavedQueriesTable:
 
         sq2 = SavedQuery(user_id=user_id, name="my_query", query_params={})
         test_session.add(sq2)
-        with pytest.raises(Exception):
+        with pytest.raises(Exception):  # noqa: B017
             await test_session.flush()
 
     @pytest.mark.anyio
@@ -106,7 +106,7 @@ class TestSavedQueriesTable:
         """Different users CAN have saved queries with the same name."""
         from backend.modules.cosmic_queries.models import SavedQuery
 
-        for _ in range(2):
+        for _i in range(2):
             sq = SavedQuery(user_id=uuid.uuid4(), name="my_query", query_params={})
             test_session.add(sq)
         await test_session.commit()
