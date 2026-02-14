@@ -56,6 +56,6 @@ class TestGpResponseFactory:
         assert "EPOCH" in gp
 
     def test_tle_lines_valid(self):
-        gp = GpResponseFactory()
+        gp: dict = GpResponseFactory()  # type: ignore[assignment]
         assert validate_tle_line(gp["TLE_LINE1"])
         assert validate_tle_line(gp["TLE_LINE2"])

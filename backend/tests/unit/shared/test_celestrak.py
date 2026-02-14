@@ -339,8 +339,9 @@ class TestUtilities:
                 tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
             ),
         ]
-        assert get_satellite_by_norad(25544, sats) is not None
-        assert get_satellite_by_norad(25544, sats).name == "ISS"
+        found = get_satellite_by_norad(25544, sats)
+        assert found is not None
+        assert found.name == "ISS"
         assert get_satellite_by_norad(11111, sats) is None
 
     def test_to_dataframe(self):

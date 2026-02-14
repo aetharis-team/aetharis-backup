@@ -1,17 +1,12 @@
-"""Tests for Space-Track.org data source (backend.shared.data_sources.spacetrack)."""
-
-from __future__ import annotations
+"""Tests for backend.shared.data_sources.spacetrack -- Space-Track API client."""
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
-import pandas as pd
 import pytest
-from fakeredis.aioredis import FakeRedis
 
-from backend.shared.cache import RedisCache
 from backend.shared.data_sources.spacetrack import (
     SpaceObject,
     SpaceTrackClient,
@@ -20,72 +15,120 @@ from backend.shared.data_sources.spacetrack import (
     validate_tle_line,
 )
 
-# -- Valid TLE fixtures -------------------------------------------------------
+# Valid ISS TLE lines (checksum-verified)
+VALID_TLE1 = (
+    "1 25544U 98067A   24001.50000000 "
+    " .00016717  00000-0  10270-3 0  9997"
+)
+VALID_TLE2 = (
+    "2 25544  51.6400 208.9163 0006703 "
+    " 35.1580 325.0249 15.49710558999990"
+)
 
-# ISS (ZARYA) -- real TLE with correct checksums
-TLE_LINE1 = "1 25544U 98067A   24045.54896991  .00016717  00000+0  10270-3 0  9103"
-TLE_LINE2 = "2 25544  51.6400 208.9163 0002026 358.0832  54.2643 15.4958164      3"
+
+def _mock_response(
+    status_code: int = 200,
+    json_data: list | dict | None = None,
+    text: str = "OK",
+) -> MagicMock:
+    """Create a mock httpx.Response."""
+    resp = MagicMock(spec=httpx.Response)
+    resp.status_code = status_code
+    resp.text = text
+    if json_data is not None:
+        resp.json.return_value = json_data
+    resp.raise_for_status = MagicMock()
+    if status_code >= 400:
+        resp.raise_for_status.side_effect = httpx.HTTPStatusError(
+            f"{status_code}",
+            request=MagicMock(),
+            response=resp,
+        )
+    return resp
 
 
 @pytest.fixture
-async def fake_redis():
-    r = FakeRedis()
-    yield r
-    await r.aclose()
+def sample_object():
+    return SpaceObject(
+        name="ISS (ZARYA)",
+        norad_id=25544,
+        intl_designator="98067A",
+        object_type="PAYLOAD",
+        country="US",
+        launch_date="1998-11-20",
+        tle_line1=VALID_TLE1,
+        tle_line2=VALID_TLE2,
+        rcs_size="LARGE",
+        epoch=datetime(2024, 1, 1, 12, 0, tzinfo=UTC),
+    )
 
 
 @pytest.fixture
-def cache(fake_redis: FakeRedis) -> RedisCache:
-    return RedisCache(redis=fake_redis, prefix="aetharis")
+def mock_gp_response():
+    return [
+        {
+            "OBJECT_NAME": "ISS",
+            "NORAD_CAT_ID": "25544",
+            "OBJECT_ID": "98067A",
+            "OBJECT_TYPE": "PAYLOAD",
+            "COUNTRY_CODE": "US",
+            "LAUNCH_DATE": "1998-11-20",
+            "TLE_LINE1": VALID_TLE1,
+            "TLE_LINE2": VALID_TLE2,
+            "RCS_SIZE": "LARGE",
+            "EPOCH": "2024-01-01T12:00:00Z",
+        }
+    ]
 
 
-def _make_gp_entry(
-    norad_id: int = 25544,
-    name: str = "ISS (ZARYA)",
-    tle1: str = TLE_LINE1,
-    tle2: str = TLE_LINE2,
-    epoch: str = "2024-02-14T13:10:30",
-    **overrides,
-) -> dict:
-    base = {
-        "NORAD_CAT_ID": str(norad_id),
-        "OBJECT_NAME": name,
-        "OBJECT_ID": "1998-067A",
-        "OBJECT_TYPE": "PAYLOAD",
-        "COUNTRY_CODE": "ISS",
-        "LAUNCH_DATE": "1998-11-20",
-        "TLE_LINE1": tle1,
-        "TLE_LINE2": tle2,
-        "RCS_SIZE": "LARGE",
-        "EPOCH": epoch,
-    }
-    base.update(overrides)
-    return base
+@pytest.fixture
+def client(cache):
+    with patch(
+        "backend.shared.data_sources.spacetrack.get_settings"
+    ) as mock_settings:
+        mock_settings.return_value.spacetrack_user = "testuser"
+        mock_settings.return_value.spacetrack_password = "testpass"
+        return SpaceTrackClient(cache=cache)
 
 
-# -- SpaceObject dataclass ---------------------------------------------------
+# ---------------------------------------------------------------------------
+# TLE validation
+# ---------------------------------------------------------------------------
+
+
+class TestValidateTleLine:
+    def test_valid_line1(self):
+        assert validate_tle_line(VALID_TLE1) is True
+
+    def test_valid_line2(self):
+        assert validate_tle_line(VALID_TLE2) is True
+
+    def test_wrong_length(self):
+        assert validate_tle_line("too short") is False
+
+    def test_bad_checksum(self):
+        bad = VALID_TLE1[:-1] + "0"
+        assert validate_tle_line(bad) is False
+
+    def test_non_digit_checksum(self):
+        bad = VALID_TLE1[:-1] + "X"
+        assert validate_tle_line(bad) is False
+
+
+# ---------------------------------------------------------------------------
+# SpaceObject dataclass
+# ---------------------------------------------------------------------------
 
 
 class TestSpaceObject:
-    def test_to_dict_contains_all_fields(self):
-        obj = SpaceObject(
-            name="ISS",
-            norad_id=25544,
-            intl_designator="1998-067A",
-            object_type="PAYLOAD",
-            country="ISS",
-            launch_date="1998-11-20",
-            tle_line1=TLE_LINE1,
-            tle_line2=TLE_LINE2,
-            rcs_size="LARGE",
-            epoch=datetime(2024, 2, 14, tzinfo=timezone.utc),
-        )
-        d = obj.to_dict()
-        assert d["name"] == "ISS"
+    def test_to_dict(self, sample_object):
+        d = sample_object.to_dict()
+        assert d["name"] == "ISS (ZARYA)"
         assert d["norad_id"] == 25544
-        assert d["epoch"] == "2024-02-14T00:00:00+00:00"
+        assert d["object_type"] == "PAYLOAD"
+        assert d["epoch"] == "2024-01-01T12:00:00+00:00"
 
-    def test_epoch_iso_none(self):
+    def test_to_dict_none_epoch(self):
         obj = SpaceObject(
             name="X",
             norad_id=1,
@@ -93,606 +136,532 @@ class TestSpaceObject:
             object_type="DEBRIS",
             country="",
             launch_date=None,
-            tle_line1=TLE_LINE1,
-            tle_line2=TLE_LINE2,
+            tle_line1="",
+            tle_line2="",
             rcs_size=None,
             epoch=None,
         )
         assert obj.to_dict()["epoch"] is None
 
-    def test_from_dict_roundtrip(self):
-        obj = SpaceObject(
-            name="ISS",
-            norad_id=25544,
-            intl_designator="1998-067A",
-            object_type="PAYLOAD",
-            country="ISS",
-            launch_date="1998-11-20",
-            tle_line1=TLE_LINE1,
-            tle_line2=TLE_LINE2,
-            rcs_size="LARGE",
-            epoch=datetime(2024, 2, 14, tzinfo=timezone.utc),
-        )
-        d = obj.to_dict()
-        reconstructed = _reconstruct_objects([d])
-        assert len(reconstructed) == 1
-        assert reconstructed[0].norad_id == 25544
-        assert reconstructed[0].name == "ISS"
 
-
-# -- validate_tle_line --------------------------------------------------------
-
-
-class TestValidateTleLine:
-    def test_valid_line1(self):
-        assert validate_tle_line(TLE_LINE1) is True
-
-    def test_valid_line2(self):
-        assert validate_tle_line(TLE_LINE2) is True
-
-    def test_wrong_length(self):
-        assert validate_tle_line("too short") is False
-
-    def test_bad_checksum(self):
-        bad = TLE_LINE1[:68] + "0"
-        if validate_tle_line(TLE_LINE1):
-            # Flip the checksum digit
-            original_digit = int(TLE_LINE1[68])
-            bad = TLE_LINE1[:68] + str((original_digit + 1) % 10)
-            assert validate_tle_line(bad) is False
-
-    def test_non_digit_last_char(self):
-        bad = TLE_LINE1[:68] + "X"
-        assert validate_tle_line(bad) is False
-
-
-# -- SpaceTrackClient init ---------------------------------------------------
+# ---------------------------------------------------------------------------
+# Client init / lifecycle
+# ---------------------------------------------------------------------------
 
 
 class TestSpaceTrackClientInit:
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_default_config(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="user@test.com",
-            spacetrack_password="pass123",
-        )
-        client = SpaceTrackClient(cache=cache)
-        assert client.username == "user@test.com"
-        assert client.password == "pass123"
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_custom_creds(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user=None,
-            spacetrack_password=None,
-        )
-        client = SpaceTrackClient(cache=cache, username="custom", password="secret")
-        assert client.username == "custom"
-        assert client.password == "secret"
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_is_configured_false(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user=None,
-            spacetrack_password=None,
-        )
-        client = SpaceTrackClient(cache=cache)
-        assert client.is_configured() is False
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_is_configured_true(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u",
-            spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
+    def test_is_configured(self, client):
         assert client.is_configured() is True
 
+    def test_not_configured(self, cache):
+        with patch(
+            "backend.shared.data_sources.spacetrack.get_settings"
+        ) as ms:
+            ms.return_value.spacetrack_user = ""
+            ms.return_value.spacetrack_password = ""
+            c = SpaceTrackClient(cache=cache, username="", password="")
+            assert c.is_configured() is False
 
-# -- Login --------------------------------------------------------------------
+    async def test_close(self, client):
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        client._client = mock_httpx
+        await client.close()
+        mock_httpx.aclose.assert_awaited_once()
+        assert client._client is None
+
+    async def test_close_no_client(self, client):
+        client._client = None
+        await client.close()
+
+    async def test_async_context_manager(self, cache):
+        with patch(
+            "backend.shared.data_sources.spacetrack.get_settings"
+        ) as ms:
+            ms.return_value.spacetrack_user = "u"
+            ms.return_value.spacetrack_password = "p"
+            async with SpaceTrackClient(cache=cache) as c:
+                assert c.is_configured()
 
 
-class TestSpaceTrackLogin:
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_login_success(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="user",
-            spacetrack_password="pass",
-        )
-        client = SpaceTrackClient(cache=cache)
-        mock_resp = MagicMock(status_code=200, text="OK")
-        with patch.object(client, "_get_client") as mock_gc:
-            mock_http = AsyncMock()
-            mock_http.post.return_value = mock_resp
-            mock_gc.return_value = mock_http
-            result = await client.login()
-        assert result is True
+# ---------------------------------------------------------------------------
+# Login
+# ---------------------------------------------------------------------------
+
+
+class TestLogin:
+    async def test_success(self, client):
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.post.return_value = _mock_response(200, text="Login OK")
+        client._client = mock_httpx
+        assert await client.login() is True
         assert client._authenticated is True
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_login_invalid_creds(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="user",
-            spacetrack_password="wrong",
+    async def test_not_configured(self, cache):
+        with patch(
+            "backend.shared.data_sources.spacetrack.get_settings"
+        ) as ms:
+            ms.return_value.spacetrack_user = ""
+            ms.return_value.spacetrack_password = ""
+            c = SpaceTrackClient(cache=cache, username="", password="")
+            assert await c.login() is False
+
+    async def test_invalid_credentials(self, client):
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.post.return_value = _mock_response(
+            200, text="Invalid username"
         )
-        client = SpaceTrackClient(cache=cache)
-        mock_resp = MagicMock(status_code=200, text="Invalid username/password")
-        with patch.object(client, "_get_client") as mock_gc:
-            mock_http = AsyncMock()
-            mock_http.post.return_value = mock_resp
-            mock_gc.return_value = mock_http
-            result = await client.login()
-        assert result is False
+        client._client = mock_httpx
+        assert await client.login() is False
+        assert client._authenticated is False
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_login_not_configured(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user=None,
-            spacetrack_password=None,
-        )
-        client = SpaceTrackClient(cache=cache)
-        result = await client.login()
-        assert result is False
+    async def test_non_200_status(self, client):
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.post.return_value = _mock_response(401, text="Unauthorized")
+        client._client = mock_httpx
+        assert await client.login() is False
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_login_connect_error(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="user",
-            spacetrack_password="pass",
-        )
-        client = SpaceTrackClient(cache=cache)
-        with patch.object(client, "_get_client") as mock_gc:
-            mock_http = AsyncMock()
-            mock_http.post.side_effect = httpx.ConnectError("refused")
-            mock_gc.return_value = mock_http
-            result = await client.login()
-        assert result is False
+    async def test_http_error(self, client):
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.post.side_effect = httpx.HTTPError("connection failed")
+        client._client = mock_httpx
+        assert await client.login() is False
 
 
-# -- _request -----------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# _ensure_auth
+# ---------------------------------------------------------------------------
 
 
-class TestSpaceTrackRequest:
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_authenticated_get(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
+class TestEnsureAuth:
+    async def test_already_authenticated(self, client):
         client._authenticated = True
+        assert await client._ensure_auth() is True
 
-        mock_resp = MagicMock(status_code=200)
-        mock_resp.raise_for_status = MagicMock()
-        with patch.object(client, "_get_client") as mock_gc:
-            mock_http = AsyncMock()
-            mock_http.get.return_value = mock_resp
-            mock_gc.return_value = mock_http
-            result = await client._request("https://example.com/test")
-        assert result.status_code == 200
+    async def test_calls_login(self, client):
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.post.return_value = _mock_response(200, text="OK")
+        client._client = mock_httpx
+        assert await client._ensure_auth() is True
+        assert client._authenticated is True
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_reauth_on_401(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
+
+# ---------------------------------------------------------------------------
+# _request (retry / re-auth)
+# ---------------------------------------------------------------------------
+
+
+class TestRequestMethod:
+    async def test_success(self, client):
         client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get.return_value = _mock_response(200, json_data=[])
+        client._client = mock_httpx
+        resp = await client._request("https://example.com")
+        assert resp.status_code == 200
 
-        resp_401 = MagicMock(status_code=401)
-        resp_ok = MagicMock(status_code=200)
-        resp_ok.raise_for_status = MagicMock()
-
-        with patch.object(client, "_get_client") as mock_gc:
-            mock_http = AsyncMock()
-            mock_http.get.side_effect = [resp_401, resp_ok]
-            mock_gc.return_value = mock_http
-            with patch.object(client, "login", return_value=True) as mock_login:
-                result = await client._request("https://example.com/test")
-        assert result.status_code == 200
-        mock_login.assert_called_once()
-
-    @patch("backend.shared.data_sources.spacetrack.asyncio.sleep", new_callable=AsyncMock)
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_retry_on_502(self, mock_settings, mock_sleep, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
+    async def test_reauth_on_401(self, client):
         client._authenticated = True
-
-        resp_502 = MagicMock(status_code=502)
-        resp_ok = MagicMock(status_code=200)
-        resp_ok.raise_for_status = MagicMock()
-
-        with patch.object(client, "_get_client") as mock_gc:
-            mock_http = AsyncMock()
-            mock_http.get.side_effect = [resp_502, resp_ok]
-            mock_gc.return_value = mock_http
-            result = await client._request("https://example.com/test")
-        assert result.status_code == 200
-        mock_sleep.assert_called_once()
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_timeout_raises(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(
+            side_effect=[
+                _mock_response(401),
+                _mock_response(200, json_data=[]),
+            ]
         )
-        client = SpaceTrackClient(cache=cache)
+        mock_httpx.post.return_value = _mock_response(200, text="OK")
+        client._client = mock_httpx
+        resp = await client._request("https://example.com")
+        assert resp.status_code == 200
+        assert mock_httpx.get.await_count == 2
+
+    async def test_retry_on_502(self, client):
         client._authenticated = True
-
-        with patch.object(client, "_get_client") as mock_gc:
-            mock_http = AsyncMock()
-            mock_http.get.side_effect = httpx.TimeoutException("timed out")
-            mock_gc.return_value = mock_http
-            with patch("backend.shared.data_sources.spacetrack.asyncio.sleep", new_callable=AsyncMock):
-                with pytest.raises(httpx.TimeoutException):
-                    await client._request("https://example.com/test")
-
-    @patch("backend.shared.data_sources.spacetrack.asyncio.sleep", new_callable=AsyncMock)
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_max_retries_exhausted(self, mock_settings, mock_sleep, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(
+            side_effect=[
+                _mock_response(502),
+                _mock_response(200, json_data=[]),
+            ]
         )
-        client = SpaceTrackClient(cache=cache)
+        client._client = mock_httpx
+        with patch("asyncio.sleep", new_callable=AsyncMock):
+            resp = await client._request("https://example.com")
+        assert resp.status_code == 200
+
+    async def test_connect_error_retries(self, client):
         client._authenticated = True
-
-        resp_502 = MagicMock(status_code=502)
-        resp_502.raise_for_status = MagicMock(
-            side_effect=httpx.HTTPStatusError("502", request=MagicMock(), response=resp_502)
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(
+            side_effect=[
+                httpx.ConnectError("refused"),
+                _mock_response(200, json_data=[]),
+            ]
         )
+        client._client = mock_httpx
+        with patch("asyncio.sleep", new_callable=AsyncMock):
+            resp = await client._request("https://example.com")
+        assert resp.status_code == 200
 
-        with patch.object(client, "_get_client") as mock_gc:
-            mock_http = AsyncMock()
-            mock_http.get.return_value = resp_502
-            mock_gc.return_value = mock_http
-            with pytest.raises(httpx.HTTPStatusError):
-                await client._request("https://example.com/test")
-
-
-# -- Fetch methods ------------------------------------------------------------
-
-
-class TestSpaceTrackFetch:
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_fetch_by_type(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
+    async def test_exhausted_retries(self, client):
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(
+            side_effect=httpx.ConnectError("refused")
         )
-        client = SpaceTrackClient(cache=cache)
-        gp_data = [_make_gp_entry()]
+        client._client = mock_httpx
+        with (
+            patch("asyncio.sleep", new_callable=AsyncMock),
+            pytest.raises(httpx.ConnectError),
+        ):
+            await client._request("https://example.com")
 
-        mock_resp = MagicMock(status_code=200)
-        mock_resp.json.return_value = gp_data
-        mock_resp.raise_for_status = MagicMock()
 
-        with patch.object(client, "_ensure_auth", return_value=True):
-            with patch.object(client, "_request", return_value=mock_resp):
-                result = await client.fetch_tle_by_type("PAYLOAD", limit=10)
+# ---------------------------------------------------------------------------
+# fetch_tle_by_type
+# ---------------------------------------------------------------------------
+
+
+class TestFetchTleByType:
+    async def test_success(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_tle_by_type("PAYLOAD", limit=10)
         assert len(result) == 1
-        assert result[0].norad_id == 25544
+        assert result[0].name == "ISS"
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_fetch_debris(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-        with patch.object(client, "fetch_tle_by_type", return_value=[]) as mock_fetch:
-            result = await client.fetch_debris(limit=100)
-        mock_fetch.assert_called_once_with("DEBRIS", 100)
+    async def test_auth_fails(self, cache):
+        with patch(
+            "backend.shared.data_sources.spacetrack.get_settings"
+        ) as ms:
+            ms.return_value.spacetrack_user = ""
+            ms.return_value.spacetrack_password = ""
+            c = SpaceTrackClient(cache=cache, username="", password="")
+            result = await c.fetch_tle_by_type("DEBRIS")
+            assert result == []
+
+    async def test_http_error(self, client):
+        client._authenticated = True
+        client._request = AsyncMock(side_effect=httpx.HTTPError("error"))
+        result = await client.fetch_tle_by_type("DEBRIS")
         assert result == []
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_comprehensive_cached(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
+    async def test_json_decode_error(self, client):
+        client._authenticated = True
+        mock_resp = MagicMock()
+        mock_resp.json.side_effect = json.JSONDecodeError("err", "", 0)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_tle_by_type("DEBRIS")
+        assert result == []
 
-        obj = SpaceObject(
-            name="ISS",
-            norad_id=25544,
-            intl_designator="1998-067A",
-            object_type="PAYLOAD",
-            country="ISS",
-            launch_date="1998-11-20",
-            tle_line1=TLE_LINE1,
-            tle_line2=TLE_LINE2,
-            rcs_size="LARGE",
-            epoch=datetime(2024, 2, 14, tzinfo=timezone.utc),
-        )
-        await cache.set("spacetrack", "comprehensive_catalog", [obj.to_dict()], ttl=3600)
 
+# ---------------------------------------------------------------------------
+# Wrapper methods
+# ---------------------------------------------------------------------------
+
+
+class TestFetchWrappers:
+    async def test_fetch_debris(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_debris(limit=10)
+        assert len(result) == 1
+
+    async def test_fetch_rocket_bodies(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_rocket_bodies(limit=10)
+        assert len(result) == 1
+
+    async def test_fetch_active_payloads(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_active_payloads(limit=10)
+        assert len(result) == 1
+
+    async def test_fetch_all_objects(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_all_objects(limit_per_type=10)
+        assert len(result) == 3  # 3 types x 1 object each
+
+
+# ---------------------------------------------------------------------------
+# fetch_comprehensive_catalog (cache integration)
+# ---------------------------------------------------------------------------
+
+
+class TestFetchComprehensiveCatalog:
+    async def test_cache_hit(self, client, sample_object):
+        await client._cache.set(
+            "spacetrack",
+            "comprehensive_catalog",
+            [sample_object.to_dict()],
+            ttl=3600,
+        )
         result = await client.fetch_comprehensive_catalog()
         assert len(result) == 1
-        assert result[0].norad_id == 25544
+        assert result[0].name == "ISS (ZARYA)"
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_fetch_by_norad_ids(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
+    async def test_cache_miss_fetches(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_comprehensive_catalog()
+        assert len(result) == 1
+        cached = await client._cache.get("spacetrack", "comprehensive_catalog")
+        assert cached is not None
+
+    async def test_force_refresh(self, client, sample_object, mock_gp_response):
+        await client._cache.set(
+            "spacetrack",
+            "comprehensive_catalog",
+            [sample_object.to_dict()],
+            ttl=3600,
         )
-        client = SpaceTrackClient(cache=cache)
-        gp_data = [_make_gp_entry(norad_id=25544)]
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_comprehensive_catalog(force_refresh=True)
+        assert len(result) == 1
+        assert result[0].name == "ISS"  # From API, not cache
 
-        mock_resp = MagicMock(status_code=200)
-        mock_resp.json.return_value = gp_data
-        mock_resp.raise_for_status = MagicMock()
+    async def test_stale_fallback_auth_fail(self, client, sample_object):
+        await client._cache.set(
+            "spacetrack",
+            "comprehensive_catalog",
+            [sample_object.to_dict()],
+            ttl=3600,
+        )
+        client.username = ""
+        client.password = ""
+        result = await client.fetch_comprehensive_catalog(force_refresh=True)
+        assert len(result) == 1
+        assert result[0].name == "ISS (ZARYA)"
 
-        with patch.object(client, "_ensure_auth", return_value=True):
-            with patch.object(client, "_request", return_value=mock_resp):
-                result = await client.fetch_by_norad_ids([25544])
+    async def test_http_error_stale_fallback(self, client, sample_object):
+        await client._cache.set(
+            "spacetrack",
+            "comprehensive_catalog",
+            [sample_object.to_dict()],
+            ttl=3600,
+        )
+        client._authenticated = True
+        client._request = AsyncMock(side_effect=httpx.HTTPError("error"))
+        result = await client.fetch_comprehensive_catalog(force_refresh=True)
         assert len(result) == 1
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_fetch_by_norad_batching(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
+    async def test_json_error_stale_fallback(self, client, sample_object):
+        await client._cache.set(
+            "spacetrack",
+            "comprehensive_catalog",
+            [sample_object.to_dict()],
+            ttl=3600,
         )
-        client = SpaceTrackClient(cache=cache)
+        client._authenticated = True
+        mock_resp = MagicMock()
+        mock_resp.json.side_effect = json.JSONDecodeError("err", "", 0)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_comprehensive_catalog(force_refresh=True)
+        assert len(result) == 1
 
-        ids = list(range(1, 301))  # 300 IDs -> 2 batches
+    async def test_no_cache_no_auth(self, cache):
+        with patch(
+            "backend.shared.data_sources.spacetrack.get_settings"
+        ) as ms:
+            ms.return_value.spacetrack_user = ""
+            ms.return_value.spacetrack_password = ""
+            c = SpaceTrackClient(cache=cache, username="", password="")
+            result = await c.fetch_comprehensive_catalog()
+            assert result == []
 
-        mock_resp = MagicMock(status_code=200)
-        mock_resp.json.return_value = [_make_gp_entry(norad_id=1)]
-        mock_resp.raise_for_status = MagicMock()
 
-        with patch.object(client, "_ensure_auth", return_value=True):
-            with patch.object(client, "_request", return_value=mock_resp) as mock_req:
-                result = await client.fetch_by_norad_ids(ids)
-        assert mock_req.call_count == 2
+# ---------------------------------------------------------------------------
+# fetch_by_norad_ids
+# ---------------------------------------------------------------------------
+
+
+class TestFetchByNoradIds:
+    async def test_success(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_by_norad_ids([25544])
+        assert len(result) == 1
+
+    async def test_empty_ids(self, client):
+        client._authenticated = True
+        result = await client.fetch_by_norad_ids([])
+        assert result == []
+
+    async def test_invalid_ids_filtered(self, client):
+        client._authenticated = True
+        result = await client.fetch_by_norad_ids([0, -1, -5])
+        assert result == []
+
+    async def test_auth_fails(self, cache):
+        with patch(
+            "backend.shared.data_sources.spacetrack.get_settings"
+        ) as ms:
+            ms.return_value.spacetrack_user = ""
+            ms.return_value.spacetrack_password = ""
+            c = SpaceTrackClient(cache=cache, username="", password="")
+            result = await c.fetch_by_norad_ids([25544])
+            assert result == []
+
+    async def test_batch_splitting(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(return_value=mock_resp)
+        result = await client.fetch_by_norad_ids(list(range(1, 401)))
+        assert client._request.await_count == 2
         assert len(result) == 2  # 1 per batch
 
-
-# -- Parsing GP response -----------------------------------------------------
-
-
-class TestSpaceTrackParsing:
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_valid_gp_entry(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
+    async def test_error_in_batch_continues(self, client, mock_gp_response):
+        client._authenticated = True
+        mock_resp = _mock_response(200, json_data=mock_gp_response)
+        client._request = AsyncMock(
+            side_effect=[httpx.HTTPError("batch 1 error"), mock_resp]
         )
-        client = SpaceTrackClient(cache=cache)
-        data = [_make_gp_entry()]
-        result = client._parse_gp_response(data)
+        result = await client.fetch_by_norad_ids(list(range(1, 401)))
+        assert len(result) == 1  # Only batch 2 succeeded
+
+
+# ---------------------------------------------------------------------------
+# _parse_gp_response
+# ---------------------------------------------------------------------------
+
+
+class TestParseGpResponse:
+    def test_valid(self, client, mock_gp_response):
+        result = client._parse_gp_response(mock_gp_response)
         assert len(result) == 1
         assert result[0].norad_id == 25544
-        assert result[0].epoch is not None
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_invalid_tle_skipped(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-        bad_tle1 = "1 25544U 98067A   24045.54896991  .00016717  00000+0  10270-3 0  9100"
-        data = [_make_gp_entry(tle1=bad_tle1)]
-        result = client._parse_gp_response(data)
-        assert len(result) == 0
+    def test_missing_tle(self, client):
+        data = [
+            {"NORAD_CAT_ID": "1", "TLE_LINE1": "", "TLE_LINE2": ""}
+        ]
+        assert client._parse_gp_response(data) == []
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_missing_norad_skipped(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-        entry = _make_gp_entry()
-        entry["NORAD_CAT_ID"] = None
-        result = client._parse_gp_response([entry])
-        assert len(result) == 0
+    def test_bad_checksum(self, client, caplog):
+        data = [
+            {
+                "OBJECT_NAME": "BAD",
+                "NORAD_CAT_ID": "99999",
+                "OBJECT_ID": "X",
+                "OBJECT_TYPE": "DEBRIS",
+                "COUNTRY_CODE": "US",
+                "TLE_LINE1": VALID_TLE1[:-1] + "0",
+                "TLE_LINE2": VALID_TLE2,
+                "EPOCH": "2024-01-01T12:00:00Z",
+            }
+        ]
+        assert client._parse_gp_response(data) == []
+        assert "Invalid TLE checksum" in caplog.text
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_bad_epoch_still_parsed(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-        data = [_make_gp_entry(epoch="not-a-date")]
+    def test_invalid_epoch(self, client):
+        data = [
+            {
+                "NORAD_CAT_ID": "25544",
+                "OBJECT_ID": "X",
+                "OBJECT_TYPE": "PAYLOAD",
+                "COUNTRY_CODE": "US",
+                "TLE_LINE1": VALID_TLE1,
+                "TLE_LINE2": VALID_TLE2,
+                "EPOCH": "not-a-date",
+            }
+        ]
         result = client._parse_gp_response(data)
         assert len(result) == 1
         assert result[0].epoch is None
 
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    def test_empty_data(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-        result = client._parse_gp_response([])
-        assert result == []
+    def test_norad_id_zero(self, client):
+        data = [
+            {
+                "NORAD_CAT_ID": "0",
+                "TLE_LINE1": VALID_TLE1,
+                "TLE_LINE2": VALID_TLE2,
+            }
+        ]
+        assert client._parse_gp_response(data) == []
 
+    def test_norad_id_missing(self, client):
+        data = [{"TLE_LINE1": VALID_TLE1, "TLE_LINE2": VALID_TLE2}]
+        assert client._parse_gp_response(data) == []
 
-# -- Cache behavior -----------------------------------------------------------
-
-
-class TestSpaceTrackCache:
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_cache_hit(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-        obj_data = [SpaceObject(
-            name="ISS", norad_id=25544, intl_designator="1998-067A",
-            object_type="PAYLOAD", country="ISS", launch_date="1998-11-20",
-            tle_line1=TLE_LINE1, tle_line2=TLE_LINE2, rcs_size="LARGE",
-            epoch=datetime(2024, 2, 14, tzinfo=timezone.utc),
-        ).to_dict()]
-        await cache.set("spacetrack", "comprehensive_catalog", obj_data, ttl=3600)
-
-        with patch.object(client, "_request") as mock_req:
-            result = await client.fetch_comprehensive_catalog()
-        mock_req.assert_not_called()
+    def test_defaults_for_missing_fields(self, client):
+        data = [
+            {
+                "NORAD_CAT_ID": "12345",
+                "TLE_LINE1": VALID_TLE1,
+                "TLE_LINE2": VALID_TLE2,
+            }
+        ]
+        result = client._parse_gp_response(data)
         assert len(result) == 1
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_cache_miss_fetches(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-
-        mock_resp = MagicMock(status_code=200)
-        mock_resp.json.return_value = [_make_gp_entry()]
-        mock_resp.raise_for_status = MagicMock()
-
-        with patch.object(client, "_ensure_auth", return_value=True):
-            with patch.object(client, "_request", return_value=mock_resp):
-                result = await client.fetch_comprehensive_catalog()
-        assert len(result) == 1
-
-        # Verify it was cached
-        cached = await cache.get("spacetrack", "comprehensive_catalog")
-        assert cached is not None
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_stale_fallback(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-
-        # Pre-populate then expire logically
-        obj_data = [SpaceObject(
-            name="ISS", norad_id=25544, intl_designator="1998-067A",
-            object_type="PAYLOAD", country="ISS", launch_date="1998-11-20",
-            tle_line1=TLE_LINE1, tle_line2=TLE_LINE2, rcs_size="LARGE",
-        ).to_dict()]
-        await cache.set("spacetrack", "comprehensive_catalog", obj_data, ttl=1)
-
-        raw_key = "aetharis:spacetrack:comprehensive_catalog"
-        raw = await cache._redis.get(raw_key)
-        payload = json.loads(raw)
-        payload["_expires_at"] = 0
-        await cache._redis.set(raw_key, json.dumps(payload))
-
-        # Auth fails -> stale fallback
-        with patch.object(client, "_ensure_auth", return_value=False):
-            result = await client.fetch_comprehensive_catalog()
-        assert len(result) == 1
-        assert result[0].name == "ISS"
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_force_refresh(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-
-        # Pre-populate cache
-        old_data = [SpaceObject(
-            name="OLD", norad_id=1, intl_designator="",
-            object_type="DEBRIS", country="", launch_date=None,
-            tle_line1=TLE_LINE1, tle_line2=TLE_LINE2, rcs_size=None,
-        ).to_dict()]
-        await cache.set("spacetrack", "comprehensive_catalog", old_data, ttl=3600)
-
-        mock_resp = MagicMock(status_code=200)
-        mock_resp.json.return_value = [_make_gp_entry(name="NEW")]
-        mock_resp.raise_for_status = MagicMock()
-
-        with patch.object(client, "_ensure_auth", return_value=True):
-            with patch.object(client, "_request", return_value=mock_resp):
-                result = await client.fetch_comprehensive_catalog(force_refresh=True)
-        assert len(result) == 1
-        assert result[0].name == "NEW"
+        assert result[0].name == "UNKNOWN"
+        assert result[0].object_type == "UNKNOWN"
+        assert result[0].country == ""
 
 
-# -- _reconstruct_objects -----------------------------------------------------
+# ---------------------------------------------------------------------------
+# _reconstruct_objects (from cache)
+# ---------------------------------------------------------------------------
 
 
 class TestReconstructObjects:
-    def test_valid_data(self):
+    def test_valid(self, sample_object):
+        result = _reconstruct_objects([sample_object.to_dict()])
+        assert len(result) == 1
+        assert result[0].name == "ISS (ZARYA)"
+        assert result[0].epoch is not None
+
+    def test_empty(self):
+        assert _reconstruct_objects([]) == []
+        assert _reconstruct_objects(None) == []
+
+    def test_invalid_epoch(self):
         data = [
             {
-                "name": "ISS",
-                "norad_id": 25544,
-                "intl_designator": "1998-067A",
-                "object_type": "PAYLOAD",
-                "country": "ISS",
-                "launch_date": "1998-11-20",
-                "tle_line1": TLE_LINE1,
-                "tle_line2": TLE_LINE2,
-                "rcs_size": "LARGE",
-                "epoch": "2024-02-14T00:00:00+00:00",
+                "name": "X",
+                "norad_id": 1,
+                "intl_designator": "",
+                "object_type": "DEBRIS",
+                "country": "",
+                "tle_line1": "",
+                "tle_line2": "",
+                "epoch": "bad",
             }
         ]
         result = _reconstruct_objects(data)
-        assert len(result) == 1
-        assert result[0].norad_id == 25544
-        assert result[0].epoch is not None
-
-    def test_empty_and_none(self):
-        assert _reconstruct_objects(None) == []
-        assert _reconstruct_objects([]) == []
+        assert result[0].epoch is None
 
 
-# -- objects_to_dataframe -----------------------------------------------------
+# ---------------------------------------------------------------------------
+# objects_to_dataframe
+# ---------------------------------------------------------------------------
 
 
 class TestObjectsToDataframe:
-    def test_normal(self):
-        objs = [
-            SpaceObject(
-                name="ISS", norad_id=25544, intl_designator="1998-067A",
-                object_type="PAYLOAD", country="ISS", launch_date="1998-11-20",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2, rcs_size="LARGE",
-            ),
-        ]
-        df = objects_to_dataframe(objs)
-        assert isinstance(df, pd.DataFrame)
-        assert len(df) == 1
-        assert "norad_id" in df.columns
-
     def test_empty(self):
-        df = objects_to_dataframe([])
-        assert isinstance(df, pd.DataFrame)
-        assert df.empty
+        assert len(objects_to_dataframe([])) == 0
 
-
-# -- Context manager ----------------------------------------------------------
-
-
-class TestContextManager:
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_aenter_aexit(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        async with SpaceTrackClient(cache=cache) as client:
-            assert client is not None
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_close_idempotent(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-        await client.close()  # no client yet
-        await client.close()  # still no error
-
-
-# -- fetch_tle_by_type auth failure -------------------------------------------
-
-
-class TestFetchAuthFailure:
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_fetch_returns_empty_on_auth_failure(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user=None, spacetrack_password=None,
-        )
-        client = SpaceTrackClient(cache=cache)
-        result = await client.fetch_tle_by_type("PAYLOAD")
-        assert result == []
-
-    @patch("backend.shared.data_sources.spacetrack.get_settings")
-    async def test_fetch_by_norad_invalid_ids(self, mock_settings, cache):
-        mock_settings.return_value = MagicMock(
-            spacetrack_user="u", spacetrack_password="p",
-        )
-        client = SpaceTrackClient(cache=cache)
-        with patch.object(client, "_ensure_auth", return_value=True):
-            result = await client.fetch_by_norad_ids([-1, 0])
-        assert result == []
+    def test_with_objects(self, sample_object):
+        df = objects_to_dataframe([sample_object])
+        assert len(df) == 1
+        assert df.iloc[0]["norad_id"] == 25544

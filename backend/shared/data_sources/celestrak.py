@@ -8,7 +8,7 @@ single-flight lock to prevent thundering herd.
 from __future__ import annotations
 
 import asyncio
-import json
+import contextlib
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -217,10 +217,8 @@ def _reconstruct_satellites(data: list[dict[str, Any]] | None) -> list[Satellite
     for s in data:
         epoch = None
         if s.get("epoch"):
-            try:
+            with contextlib.suppress(ValueError, TypeError):
                 epoch = datetime.fromisoformat(s["epoch"])
-            except (ValueError, TypeError):
-                pass
         result.append(
             Satellite(
                 name=s["name"],
@@ -336,7 +334,7 @@ def get_satellite_by_norad(norad_id: int, satellites: list[Satellite]) -> Satell
     return None
 
 
-def satellites_to_dataframe(satellites: list[Satellite]) -> "pd.DataFrame":
+def satellites_to_dataframe(satellites: list[Satellite]) -> pd.DataFrame:
     """Convert Satellite list to DataFrame."""
     import pandas as pd
 

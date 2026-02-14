@@ -7,10 +7,11 @@ Key changes: httpx async instead of requests sync, RedisCache instead of JSON fi
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -18,6 +19,8 @@ import httpx
 from backend.core.config import get_settings
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
@@ -192,7 +195,7 @@ class SpaceTrackClient:
             return []
 
         epoch_date = (
-            datetime.now(timezone.utc) - timedelta(days=epoch_days)
+            datetime.now(UTC) - timedelta(days=epoch_days)
         ).strftime("%Y-%m-%d")
 
         query_url = (
@@ -249,7 +252,7 @@ class SpaceTrackClient:
             return _reconstruct_objects(stale) if stale else []
 
         epoch_date = (
-            datetime.now(timezone.utc) - timedelta(days=epoch_days)
+            datetime.now(UTC) - timedelta(days=epoch_days)
         ).strftime("%Y-%m-%d")
 
         query_url = (
@@ -324,10 +327,8 @@ class SpaceTrackClient:
                 epoch_str = item.get("EPOCH", "")
                 epoch = None
                 if epoch_str:
-                    try:
+                    with contextlib.suppress(ValueError):
                         epoch = datetime.fromisoformat(epoch_str.replace("Z", "+00:00"))
-                    except ValueError:
-                        pass
 
                 norad_id_raw = item.get("NORAD_CAT_ID")
                 if norad_id_raw is None or int(norad_id_raw) <= 0:
@@ -360,10 +361,8 @@ def _reconstruct_objects(data: list[dict[str, Any]] | None) -> list[SpaceObject]
     for item in data:
         epoch = None
         if item.get("epoch"):
-            try:
+            with contextlib.suppress(ValueError, TypeError):
                 epoch = datetime.fromisoformat(item["epoch"])
-            except (ValueError, TypeError):
-                pass
         objects.append(
             SpaceObject(
                 name=item["name"],
@@ -381,7 +380,7 @@ def _reconstruct_objects(data: list[dict[str, Any]] | None) -> list[SpaceObject]
     return objects
 
 
-def objects_to_dataframe(objects: list[SpaceObject]) -> "pd.DataFrame":
+def objects_to_dataframe(objects: list[SpaceObject]) -> pd.DataFrame:
     """Convert SpaceObject list to DataFrame."""
     import pandas as pd
 

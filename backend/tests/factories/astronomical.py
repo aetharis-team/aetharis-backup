@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import factory
 
@@ -29,7 +29,7 @@ class SpaceObjectFactory(factory.Factory):
     tle_line1 = _TLE_LINE1
     tle_line2 = _TLE_LINE2
     rcs_size = "MEDIUM"
-    epoch = factory.LazyFunction(lambda: datetime(2024, 2, 14, tzinfo=timezone.utc))
+    epoch = factory.LazyFunction(lambda: datetime(2024, 2, 14, tzinfo=UTC))
 
 
 class SatelliteFactory(factory.Factory):
@@ -43,7 +43,7 @@ class SatelliteFactory(factory.Factory):
     intl_designator = factory.LazyAttribute(lambda o: f"2024-{o.norad_id:03d}B")
     tle_line1 = _TLE_LINE1
     tle_line2 = _TLE_LINE2
-    epoch = factory.LazyFunction(lambda: datetime(2024, 2, 14, tzinfo=timezone.utc))
+    epoch = factory.LazyFunction(lambda: datetime(2024, 2, 14, tzinfo=UTC))
 
 
 class GpResponseFactory(factory.Factory):
