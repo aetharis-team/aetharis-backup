@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     use_local_llm: bool = True
     llm_local_url: str = "http://localhost:1234/v1"
     openai_api_key: str | None = None
+    llm_local_model: str = "zai-org/glm-4.7-flash"
+    llm_local_api_key: str = "sk-no-key-required"
+    llm_timeout: int = 60
 
     @computed_field  # type: ignore[prop-decorator]
     @property
