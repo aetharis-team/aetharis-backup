@@ -1,0 +1,394 @@
+"""Rules evaluation service for the Discovery Engine.
+
+Stateless service that evaluates astronomical sources against configurable
+discovery rules to identify Points of Interest (POIs).
+
+Ported from App-RefactorV3/src/services/discovery/rules_engine.py with
+singleton removed (FastAPI Depends instead).
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+from dataclasses import dataclass, field
+from typing import Any
+
+import pandas as pd
+
+from backend.modules.discovery_engine.schemas import RulePriority
+
+logger = logging.getLogger(__name__)
+
+
+# -- Data structures ---------------------------------------------------------
+
+
+@dataclass
+class RuleCondition:
+    """A single condition for rule evaluation."""
+
+    field: str
+    operator: str
+    value: float | list[float] | bool | None = None
+    catalog: str | None = None
+
+
+@dataclass
+class DiscoveryRule:
+    """A discovery rule with conditions and metadata."""
+
+    id: str
+    name: str
+    description: str
+    conditions: list[RuleCondition]
+    priority: RulePriority = RulePriority.MEDIUM
+    enabled: bool = True
+    is_preset: bool = False
+    tags: list[str] = field(default_factory=list)
+
+
+@dataclass
+class POIResult:
+    """Result of rule evaluation for a single source."""
+
+    source_id: str
+    rule_id: str
+    rule_name: str
+    score: float
+    ra: float
+    dec: float
+    source_data: dict[str, Any]
+    anomalies: list[dict[str, Any]]
+
+
+# -- Scoring -----------------------------------------------------------------
+
+
+def compute_poi_score(
+    rule_priority: RulePriority | str,
+    sigma: float = 0.0,
+    rarity_factor: float = 1.0,
+    freshness_hours: float = 0.0,
+) -> float:
+    """Compute POI interest score (0-100).
+
+    Components:
+    - Rule priority: 20-40 base points
+    - Sigma deviation: 0-30 points
+    - Rarity: 0-20 points
+    - Freshness: 0-10 points (decays over 24h)
+    """
+    priority_scores = {
+        RulePriority.LOW: 20,
+        RulePriority.MEDIUM: 30,
+        RulePriority.HIGH: 35,
+        RulePriority.CRITICAL: 40,
+    }
+    # Accept string values too
+    if isinstance(rule_priority, str):
+        rule_priority = RulePriority(rule_priority)
+    base_score = priority_scores.get(rule_priority, 25)
+
+    sigma_score = min(sigma / 10 * 30, 30)
+    rarity_score = rarity_factor * 20
+
+    if freshness_hours <= 0:
+        freshness_score = 10.0
+    elif freshness_hours >= 24:
+        freshness_score = 0.0
+    else:
+        freshness_score = 10.0 * (1 - freshness_hours / 24)
+
+    total = base_score + sigma_score + rarity_score + freshness_score
+    return min(max(round(total, 1), 0), 100)
+
+
+# -- Preset rules ------------------------------------------------------------
+
+
+def get_preset_rules() -> list[DiscoveryRule]:
+    """Return the 6 built-in preset discovery rules."""
+    return [
+        DiscoveryRule(
+            id="preset_wd",
+            name="White Dwarf Hunt",
+            description="Find nearby white dwarf candidates based on parallax and blue colors",
+            conditions=[
+                RuleCondition(field="parallax", operator=">", value=20),
+                RuleCondition(field="bp_rp", operator="<", value=0.5),
+                RuleCondition(field="phot_g_mean_mag", operator=">", value=10),
+            ],
+            priority=RulePriority.HIGH,
+            is_preset=True,
+            tags=["stellar", "white_dwarf", "nearby"],
+        ),
+        DiscoveryRule(
+            id="preset_red",
+            name="Red Outliers",
+            description="Find extremely red objects (cool stars, dusty sources, distant galaxies)",
+            conditions=[
+                RuleCondition(field="bp_rp", operator=">", value=4.5),
+            ],
+            priority=RulePriority.MEDIUM,
+            is_preset=True,
+            tags=["color", "red", "cool"],
+        ),
+        DiscoveryRule(
+            id="preset_phot",
+            name="Photometric Mismatch",
+            description="Sources with significant photometric discordances between catalogs",
+            conditions=[
+                RuleCondition(field="_photometric_sigma", operator=">", value=5),
+            ],
+            priority=RulePriority.HIGH,
+            is_preset=True,
+            tags=["anomaly", "photometry", "variable"],
+        ),
+        DiscoveryRule(
+            id="preset_miss",
+            name="Missing Crossmatch",
+            description="Bright Gaia sources without expected 2MASS counterpart",
+            conditions=[
+                RuleCondition(field="phot_g_mean_mag", operator="<", value=14),
+                RuleCondition(field="j_mag", operator="is_null", value=None),
+            ],
+            priority=RulePriority.MEDIUM,
+            is_preset=True,
+            tags=["anomaly", "missing", "crossmatch"],
+        ),
+        DiscoveryRule(
+            id="preset_hpm",
+            name="High Proper Motion",
+            description="Stars with high proper motion (fast-moving, likely nearby)",
+            conditions=[
+                RuleCondition(field="_pm_total", operator=">", value=200),
+            ],
+            priority=RulePriority.MEDIUM,
+            is_preset=True,
+            tags=["kinematic", "nearby", "proper_motion"],
+        ),
+        DiscoveryRule(
+            id="preset_color",
+            name="Color Outliers",
+            description="Objects with unusual colors outside normal stellar locus",
+            conditions=[
+                RuleCondition(field="_color_outlier", operator="==", value=True),
+            ],
+            priority=RulePriority.LOW,
+            is_preset=True,
+            tags=["color", "outlier", "unusual"],
+        ),
+    ]
+
+
+# -- Rules Service -----------------------------------------------------------
+
+
+class RulesService:
+    """Stateless rules evaluation engine."""
+
+    def __init__(self, rules: list[DiscoveryRule] | None = None) -> None:
+        self.rules = rules if rules is not None else get_preset_rules()
+
+    def get_preset_rules(self) -> list[DiscoveryRule]:
+        """Return the preset rules."""
+        return [r for r in self.rules if r.is_preset]
+
+    def get_enabled_rules(self) -> list[DiscoveryRule]:
+        """Return all enabled rules."""
+        return [r for r in self.rules if r.enabled]
+
+    def add_rule(self, rule: DiscoveryRule) -> None:
+        """Add a rule to the engine."""
+        self.rules.append(rule)
+
+    def remove_rule(self, rule_id: str) -> bool:
+        """Remove a rule by ID. Returns True if removed."""
+        initial = len(self.rules)
+        self.rules = [r for r in self.rules if r.id != rule_id]
+        return len(self.rules) < initial
+
+    def toggle_rule(self, rule_id: str) -> bool | None:
+        """Toggle rule enabled state. Returns new state or None if not found."""
+        for rule in self.rules:
+            if rule.id == rule_id:
+                rule.enabled = not rule.enabled
+                return rule.enabled
+        return None
+
+    def evaluate_source(
+        self, source: dict[str, Any], anomalies: list[dict[str, Any]] | None = None
+    ) -> list[tuple[DiscoveryRule, float]]:
+        """Evaluate a single source against all enabled rules.
+
+        Returns list of (rule, sigma) tuples for matching rules.
+        """
+        matches = []
+        enriched = self._enrich_source(source, anomalies)
+
+        for rule in self.get_enabled_rules():
+            matched, sigma = self._evaluate_rule(rule, enriched)
+            if matched:
+                matches.append((rule, sigma))
+
+        return matches
+
+    def evaluate_dataframe(
+        self,
+        df: pd.DataFrame,
+        anomalies_by_source: dict[str, list[dict[str, Any]]] | None = None,
+    ) -> list[POIResult]:
+        """Evaluate all sources in a DataFrame against enabled rules.
+
+        Returns list of POIResult for matching sources, sorted by score desc.
+        """
+        pois: list[POIResult] = []
+        pois_by_source: dict[str, POIResult] = {}
+        anomalies_by_source = anomalies_by_source or {}
+
+        records = df.to_dict(orient="records")
+        indices = df.index.tolist()
+
+        for i, source in enumerate(records):
+            source_id = str(source.get("source_id", indices[i]))
+            source_anomalies = anomalies_by_source.get(source_id, [])
+
+            matches = self.evaluate_source(source, source_anomalies)
+
+            for rule, sigma in matches:
+                score = compute_poi_score(rule.priority, sigma)
+                existing = pois_by_source.get(source_id)
+                if existing:
+                    if score > existing.score:
+                        existing.rule_id = rule.id
+                        existing.rule_name = rule.name
+                        existing.score = score
+                else:
+                    poi = POIResult(
+                        source_id=source_id,
+                        rule_id=rule.id,
+                        rule_name=rule.name,
+                        score=score,
+                        ra=float(source.get("ra", 0)),
+                        dec=float(source.get("dec", 0)),
+                        source_data=source,
+                        anomalies=source_anomalies,
+                    )
+                    pois.append(poi)
+                    pois_by_source[source_id] = poi
+
+        pois.sort(key=lambda p: p.score, reverse=True)
+        return pois
+
+    def _enrich_source(
+        self, source: dict[str, Any], anomalies: list[dict[str, Any]] | None = None
+    ) -> dict[str, Any]:
+        """Enrich source with computed fields (_pm_total, _photometric_sigma, _color_outlier)."""
+        enriched = dict(source)
+
+        pmra = _safe_float(source.get("pmra", 0)) or 0.0
+        pmdec = _safe_float(source.get("pmdec", 0)) or 0.0
+        enriched["_pm_total"] = math.sqrt(pmra**2 + pmdec**2)
+
+        max_phot_sigma = 0.0
+        if anomalies:
+            for anom in anomalies:
+                if anom.get("type") == "photometric":
+                    sigma = _safe_float(anom.get("sigma", 0)) or 0.0
+                    max_phot_sigma = max(max_phot_sigma, sigma)
+        enriched["_photometric_sigma"] = max_phot_sigma
+
+        bp_rp = _safe_float(source.get("bp_rp"))
+        if bp_rp is not None:
+            enriched["_color_outlier"] = bp_rp < -0.5 or bp_rp > 5.0
+        else:
+            enriched["_color_outlier"] = False
+
+        return enriched
+
+    def _evaluate_rule(
+        self, rule: DiscoveryRule, source: dict[str, Any]
+    ) -> tuple[bool, float]:
+        """Evaluate a rule (AND logic on all conditions). Returns (matched, max_sigma)."""
+        max_sigma = 0.0
+
+        for condition in rule.conditions:
+            result, sigma = self._evaluate_condition(condition, source)
+            if not result:
+                return (False, 0.0)
+            max_sigma = max(max_sigma, sigma)
+
+        return (True, max_sigma)
+
+    def _evaluate_condition(
+        self, condition: RuleCondition, source: dict[str, Any]
+    ) -> tuple[bool, float]:
+        """Evaluate a single condition. Returns (matched, sigma)."""
+        field_name = condition.field
+        operator = condition.operator
+        expected = condition.value
+
+        field_key = f"{condition.catalog}_{field_name}" if condition.catalog else field_name
+        actual = source.get(field_key)
+
+        if operator == "is_null":
+            is_null = actual is None or actual == "" or (isinstance(actual, float) and math.isnan(actual))
+            return (is_null, 3.0 if is_null else 0.0)
+
+        if operator == "not_null":
+            is_not_null = actual is not None and actual != "" and not (isinstance(actual, float) and math.isnan(actual))
+            return (is_not_null, 2.5 if is_not_null else 0.0)
+
+        actual_val = _safe_float(actual)
+        if actual_val is None:
+            return (False, 0.0)
+
+        result = False
+        sigma = 0.0
+
+        if operator == ">":
+            result = actual_val > expected
+            if result and expected > 0:
+                sigma = (actual_val - expected) / max(expected * 0.1, 1)
+        elif operator == ">=":
+            result = actual_val >= expected
+            if result and expected > 0:
+                sigma = (actual_val - expected) / max(expected * 0.1, 1)
+        elif operator == "<":
+            result = actual_val < expected
+            if result and expected != 0:
+                sigma = (expected - actual_val) / max(abs(expected) * 0.1, 1)
+        elif operator == "<=":
+            result = actual_val <= expected
+            if result and expected != 0:
+                sigma = (expected - actual_val) / max(abs(expected) * 0.1, 1)
+        elif operator == "==":
+            if isinstance(expected, bool):
+                result = bool(actual_val) == expected if actual_val is not None else actual == expected
+            else:
+                result = abs(actual_val - expected) < 0.001
+            sigma = 3.0 if result else 0.0
+        elif operator == "!=":
+            result = abs(actual_val - expected) >= 0.001
+            sigma = 3.0 if result else 0.0
+        elif operator == "between":
+            if isinstance(expected, (list, tuple)) and len(expected) == 2:
+                result = expected[0] <= actual_val <= expected[1]
+                if result:
+                    center = (expected[0] + expected[1]) / 2
+                    half_range = (expected[1] - expected[0]) / 2
+                    sigma = abs(actual_val - center) / max(half_range * 0.3, 1)
+
+        return (result, max(sigma, 0))
+
+
+def _safe_float(value: Any) -> float | None:
+    """Safely convert a value to float."""
+    if value is None or value == "":
+        return None
+    try:
+        f = float(value)
+        return None if math.isnan(f) else f
+    except (ValueError, TypeError):
+        return None
