@@ -9,10 +9,13 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
+
+if TYPE_CHECKING:
+    from backend.shared.formula_provider import FormulaProvider
 
 logger = logging.getLogger(__name__)
 
@@ -107,6 +110,16 @@ def compute_anomaly_score(anomalies: list[Anomaly]) -> float:
 class AnomalyService:
     """Stateless anomaly detection for astronomical cross-match data."""
 
+    def __init__(self, formulas: FormulaProvider | None = None) -> None:
+        self._formulas = formulas
+
+    # -- Coefficient helpers --------------------------------------------------
+
+    def _coeff(self, key: str, param: str, default: Any) -> Any:
+        if self._formulas is not None:
+            return self._formulas.get_coefficient(key, param, default)
+        return default
+
     # -- Photometric ----------------------------------------------------------
 
     def detect_photometric_anomalies(
@@ -137,18 +150,19 @@ class AnomalyService:
 
         return anomalies
 
-    @staticmethod
     def _check_gaia_sdss(
-        sid: str, gaia_g: float, bp_rp: float, sdss_g: float, sigma_threshold: float
+        self, sid: str, gaia_g: float, bp_rp: float, sdss_g: float, sigma_threshold: float
     ) -> Anomaly | None:
-        """Gaia G vs SDSS g using corrected EDR3 polynomial (Table 5.6).
-
-        G = g + 0.2199 - 0.6365*(BP-RP) - 0.1548*(BP-RP)^2 + 0.0064*(BP-RP)^3
-        Valid for 0.3 < BP-RP < 3.0, RMS = 0.0745 mag.
-        """
-        expected_g = sdss_g + 0.2199 - 0.6365 * bp_rp - 0.1548 * bp_rp**2 + 0.0064 * bp_rp**3
+        """Gaia G vs SDSS g using corrected EDR3 polynomial (Table 5.6)."""
+        k = "cosmic_queries.gaia_sdss_photometric"
+        c0 = self._coeff(k, "c0", 0.2199)
+        c1 = self._coeff(k, "c1", -0.6365)
+        c2 = self._coeff(k, "c2", -0.1548)
+        c3 = self._coeff(k, "c3", 0.0064)
+        rms = self._coeff(k, "rms", 0.0745)
+        expected_g = sdss_g + c0 + c1 * bp_rp + c2 * bp_rp**2 + c3 * bp_rp**3
         delta_mag = abs(gaia_g - expected_g)
-        sigma = delta_mag / 0.0745  # EDR3 RMS
+        sigma = delta_mag / rms
         if sigma > sigma_threshold:
             return Anomaly(
                 source_id=sid,
@@ -160,19 +174,19 @@ class AnomalyService:
             )
         return None
 
-    @staticmethod
     def _check_gaia_2mass(
-        sid: str, gaia_g: float, bp_rp: float, k_mag: float, sigma_threshold: float
+        self, sid: str, gaia_g: float, bp_rp: float, k_mag: float, sigma_threshold: float
     ) -> Anomaly | None:
-        """Gaia G-Ks vs BP-RP using corrected EDR3 polynomial (Table 5.7).
-
-        G - Ks = -0.0981 + 2.089*(BP-RP) - 0.1579*(BP-RP)^2
-        Valid for -0.5 < BP-RP < 2.5, RMS = 0.0855 mag.
-        """
+        """Gaia G-Ks vs BP-RP using corrected EDR3 polynomial (Table 5.7)."""
+        k = "cosmic_queries.gaia_2mass_photometric"
+        c0 = self._coeff(k, "c0", -0.0981)
+        c1 = self._coeff(k, "c1", 2.089)
+        c2 = self._coeff(k, "c2", -0.1579)
+        rms = self._coeff(k, "rms", 0.0855)
         g_k = gaia_g - k_mag
-        expected_g_k = -0.0981 + 2.089 * bp_rp - 0.1579 * bp_rp**2
+        expected_g_k = c0 + c1 * bp_rp + c2 * bp_rp**2
         delta = abs(g_k - expected_g_k)
-        sigma = delta / 0.0855  # EDR3 RMS
+        sigma = delta / rms
         if sigma > sigma_threshold:
             return Anomaly(
                 source_id=sid,
@@ -225,6 +239,10 @@ class AnomalyService:
         if "bp_rp" not in df.columns:
             return anomalies
 
+        ck = "cosmic_queries.color_range_limits"
+        bp_rp_min = self._coeff(ck, "bp_rp_min", -0.5)
+        bp_rp_max = self._coeff(ck, "bp_rp_max", 5.0)
+
         for _, row in df.iterrows():
             bp_rp = _safe_float(row.get("bp_rp"))
             if bp_rp is None:
@@ -233,8 +251,8 @@ class AnomalyService:
             sid = safe_source_id(row)
 
             # Extreme blue (asymmetric threshold, BUG-36)
-            if bp_rp < -0.5:
-                sigma = abs(bp_rp - (-0.5)) / 0.3
+            if bp_rp < bp_rp_min:
+                sigma = abs(bp_rp - bp_rp_min) / 0.3
                 if sigma > sigma_threshold:
                     anomalies.append(Anomaly(
                         source_id=sid,
@@ -246,8 +264,8 @@ class AnomalyService:
                     ))
 
             # Extreme red
-            elif bp_rp > 5.0:
-                sigma = abs(bp_rp - 5.0) / 0.5
+            elif bp_rp > bp_rp_max:
+                sigma = abs(bp_rp - bp_rp_max) / 0.5
                 if sigma > sigma_threshold:
                     anomalies.append(Anomaly(
                         source_id=sid,

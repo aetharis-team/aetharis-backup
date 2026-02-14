@@ -31,6 +31,7 @@ from backend.modules.launch_risk.schemas import (
 from backend.modules.launch_risk.service import RiskService
 from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
+from backend.shared.formula_provider import FormulaProvider
 from backend.shared.orbital.calculations import get_altitude_from_tle
 
 if TYPE_CHECKING:
@@ -290,11 +291,14 @@ async def assess_risk(
     except Exception as exc:
         logger.warning("Failed to fetch TLE data for risk assessment: %s", exc)
 
+    provider = FormulaProvider(db=db)
+    await provider.load("launch_risk")
+
     result = RiskService.assess_launch_risk(
-        site_details, orbit_details, launch_dt, space_objects
+        site_details, orbit_details, launch_dt, space_objects, formulas=provider
     )
 
-    svc = RiskService(db=db, cache=cache)
+    svc = RiskService(db=db, cache=cache, formulas=provider)
     await svc.save_assessment(
         result=result,
         user_id=user.id,
