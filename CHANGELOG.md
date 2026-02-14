@@ -5,6 +5,19 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-02-14
+
+### Added
+
+- Redis cache layer with stale fallback, get_or_set cache-aside pattern, and key prefixing (`backend/shared/cache.py`)
+- VizieR catalog service with 9 async query methods (Gaia, 2MASS, SDSS, AllWISE, PanSTARRS, GALEX, APASS, Hipparcos, ROSAT), SIMBAD name resolution, and crossmatch (`backend/shared/data_sources/vizier.py`)
+- Space-Track.org async API client with httpx, retry with exponential backoff, re-auth on 401/403, batch NORAD ID queries, TLE checksum validation (`backend/shared/data_sources/spacetrack.py`)
+- Celestrak TLE client with single-flight locking per category, async httpx, TLE text parsing (`backend/shared/data_sources/celestrak.py`)
+- FastAPI dependency `get_cache()` for Redis injection (`backend/core/deps.py`)
+- Factory Boy factories for astronomical test data: SpaceObjectFactory, SatelliteFactory, GpResponseFactory (`backend/tests/factories/astronomical.py`)
+- fakeredis[dragonfly] dev dependency for in-memory Redis testing
+- 151 new unit tests (cache: 21, vizier: 37, spacetrack: 57, celestrak: 28, factories: 8)
+
 ## [0.4.0] - 2026-02-14
 
 ### Added
