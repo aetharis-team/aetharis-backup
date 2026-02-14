@@ -19,6 +19,20 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Added `allowed-confusables = ["σ"]` to ruff config for scientific prompt content
 
+## [0.6.0] - 2026-02-14
+
+### Added
+
+- External catalog abstraction: `ExternalCatalogSource` ABC, `ExternalMatch` dataclass, `CatalogError` exception (`backend/shared/external_catalogs/base.py`)
+- SIMBAD catalog source: async queries via astroquery with Redis cache and stale fallback (`backend/shared/external_catalogs/simbad.py`)
+- VSX catalog source: VizieR B/vsx/vsx adapter for variable star cross-identification (`backend/shared/external_catalogs/vsx.py`)
+- Catalog matcher: haversine crossmatch with 3-tier confidence scoring (0-2": 0.95, 2-5": 0.70, 5-10": 0.40) (`backend/shared/external_catalogs/matcher.py`)
+- Orbital calculations: altitude from TLE, orbital period, orbit classification (LEO/MEO/GEO/HEO) (`backend/shared/orbital/calculations.py`)
+- SGP4 propagator: TEME-to-geodetic conversion via sgp4 library (`backend/shared/orbital/propagator.py`)
+- CZML generator: Cesium-compatible JSON output with XSS escaping (`backend/shared/orbital/czml.py`)
+- scipy>=1.12.0 dependency
+- 105 new unit tests (simbad: 21, vsx: 19, matcher: 22, orbital calculations: 15, propagator: 14, czml: 14)
+
 ## [0.5.0] - 2026-02-14
 
 ### Added
