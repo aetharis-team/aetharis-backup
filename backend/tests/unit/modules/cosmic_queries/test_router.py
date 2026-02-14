@@ -1,0 +1,289 @@
+"""Tests for Cosmic Queries router and module registration."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import AsyncGenerator
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pandas as pd
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
+
+from backend.core.base_module import ModuleTier
+from backend.core.config import get_settings
+from backend.core.security import create_access_token
+
+MODULE_PREFIX = "/api/v1/modules/cosmic-queries"
+
+
+@pytest.fixture
+def cq_app(test_engine: AsyncEngine) -> FastAPI:
+    """App with CosmicQueriesModule registered and deps overridden."""
+    from backend.core.deps import get_db, get_cache
+    from backend.core.module_registry import ModuleRegistry
+    from backend.modules.cosmic_queries import CosmicQueriesModule
+
+    fresh_registry = ModuleRegistry()
+    fresh_registry.register(CosmicQueriesModule())
+
+    app = FastAPI()
+
+    from backend.core.exceptions import install_exception_handlers
+    install_exception_handlers(app)
+
+    fresh_registry.mount_routes(app)
+
+    async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
+        maker = async_sessionmaker(test_engine, expire_on_commit=False)
+        async with maker() as session:
+            yield session
+
+    from backend.shared.cache import RedisCache
+    from fakeredis.aioredis import FakeRedis
+
+    test_cache = RedisCache(redis=FakeRedis(), prefix="test")
+
+    async def override_get_cache():
+        return test_cache
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_cache] = override_get_cache
+
+    return app
+
+
+@pytest.fixture
+async def cq_client(cq_app: FastAPI) -> AsyncGenerator[AsyncClient, None]:
+    transport = ASGITransport(app=cq_app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+
+
+@pytest.fixture
+def cq_auth_headers(test_user) -> dict[str, str]:
+    settings = get_settings()
+    token = create_access_token(test_user.email, settings.secret_key)
+    return {"Authorization": f"Bearer {token}"}
+
+
+# -- Module manifest ---------------------------------------------------------
+
+
+class TestModuleManifest:
+    def test_manifest_name(self):
+        from backend.modules.cosmic_queries import CosmicQueriesModule
+        m = CosmicQueriesModule()
+        assert m.manifest.name == "cosmic_queries"
+
+    def test_manifest_tier(self):
+        from backend.modules.cosmic_queries import CosmicQueriesModule
+        m = CosmicQueriesModule()
+        assert m.manifest.tier == ModuleTier.FREE
+
+    def test_manifest_version(self):
+        from backend.modules.cosmic_queries import CosmicQueriesModule
+        m = CosmicQueriesModule()
+        assert m.manifest.version
+
+    def test_prefix(self):
+        from backend.modules.cosmic_queries import CosmicQueriesModule
+        m = CosmicQueriesModule()
+        assert m.prefix == "/cosmic-queries"
+
+
+class TestModuleRegistration:
+    def test_register_in_registry(self):
+        from backend.core.module_registry import ModuleRegistry
+        from backend.modules.cosmic_queries import CosmicQueriesModule
+
+        reg = ModuleRegistry()
+        mod = CosmicQueriesModule()
+        reg.register(mod)
+        assert reg.get("cosmic_queries") is mod
+
+
+# -- Endpoint auth -----------------------------------------------------------
+
+
+class TestAuthRequired:
+    @pytest.mark.anyio
+    async def test_catalogs_no_auth_401(self, cq_client: AsyncClient):
+        resp = await cq_client.get(f"{MODULE_PREFIX}/catalogs")
+        assert resp.status_code == 401
+
+    @pytest.mark.anyio
+    async def test_resolve_no_auth_401(self, cq_client: AsyncClient):
+        resp = await cq_client.get(f"{MODULE_PREFIX}/resolve/M31")
+        assert resp.status_code == 401
+
+    @pytest.mark.anyio
+    async def test_query_no_auth_401(self, cq_client: AsyncClient):
+        resp = await cq_client.get(f"{MODULE_PREFIX}/query/gaia?ra=10&dec=41")
+        assert resp.status_code == 401
+
+    @pytest.mark.anyio
+    async def test_anomalies_no_auth_401(self, cq_client: AsyncClient):
+        resp = await cq_client.post(f"{MODULE_PREFIX}/anomalies", json={"data": []})
+        assert resp.status_code == 401
+
+
+# -- Catalog endpoints -------------------------------------------------------
+
+
+class TestCatalogEndpoints:
+    @pytest.mark.anyio
+    async def test_list_catalogs(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(f"{MODULE_PREFIX}/catalogs", headers=cq_auth_headers)
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "catalogs" in data
+        assert "gaia" in data["catalogs"]
+
+    @pytest.mark.anyio
+    async def test_resolve_object(self, cq_client: AsyncClient, cq_auth_headers):
+        with patch.object(
+            __import__("backend.shared.data_sources.vizier", fromlist=["VizierSource"]).VizierSource,
+            "resolve_object_name",
+            new_callable=AsyncMock,
+            return_value=None,
+        ):
+            resp = await cq_client.get(
+                f"{MODULE_PREFIX}/resolve/M31",
+                headers=cq_auth_headers,
+            )
+            assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_query_catalog(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/query/gaia?ra=10&dec=41",
+            headers=cq_auth_headers,
+        )
+        # Returns 200 with data (may be empty from mock)
+        assert resp.status_code == 200
+
+    @pytest.mark.anyio
+    async def test_query_invalid_catalog(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/query/invalid_xyz?ra=10&dec=41",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["success"] is False
+
+    @pytest.mark.anyio
+    async def test_query_multi(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/query/multi?ra=10&dec=41&catalogs=gaia&catalogs=2mass",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+
+    @pytest.mark.anyio
+    async def test_crossmatch(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/crossmatch?ra=10&dec=41",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+
+
+# -- Anomaly endpoints -------------------------------------------------------
+
+
+class TestAnomalyEndpoints:
+    @pytest.mark.anyio
+    async def test_detect_anomalies(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/anomalies",
+            json={
+                "data": [
+                    {"source_id": "s1", "phot_g_mean_mag": 12.0, "bp_rp": -2.0},
+                ],
+                "sigma_threshold": 2.0,
+            },
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["success"] is True
+
+    @pytest.mark.anyio
+    async def test_interpret_anomaly(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/anomalies/interpret",
+            json={"anomaly": {"type": "photometric", "sigma": 5.0}},
+            headers=cq_auth_headers,
+        )
+        # May succeed or fail depending on LLM config
+        assert resp.status_code == 200
+
+
+# -- LLM endpoint ------------------------------------------------------------
+
+
+class TestLLMEndpoints:
+    @pytest.mark.anyio
+    async def test_llm_status(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/llm/status",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "available" in data
+
+
+# -- History / saved queries -------------------------------------------------
+
+
+class TestHistoryEndpoints:
+    @pytest.mark.anyio
+    async def test_get_history_empty(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/history",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+    @pytest.mark.anyio
+    async def test_saved_queries_empty(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/saved-queries",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+    @pytest.mark.anyio
+    async def test_create_saved_query(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/saved-queries",
+            json={"name": "bright stars", "query_params": {"ra": 10.0}},
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 201
+        data = resp.json()
+        assert data["name"] == "bright stars"
+
+    @pytest.mark.anyio
+    async def test_delete_saved_query(self, cq_client: AsyncClient, cq_auth_headers):
+        # Create first
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/saved-queries",
+            json={"name": "to_delete", "query_params": {}},
+            headers=cq_auth_headers,
+        )
+        sq_id = resp.json()["id"]
+
+        # Delete
+        resp = await cq_client.delete(
+            f"{MODULE_PREFIX}/saved-queries/{sq_id}",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 204
