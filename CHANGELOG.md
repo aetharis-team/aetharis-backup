@@ -5,6 +5,22 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-02-14
+
+### Added
+
+- Discovery Engine module: automated POI detection and classification (`backend/modules/discovery_engine/`)
+- ORM models: `DiscoveryRule` (de_discovery_rules), `POI` (de_pois), `ExternalPOI` (de_external_pois), `POIExternalMatch` (de_poi_external_matches) with UUID PKs, FK cascades, unique constraints, composite indexes (`backend/modules/discovery_engine/models.py`)
+- Alembic migration for discovery engine tables (`backend/migrations/versions/002_discovery_engine_tables.py`)
+- Pydantic schemas: 2 enums (POIStatus, RulePriority), 8 request + 8 response schemas with field validation (ra 0-360, dec -90/90, score 0-100, operator regex) (`backend/modules/discovery_engine/schemas.py`)
+- RulesService: stateless rule evaluation with 6 preset rules (white_dwarf_hunt, red_outliers, photometric_mismatch, missing_crossmatch, high_proper_motion, color_outliers), source enrichment (_pm_total, _photometric_sigma, _color_outlier), 9 operators, POI scoring (priority+sigma+rarity+freshness), DataFrame batch evaluation (`backend/modules/discovery_engine/rules_service.py`)
+- POIService: async SQLAlchemy CRUD for POIs (create/batch/get/list/update/delete), discovery rules DB (save/list/toggle/delete with preset protection), external POI management and match linking, filtering (status/score/pagination), stats (`backend/modules/discovery_engine/poi_service.py`)
+- DiscoveryMatcher: external catalog matching integration bridging POIs to SIMBAD/VSX via shared CatalogMatcher (`backend/modules/discovery_engine/matcher_integration.py`)
+- Formula definitions: 6 FormulaDefinition dataclasses with coefficients for preset rule thresholds (`backend/modules/discovery_engine/formulas.py`)
+- API router: 12 endpoints under `/api/v1/modules/discovery-engine/` (rules CRUD+toggle, scan with target resolution, POIs CRUD+batch+status+interpret, stats) (`backend/modules/discovery_engine/router.py`)
+- Module registration: DiscoveryEngineModule (FREE tier, v0.9.0) registered in app factory (`backend/modules/discovery_engine/__init__.py`, `backend/main.py`)
+- 213 new unit tests (schema: 16, models: 21, schemas: 35, rules_service: 63, poi_service: 33, matcher: 9, formulas: 7, router: 29)
+
 ## [0.8.0] - 2026-02-14
 
 ### Added

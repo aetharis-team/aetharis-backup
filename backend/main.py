@@ -7,9 +7,11 @@ from backend.core.exceptions import install_exception_handlers
 from backend.core.middleware import install_middleware
 from backend.core.module_registry import ModuleRegistry
 from backend.modules.cosmic_queries import CosmicQueriesModule
+from backend.modules.discovery_engine import DiscoveryEngineModule
 
 registry = ModuleRegistry()
 registry.register(CosmicQueriesModule())
+registry.register(DiscoveryEngineModule())
 
 
 def create_app() -> FastAPI:
