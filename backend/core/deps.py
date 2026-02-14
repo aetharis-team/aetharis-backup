@@ -1,4 +1,4 @@
-"""FastAPI dependencies for auth, DB sessions, and role checking."""
+"""FastAPI dependencies for auth, DB sessions, cache, and role checking."""
 
 from collections.abc import AsyncGenerator, Callable
 
@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from backend.core.config import get_settings
 from backend.core.models import ApiKey, User, UserRole
 from backend.core.security import decode_token, verify_api_key
+from backend.shared.cache import RedisCache
 
 
 async def get_db(
@@ -27,6 +28,25 @@ def _get_engine() -> AsyncEngine:
 
     settings = get_settings()
     return create_async_engine_from_url(settings.database_url)
+
+
+_cache_instance: RedisCache | None = None
+
+
+async def get_cache() -> RedisCache:
+    """Return the shared RedisCache instance.
+
+    Lazily creates a Redis connection on first call.
+    Override via ``app.dependency_overrides[get_cache]`` in tests.
+    """
+    global _cache_instance
+    if _cache_instance is None:
+        import redis.asyncio as aioredis
+
+        settings = get_settings()
+        r = aioredis.from_url(settings.redis_url)
+        _cache_instance = RedisCache(redis=r)
+    return _cache_instance
 
 
 async def get_current_user(

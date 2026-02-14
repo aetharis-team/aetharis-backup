@@ -69,6 +69,7 @@ dev = [
     "types-redis>=4.6.0",
     "types-passlib>=1.7.7",
     "types-python-jose>=3.3.4",
+    "fakeredis[dragonfly]>=2.26.0",
 ]
 
 [project.urls]

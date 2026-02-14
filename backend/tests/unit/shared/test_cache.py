@@ -1,0 +1,199 @@
+"""Tests for RedisCache (backend.shared.cache)."""
+
+from __future__ import annotations
+
+import json
+from unittest.mock import AsyncMock
+
+import pytest
+from fakeredis.aioredis import FakeRedis
+
+from backend.shared.cache import RedisCache
+
+
+@pytest.fixture
+async def fake_redis():
+    """In-memory Redis for testing."""
+    r = FakeRedis()
+    yield r
+    await r.aclose()
+
+
+@pytest.fixture
+def cache(fake_redis: FakeRedis) -> RedisCache:
+    """RedisCache backed by fakeredis."""
+    return RedisCache(redis=fake_redis, prefix="aetharis")
+
+
+class TestGetSet:
+    """get/set with TTL."""
+
+    async def test_set_and_get(self, cache: RedisCache) -> None:
+        await cache.set("vizier", "star_42", {"mag": 12.5}, ttl=60)
+        result = await cache.get("vizier", "star_42")
+        assert result == {"mag": 12.5}
+
+    async def test_get_returns_none_if_absent(self, cache: RedisCache) -> None:
+        result = await cache.get("vizier", "no_such_key")
+        assert result is None
+
+    async def test_get_returns_none_if_expired(
+        self, cache: RedisCache, fake_redis: FakeRedis
+    ) -> None:
+        await cache.set("vizier", "star_42", {"mag": 12.5}, ttl=1)
+        # Simulate expiry: delete the key to mimic TTL expiry
+        # fakeredis supports real TTL but we use a short approach
+        raw_key = "aetharis:vizier:star_42"
+        await fake_redis.delete(raw_key)
+        result = await cache.get("vizier", "star_42")
+        assert result is None
+
+    async def test_set_complex_data(self, cache: RedisCache) -> None:
+        data = {"sources": [1, 2, 3], "nested": {"a": True}, "count": 0}
+        await cache.set("test", "complex", data, ttl=60)
+        result = await cache.get("test", "complex")
+        assert result == data
+
+
+class TestDelete:
+    """delete and delete_pattern."""
+
+    async def test_delete_removes_key(self, cache: RedisCache) -> None:
+        await cache.set("vizier", "star_42", {"mag": 12.5}, ttl=60)
+        await cache.delete("vizier", "star_42")
+        result = await cache.get("vizier", "star_42")
+        assert result is None
+
+    async def test_delete_nonexistent_key_does_not_raise(self, cache: RedisCache) -> None:
+        await cache.delete("vizier", "nonexistent")
+
+    async def test_delete_pattern(self, cache: RedisCache) -> None:
+        await cache.set("vizier", "star_1", {"mag": 1.0}, ttl=60)
+        await cache.set("vizier", "star_2", {"mag": 2.0}, ttl=60)
+        await cache.set("spacetrack", "obj_1", {"id": 1}, ttl=60)
+        await cache.delete_pattern("vizier", "*")
+        assert await cache.get("vizier", "star_1") is None
+        assert await cache.get("vizier", "star_2") is None
+        assert await cache.get("spacetrack", "obj_1") == {"id": 1}
+
+
+class TestGetOrSet:
+    """Cache-aside pattern."""
+
+    async def test_get_or_set_cache_hit(self, cache: RedisCache) -> None:
+        await cache.set("vizier", "star_42", {"mag": 12.5}, ttl=60)
+        factory = AsyncMock(return_value={"mag": 99.0})
+        result = await cache.get_or_set("vizier", "star_42", factory, ttl=60)
+        assert result == {"mag": 12.5}
+        factory.assert_not_called()
+
+    async def test_get_or_set_cache_miss(self, cache: RedisCache) -> None:
+        factory = AsyncMock(return_value={"mag": 12.5})
+        result = await cache.get_or_set("vizier", "star_42", factory, ttl=60)
+        assert result == {"mag": 12.5}
+        factory.assert_called_once()
+        # Verify it was cached
+        cached = await cache.get("vizier", "star_42")
+        assert cached == {"mag": 12.5}
+
+    async def test_get_or_set_factory_exception_propagates(self, cache: RedisCache) -> None:
+        factory = AsyncMock(side_effect=ValueError("network error"))
+        with pytest.raises(ValueError, match="network error"):
+            await cache.get_or_set("vizier", "star_42", factory, ttl=60)
+
+
+class TestStaleCache:
+    """Fallback on stale cache when allow_stale=True."""
+
+    async def test_get_stale_returns_data_after_logical_expiry(
+        self, cache: RedisCache, fake_redis: FakeRedis
+    ) -> None:
+        await cache.set("vizier", "star_42", {"mag": 12.5}, ttl=60)
+        # Manually set _expires_at to past to simulate logical expiry
+        raw_key = "aetharis:vizier:star_42"
+        raw = await fake_redis.get(raw_key)
+        payload = json.loads(raw)  # type: ignore[arg-type]
+        payload["_expires_at"] = 0  # epoch 0 = long past
+        await fake_redis.set(raw_key, json.dumps(payload))
+        # Normal get returns None (logically expired)
+        result = await cache.get("vizier", "star_42")
+        assert result is None
+        # But allow_stale returns the data
+        result = await cache.get("vizier", "star_42", allow_stale=True)
+        assert result == {"mag": 12.5}
+
+    async def test_get_or_set_falls_back_to_stale(
+        self, cache: RedisCache, fake_redis: FakeRedis
+    ) -> None:
+        await cache.set("vizier", "star_42", {"mag": 12.5}, ttl=60)
+        # Expire logically
+        raw_key = "aetharis:vizier:star_42"
+        raw = await fake_redis.get(raw_key)
+        payload = json.loads(raw)  # type: ignore[arg-type]
+        payload["_expires_at"] = 0
+        await fake_redis.set(raw_key, json.dumps(payload))
+        # Factory fails -- should fall back to stale
+        factory = AsyncMock(side_effect=ValueError("network down"))
+        result = await cache.get_or_set(
+            "vizier", "star_42", factory, ttl=60, allow_stale=True
+        )
+        assert result == {"mag": 12.5}
+
+    async def test_get_or_set_no_stale_raises(self, cache: RedisCache) -> None:
+        factory = AsyncMock(side_effect=ValueError("network down"))
+        with pytest.raises(ValueError, match="network down"):
+            await cache.get_or_set(
+                "vizier", "star_42", factory, ttl=60, allow_stale=True
+            )
+
+
+class TestKeyPrefixing:
+    """Keys are prefixed as aetharis:<source>:<key>."""
+
+    async def test_key_format(self, cache: RedisCache, fake_redis: FakeRedis) -> None:
+        await cache.set("vizier", "gaia_123", {"ra": 1.0}, ttl=60)
+        raw = await fake_redis.get("aetharis:vizier:gaia_123")
+        assert raw is not None
+
+    async def test_different_sources_isolated(self, cache: RedisCache) -> None:
+        await cache.set("vizier", "key1", {"from": "vizier"}, ttl=60)
+        await cache.set("spacetrack", "key1", {"from": "spacetrack"}, ttl=60)
+        assert (await cache.get("vizier", "key1")) == {"from": "vizier"}
+        assert (await cache.get("spacetrack", "key1")) == {"from": "spacetrack"}
+
+
+class TestJsonSerialization:
+    """JSON round-trip."""
+
+    async def test_list_data(self, cache: RedisCache) -> None:
+        await cache.set("test", "list", [1, 2, 3], ttl=60)
+        assert await cache.get("test", "list") == [1, 2, 3]
+
+    async def test_string_data(self, cache: RedisCache) -> None:
+        await cache.set("test", "str", "hello", ttl=60)
+        assert await cache.get("test", "str") == "hello"
+
+    async def test_numeric_data(self, cache: RedisCache) -> None:
+        await cache.set("test", "num", 42, ttl=60)
+        assert await cache.get("test", "num") == 42
+
+    async def test_null_data(self, cache: RedisCache) -> None:
+        await cache.set("test", "null", None, ttl=60)
+        assert await cache.get("test", "null") is None
+
+
+class TestStats:
+    """Cache statistics: hits, misses, sets."""
+
+    async def test_stats_initial(self, cache: RedisCache) -> None:
+        stats = cache.stats()
+        assert stats == {"hits": 0, "misses": 0, "sets": 0}
+
+    async def test_stats_after_operations(self, cache: RedisCache) -> None:
+        await cache.set("test", "k", {"v": 1}, ttl=60)
+        await cache.get("test", "k")  # hit
+        await cache.get("test", "missing")  # miss
+        stats = cache.stats()
+        assert stats["hits"] == 1
+        assert stats["misses"] == 1
+        assert stats["sets"] == 1
