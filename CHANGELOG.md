@@ -5,6 +5,19 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.0] - 2026-02-14
+
+### Added
+
+- Globe 3D module: 3D globe visualization with satellite tracking, CZML generation, and orbital data (`backend/modules/globe_3d/`)
+- ORM models: `SavedView` (g3d_saved_views) with unique (user_id, name), JSON camera_position/orientation/filters, is_default; `TrackedObject` (g3d_tracked_objects) with unique (user_id, norad_id), custom_label/color, is_favorite (`backend/modules/globe_3d/models.py`)
+- Alembic migration for globe_3d tables (`backend/migrations/versions/004_globe_3d_tables.py`)
+- Pydantic schemas: CameraPosition validator, 4 request schemas (SavedViewCreate/Update, TrackedObjectCreate/Update), CZMLGenerateRequest, GroundTrackParams, VisibilityParams, 6 response schemas (SavedViewResponse, TrackedObjectResponse, CZMLResponse, GroundTrackResponse, VisibilityResponse, OrbitalInfoResponse) (`backend/modules/globe_3d/schemas.py`)
+- Globe3DService: CZML generation via shared orbital/czml.py, orbit propagation via propagator.py, ground track, visibility check, orbital info extraction, saved views CRUD with set_default logic, tracked objects CRUD with duplicate prevention, tracked CZML generation (`backend/modules/globe_3d/service.py`)
+- API router: 15 endpoints under `/api/v1/modules/globe-3d/` -- POST /czml, GET /ground-track/{norad_id}, POST /visibility, GET /orbital-info/{norad_id}, views CRUD (GET/POST/GET/PUT/DELETE), tracked CRUD (GET/POST/PUT/DELETE), POST /tracked/czml (`backend/modules/globe_3d/router.py`)
+- Module registration: Globe3DModule (PREMIUM tier, v0.11.0) registered in app factory (`backend/modules/globe_3d/__init__.py`, `backend/main.py`)
+- 104 new unit tests (schema: 12, models: 14, schemas: 30, service: 22, router: 26)
+
 ## [0.10.0] - 2026-02-14
 
 ### Added
