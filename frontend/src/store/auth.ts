@@ -41,8 +41,8 @@ const withComputed =
       set((state) => {
         const next = typeof partial === "function" ? partial(state) : partial;
         const merged = { ...state, ...next };
-        return { ...next, ...computeGetters(merged) };
-      }, replace);
+        return { ...next, ...computeGetters(merged) } as AuthStore;
+      }, replace as boolean & undefined);
     };
     return config(computedSet, get, api);
   };
