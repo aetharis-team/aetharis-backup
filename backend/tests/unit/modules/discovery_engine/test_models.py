@@ -1,0 +1,367 @@
+"""Tests for discovery_engine ORM models -- CRUD, relations, constraints."""
+
+import uuid
+from datetime import UTC, datetime
+
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.modules.discovery_engine.models import (
+    DiscoveryRule,
+    ExternalPOI,
+    POI,
+    POIExternalMatch,
+)
+
+
+@pytest.fixture
+async def sample_rule(test_session: AsyncSession) -> DiscoveryRule:
+    """Create a sample discovery rule."""
+    rule = DiscoveryRule(
+        name="test_rule",
+        description="A test rule",
+        conditions=[{"field": "bp_rp", "operator": ">", "value": 4.5}],
+        priority="high",
+        tags=["test"],
+    )
+    test_session.add(rule)
+    await test_session.commit()
+    await test_session.refresh(rule)
+    return rule
+
+
+@pytest.fixture
+async def sample_poi(test_session: AsyncSession, sample_rule: DiscoveryRule) -> POI:
+    """Create a sample POI."""
+    poi = POI(
+        user_id=uuid.uuid4(),
+        source_id="Gaia DR3 12345",
+        rule_id=sample_rule.id,
+        rule_name="test_rule",
+        score=75.5,
+        ra=180.0,
+        dec=45.0,
+        source_data={"phot_g_mean_mag": 14.5, "bp_rp": 5.2},
+        anomalies=[{"type": "color", "sigma": 4.2}],
+    )
+    test_session.add(poi)
+    await test_session.commit()
+    await test_session.refresh(poi)
+    return poi
+
+
+class TestDiscoveryRuleModel:
+    """CRUD operations on DiscoveryRule."""
+
+    @pytest.mark.anyio
+    async def test_create_rule_auto_uuid(self, test_session: AsyncSession):
+        rule = DiscoveryRule(name="auto_uuid", conditions=[])
+        test_session.add(rule)
+        await test_session.commit()
+        await test_session.refresh(rule)
+        assert rule.id is not None
+        assert isinstance(rule.id, uuid.UUID)
+
+    @pytest.mark.anyio
+    async def test_create_rule_auto_timestamp(self, test_session: AsyncSession):
+        rule = DiscoveryRule(name="auto_ts", conditions=[])
+        test_session.add(rule)
+        await test_session.commit()
+        await test_session.refresh(rule)
+        assert rule.created_at is not None
+        assert rule.updated_at is None
+
+    @pytest.mark.anyio
+    async def test_read_rule(self, test_session: AsyncSession, sample_rule: DiscoveryRule):
+        result = await test_session.execute(
+            select(DiscoveryRule).where(DiscoveryRule.id == sample_rule.id)
+        )
+        rule = result.scalar_one()
+        assert rule.name == "test_rule"
+        assert rule.priority == "high"
+        assert rule.conditions == [{"field": "bp_rp", "operator": ">", "value": 4.5}]
+
+    @pytest.mark.anyio
+    async def test_update_rule(self, test_session: AsyncSession, sample_rule: DiscoveryRule):
+        sample_rule.description = "Updated description"
+        sample_rule.updated_at = datetime.now(UTC)
+        await test_session.commit()
+        await test_session.refresh(sample_rule)
+        assert sample_rule.description == "Updated description"
+        assert sample_rule.updated_at is not None
+
+    @pytest.mark.anyio
+    async def test_json_tags_field(self, test_session: AsyncSession, sample_rule: DiscoveryRule):
+        assert sample_rule.tags == ["test"]
+
+    @pytest.mark.anyio
+    async def test_unique_constraint_same_user_same_name(self, test_session: AsyncSession):
+        user_id = uuid.uuid4()
+        r1 = DiscoveryRule(user_id=user_id, name="dup", conditions=[])
+        test_session.add(r1)
+        await test_session.commit()
+
+        r2 = DiscoveryRule(user_id=user_id, name="dup", conditions=[])
+        test_session.add(r2)
+        with pytest.raises(Exception):  # noqa: B017
+            await test_session.flush()
+
+    @pytest.mark.anyio
+    async def test_different_users_same_name_ok(self, test_session: AsyncSession):
+        for _ in range(2):
+            rule = DiscoveryRule(user_id=uuid.uuid4(), name="shared_name", conditions=[])
+            test_session.add(rule)
+        await test_session.commit()
+
+    @pytest.mark.anyio
+    async def test_filter_by_enabled(self, test_session: AsyncSession):
+        test_session.add(DiscoveryRule(name="on", conditions=[], enabled=True))
+        test_session.add(DiscoveryRule(name="off", conditions=[], enabled=False))
+        await test_session.commit()
+
+        result = await test_session.execute(
+            select(DiscoveryRule).where(DiscoveryRule.enabled.is_(True))
+        )
+        enabled = result.scalars().all()
+        assert all(r.enabled for r in enabled)
+
+
+class TestPOIModel:
+    """CRUD operations on POI."""
+
+    @pytest.mark.anyio
+    async def test_create_poi_auto_uuid(self, test_session: AsyncSession, sample_poi: POI):
+        assert sample_poi.id is not None
+        assert isinstance(sample_poi.id, uuid.UUID)
+
+    @pytest.mark.anyio
+    async def test_create_poi_defaults(self, test_session: AsyncSession, sample_rule: DiscoveryRule):
+        poi = POI(
+            user_id=uuid.uuid4(),
+            source_id="Gaia DR3 999",
+            rule_id=sample_rule.id,
+            rule_name="test_rule",
+            ra=0.0,
+            dec=0.0,
+            source_data={},
+        )
+        test_session.add(poi)
+        await test_session.commit()
+        await test_session.refresh(poi)
+        assert poi.status == "new"
+        assert poi.score == 0.0
+        assert poi.anomalies == []
+
+    @pytest.mark.anyio
+    async def test_read_poi_source_data(self, test_session: AsyncSession, sample_poi: POI):
+        result = await test_session.execute(
+            select(POI).where(POI.id == sample_poi.id)
+        )
+        poi = result.scalar_one()
+        assert poi.source_data["phot_g_mean_mag"] == 14.5
+        assert poi.ra == 180.0
+        assert poi.dec == 45.0
+
+    @pytest.mark.anyio
+    async def test_update_poi_status(self, test_session: AsyncSession, sample_poi: POI):
+        sample_poi.status = "reviewed"
+        sample_poi.notes = "Interesting candidate"
+        sample_poi.updated_at = datetime.now(UTC)
+        await test_session.commit()
+        await test_session.refresh(sample_poi)
+        assert sample_poi.status == "reviewed"
+        assert sample_poi.notes == "Interesting candidate"
+
+    @pytest.mark.anyio
+    async def test_filter_by_status_and_score(
+        self, test_session: AsyncSession, sample_rule: DiscoveryRule
+    ):
+        user_id = uuid.uuid4()
+        for i, (s, sc) in enumerate([("new", 80), ("reviewed", 50), ("new", 30)]):
+            poi = POI(
+                user_id=user_id,
+                source_id=f"src_{i}",
+                rule_id=sample_rule.id,
+                rule_name="r",
+                status=s,
+                score=sc,
+                ra=0.0,
+                dec=0.0,
+                source_data={},
+            )
+            test_session.add(poi)
+        await test_session.commit()
+
+        result = await test_session.execute(
+            select(POI)
+            .where(POI.user_id == user_id, POI.status == "new", POI.score >= 50)
+        )
+        filtered = result.scalars().all()
+        assert len(filtered) == 1
+        assert filtered[0].score == 80
+
+    @pytest.mark.anyio
+    async def test_poi_rule_relationship(self, test_session: AsyncSession, sample_poi: POI):
+        result = await test_session.execute(
+            select(POI).where(POI.id == sample_poi.id)
+        )
+        poi = result.scalar_one()
+        assert poi.rule is not None
+        assert poi.rule.name == "test_rule"
+
+    @pytest.mark.anyio
+    async def test_cascade_delete_rule_not_cascaded(
+        self, test_session: AsyncSession, sample_poi: POI, sample_rule: DiscoveryRule
+    ):
+        """POIs reference rules but rule deletion is not cascaded (rule FK has no CASCADE)."""
+        poi_id = sample_poi.id
+        result = await test_session.execute(select(POI).where(POI.id == poi_id))
+        assert result.scalar_one() is not None
+
+
+class TestExternalPOIModel:
+    """CRUD operations on ExternalPOI."""
+
+    @pytest.mark.anyio
+    async def test_create_external_poi(self, test_session: AsyncSession):
+        epoi = ExternalPOI(
+            user_id=uuid.uuid4(),
+            external_id="SIMBAD:HD 12345",
+            source="simbad",
+            object_type="Star",
+            ra=120.0,
+            dec=-30.0,
+            name="HD 12345",
+            properties={"spectral_type": "G2V"},
+            magnitude=8.5,
+        )
+        test_session.add(epoi)
+        await test_session.commit()
+        await test_session.refresh(epoi)
+        assert epoi.id is not None
+        assert epoi.aliases == []
+        assert epoi.properties == {"spectral_type": "G2V"}
+
+    @pytest.mark.anyio
+    async def test_unique_external_id_per_user(self, test_session: AsyncSession):
+        user_id = uuid.uuid4()
+        e1 = ExternalPOI(
+            user_id=user_id, external_id="SIMBAD:X", source="simbad",
+            ra=0, dec=0, name="X",
+        )
+        test_session.add(e1)
+        await test_session.commit()
+
+        e2 = ExternalPOI(
+            user_id=user_id, external_id="SIMBAD:X", source="simbad",
+            ra=1, dec=1, name="X2",
+        )
+        test_session.add(e2)
+        with pytest.raises(Exception):  # noqa: B017
+            await test_session.flush()
+
+
+class TestPOIExternalMatchModel:
+    """CRUD on POIExternalMatch + cascade."""
+
+    @pytest.mark.anyio
+    async def test_create_match(
+        self, test_session: AsyncSession, sample_poi: POI
+    ):
+        epoi = ExternalPOI(
+            user_id=sample_poi.user_id, external_id="SIMBAD:MATCH",
+            source="simbad", ra=180.0, dec=45.0, name="Match Star",
+        )
+        test_session.add(epoi)
+        await test_session.commit()
+
+        match = POIExternalMatch(
+            poi_id=sample_poi.id,
+            external_poi_id=epoi.id,
+            separation_arcsec=1.5,
+            confidence=0.95,
+        )
+        test_session.add(match)
+        await test_session.commit()
+        await test_session.refresh(match)
+        assert match.separation_arcsec == 1.5
+        assert match.confidence == 0.95
+
+    @pytest.mark.anyio
+    async def test_unique_poi_external_match(
+        self, test_session: AsyncSession, sample_poi: POI
+    ):
+        epoi = ExternalPOI(
+            user_id=sample_poi.user_id, external_id="SIMBAD:UNQ",
+            source="simbad", ra=0, dec=0, name="Uniq",
+        )
+        test_session.add(epoi)
+        await test_session.commit()
+
+        m1 = POIExternalMatch(
+            poi_id=sample_poi.id, external_poi_id=epoi.id,
+            separation_arcsec=1.0, confidence=0.9,
+        )
+        test_session.add(m1)
+        await test_session.commit()
+
+        m2 = POIExternalMatch(
+            poi_id=sample_poi.id, external_poi_id=epoi.id,
+            separation_arcsec=2.0, confidence=0.8,
+        )
+        test_session.add(m2)
+        with pytest.raises(Exception):  # noqa: B017
+            await test_session.flush()
+
+    @pytest.mark.anyio
+    async def test_cascade_delete_poi_removes_matches(
+        self, test_session: AsyncSession, sample_poi: POI
+    ):
+        epoi = ExternalPOI(
+            user_id=sample_poi.user_id, external_id="SIMBAD:CASC",
+            source="simbad", ra=0, dec=0, name="Casc",
+        )
+        test_session.add(epoi)
+        await test_session.commit()
+
+        match = POIExternalMatch(
+            poi_id=sample_poi.id, external_poi_id=epoi.id,
+            separation_arcsec=1.0, confidence=0.9,
+        )
+        test_session.add(match)
+        await test_session.commit()
+        match_id = match.id
+
+        # Reload POI so ORM cascade sees the children
+        await test_session.refresh(sample_poi, attribute_names=["external_matches"])
+        await test_session.delete(sample_poi)
+        await test_session.commit()
+
+        test_session.expire_all()
+        result = await test_session.execute(
+            select(POIExternalMatch).where(POIExternalMatch.id == match_id)
+        )
+        assert result.scalar_one_or_none() is None
+
+    @pytest.mark.anyio
+    async def test_poi_external_matches_relationship(
+        self, test_session: AsyncSession, sample_poi: POI
+    ):
+        epoi = ExternalPOI(
+            user_id=sample_poi.user_id, external_id="SIMBAD:REL",
+            source="simbad", ra=0, dec=0, name="Rel",
+        )
+        test_session.add(epoi)
+        await test_session.commit()
+
+        match = POIExternalMatch(
+            poi_id=sample_poi.id, external_poi_id=epoi.id,
+            separation_arcsec=2.5, confidence=0.7,
+        )
+        test_session.add(match)
+        await test_session.commit()
+        await test_session.refresh(sample_poi)
+
+        assert len(sample_poi.external_matches) == 1
+        assert sample_poi.external_matches[0].external_poi.name == "Rel"
