@@ -6,8 +6,10 @@ from backend.api.v1.auth import router as auth_router
 from backend.core.exceptions import install_exception_handlers
 from backend.core.middleware import install_middleware
 from backend.core.module_registry import ModuleRegistry
+from backend.modules.cosmic_queries import CosmicQueriesModule
 
 registry = ModuleRegistry()
+registry.register(CosmicQueriesModule())
 
 
 def create_app() -> FastAPI:
