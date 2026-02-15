@@ -1,0 +1,256 @@
+{
+  "cosmicQueries": {
+    "title": "Requetes Cosmiques",
+    "tabs": { "search": "Recherche", "results": "Resultats", "anomalies": "Anomalies", "history": "Historique" },
+    "search": {
+      "catalogSearch": "Recherche catalogue",
+      "crossMatch": "Correspondance croisee",
+      "catalogs": "Catalogues",
+      "maxSeparation": "Separation max (arcsec)",
+      "includeCatalogs": "Inclure catalogues",
+      "submit": "Rechercher",
+      "raError": "AD doit etre entre 0-360",
+      "decError": "Dec doit etre entre -90 et 90",
+      "radiusError": "Le rayon doit etre entre 0.001-5",
+      "queryFailed": "Requete echouee :"
+    },
+    "results": {
+      "empty": "Lancez une recherche pour voir les resultats ici.",
+      "result_one": "{{count}} resultat",
+      "result_other": "{{count}} resultats",
+      "from": "depuis",
+      "exportCsv": "Exporter CSV",
+      "detectAnomalies": "Detecter les anomalies"
+    },
+    "anomalies": {
+      "empty": "Lancez une recherche et obtenez des resultats pour detecter les anomalies.",
+      "detect": "Detecter les anomalies",
+      "totalSources": "Sources totales",
+      "withAnomalies": "Avec anomalies",
+      "totalAnomalies": "Anomalies totales",
+      "anomalyRate": "Taux d'anomalie",
+      "topAnomalies": "Principales anomalies",
+      "noAnomalies": "Aucune anomalie detectee.",
+      "interpret": "Interpreter"
+    },
+    "history": {
+      "recentQueries": "Requetes recentes",
+      "noHistory": "Aucun historique de requete.",
+      "results": "resultats",
+      "savedQueries": "Requetes sauvegardees",
+      "noSaved": "Aucune requete sauvegardee.",
+      "saveQuery": "Sauvegarder la requete",
+      "name": "Nom",
+      "descriptionOptional": "Description (optionnel)",
+      "cancel": "Annuler",
+      "save": "Sauvegarder",
+      "removeFavorite": "Retirer des favoris",
+      "addFavorite": "Ajouter aux favoris"
+    },
+    "nameResolver": {
+      "label": "Nom d'objet (SIMBAD)",
+      "placeholder": "ex. M31, Sirius, NGC 1234",
+      "resolve": "Resoudre",
+      "notFound": "Objet introuvable"
+    },
+    "coordinates": {
+      "ra": "AD (deg)",
+      "dec": "Dec (deg)",
+      "radius": "Rayon (deg)"
+    },
+    "table": {
+      "noResults": "Aucun resultat",
+      "rows": "Lignes :",
+      "prev": "Prec",
+      "next": "Suiv"
+    }
+  },
+  "discoveryEngine": {
+    "title": "Moteur de Decouverte",
+    "tabs": { "scan": "Scan", "pois": "POIs", "rules": "Regles", "stats": "Stats" },
+    "scan": {
+      "sourcesScanned": "Sources scannees",
+      "anomaliesFound": "Anomalies trouvees",
+      "poisFound": "POIs trouves",
+      "poisTitle": "Points d'interet",
+      "target": "Cible",
+      "targetPlaceholder": "ex. M31, NGC 1234",
+      "ra": "AD",
+      "raPlaceholder": "0-360",
+      "dec": "Dec",
+      "decPlaceholder": "-90 a 90",
+      "radiusDeg": "Rayon (deg)",
+      "matchExternal": "Correspondance catalogues externes",
+      "submit": "Scanner"
+    },
+    "pois": {
+      "filterStatus": "Filtrer par statut",
+      "minScore": "Score min",
+      "all": "Tous",
+      "new": "nouveau",
+      "reviewed": "examine",
+      "archived": "archive",
+      "falsePositive": "faux_positif",
+      "apply": "Appliquer",
+      "title": "POIs",
+      "empty": "Aucun point d'interet trouve.",
+      "prev": "Prec",
+      "next": "Suiv",
+      "of": "sur",
+      "match_one": "{{count}} correspondance",
+      "match_other": "{{count}} correspondances"
+    },
+    "rules": {
+      "title": "Regles de decouverte",
+      "newRule": "Nouvelle regle",
+      "presets": "Predefinies",
+      "noPresets": "Aucune regle predefinie.",
+      "custom": "Personnalisees",
+      "noCustom": "Aucune regle personnalisee.",
+      "newRuleTitle": "Nouvelle regle de decouverte",
+      "preset": "predefinie",
+      "name": "Nom",
+      "priority": "Priorite",
+      "low": "basse",
+      "medium": "moyenne",
+      "high": "haute",
+      "critical": "critique",
+      "description": "Description",
+      "conditions": "Conditions",
+      "field": "Champ",
+      "value": "Valeur",
+      "remove": "Supprimer",
+      "addCondition": "Ajouter condition",
+      "createRule": "Creer la regle"
+    },
+    "stats": {
+      "empty": "Aucune statistique disponible.",
+      "totalPois": "POIs totaux",
+      "byStatus": "Par statut",
+      "avgScore": "Score moyen",
+      "rules": "Regles",
+      "enabled": "actives"
+    }
+  },
+  "launchRisk": {
+    "title": "Risque de Lancement",
+    "tabs": { "config": "Config", "results": "Resultats", "windows": "Fenetres" },
+    "config": {
+      "launchDate": "Date/Heure de lancement (optionnel)",
+      "assessRisk": "Evaluer le risque",
+      "launchSite": "Site de lancement",
+      "selectSite": "Selectionnez un site de lancement",
+      "operator": "Operateur :",
+      "lat": "Lat",
+      "lon": "Lon",
+      "targetOrbit": "Orbite cible",
+      "selectOrbit": "Selectionnez une orbite cible",
+      "inclination": "Inclinaison :"
+    },
+    "results": {
+      "empty": "Aucun resultat d'evaluation. Configurez et lancez une evaluation d'abord.",
+      "highRiskObjects": "Objets a haut risque",
+      "recommendations": "Recommandations",
+      "successProbability": "Probabilite de succes",
+      "collisionProbability": "Probabilite de collision",
+      "noHighRisk": "Aucun objet a haut risque detecte",
+      "noradId": "ID NORAD",
+      "name": "Nom",
+      "distanceKm": "Distance (km)",
+      "riskLevel": "Niveau de risque",
+      "type": "Type"
+    },
+    "riskFactors": {
+      "title": "Facteurs de risque",
+      "debrisDensity": "Densite de debris",
+      "collisionProbability": "Probabilite de collision",
+      "conjunctionEvents": "Evenements de conjonction",
+      "orbitalCongestion": "Congestion orbitale",
+      "temporal": "Temporel",
+      "total": "Total"
+    },
+    "density": {
+      "title": "Analyse de densite orbitale",
+      "totalObjects": "Objets totaux",
+      "debris": "Debris",
+      "satellites": "Satellites",
+      "rocketBodies": "Corps de fusee",
+      "altitudeBand": "Bande d'altitude :",
+      "density": "Densite :",
+      "unit": "obj/1000 km3"
+    },
+    "windows": {
+      "empty": "Aucune fenetre de lancement disponible. Lancez une evaluation d'abord."
+    }
+  },
+  "globe3d": {
+    "title": "Globe 3D",
+    "tabs": { "globe": "Globe", "tracked": "Suivis", "views": "Vues" },
+    "globe": {
+      "loadCategory": "Charger categorie",
+      "loadTracked": "Charger suivis",
+      "category": "Categorie",
+      "spaceStations": "Stations spatiales",
+      "activeSatellites": "Satellites actifs",
+      "starlink": "Starlink",
+      "oneweb": "OneWeb",
+      "visibleSatellites": "Satellites visibles",
+      "weatherSatellites": "Satellites meteo",
+      "noaa": "NOAA",
+      "gpsOperational": "GPS operationnel",
+      "galileo": "Galileo",
+      "debrisCosmos": "Debris (Cosmos-2251)"
+    },
+    "tracked": {
+      "title": "Objets suivis",
+      "trackNew": "Suivre un nouvel objet",
+      "editTitle": "Modifier l'objet suivi",
+      "empty": "Aucun objet suivi. Commencez a suivre des satellites pour les voir ici.",
+      "noradId": "ID NORAD",
+      "label": "Libelle",
+      "color": "Couleur",
+      "notes": "Notes",
+      "favorite": "Favori",
+      "update": "Mettre a jour",
+      "track": "Suivre",
+      "cancel": "Annuler",
+      "norad": "NORAD",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "unfavorite": "Retirer favori",
+      "addFavorite": "Favori"
+    },
+    "views": {
+      "saveCurrent": "Sauvegarder la vue actuelle",
+      "emptyCurrent": "Naviguez sur l'onglet Globe d'abord pour capturer une position camera.",
+      "name": "Nom",
+      "description": "Description",
+      "saveView": "Sauvegarder la vue",
+      "title": "Vues sauvegardees",
+      "empty": "Aucune vue sauvegardee. Sauvegardez votre position actuelle du globe pour en creer une.",
+      "default": "Par defaut",
+      "created": "Creee le :",
+      "load": "Charger",
+      "setDefault": "Definir par defaut",
+      "delete": "Supprimer"
+    },
+    "orbital": {
+      "selectSatellite": "Selectionnez un satellite pour voir ses informations orbitales",
+      "loading": "Chargement des donnees orbitales...",
+      "title": "Parametres orbitaux -- NORAD",
+      "orbitType": "Type d'orbite",
+      "na": "N/A",
+      "inclination": "Inclinaison",
+      "deg": "deg",
+      "eccentricity": "Excentricite",
+      "period": "Periode",
+      "min": "min",
+      "altitudeApprox": "Altitude (approx)",
+      "km": "km",
+      "raan": "RAAN",
+      "argPerigee": "Arg. Perigee",
+      "meanMotion": "Mouvement moyen",
+      "revDay": "rev/jour"
+    }
+  }
+}

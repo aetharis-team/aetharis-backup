@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button, Card, LoadingSpinner } from "@/shared/components";
 import TrackedObjectCard from "../components/TrackedObjectCard";
 import TrackedObjectForm from "../components/TrackedObjectForm";
@@ -6,6 +7,7 @@ import { useTracked, useTrackObject, useUpdateTracked, useUntrackObject } from "
 import type { TrackedObjectCreate, TrackedObjectUpdate, TrackedObjectResponse } from "../types";
 
 export default function TrackedTab() {
+  const { t } = useTranslation("modules");
   const [showForm, setShowForm] = useState(false);
   const [editingObject, setEditingObject] = useState<TrackedObjectResponse | null>(null);
 
@@ -65,11 +67,11 @@ export default function TrackedTab() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-text-primary">
-          Tracked Objects ({tracked.data?.length ?? 0})
+          {t("globe3d.tracked.title")} ({tracked.data?.length ?? 0})
         </h3>
         {!showForm && (
           <Button size="sm" onClick={() => setShowForm(true)}>
-            Track New Object
+            {t("globe3d.tracked.trackNew")}
           </Button>
         )}
       </div>
@@ -77,7 +79,7 @@ export default function TrackedTab() {
       {showForm && (
         <Card>
           <h4 className="text-sm font-semibold text-text-primary mb-3">
-            {editingObject ? "Edit Tracked Object" : "Track New Object"}
+            {editingObject ? t("globe3d.tracked.editTitle") : t("globe3d.tracked.trackNew")}
           </h4>
           <TrackedObjectForm
             editingObject={editingObject}
@@ -90,7 +92,7 @@ export default function TrackedTab() {
 
       {(!tracked.data || tracked.data.length === 0) && !showForm ? (
         <Card className="text-center text-text-secondary text-sm py-8">
-          No tracked objects yet. Start tracking satellites to see them here.
+          {t("globe3d.tracked.empty")}
         </Card>
       ) : (
         <div className="space-y-2">

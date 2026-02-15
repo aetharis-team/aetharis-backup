@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import ResultsTab from "./ResultsTab";
 import type { RiskAssessmentResponse } from "../types";
 
@@ -36,35 +38,59 @@ const mockResult: RiskAssessmentResponse = {
 
 describe("ResultsTab", () => {
   it("renders empty state when no results", () => {
-    render(<ResultsTab result={null} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTab result={null} />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/No assessment results yet/)).toBeInTheDocument();
   });
 
   it("renders RiskScoreDisplay with score and level", () => {
-    render(<ResultsTab result={mockResult} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTab result={mockResult} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("42.5")).toBeInTheDocument();
     expect(screen.getByText("Medium")).toBeInTheDocument();
   });
 
   it("renders RiskFactorsCard", () => {
-    render(<ResultsTab result={mockResult} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTab result={mockResult} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Risk Factors")).toBeInTheDocument();
     expect(screen.getByText("49.0 / 100")).toBeInTheDocument();
   });
 
   it("renders HighRiskObjectsTable", () => {
-    render(<ResultsTab result={mockResult} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTab result={mockResult} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("ISS (ZARYA)")).toBeInTheDocument();
   });
 
   it("renders DensityAnalysisCard", () => {
-    render(<ResultsTab result={mockResult} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTab result={mockResult} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Orbital Density Analysis")).toBeInTheDocument();
     expect(screen.getByText("500")).toBeInTheDocument();
   });
 
   it("renders recommendations list", () => {
-    render(<ResultsTab result={mockResult} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTab result={mockResult} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Recommendations")).toBeInTheDocument();
     expect(screen.getByText("Proceed with caution")).toBeInTheDocument();
     expect(screen.getByText("Monitor conjunction events")).toBeInTheDocument();

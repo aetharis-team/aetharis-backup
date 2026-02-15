@@ -1,15 +1,4 @@
-const CATEGORIES = [
-  { value: "stations", label: "Space Stations" },
-  { value: "active", label: "Active Satellites" },
-  { value: "starlink", label: "Starlink" },
-  { value: "oneweb", label: "OneWeb" },
-  { value: "visual", label: "Visible Satellites" },
-  { value: "weather", label: "Weather Satellites" },
-  { value: "noaa", label: "NOAA" },
-  { value: "gps-ops", label: "GPS Operational" },
-  { value: "galileo", label: "Galileo" },
-  { value: "debris", label: "Debris (Cosmos-2251)" },
-] as const;
+import { useTranslation } from "react-i18next";
 
 interface CategorySelectorProps {
   value: string;
@@ -17,10 +6,25 @@ interface CategorySelectorProps {
 }
 
 export default function CategorySelector({ value, onChange }: CategorySelectorProps) {
+  const { t } = useTranslation("modules");
+
+  const categories = [
+    { value: "stations", label: t("globe3d.globe.spaceStations") },
+    { value: "active", label: t("globe3d.globe.activeSatellites") },
+    { value: "starlink", label: t("globe3d.globe.starlink") },
+    { value: "oneweb", label: t("globe3d.globe.oneweb") },
+    { value: "visual", label: t("globe3d.globe.visibleSatellites") },
+    { value: "weather", label: t("globe3d.globe.weatherSatellites") },
+    { value: "noaa", label: t("globe3d.globe.noaa") },
+    { value: "gps-ops", label: t("globe3d.globe.gpsOperational") },
+    { value: "galileo", label: t("globe3d.globe.galileo") },
+    { value: "debris", label: t("globe3d.globe.debrisCosmos") },
+  ];
+
   return (
     <div>
       <label htmlFor="category-select" className="block text-sm font-medium text-text-secondary mb-1">
-        Category
+        {t("globe3d.globe.category")}
       </label>
       <select
         id="category-select"
@@ -28,7 +32,7 @@ export default function CategorySelector({ value, onChange }: CategorySelectorPr
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-md border border-graphite bg-void px-3 py-2 text-sm text-text-primary focus:border-stellar focus:outline-none"
       >
-        {CATEGORIES.map((cat) => (
+        {categories.map((cat) => (
           <option key={cat.value} value={cat.value}>
             {cat.label}
           </option>

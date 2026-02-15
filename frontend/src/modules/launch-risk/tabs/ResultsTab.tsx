@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import RiskScoreDisplay from "../components/RiskScoreDisplay";
 import RiskFactorsCard from "../components/RiskFactorsCard";
 import HighRiskObjectsTable from "../components/HighRiskObjectsTable";
@@ -9,10 +10,11 @@ interface ResultsTabProps {
 }
 
 export default function ResultsTab({ result }: ResultsTabProps) {
+  const { t } = useTranslation("modules");
   if (!result) {
     return (
       <div className="rounded-lg border border-graphite bg-obsidian p-8 text-center text-sm text-text-tertiary">
-        No assessment results yet. Configure and run an assessment first.
+        {t("launchRisk.results.empty")}
       </div>
     );
   }
@@ -29,7 +31,7 @@ export default function ResultsTab({ result }: ResultsTabProps) {
       <RiskFactorsCard factors={result.risk_factors} />
 
       <div>
-        <h3 className="mb-3 text-sm font-medium text-text-secondary">High Risk Objects</h3>
+        <h3 className="mb-3 text-sm font-medium text-text-secondary">{t("launchRisk.results.highRiskObjects")}</h3>
         <HighRiskObjectsTable objects={result.high_risk_objects} />
       </div>
 
@@ -37,7 +39,7 @@ export default function ResultsTab({ result }: ResultsTabProps) {
 
       {result.recommendations.length > 0 && (
         <div className="rounded-lg border border-graphite bg-obsidian p-4">
-          <h3 className="mb-3 text-sm font-medium text-text-secondary">Recommendations</h3>
+          <h3 className="mb-3 text-sm font-medium text-text-secondary">{t("launchRisk.results.recommendations")}</h3>
           <ul className="space-y-2">
             {result.recommendations.map((rec, i) => (
               <li key={i} className="flex gap-2 text-sm text-text-primary">

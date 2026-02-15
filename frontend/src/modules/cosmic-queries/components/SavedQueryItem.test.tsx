@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import SavedQueryItem from "./SavedQueryItem";
 import type { SavedQueryEntry } from "../types";
 
@@ -14,7 +16,11 @@ const mockQuery: SavedQueryEntry = {
 
 describe("SavedQueryItem", () => {
   it("renders name, description, and date", () => {
-    render(<SavedQueryItem query={mockQuery} onLoad={vi.fn()} onDelete={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <SavedQueryItem query={mockQuery} onLoad={vi.fn()} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Orion Nebula")).toBeInTheDocument();
     expect(screen.getByText("Search around M42")).toBeInTheDocument();
   });
@@ -22,7 +28,11 @@ describe("SavedQueryItem", () => {
   it("calls onLoad with query_params on Load click", async () => {
     const onLoad = vi.fn();
     const user = userEvent.setup();
-    render(<SavedQueryItem query={mockQuery} onLoad={onLoad} onDelete={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <SavedQueryItem query={mockQuery} onLoad={onLoad} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
     await user.click(screen.getByRole("button", { name: /load/i }));
     expect(onLoad).toHaveBeenCalledWith(mockQuery.query_params);
   });
@@ -30,7 +40,11 @@ describe("SavedQueryItem", () => {
   it("calls onDelete with id on Delete click", async () => {
     const onDelete = vi.fn();
     const user = userEvent.setup();
-    render(<SavedQueryItem query={mockQuery} onLoad={vi.fn()} onDelete={onDelete} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <SavedQueryItem query={mockQuery} onLoad={vi.fn()} onDelete={onDelete} />
+      </I18nextProvider>
+    );
     await user.click(screen.getByRole("button", { name: /delete/i }));
     expect(onDelete).toHaveBeenCalledWith("q-1");
   });

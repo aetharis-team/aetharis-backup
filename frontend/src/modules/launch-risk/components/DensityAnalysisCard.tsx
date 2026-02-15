@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card, Badge } from "@/shared/components";
 import type { DensityAnalysis } from "../types";
 
@@ -13,10 +14,12 @@ const levelVariant: Record<string, "success" | "warning" | "info" | "danger"> = 
 };
 
 export default function DensityAnalysisCard({ density }: DensityAnalysisCardProps) {
+  const { t } = useTranslation("modules");
+
   return (
     <Card>
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-sm font-medium text-text-secondary">Orbital Density Analysis</h3>
+        <h3 className="text-sm font-medium text-text-secondary">{t("launchRisk.density.title")}</h3>
         <Badge variant={levelVariant[density.risk_level] ?? "info"} size="sm">
           {density.risk_level}
         </Badge>
@@ -24,24 +27,24 @@ export default function DensityAnalysisCard({ density }: DensityAnalysisCardProp
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded border border-graphite bg-slate p-2 text-center">
           <p className="font-data text-lg text-text-primary">{density.total_objects}</p>
-          <p className="text-xs text-text-secondary">Total Objects</p>
+          <p className="text-xs text-text-secondary">{t("launchRisk.density.totalObjects")}</p>
         </div>
         <div className="rounded border border-graphite bg-slate p-2 text-center">
           <p className="font-data text-lg text-text-primary">{density.debris_count}</p>
-          <p className="text-xs text-text-secondary">Debris</p>
+          <p className="text-xs text-text-secondary">{t("launchRisk.density.debris")}</p>
         </div>
         <div className="rounded border border-graphite bg-slate p-2 text-center">
           <p className="font-data text-lg text-text-primary">{density.satellite_count}</p>
-          <p className="text-xs text-text-secondary">Satellites</p>
+          <p className="text-xs text-text-secondary">{t("launchRisk.density.satellites")}</p>
         </div>
         <div className="rounded border border-graphite bg-slate p-2 text-center">
           <p className="font-data text-lg text-text-primary">{density.rocket_body_count}</p>
-          <p className="text-xs text-text-secondary">Rocket Bodies</p>
+          <p className="text-xs text-text-secondary">{t("launchRisk.density.rocketBodies")}</p>
         </div>
       </div>
       <div className="mt-3 space-y-1 text-xs text-text-tertiary">
-        <p>Altitude band: {density.altitude_band}</p>
-        <p>Density: {density.density_per_1000km3.toFixed(4)} obj/1000 km3</p>
+        <p>{t("launchRisk.density.altitudeBand")} {density.altitude_band}</p>
+        <p>{t("launchRisk.density.density")} {density.density_per_1000km3.toFixed(4)} {t("launchRisk.density.unit")}</p>
       </div>
     </Card>
   );

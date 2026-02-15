@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import DensityAnalysisCard from "./DensityAnalysisCard";
 import type { DensityAnalysis } from "../types";
 
@@ -16,7 +18,11 @@ const mockDensity: DensityAnalysis = {
 
 describe("DensityAnalysisCard", () => {
   it("renders object counts", () => {
-    render(<DensityAnalysisCard density={mockDensity} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <DensityAnalysisCard density={mockDensity} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("500")).toBeInTheDocument();
     expect(screen.getByText("200")).toBeInTheDocument();
     expect(screen.getByText("250")).toBeInTheDocument();
@@ -24,13 +30,21 @@ describe("DensityAnalysisCard", () => {
   });
 
   it("renders altitude band and density", () => {
-    render(<DensityAnalysisCard density={mockDensity} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <DensityAnalysisCard density={mockDensity} />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/350-450 km/)).toBeInTheDocument();
     expect(screen.getByText(/0\.5000/)).toBeInTheDocument();
   });
 
   it("renders risk level badge", () => {
-    render(<DensityAnalysisCard density={mockDensity} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <DensityAnalysisCard density={mockDensity} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("moderate")).toBeInTheDocument();
   });
 });

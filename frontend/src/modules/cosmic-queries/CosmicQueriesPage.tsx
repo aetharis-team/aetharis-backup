@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Tabs } from "@/shared/components";
 import SearchTab from "./tabs/SearchTab";
 import ResultsTab from "./tabs/ResultsTab";
@@ -6,14 +7,15 @@ import AnomaliesTab from "./tabs/AnomaliesTab";
 import HistoryTab from "./tabs/HistoryTab";
 import type { TabId, QueryResponse } from "./types";
 
-const TABS = [
-  { id: "search" as const, label: "Search" },
-  { id: "results" as const, label: "Results" },
-  { id: "anomalies" as const, label: "Anomalies" },
-  { id: "history" as const, label: "History" },
-];
-
 export default function CosmicQueriesPage() {
+  const { t } = useTranslation("modules");
+
+  const TABS = [
+    { id: "search" as const, label: t("cosmicQueries.tabs.search") },
+    { id: "results" as const, label: t("cosmicQueries.tabs.results") },
+    { id: "anomalies" as const, label: t("cosmicQueries.tabs.anomalies") },
+    { id: "history" as const, label: t("cosmicQueries.tabs.history") },
+  ];
   const [activeTab, setActiveTab] = useState<TabId>("search");
   const [queryResults, setQueryResults] = useState<QueryResponse | null>(null);
   const [anomalyData, setAnomalyData] = useState<Record<string, unknown>[]>([]);
@@ -35,7 +37,7 @@ export default function CosmicQueriesPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="font-display text-xl font-semibold text-text-primary">Cosmic Queries</h2>
+      <h2 className="font-display text-xl font-semibold text-text-primary">{t("cosmicQueries.title")}</h2>
       <Tabs tabs={TABS} activeId={activeTab} onChange={(id) => setActiveTab(id as TabId)} />
       <div className="mt-4">
         {activeTab === "search" && <SearchTab onResults={handleResults} />}

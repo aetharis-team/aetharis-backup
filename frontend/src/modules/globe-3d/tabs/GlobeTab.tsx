@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import CesiumGlobe from "../components/CesiumGlobe";
 import CategorySelector from "../components/CategorySelector";
@@ -23,6 +24,7 @@ export default function GlobeTab({
   selectedNoradId,
   onEntitySelect,
 }: GlobeTabProps) {
+  const { t } = useTranslation("modules");
   const [category, setCategory] = useState("stations");
 
   const generateCZML = useGenerateCZML();
@@ -59,7 +61,7 @@ export default function GlobeTab({
           isLoading={generateCZML.isPending}
           className="w-full"
         >
-          Load Category
+          {t("globe3d.globe.loadCategory")}
         </Button>
         <Button
           variant="secondary"
@@ -67,7 +69,7 @@ export default function GlobeTab({
           isLoading={trackedCZML.isPending}
           className="w-full"
         >
-          Load Tracked
+          {t("globe3d.globe.loadTracked")}
         </Button>
         <OrbitalInfoPanel
           data={orbitalInfo.data}

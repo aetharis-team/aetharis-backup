@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card, Button, Badge } from "@/shared/components";
 import type { TrackedObjectResponse } from "../types";
 
@@ -14,18 +15,19 @@ export default function TrackedObjectCard({
   onDelete,
   onToggleFavorite,
 }: TrackedObjectCardProps) {
+  const { t } = useTranslation("modules");
   return (
     <Card hoverable spectralColor={object.custom_color ?? undefined}>
       <div className="flex items-start justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h4 className="text-sm font-semibold text-text-primary truncate">
-              {object.custom_label ?? `NORAD ${object.norad_id}`}
+              {object.custom_label ?? `${t("globe3d.tracked.norad")} ${object.norad_id}`}
             </h4>
             {object.is_favorite && <Badge variant="warning" size="sm">Fav</Badge>}
           </div>
           <p className="text-xs text-text-secondary mt-0.5">
-            NORAD ID: {object.norad_id}
+            {t("globe3d.tracked.norad")} ID: {object.norad_id}
           </p>
           {object.notes && (
             <p className="text-xs text-text-secondary mt-1 line-clamp-2">{object.notes}</p>
@@ -46,15 +48,15 @@ export default function TrackedObjectCard({
             variant="ghost"
             size="sm"
             onClick={() => onToggleFavorite(object)}
-            aria-label={object.is_favorite ? "Unfavorite" : "Favorite"}
+            aria-label={object.is_favorite ? t("globe3d.tracked.unfavorite") : t("globe3d.tracked.addFavorite")}
           >
             {object.is_favorite ? "[*]" : "[ ]"}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => onEdit(object)}>
-            Edit
+            {t("globe3d.tracked.edit")}
           </Button>
           <Button variant="danger" size="sm" onClick={() => onDelete(object.id)}>
-            Delete
+            {t("globe3d.tracked.delete")}
           </Button>
         </div>
       </div>

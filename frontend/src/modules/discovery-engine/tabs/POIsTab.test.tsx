@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import POIsTab from "./POIsTab";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const mockUsePOIs = vi.fn();
 const mockUpdateStatus = { mutate: vi.fn(), isPending: false };
@@ -40,32 +42,52 @@ describe("POIsTab", () => {
   });
 
   it("renders status filter and min score input", () => {
-    render(<POIsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIsTab />
+      </I18nextProvider>
+    );
     expect(screen.getByLabelText(/filter status/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/min score/i)).toBeInTheDocument();
   });
 
   it("renders POI cards with score and rule name", () => {
-    render(<POIsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIsTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/90/)).toBeInTheDocument();
     expect(screen.getByText(/High PM/)).toBeInTheDocument();
     expect(screen.getByText(/Color Excess/)).toBeInTheDocument();
   });
 
   it("displays total count", () => {
-    render(<POIsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIsTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/2 POIs/i)).toBeInTheDocument();
   });
 
   it("shows empty state when no POIs", () => {
     mockUsePOIs.mockReturnValue({ data: { total: 0, pois: [] }, isLoading: false });
-    render(<POIsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIsTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/no points of interest/i)).toBeInTheDocument();
   });
 
   it("filters by status", async () => {
     const user = userEvent.setup();
-    render(<POIsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIsTab />
+      </I18nextProvider>
+    );
     await user.selectOptions(screen.getByLabelText(/filter status/i), "reviewed");
     await user.click(screen.getByRole("button", { name: /apply/i }));
     expect(mockUsePOIs).toHaveBeenCalledWith(

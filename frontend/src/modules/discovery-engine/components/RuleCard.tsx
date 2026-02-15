@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Badge, Button, Card } from "@/shared/components";
 import type { RuleResponse } from "../types";
 
@@ -23,6 +24,7 @@ const priorityColor: Record<string, string> = {
 };
 
 export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
+  const { t } = useTranslation("modules");
   const handleToggle = useCallback(() => onToggle(rule.id), [rule.id, onToggle]);
   const handleDelete = useCallback(() => onDelete(rule.id), [rule.id, onDelete]);
 
@@ -33,10 +35,10 @@ export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium text-text-primary">{rule.name}</span>
             <Badge variant={priorityVariant[rule.priority] ?? "info"} size="sm">
-              {rule.priority}
+              {t(`discoveryEngine.rules.${rule.priority}`)}
             </Badge>
             {rule.is_preset && (
-              <Badge variant="success" size="sm">preset</Badge>
+              <Badge variant="success" size="sm">{t("discoveryEngine.rules.preset")}</Badge>
             )}
           </div>
           {rule.description && (

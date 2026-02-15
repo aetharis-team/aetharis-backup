@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import OrbitalInfoPanel from "./OrbitalInfoPanel";
 import type { OrbitalInfoResponse } from "../types";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const mockData: OrbitalInfoResponse = {
   norad_id: 25544,
@@ -18,7 +20,11 @@ const mockData: OrbitalInfoResponse = {
 
 describe("OrbitalInfoPanel", () => {
   it("renders orbital data", () => {
-    render(<OrbitalInfoPanel data={mockData} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <OrbitalInfoPanel data={mockData} />
+      </I18nextProvider>,
+    );
     expect(screen.getByText("Orbital Parameters -- NORAD 25544")).toBeInTheDocument();
     expect(screen.getByText("LEO")).toBeInTheDocument();
     expect(screen.getByText("51.64 deg")).toBeInTheDocument();
@@ -27,7 +33,11 @@ describe("OrbitalInfoPanel", () => {
   });
 
   it("renders empty state when no data", () => {
-    render(<OrbitalInfoPanel />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <OrbitalInfoPanel />
+      </I18nextProvider>,
+    );
     expect(screen.getByText("Select a satellite to view orbital information")).toBeInTheDocument();
   });
 
@@ -36,7 +46,11 @@ describe("OrbitalInfoPanel", () => {
       ...mockData,
       error: "TLE data not found",
     };
-    render(<OrbitalInfoPanel data={errorData} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <OrbitalInfoPanel data={errorData} />
+      </I18nextProvider>,
+    );
     expect(screen.getByText("TLE data not found")).toBeInTheDocument();
   });
 });

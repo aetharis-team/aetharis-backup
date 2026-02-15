@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import TrackedObjectCard from "./TrackedObjectCard";
 import type { TrackedObjectResponse } from "../types";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const mockObject: TrackedObjectResponse = {
   id: "t1",
@@ -17,12 +19,14 @@ const mockObject: TrackedObjectResponse = {
 describe("TrackedObjectCard", () => {
   it("renders object info", () => {
     render(
-      <TrackedObjectCard
-        object={mockObject}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onToggleFavorite={vi.fn()}
-      />,
+      <I18nextProvider i18n={testI18n}>
+        <TrackedObjectCard
+          object={mockObject}
+          onEdit={vi.fn()}
+          onDelete={vi.fn()}
+          onToggleFavorite={vi.fn()}
+        />
+      </I18nextProvider>,
     );
     expect(screen.getByText("ISS")).toBeInTheDocument();
     expect(screen.getByText("NORAD ID: 25544")).toBeInTheDocument();
@@ -35,12 +39,14 @@ describe("TrackedObjectCard", () => {
     const onEdit = vi.fn();
     const user = userEvent.setup();
     render(
-      <TrackedObjectCard
-        object={mockObject}
-        onEdit={onEdit}
-        onDelete={vi.fn()}
-        onToggleFavorite={vi.fn()}
-      />,
+      <I18nextProvider i18n={testI18n}>
+        <TrackedObjectCard
+          object={mockObject}
+          onEdit={onEdit}
+          onDelete={vi.fn()}
+          onToggleFavorite={vi.fn()}
+        />
+      </I18nextProvider>,
     );
     await user.click(screen.getByText("Edit"));
     expect(onEdit).toHaveBeenCalledWith(mockObject);
@@ -50,12 +56,14 @@ describe("TrackedObjectCard", () => {
     const onDelete = vi.fn();
     const user = userEvent.setup();
     render(
-      <TrackedObjectCard
-        object={mockObject}
-        onEdit={vi.fn()}
-        onDelete={onDelete}
-        onToggleFavorite={vi.fn()}
-      />,
+      <I18nextProvider i18n={testI18n}>
+        <TrackedObjectCard
+          object={mockObject}
+          onEdit={vi.fn()}
+          onDelete={onDelete}
+          onToggleFavorite={vi.fn()}
+        />
+      </I18nextProvider>,
     );
     await user.click(screen.getByText("Delete"));
     expect(onDelete).toHaveBeenCalledWith("t1");

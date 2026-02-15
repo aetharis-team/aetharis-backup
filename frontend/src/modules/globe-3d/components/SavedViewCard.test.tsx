@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SavedViewCard from "./SavedViewCard";
 import type { SavedViewResponse } from "../types";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const mockView: SavedViewResponse = {
   id: "v1",
@@ -19,7 +21,9 @@ const mockView: SavedViewResponse = {
 describe("SavedViewCard", () => {
   it("renders name, date, and default badge", () => {
     render(
-      <SavedViewCard view={mockView} onLoad={vi.fn()} onDelete={vi.fn()} />,
+      <I18nextProvider i18n={testI18n}>
+        <SavedViewCard view={mockView} onLoad={vi.fn()} onDelete={vi.fn()} />
+      </I18nextProvider>,
     );
     expect(screen.getByText("ISS Overhead")).toBeInTheDocument();
     expect(screen.getByText("Default")).toBeInTheDocument();
@@ -30,7 +34,9 @@ describe("SavedViewCard", () => {
     const onLoad = vi.fn();
     const user = userEvent.setup();
     render(
-      <SavedViewCard view={mockView} onLoad={onLoad} onDelete={vi.fn()} />,
+      <I18nextProvider i18n={testI18n}>
+        <SavedViewCard view={mockView} onLoad={onLoad} onDelete={vi.fn()} />
+      </I18nextProvider>,
     );
     await user.click(screen.getByText("Load"));
     expect(onLoad).toHaveBeenCalledWith(mockView);
@@ -40,7 +46,9 @@ describe("SavedViewCard", () => {
     const onDelete = vi.fn();
     const user = userEvent.setup();
     render(
-      <SavedViewCard view={mockView} onLoad={vi.fn()} onDelete={onDelete} />,
+      <I18nextProvider i18n={testI18n}>
+        <SavedViewCard view={mockView} onLoad={vi.fn()} onDelete={onDelete} />
+      </I18nextProvider>,
     );
     await user.click(screen.getByText("Delete"));
     expect(onDelete).toHaveBeenCalledWith("v1");

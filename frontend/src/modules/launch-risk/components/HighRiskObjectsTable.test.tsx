@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import HighRiskObjectsTable from "./HighRiskObjectsTable";
 import type { HighRiskObject } from "../types";
 
@@ -11,7 +13,11 @@ const mockObjects: HighRiskObject[] = [
 
 describe("HighRiskObjectsTable", () => {
   it("renders table with correct columns", () => {
-    render(<HighRiskObjectsTable objects={mockObjects} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <HighRiskObjectsTable objects={mockObjects} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("NORAD ID")).toBeInTheDocument();
     expect(screen.getByText("Name")).toBeInTheDocument();
     expect(screen.getByText("Distance (km)")).toBeInTheDocument();
@@ -22,14 +28,22 @@ describe("HighRiskObjectsTable", () => {
   });
 
   it("renders risk level badges", () => {
-    render(<HighRiskObjectsTable objects={mockObjects} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <HighRiskObjectsTable objects={mockObjects} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("critical")).toBeInTheDocument();
     expect(screen.getByText("high")).toBeInTheDocument();
     expect(screen.getByText("moderate")).toBeInTheDocument();
   });
 
   it("renders empty state when no objects", () => {
-    render(<HighRiskObjectsTable objects={[]} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <HighRiskObjectsTable objects={[]} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("No high-risk objects detected")).toBeInTheDocument();
   });
 });

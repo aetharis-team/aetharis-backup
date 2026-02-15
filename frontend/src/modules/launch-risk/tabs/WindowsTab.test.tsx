@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import WindowsTab from "./WindowsTab";
 import type { OptimalWindow } from "../types";
 
@@ -44,18 +46,30 @@ const mockWindows: OptimalWindow[] = [
 
 describe("WindowsTab", () => {
   it("renders empty state when no windows", () => {
-    render(<WindowsTab windows={[]} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <WindowsTab windows={[]} />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/No launch windows available/)).toBeInTheDocument();
   });
 
   it("renders windows grouped by day_label", () => {
-    render(<WindowsTab windows={mockWindows} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <WindowsTab windows={mockWindows} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Today")).toBeInTheDocument();
     expect(screen.getByText("Tomorrow")).toBeInTheDocument();
   });
 
   it("renders window details with hour, score and badges", () => {
-    render(<WindowsTab windows={mockWindows} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <WindowsTab windows={mockWindows} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("06:00 UTC")).toBeInTheDocument();
     expect(screen.getByText("14:00 UTC")).toBeInTheDocument();
     expect(screen.getByText("Score: 25.0")).toBeInTheDocument();
@@ -65,7 +79,11 @@ describe("WindowsTab", () => {
   });
 
   it("marks best window with Best label", () => {
-    render(<WindowsTab windows={mockWindows} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <WindowsTab windows={mockWindows} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Best")).toBeInTheDocument();
   });
 });

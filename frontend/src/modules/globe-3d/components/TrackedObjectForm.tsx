@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import type { TrackedObjectCreate, TrackedObjectUpdate, TrackedObjectResponse } from "../types";
 
@@ -15,6 +16,7 @@ export default function TrackedObjectForm({
   onCancel,
   isLoading,
 }: TrackedObjectFormProps) {
+  const { t } = useTranslation("modules");
   const [noradId, setNoradId] = useState(editingObject?.norad_id?.toString() ?? "");
   const [customLabel, setCustomLabel] = useState(editingObject?.custom_label ?? "");
   const [customColor, setCustomColor] = useState(editingObject?.custom_color ?? "#3B82F6");
@@ -52,7 +54,7 @@ export default function TrackedObjectForm({
     <form onSubmit={handleSubmit} className="space-y-3">
       <div>
         <label htmlFor="norad-id" className="block text-sm font-medium text-text-secondary mb-1">
-          NORAD ID
+          {t("globe3d.tracked.noradId")}
         </label>
         <input
           id="norad-id"
@@ -67,7 +69,7 @@ export default function TrackedObjectForm({
       </div>
       <div>
         <label htmlFor="custom-label" className="block text-sm font-medium text-text-secondary mb-1">
-          Label
+          {t("globe3d.tracked.label")}
         </label>
         <input
           id="custom-label"
@@ -80,7 +82,7 @@ export default function TrackedObjectForm({
       </div>
       <div>
         <label htmlFor="custom-color" className="block text-sm font-medium text-text-secondary mb-1">
-          Color
+          {t("globe3d.tracked.color")}
         </label>
         <input
           id="custom-color"
@@ -92,7 +94,7 @@ export default function TrackedObjectForm({
       </div>
       <div>
         <label htmlFor="notes" className="block text-sm font-medium text-text-secondary mb-1">
-          Notes
+          {t("globe3d.tracked.notes")}
         </label>
         <textarea
           id="notes"
@@ -111,15 +113,15 @@ export default function TrackedObjectForm({
           className="rounded border-graphite"
         />
         <label htmlFor="is-favorite" className="text-sm text-text-secondary">
-          Favorite
+          {t("globe3d.tracked.favorite")}
         </label>
       </div>
       <div className="flex gap-2 pt-1">
         <Button type="submit" disabled={!isEdit && !isValid} isLoading={isLoading}>
-          {isEdit ? "Update" : "Track"}
+          {isEdit ? t("globe3d.tracked.update") : t("globe3d.tracked.track")}
         </Button>
         <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
+          {t("globe3d.tracked.cancel")}
         </Button>
       </div>
     </form>

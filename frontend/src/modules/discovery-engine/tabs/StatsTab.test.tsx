@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import StatsTab from "./StatsTab";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const mockUseStats = vi.fn();
 
@@ -21,7 +23,11 @@ describe("StatsTab", () => {
       },
       isLoading: false,
     });
-    render(<StatsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <StatsTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText("42")).toBeInTheDocument();
     expect(screen.getByText(/67\.3/)).toBeInTheDocument();
   });
@@ -36,20 +42,32 @@ describe("StatsTab", () => {
       },
       isLoading: false,
     });
-    render(<StatsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <StatsTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/8/)).toBeInTheDocument();
     expect(screen.getByText(/6 enabled/i)).toBeInTheDocument();
   });
 
   it("shows loading spinner during loading", () => {
     mockUseStats.mockReturnValue({ data: undefined, isLoading: true });
-    render(<StatsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <StatsTab />
+      </I18nextProvider>
+    );
     expect(screen.getByRole("status")).toBeInTheDocument();
   });
 
   it("shows empty state when no stats", () => {
     mockUseStats.mockReturnValue({ data: undefined, isLoading: false });
-    render(<StatsTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <StatsTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/no statistics/i)).toBeInTheDocument();
   });
 });

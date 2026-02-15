@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner } from "@/shared/components";
 import CoordinateInput from "../components/CoordinateInput";
 import CatalogSelector from "../components/CatalogSelector";
@@ -34,6 +35,7 @@ const crossmatchCatalogLabels: Record<string, string> = {
 };
 
 export default function SearchTab({ onResults }: SearchTabProps) {
+  const { t } = useTranslation("modules");
   const [mode, setMode] = useState<SearchMode>("search");
   const [coords, setCoords] = useState({ ra: 0, dec: 0, radius: 0.1 });
   const [selectedCatalogs, setSelectedCatalogs] = useState<string[]>(["gaia"]);
@@ -77,12 +79,12 @@ export default function SearchTab({ onResults }: SearchTabProps) {
 
   const validate = useCallback(() => {
     const errs: Record<string, string> = {};
-    if (coords.ra < 0 || coords.ra > 360) errs.ra = "RA must be 0-360";
-    if (coords.dec < -90 || coords.dec > 90) errs.dec = "Dec must be -90 to 90";
-    if (coords.radius < 0.001 || coords.radius > 5) errs.radius = "Radius must be 0.001-5";
+    if (coords.ra < 0 || coords.ra > 360) errs.ra = t("cosmicQueries.search.raError");
+    if (coords.dec < -90 || coords.dec > 90) errs.dec = t("cosmicQueries.search.decError");
+    if (coords.radius < 0.001 || coords.radius > 5) errs.radius = t("cosmicQueries.search.radiusError");
     setErrors(errs);
     return Object.keys(errs).length === 0;
-  }, [coords]);
+  }, [coords, t]);
 
   const handleSearch = useCallback(() => {
     if (!validate()) return;
@@ -112,7 +114,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
               : "text-text-secondary hover:text-text-primary"
           }`}
         >
-          Catalog Search
+          {t("cosmicQueries.search.catalogSearch")}
         </button>
         <button
           onClick={() => setMode("crossmatch")}
@@ -122,7 +124,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
               : "text-text-secondary hover:text-text-primary"
           }`}
         >
-          Cross-match
+          {t("cosmicQueries.search.crossMatch")}
         </button>
       </div>
 
@@ -135,7 +137,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
       {/* Catalog selector (search mode only) */}
       {mode === "search" && catalogsQuery.data && (
         <div>
-          <p className="mb-2 text-sm font-medium text-text-secondary">Catalogs</p>
+          <p className="mb-2 text-sm font-medium text-text-secondary">{t("cosmicQueries.search.catalogs")}</p>
           <CatalogSelector
             catalogs={catalogsQuery.data.catalogs}
             selected={selectedCatalogs}
@@ -149,7 +151,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
         <div className="space-y-3">
           <div>
             <label htmlFor="max-sep" className="mb-1 block text-sm text-text-secondary">
-              Max separation (arcsec)
+              {t("cosmicQueries.search.maxSeparation")}
             </label>
             <input
               id="max-sep"
@@ -164,7 +166,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
               className="w-32 rounded border border-graphite bg-slate px-3 py-2 font-data text-sm text-text-primary focus:border-stellar focus:outline-none"
             />
           </div>
-          <p className="text-sm font-medium text-text-secondary">Include catalogs</p>
+          <p className="text-sm font-medium text-text-secondary">{t("cosmicQueries.search.includeCatalogs")}</p>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
             {Object.entries(crossmatchCatalogLabels).map(([key, label]) => (
               <label key={key} className="flex items-center gap-2 text-sm text-text-primary">
@@ -186,7 +188,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
       {/* Search button */}
       <div className="flex items-center gap-4">
         <Button onClick={handleSearch} disabled={isDisabled || isLoading} isLoading={isLoading}>
-          {mode === "search" ? "Search" : "Cross-match"}
+          {t("cosmicQueries.search.submit")}
         </Button>
         {isLoading && <LoadingSpinner size="sm" />}
       </div>
@@ -194,7 +196,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
       {/* Error display */}
       {activeQuery.isError && (
         <p className="text-sm text-flare" role="alert">
-          Query failed: {activeQuery.error instanceof Error ? activeQuery.error.message : "Unknown error"}
+          {t("cosmicQueries.search.queryFailed")} {activeQuery.error instanceof Error ? activeQuery.error.message : "Unknown error"}
         </p>
       )}
     </div>

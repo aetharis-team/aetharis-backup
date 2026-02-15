@@ -1,17 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/components";
 import type { RiskFactors } from "../types";
 
 interface RiskFactorsCardProps {
   factors: RiskFactors;
 }
-
-const FACTOR_CONFIG = [
-  { key: "debris_density" as const, label: "Debris Density", max: 25 },
-  { key: "collision_probability" as const, label: "Collision Probability", max: 30 },
-  { key: "conjunction_events" as const, label: "Conjunction Events", max: 20 },
-  { key: "orbital_congestion" as const, label: "Orbital Congestion", max: 15 },
-  { key: "temporal" as const, label: "Temporal", max: 10 },
-];
 
 function barColor(value: number, max: number): string {
   const ratio = value / max;
@@ -21,9 +14,19 @@ function barColor(value: number, max: number): string {
 }
 
 export default function RiskFactorsCard({ factors }: RiskFactorsCardProps) {
+  const { t } = useTranslation("modules");
+
+  const FACTOR_CONFIG = [
+    { key: "debris_density" as const, label: t("launchRisk.riskFactors.debrisDensity"), max: 25 },
+    { key: "collision_probability" as const, label: t("launchRisk.riskFactors.collisionProbability"), max: 30 },
+    { key: "conjunction_events" as const, label: t("launchRisk.riskFactors.conjunctionEvents"), max: 20 },
+    { key: "orbital_congestion" as const, label: t("launchRisk.riskFactors.orbitalCongestion"), max: 15 },
+    { key: "temporal" as const, label: t("launchRisk.riskFactors.temporal"), max: 10 },
+  ];
+
   return (
     <Card>
-      <h3 className="mb-4 text-sm font-medium text-text-secondary">Risk Factors</h3>
+      <h3 className="mb-4 text-sm font-medium text-text-secondary">{t("launchRisk.riskFactors.title")}</h3>
       <div className="space-y-3">
         {FACTOR_CONFIG.map(({ key, label, max }) => {
           const value = factors[key];
@@ -52,7 +55,7 @@ export default function RiskFactorsCard({ factors }: RiskFactorsCardProps) {
         })}
       </div>
       <div className="mt-4 flex items-center justify-between border-t border-graphite pt-3">
-        <span className="text-sm font-medium text-text-secondary">Total</span>
+        <span className="text-sm font-medium text-text-secondary">{t("launchRisk.riskFactors.total")}</span>
         <span className="font-data text-lg text-text-primary">{factors.total.toFixed(1)} / 100</span>
       </div>
     </Card>

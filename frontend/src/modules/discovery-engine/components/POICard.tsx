@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Button, Card } from "@/shared/components";
 import type { POIResponse, POIStatus } from "../types";
 import StatusBadge from "./StatusBadge";
@@ -19,6 +20,7 @@ function scoreColor(score: number): string {
 const STATUS_OPTIONS: POIStatus[] = ["new", "reviewed", "archived", "false_positive"];
 
 export default function POICard({ poi, onStatusChange, onInterpret, isInterpreting }: POICardProps) {
+  const { t } = useTranslation("modules");
   const handleStatusChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       onStatusChange(poi.id, e.target.value as POIStatus);
@@ -42,7 +44,7 @@ export default function POICard({ poi, onStatusChange, onInterpret, isInterpreti
             <StatusBadge status={poi.status as POIStatus} />
             {matchCount > 0 && (
               <span className="text-xs text-text-tertiary">
-                {matchCount} match{matchCount > 1 ? "es" : ""}
+                {t("discoveryEngine.pois.match", { count: matchCount })}
               </span>
             )}
           </div>

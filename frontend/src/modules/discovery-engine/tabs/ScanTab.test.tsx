@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ScanTab from "./ScanTab";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const mockScanMutation = {
   mutate: vi.fn(),
@@ -24,14 +26,22 @@ describe("ScanTab", () => {
   });
 
   it("renders ScanForm", () => {
-    render(<ScanTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ScanTab />
+      </I18nextProvider>
+    );
     expect(screen.getByLabelText("Target")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /scan/i })).toBeInTheDocument();
   });
 
   it("calls useScan mutation on form submit", async () => {
     const user = userEvent.setup();
-    render(<ScanTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ScanTab />
+      </I18nextProvider>
+    );
     await user.type(screen.getByLabelText("Target"), "M31");
     await user.click(screen.getByRole("button", { name: /scan/i }));
     expect(mockScanMutation.mutate).toHaveBeenCalledWith(
@@ -41,7 +51,11 @@ describe("ScanTab", () => {
 
   it("shows loading spinner during scan", () => {
     mockScanMutation.isPending = true;
-    render(<ScanTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ScanTab />
+      </I18nextProvider>
+    );
     expect(screen.getByRole("status")).toBeInTheDocument();
   });
 
@@ -54,7 +68,11 @@ describe("ScanTab", () => {
       pois_found: 3,
       pois: [],
     };
-    render(<ScanTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ScanTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/500/)).toBeInTheDocument();
     expect(screen.getByText(/12/)).toBeInTheDocument();
     expect(screen.getByText(/3/)).toBeInTheDocument();
@@ -84,7 +102,11 @@ describe("ScanTab", () => {
         },
       ],
     };
-    render(<ScanTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ScanTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/85\.5/)).toBeInTheDocument();
     expect(screen.getByText(/High PM/)).toBeInTheDocument();
   });

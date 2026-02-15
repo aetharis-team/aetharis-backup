@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import RulesTab from "./RulesTab";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const mockUseRules = vi.fn();
 const mockCreateRule = { mutate: vi.fn(), isPending: false };
@@ -37,20 +39,32 @@ describe("RulesTab", () => {
   });
 
   it("renders Presets and Custom sections", () => {
-    render(<RulesTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Presets")).toBeInTheDocument();
     expect(screen.getByText("Custom")).toBeInTheDocument();
   });
 
   it("renders rule cards with names", () => {
-    render(<RulesTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
     expect(screen.getByText("High Proper Motion")).toBeInTheDocument();
     expect(screen.getByText("My Custom Rule")).toBeInTheDocument();
   });
 
   it("opens New Rule form on button click", async () => {
     const user = userEvent.setup();
-    render(<RulesTab />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
     await user.click(screen.getByRole("button", { name: /new rule/i }));
     expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
   });

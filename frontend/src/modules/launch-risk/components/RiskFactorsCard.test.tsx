@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import RiskFactorsCard from "./RiskFactorsCard";
 import type { RiskFactors } from "../types";
 
@@ -14,7 +16,11 @@ const mockFactors: RiskFactors = {
 
 describe("RiskFactorsCard", () => {
   it("renders all 5 factor labels", () => {
-    render(<RiskFactorsCard factors={mockFactors} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RiskFactorsCard factors={mockFactors} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Debris Density")).toBeInTheDocument();
     expect(screen.getByText("Collision Probability")).toBeInTheDocument();
     expect(screen.getByText("Conjunction Events")).toBeInTheDocument();
@@ -23,7 +29,11 @@ describe("RiskFactorsCard", () => {
   });
 
   it("renders progress bars for each factor", () => {
-    render(<RiskFactorsCard factors={mockFactors} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RiskFactorsCard factors={mockFactors} />
+      </I18nextProvider>
+    );
     const bars = screen.getAllByRole("progressbar");
     expect(bars).toHaveLength(5);
     expect(bars[0]).toHaveAttribute("aria-valuenow", "12.5");
@@ -31,7 +41,11 @@ describe("RiskFactorsCard", () => {
   });
 
   it("renders total score", () => {
-    render(<RiskFactorsCard factors={mockFactors} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RiskFactorsCard factors={mockFactors} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("Total")).toBeInTheDocument();
     expect(screen.getByText("49.0 / 100")).toBeInTheDocument();
   });

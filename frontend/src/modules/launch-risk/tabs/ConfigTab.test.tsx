@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import ConfigTab from "./ConfigTab";
 import type { LaunchSite, TargetOrbit } from "../types";
 
@@ -14,25 +16,41 @@ const mockOrbits: TargetOrbit[] = [
 
 describe("ConfigTab", () => {
   it("renders SiteSelector and OrbitSelector", () => {
-    render(<ConfigTab sites={mockSites} orbits={mockOrbits} onAssess={vi.fn()} isLoading={false} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ConfigTab sites={mockSites} orbits={mockOrbits} onAssess={vi.fn()} isLoading={false} />
+      </I18nextProvider>
+    );
     expect(screen.getByLabelText("Launch Site")).toBeInTheDocument();
     expect(screen.getByLabelText("Target Orbit")).toBeInTheDocument();
   });
 
   it("renders datetime input", () => {
-    render(<ConfigTab sites={mockSites} orbits={mockOrbits} onAssess={vi.fn()} isLoading={false} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ConfigTab sites={mockSites} orbits={mockOrbits} onAssess={vi.fn()} isLoading={false} />
+      </I18nextProvider>
+    );
     expect(screen.getByLabelText(/Launch Date\/Time/)).toBeInTheDocument();
   });
 
   it("disables Assess Risk button when no site or orbit selected", () => {
-    render(<ConfigTab sites={mockSites} orbits={mockOrbits} onAssess={vi.fn()} isLoading={false} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ConfigTab sites={mockSites} orbits={mockOrbits} onAssess={vi.fn()} isLoading={false} />
+      </I18nextProvider>
+    );
     expect(screen.getByRole("button", { name: "Assess Risk" })).toBeDisabled();
   });
 
   it("calls onAssess with request when form is submitted", async () => {
     const handleAssess = vi.fn();
     const user = userEvent.setup();
-    render(<ConfigTab sites={mockSites} orbits={mockOrbits} onAssess={handleAssess} isLoading={false} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ConfigTab sites={mockSites} orbits={mockOrbits} onAssess={handleAssess} isLoading={false} />
+      </I18nextProvider>
+    );
 
     await user.selectOptions(screen.getByLabelText("Launch Site"), "Kourou (CSG)");
     await user.selectOptions(screen.getByLabelText("Target Orbit"), "LEO (400km)");

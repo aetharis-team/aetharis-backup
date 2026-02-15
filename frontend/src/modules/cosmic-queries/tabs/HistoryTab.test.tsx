@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import HistoryTab from "./HistoryTab";
 
 const mockUseHistory = vi.fn();
@@ -17,7 +19,11 @@ vi.mock("../api", () => ({
 function createWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Wrapper({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    return (
+      <I18nextProvider i18n={testI18n}>
+        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+      </I18nextProvider>
+    );
   };
 }
 

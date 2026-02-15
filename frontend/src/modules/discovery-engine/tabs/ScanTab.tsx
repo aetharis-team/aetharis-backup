@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Card, LoadingSpinner } from "@/shared/components";
 import { useScan } from "../api";
 import type { ScanRequest, ScanResponse } from "../types";
@@ -12,6 +13,7 @@ function scoreColor(score: number): string {
 }
 
 export default function ScanTab() {
+  const { t } = useTranslation("modules");
   const scanMutation = useScan();
 
   const handleScan = useCallback(
@@ -38,21 +40,21 @@ export default function ScanTab() {
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded border border-graphite bg-slate p-3 text-center">
               <p className="font-data text-lg text-text-primary">{results.sources_scanned}</p>
-              <p className="text-xs text-text-secondary">Sources scanned</p>
+              <p className="text-xs text-text-secondary">{t("discoveryEngine.scan.sourcesScanned")}</p>
             </div>
             <div className="rounded border border-graphite bg-slate p-3 text-center">
               <p className="font-data text-lg text-text-primary">{results.anomalies_found}</p>
-              <p className="text-xs text-text-secondary">Anomalies found</p>
+              <p className="text-xs text-text-secondary">{t("discoveryEngine.scan.anomaliesFound")}</p>
             </div>
             <div className="rounded border border-graphite bg-slate p-3 text-center">
               <p className="font-data text-lg text-text-primary">{results.pois_found}</p>
-              <p className="text-xs text-text-secondary">POIs found</p>
+              <p className="text-xs text-text-secondary">{t("discoveryEngine.scan.poisFound")}</p>
             </div>
           </div>
 
           {results.pois.length > 0 && (
             <div className="space-y-3">
-              <h3 className="text-sm font-medium text-text-secondary">Points of Interest</h3>
+              <h3 className="text-sm font-medium text-text-secondary">{t("discoveryEngine.scan.poisTitle")}</h3>
               {results.pois.map((poi) => (
                 <Card key={poi.id} spectralColor={scoreColor(poi.score)}>
                   <div className="flex items-center justify-between">

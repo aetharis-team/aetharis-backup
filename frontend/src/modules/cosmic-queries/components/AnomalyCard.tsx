@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Badge, Button, Card } from "@/shared/components";
 import type { AnomalyType, AnomalySeverity } from "../types";
 
@@ -35,6 +36,7 @@ export default function AnomalyCard({
   llmAvailable = false,
   onInterpret,
 }: AnomalyCardProps) {
+  const { t } = useTranslation("modules");
   const score = typeof anomaly.score === "number" ? anomaly.score : 0;
   const type = (anomaly.type as AnomalyType) ?? "photometric";
   const severity = (anomaly.severity as AnomalySeverity) ?? "low";
@@ -67,7 +69,7 @@ export default function AnomalyCard({
           isLoading={isInterpreting}
           disabled={!llmAvailable || isInterpreting}
         >
-          Interpret
+          {t("cosmicQueries.anomalies.interpret")}
         </Button>
       </div>
       {interpretation != null && interpretation !== "" && (

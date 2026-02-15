@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/components";
 import type { TargetOrbit } from "../types";
 
@@ -8,12 +9,13 @@ interface OrbitSelectorProps {
 }
 
 export default function OrbitSelector({ orbits, value, onChange }: OrbitSelectorProps) {
+  const { t } = useTranslation("modules");
   const selected = orbits.find((o) => o.name === value);
 
   return (
     <div className="space-y-3">
       <label htmlFor="orbit-select" className="block text-sm font-medium text-text-secondary">
-        Target Orbit
+        {t("launchRisk.config.targetOrbit")}
       </label>
       <select
         id="orbit-select"
@@ -21,7 +23,7 @@ export default function OrbitSelector({ orbits, value, onChange }: OrbitSelector
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded-md border border-graphite bg-slate px-3 py-2 text-sm text-text-primary focus:border-stellar focus:outline-none"
       >
-        <option value="">Select a target orbit</option>
+        <option value="">{t("launchRisk.config.selectOrbit")}</option>
         {orbits.map((orbit) => (
           <option key={orbit.name} value={orbit.name}>
             {orbit.name}
@@ -40,7 +42,7 @@ export default function OrbitSelector({ orbits, value, onChange }: OrbitSelector
             </div>
             <p className="text-xs text-text-secondary">{selected.description}</p>
             <div className="flex items-center gap-4 text-xs text-text-tertiary">
-              <span>Inclination: {selected.typical_inc} deg</span>
+              <span>{t("launchRisk.config.inclination")} {selected.typical_inc} deg</span>
             </div>
             <div className="flex flex-wrap gap-1">
               {selected.use_cases.map((uc) => (
