@@ -285,11 +285,19 @@ class TestCSPHeader:
         csp = resp.headers["content-security-policy"]
         assert "blob:" in csp
 
-    def test_csp_contains_google_fonts(self) -> None:
+    def test_csp_no_unsafe_inline(self) -> None:
         client = TestClient(_make_test_app())
         resp = client.get("/test")
         csp = resp.headers["content-security-policy"]
-        assert "fonts.googleapis.com" in csp
+        assert "unsafe-inline" not in csp
+
+    def test_csp_fonts_self_hosted(self) -> None:
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        csp = resp.headers["content-security-policy"]
+        assert "fonts.googleapis.com" not in csp
+        assert "fonts.gstatic.com" not in csp
+        assert "font-src 'self'" in csp
 
 
 class TestCorsMiddleware:

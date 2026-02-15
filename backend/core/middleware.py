@@ -84,12 +84,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             response.headers["Strict-Transport-Security"] = (
                 "max-age=31536000; includeSubDomains"
             )
-        # CSP tailored for Cesium + Google Fonts
+        # CSP tailored for Cesium (fonts self-hosted, no external CDN needed)
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
             "script-src 'self' blob:; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src 'self' https://fonts.gstatic.com; "
+            "style-src 'self'; "
+            "font-src 'self'; "
             "img-src 'self' data: blob:; "
             "worker-src 'self' blob:; "
             "connect-src 'self'; "
