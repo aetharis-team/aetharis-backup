@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Routes, Route, Navigate, Outlet } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet } from "react-router";
 import { useAuthStore } from "@/store/auth";
 import { useModuleStore } from "@/store/modules";
 import Login from "@/core/auth/Login";
