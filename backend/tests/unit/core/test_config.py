@@ -154,7 +154,7 @@ class TestSecretKeyValidation:
         assert settings.secret_key == "dev-secret-change-in-production"
 
     def test_default_secret_key_rejected_in_prod(self) -> None:
-        with pytest.raises(Exception):
+        with pytest.raises(ValueError):
             Settings(_env_file=None, app_env="production")
 
     def test_custom_secret_key_ok_in_prod(self) -> None:
