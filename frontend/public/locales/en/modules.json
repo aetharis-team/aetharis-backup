@@ -63,6 +63,19 @@
       "rows": "Rows:",
       "prev": "Prev",
       "next": "Next"
+    },
+    "skyView": {
+      "title": "Sky View",
+      "loading": "Loading sky viewer...",
+      "error": "Failed to load sky viewer.",
+      "errorLink": "Open Aladin Lite externally",
+      "surveyDSS": "DSS2",
+      "survey2MASS": "2MASS",
+      "showAll": "Show all",
+      "anomaliesOnly": "Anomalies only",
+      "sources": "sources",
+      "fov": "FOV",
+      "truncated": "Showing first {{max}} of {{total}} sources"
     }
   },
   "discoveryEngine": {

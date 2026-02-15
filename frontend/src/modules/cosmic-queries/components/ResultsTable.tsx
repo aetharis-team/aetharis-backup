@@ -1,19 +1,31 @@
-import { useState, useMemo, useCallback } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 interface ResultsTableProps {
   data: Record<string, unknown>[];
+  selectedSourceId?: string | null;
+  onRowClick?: (sourceId: string) => void;
 }
 
 type SortDir = "asc" | "desc";
 const PAGE_SIZES = [10, 25, 50] as const;
 
-export default function ResultsTable({ data }: ResultsTableProps) {
+const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
+
+function extractSourceId(row: Record<string, unknown>): string | null {
+  for (const key of SOURCE_ID_KEYS) {
+    if (row[key] != null) return String(row[key]);
+  }
+  return null;
+}
+
+export default function ResultsTable({ data, selectedSourceId, onRowClick }: ResultsTableProps) {
   const { t } = useTranslation("modules");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
+  const selectedRowRef = useRef<HTMLTableRowElement>(null);
 
   const columns = useMemo(() => {
     if (data.length === 0) return [];
@@ -54,6 +66,13 @@ export default function ResultsTable({ data }: ResultsTableProps) {
     [sortKey],
   );
 
+  // Scroll to selected row when selectedSourceId changes
+  useEffect(() => {
+    if (selectedSourceId && selectedRowRef.current) {
+      selectedRowRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [selectedSourceId]);
+
   if (data.length === 0) {
     return <p className="text-sm text-text-tertiary">{t("cosmicQueries.table.noResults")}</p>;
   }
@@ -81,15 +100,32 @@ export default function ResultsTable({ data }: ResultsTableProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-graphite">
-            {paged.map((row, i) => (
-              <tr key={i} className="hover:bg-slate/50">
-                {columns.map((col) => (
-                  <td key={col} className="px-3 py-1.5 font-data text-sm">
-                    {row[col] != null ? String(row[col]) : "-"}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {paged.map((row, i) => {
+              const rowSourceId = extractSourceId(row);
+              const isSelected = selectedSourceId != null && rowSourceId === selectedSourceId;
+              return (
+                <tr
+                  key={i}
+                  ref={isSelected ? selectedRowRef : undefined}
+                  onClick={() => {
+                    if (onRowClick && rowSourceId) {
+                      onRowClick(rowSourceId);
+                    }
+                  }}
+                  className={`${onRowClick ? "cursor-pointer" : ""} ${
+                    isSelected
+                      ? "bg-stellar/10 border-l-2 border-stellar"
+                      : "hover:bg-slate/50"
+                  }`}
+                >
+                  {columns.map((col) => (
+                    <td key={col} className="px-3 py-1.5 font-data text-sm">
+                      {row[col] != null ? String(row[col]) : "-"}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -299,6 +299,33 @@ class TestCSPHeader:
         assert "fonts.gstatic.com" not in csp
         assert "font-src 'self'" in csp
 
+    def test_csp_contains_wasm_unsafe_eval_for_aladin(self) -> None:
+        """Aladin Lite WASM requires wasm-unsafe-eval in script-src."""
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        csp = resp.headers["content-security-policy"]
+        assert "wasm-unsafe-eval" in csp
+
+    def test_csp_contains_aladin_domains_in_connect_src(self) -> None:
+        """Aladin Lite HiPS tiles require CDS domains in connect-src."""
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        csp = resp.headers["content-security-policy"]
+        assert "alasky.cds.unistra.fr" in csp
+        # Verify it's in connect-src specifically
+        connect_src = [d for d in csp.split(";") if "connect-src" in d]
+        assert len(connect_src) == 1
+        assert "alasky.cds.unistra.fr" in connect_src[0]
+
+    def test_csp_contains_aladin_domains_in_img_src(self) -> None:
+        """Aladin Lite HiPS tiles also need CDS domains in img-src."""
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        csp = resp.headers["content-security-policy"]
+        img_src = [d for d in csp.split(";") if "img-src" in d]
+        assert len(img_src) == 1
+        assert "alasky.cds.unistra.fr" in img_src[0]
+
 
 class TestCorsMiddleware:
     """CORS middleware is applied."""

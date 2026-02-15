@@ -7,9 +7,10 @@ import type { AnomalyResponse } from "../types";
 
 interface AnomaliesTabProps {
   data: Record<string, unknown>[];
+  onAnomalyResult?: (result: AnomalyResponse) => void;
 }
 
-export default function AnomaliesTab({ data }: AnomaliesTabProps) {
+export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProps) {
   const { t } = useTranslation("modules");
   const [result, setResult] = useState<AnomalyResponse | null>(null);
   const [interpretations, setInterpretations] = useState<Record<number, string>>({});
@@ -32,6 +33,7 @@ export default function AnomaliesTab({ data }: AnomaliesTabProps) {
         onSuccess: (response) => {
           setResult(response);
           setInterpretations({});
+          onAnomalyResult?.(response);
         },
       },
     );
