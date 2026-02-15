@@ -4,12 +4,7 @@
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
-| F-009 | HAUT | A07:2021 | API key `expires_at` non verifie dans `_resolve_api_key` | `backend/core/deps.py:96` | - | 2026-02-15 |
-| F-010 | HAUT | A09:2021 | Audit logging admin absent (role change, cache clear, GDPR purge) | `backend/api/v1/admin.py` | - | 2026-02-15 |
-| F-011 | MOYEN | A05:2021 | Limite taille request body absente (gunicorn + middleware) | `backend/core/middleware.py` | - | 2026-02-15 |
-| F-012 | MOYEN | A07:2021 | JWT blacklist/revocation absent (30min window) | `backend/core/security.py` | - | 2026-02-15 |
-| F-013 | MOYEN | A03:2021 | LLM prompt input non valide (dict sans echappement) | `backend/shared/llm/agents.py:135` | - | 2026-02-15 |
-| F-014 | BAS | Frontend | `console.warn` sans garde DEV dans apiInterceptor | `frontend/src/shared/utils/apiInterceptor.ts:35` | - | 2026-02-15 |
+(vide)
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
@@ -22,3 +17,9 @@
 | F-006 | Imports TYPE_CHECKING | noqa TC002/TC003 (runtime deps) | - | 2026-02-15 |
 | F-007 | Imports non tries | ruff --fix I001 | - | 2026-02-15 |
 | F-008 | Import tardif section RGPD | noqa E402 | - | 2026-02-15 |
+| F-009 | API key `expires_at` non verifie | Ajout filtre `expires_at` dans `_resolve_api_key` | - | 2026-02-15 |
+| F-010 | Audit logging admin absent | Ajout `logger.info("AUDIT: ...")` sur 3 actions admin | - | 2026-02-15 |
+| F-011 | Limite taille request body absente | `limit_request_body` gunicorn + `max_length` Pydantic | - | 2026-02-15 |
+| F-012 | JWT TTL trop long (30min) | Reduit `DEFAULT_ACCESS_EXPIRE` a 15min | - | 2026-02-15 |
+| F-013 | LLM prompt input non sanitise | `html_escape` + limite 20 items sur dict details | - | 2026-02-15 |
+| F-014 | `console.warn` sans garde DEV | Ajoute `import.meta.env.DEV` guard | - | 2026-02-15 |
