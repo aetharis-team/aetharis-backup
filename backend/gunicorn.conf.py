@@ -8,3 +8,4 @@ keepalive = 5
 accesslog = "-"
 errorlog = "-"
 loglevel = "info"
+limit_request_body = 10 * 1024 * 1024  # 10 MB

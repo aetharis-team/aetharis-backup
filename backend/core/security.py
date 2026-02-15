@@ -10,7 +10,7 @@ import jwt
 from jwt.exceptions import PyJWTError
 
 ALGORITHM = "HS256"
-DEFAULT_ACCESS_EXPIRE = timedelta(minutes=30)
+DEFAULT_ACCESS_EXPIRE = timedelta(minutes=15)
 DEFAULT_REFRESH_EXPIRE = timedelta(days=7)
 
 

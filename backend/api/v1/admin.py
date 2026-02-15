@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid  # noqa: TC003 - needed at runtime by FastAPI/Pydantic
 from typing import TYPE_CHECKING
 
@@ -24,6 +25,8 @@ from backend.core.quotas import TIER_QUOTAS
 from backend.core.schemas import UserResponse
 from backend.core.usage import UsageTracker
 from backend.shared.data_sources.health import DataSourceHealthChecker
+
+logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
@@ -112,9 +115,15 @@ async def update_user_role(
             detail="User not found",
         )
 
+    old_role = user.role
     user.role = body.role
     await db.commit()
     await db.refresh(user)
+
+    logger.info(
+        "AUDIT: action=role_change admin=%s target=%s old=%s new=%s",
+        admin.email, user_id, old_role, body.role,
+    )
 
     return UserResponse.model_validate(user, from_attributes=True)
 
@@ -253,6 +262,7 @@ async def clear_cache(
 ) -> None:
     """Purge all cached entries for a given source."""
     await cache.delete_pattern(source, "*")
+    logger.info("AUDIT: action=cache_clear admin=%s source=%s", admin.email, source)
 
 
 # -- RGPD Admin ----------------------------------------------------------------
@@ -294,4 +304,5 @@ async def admin_purge_user(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=str(exc),
         ) from exc
+    logger.info("AUDIT: action=user_purge admin=%s target=%s", admin.email, user_id)
     return {"message": f"User {user_id} purged"}

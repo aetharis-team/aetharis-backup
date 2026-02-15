@@ -31,7 +31,7 @@ export function initApiInterceptor(): void {
     (error) => {
       if (error.response) {
         logResponse(error.response);
-      } else {
+      } else if (import.meta.env.DEV) {
         console.warn(
           "[API] %s %s -- Network error",
           error.config?.method?.toUpperCase() ?? "?",
