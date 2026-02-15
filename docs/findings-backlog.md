@@ -1,9 +1,15 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-15
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-15 (deep)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
+| F-009 | HAUT | A07:2021 | API key `expires_at` non verifie dans `_resolve_api_key` | `backend/core/deps.py:96` | - | 2026-02-15 |
+| F-010 | HAUT | A09:2021 | Audit logging admin absent (role change, cache clear, GDPR purge) | `backend/api/v1/admin.py` | - | 2026-02-15 |
+| F-011 | MOYEN | A05:2021 | Limite taille request body absente (gunicorn + middleware) | `backend/core/middleware.py` | - | 2026-02-15 |
+| F-012 | MOYEN | A07:2021 | JWT blacklist/revocation absent (30min window) | `backend/core/security.py` | - | 2026-02-15 |
+| F-013 | MOYEN | A03:2021 | LLM prompt input non valide (dict sans echappement) | `backend/shared/llm/agents.py:135` | - | 2026-02-15 |
+| F-014 | BAS | Frontend | `console.warn` sans garde DEV dans apiInterceptor | `frontend/src/shared/utils/apiInterceptor.ts:35` | - | 2026-02-15 |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |

@@ -71,11 +71,11 @@ async def synthesize_results(
 
     if "magnitude_range" in data_summary:
         context_parts.append(
-            f"- Plage de magnitude G : {data_summary['magnitude_range']}",
+            f"- Plage de magnitude G : {html_escape(str(data_summary['magnitude_range']))}",
         )
 
     if "parallax_range" in data_summary:
-        context_parts.append(f"- Plage de parallaxe : {data_summary['parallax_range']}")
+        context_parts.append(f"- Plage de parallaxe : {html_escape(str(data_summary['parallax_range']))}")
 
     if anomalies:
         context_parts.extend([
@@ -132,7 +132,10 @@ async def interpret_anomaly(client: LLMClient, anomaly: dict[str, Any]) -> str:
     ]
 
     if details:
-        detail_str = ", ".join(f"{k}={v}" for k, v in details.items())
+        detail_str = ", ".join(
+            f"{html_escape(str(k))}={html_escape(str(v))}"
+            for k, v in list(details.items())[:20]
+        )
         prompt_parts.append(f"Donnees: {detail_str}")
 
     prompt_parts.append("\nDonne ton interpretation structuree en francais :")

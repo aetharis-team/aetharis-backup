@@ -1,10 +1,11 @@
 """FastAPI dependencies for auth, DB sessions, cache, and role checking."""
 
 from collections.abc import AsyncGenerator, Callable
+from datetime import UTC, datetime
 
 from fastapi import Depends, Header, HTTPException, status
 from jwt.exceptions import PyJWTError
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
@@ -95,7 +96,13 @@ async def get_current_user(
 
 async def _resolve_api_key(key: str, db: AsyncSession) -> User:
     """Look up a user by API key."""
-    result = await db.execute(select(ApiKey).where(ApiKey.is_active.is_(True)))
+    now = datetime.now(UTC)
+    result = await db.execute(
+        select(ApiKey).where(
+            ApiKey.is_active.is_(True),
+            or_(ApiKey.expires_at.is_(None), ApiKey.expires_at > now),
+        )
+    )
     for api_key_row in result.scalars():
         if verify_api_key(key, api_key_row.key_hash):
             user_result = await db.execute(

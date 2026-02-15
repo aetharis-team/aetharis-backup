@@ -41,7 +41,7 @@ class CrossmatchParams(BaseModel):
 class AnomalyRequest(BaseModel):
     """Request body for anomaly detection."""
 
-    data: list[dict[str, Any]]
+    data: list[dict[str, Any]] = Field(..., max_length=10000)
     sigma_threshold: float = Field(3.0, ge=0.1, le=100.0)
     detect_photometric: bool = True
     detect_astrometric: bool = True
@@ -52,7 +52,11 @@ class AnomalyRequest(BaseModel):
 class InterpretAnomalyRequest(BaseModel):
     """Request body for LLM anomaly interpretation."""
 
-    anomaly: dict[str, Any]
+    anomaly: dict[str, Any] = Field(
+        ...,
+        description="Anomaly data with keys: type, severity, sigma, description, source_id",
+        max_length=50,
+    )
 
 
 class SavedQueryCreate(BaseModel):
