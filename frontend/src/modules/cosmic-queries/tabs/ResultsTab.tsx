@@ -1,11 +1,13 @@
-import { useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import ResultsTable from "../components/ResultsTable";
-import type { QueryResponse } from "../types";
+import SkyViewPanel from "../components/SkyViewPanel";
+import type { QueryResponse, AnomalyResponse, AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
 
 interface ResultsTabProps {
   queryResults: QueryResponse | null;
+  anomalyResult?: AnomalyResponse | null;
   onDetectAnomalies: (data: Record<string, unknown>[]) => void;
 }
 
@@ -31,9 +33,64 @@ function exportCSV(data: Record<string, unknown>[]) {
   URL.revokeObjectURL(url);
 }
 
-export default function ResultsTab({ queryResults, onDetectAnomalies }: ResultsTabProps) {
+// RA/Dec field name variants from different catalogs
+const RA_KEYS = ["ra", "RA", "_RAJ2000", "ra_ep2000", "RAJ2000"];
+const DEC_KEYS = ["dec", "Dec", "DEC", "_DEJ2000", "dec_ep2000", "DEJ2000"];
+const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
+
+function findField(row: Record<string, unknown>, keys: string[]): number | null {
+  for (const key of keys) {
+    const val = row[key];
+    if (val != null && typeof val === "number") return val;
+    if (val != null && typeof val === "string") {
+      const parsed = parseFloat(val);
+      if (!isNaN(parsed)) return parsed;
+    }
+  }
+  return null;
+}
+
+function findSourceId(row: Record<string, unknown>): string | null {
+  for (const key of SOURCE_ID_KEYS) {
+    if (row[key] != null) return String(row[key]);
+  }
+  return null;
+}
+
+function mapToAladinSources(data: Record<string, unknown>[]): AladinSourceData[] {
+  const result: AladinSourceData[] = [];
+  for (const row of data) {
+    const ra = findField(row, RA_KEYS);
+    const dec = findField(row, DEC_KEYS);
+    const sourceId = findSourceId(row);
+    if (ra != null && dec != null && sourceId) {
+      result.push({ source_id: sourceId, ra, dec, ...row });
+    }
+  }
+  return result;
+}
+
+function buildAnomalyMap(anomalyResult: AnomalyResponse | null | undefined): Map<string, SourceAnomalyInfo> | null {
+  if (!anomalyResult?.source_anomalies) return null;
+  const map = new Map<string, SourceAnomalyInfo>();
+  const sourceAnomalies = anomalyResult.source_anomalies as Record<
+    string,
+    { score?: number; severity?: string; anomaly_count?: number }
+  >;
+  for (const [sourceId, info] of Object.entries(sourceAnomalies)) {
+    map.set(sourceId, {
+      score: info.score ?? 0,
+      severity: (info.severity as AnomalySeverity) ?? "low",
+      anomaly_count: info.anomaly_count ?? 0,
+    });
+  }
+  return map;
+}
+
+export default function ResultsTab({ queryResults, anomalyResult, onDetectAnomalies }: ResultsTabProps) {
   const { t } = useTranslation("modules");
   const data = queryResults?.data ?? [];
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
 
   const handleExport = useCallback(() => {
     exportCSV(data);
@@ -42,6 +99,27 @@ export default function ResultsTab({ queryResults, onDetectAnomalies }: ResultsT
   const handleDetect = useCallback(() => {
     onDetectAnomalies(data);
   }, [data, onDetectAnomalies]);
+
+  const handleSourceClick = useCallback((sourceId: string | null) => {
+    setSelectedSourceId(sourceId);
+  }, []);
+
+  const handleRowClick = useCallback((sourceId: string) => {
+    setSelectedSourceId(sourceId);
+  }, []);
+
+  // Derive center RA/Dec from first result or query params
+  const centerCoords = useMemo(() => {
+    if (data.length === 0) return { ra: 0, dec: 0 };
+    const first = data[0];
+    if (!first) return { ra: 0, dec: 0 };
+    const ra = findField(first, RA_KEYS);
+    const dec = findField(first, DEC_KEYS);
+    return { ra: ra ?? 0, dec: dec ?? 0 };
+  }, [data]);
+
+  const aladinSources = useMemo(() => mapToAladinSources(data), [data]);
+  const anomalyMap = useMemo(() => buildAnomalyMap(anomalyResult), [anomalyResult]);
 
   if (!queryResults) {
     return (
@@ -69,8 +147,24 @@ export default function ResultsTab({ queryResults, onDetectAnomalies }: ResultsT
         </div>
       </div>
 
+      {/* Sky View Panel */}
+      {data.length > 0 && (
+        <SkyViewPanel
+          ra={centerCoords.ra}
+          dec={centerCoords.dec}
+          sources={aladinSources}
+          anomalyMap={anomalyMap}
+          selectedSourceId={selectedSourceId}
+          onSourceClick={handleSourceClick}
+        />
+      )}
+
       {/* Table */}
-      <ResultsTable data={data} />
+      <ResultsTable
+        data={data}
+        selectedSourceId={selectedSourceId}
+        onRowClick={handleRowClick}
+      />
     </div>
   );
 }

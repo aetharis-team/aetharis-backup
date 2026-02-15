@@ -63,6 +63,19 @@
       "rows": "Lignes :",
       "prev": "Prec",
       "next": "Suiv"
+    },
+    "skyView": {
+      "title": "Vue du ciel",
+      "loading": "Chargement du visualiseur...",
+      "error": "Echec du chargement du visualiseur.",
+      "errorLink": "Ouvrir Aladin Lite en externe",
+      "surveyDSS": "DSS2",
+      "survey2MASS": "2MASS",
+      "showAll": "Tout afficher",
+      "anomaliesOnly": "Anomalies uniquement",
+      "sources": "sources",
+      "fov": "CDV",
+      "truncated": "Affichage des {{max}} premieres sources sur {{total}}"
     }
   },
   "discoveryEngine": {

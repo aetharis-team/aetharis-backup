@@ -17,6 +17,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           cesium: ["cesium"],
+          aladin: ["aladin-lite"],
           vendor: ["react", "react-dom", "react-router-dom"],
           i18n: ["i18next", "react-i18next"],
         },

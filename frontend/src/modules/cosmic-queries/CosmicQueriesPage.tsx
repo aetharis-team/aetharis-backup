@@ -5,7 +5,7 @@ import SearchTab from "./tabs/SearchTab";
 import ResultsTab from "./tabs/ResultsTab";
 import AnomaliesTab from "./tabs/AnomaliesTab";
 import HistoryTab from "./tabs/HistoryTab";
-import type { TabId, QueryResponse } from "./types";
+import type { TabId, QueryResponse, AnomalyResponse } from "./types";
 
 export default function CosmicQueriesPage() {
   const { t } = useTranslation("modules");
@@ -19,6 +19,7 @@ export default function CosmicQueriesPage() {
   const [activeTab, setActiveTab] = useState<TabId>("search");
   const [queryResults, setQueryResults] = useState<QueryResponse | null>(null);
   const [anomalyData, setAnomalyData] = useState<Record<string, unknown>[]>([]);
+  const [anomalyResult, setAnomalyResult] = useState<AnomalyResponse | null>(null);
 
   const handleResults = useCallback((response: QueryResponse) => {
     setQueryResults(response);
@@ -42,9 +43,9 @@ export default function CosmicQueriesPage() {
       <div className="mt-4">
         {activeTab === "search" && <SearchTab onResults={handleResults} />}
         {activeTab === "results" && (
-          <ResultsTab queryResults={queryResults} onDetectAnomalies={handleDetectAnomalies} />
+          <ResultsTab queryResults={queryResults} anomalyResult={anomalyResult} onDetectAnomalies={handleDetectAnomalies} />
         )}
-        {activeTab === "anomalies" && <AnomaliesTab data={anomalyData} />}
+        {activeTab === "anomalies" && <AnomaliesTab data={anomalyData} onAnomalyResult={setAnomalyResult} />}
         {activeTab === "history" && <HistoryTab onLoadQuery={handleLoadQuery} />}
       </div>
     </div>

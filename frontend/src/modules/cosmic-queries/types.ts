@@ -119,3 +119,27 @@ export interface SavedQueryEntry {
 export type TabId = "search" | "results" | "anomalies" | "history";
 export type AnomalyType = "photometric" | "astrometric" | "color" | "missing";
 export type AnomalySeverity = "high" | "medium" | "low";
+
+// -- Aladin Lite / Sky View types -------------------------------------------
+
+export interface AladinSourceData {
+  source_id: string;
+  ra: number;
+  dec: number;
+  [key: string]: unknown;
+}
+
+export interface SourceAnomalyInfo {
+  score: number;
+  severity: AnomalySeverity;
+  anomaly_count: number;
+}
+
+export type SurveyId = "P/DSS2/color" | "P/2MASS/color";
+
+export interface SkyViewState {
+  isOpen: boolean;
+  height: number;
+  survey: SurveyId;
+  showAnomaliesOnly: boolean;
+}

@@ -1,0 +1,188 @@
+import { useRef, useEffect, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { LoadingSpinner } from "@/shared/components";
+import { useAladinViewer } from "../hooks/useAladinViewer";
+import type { AladinSourceData, SourceAnomalyInfo, SurveyId, AnomalySeverity } from "../types";
+
+const MAX_SOURCES = 500;
+
+const SEVERITY_COLORS: Record<AnomalySeverity, string> = {
+  high: "#f85149",
+  medium: "#d29922",
+  low: "#e3a547",
+};
+const NORMAL_COLOR = "#3fb950";
+
+interface AladinViewerProps {
+  ra: number;
+  dec: number;
+  fov?: number;
+  survey: SurveyId;
+  sources: AladinSourceData[];
+  anomalyMap: Map<string, SourceAnomalyInfo> | null;
+  selectedSourceId: string | null;
+  showAnomaliesOnly: boolean;
+  onSourceClick: (sourceId: string | null) => void;
+  onPositionChange?: (ra: number, dec: number, fov: number) => void;
+}
+
+export default function AladinViewer({
+  ra,
+  dec,
+  fov = 0.5,
+  survey,
+  sources,
+  anomalyMap,
+  selectedSourceId,
+  showAnomaliesOnly,
+  onSourceClick,
+  onPositionChange,
+}: AladinViewerProps) {
+  const { t } = useTranslation("modules");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const catalogsRef = useRef<{ normal: unknown; anomaly: unknown } | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { aladinRef, status, error, gotoRaDec } = useAladinViewer({
+    containerRef,
+    ra,
+    dec,
+    fov,
+    survey,
+  });
+
+  // Set up event listeners once ready
+  useEffect(() => {
+    const aladin = aladinRef.current;
+    if (status !== "ready" || !aladin) return;
+
+    aladin.on("objectClicked", (object) => {
+      if (object?.data?.source_id) {
+        onSourceClick(String(object.data.source_id));
+      } else {
+        onSourceClick(null);
+      }
+    });
+
+    if (onPositionChange) {
+      aladin.on("positionChanged", ({ ra: newRa, dec: newDec }) => {
+        const currentFov = aladin.getFov();
+        onPositionChange(newRa, newDec, currentFov[0]);
+      });
+    }
+  }, [status, aladinRef, onSourceClick, onPositionChange]);
+
+  // Populate catalogs (debounced)
+  const populateCatalogs = useCallback(() => {
+    const aladin = aladinRef.current;
+    if (!aladin) return;
+
+    // Lazy-import A for catalog/source creation
+    import("aladin-lite").then((mod) => {
+      const A = mod.default;
+
+      // Remove previous catalogs by clearing them
+      if (catalogsRef.current) {
+        const prev = catalogsRef.current as { normal: { removeAll: () => void }; anomaly: { removeAll: () => void } };
+        prev.normal.removeAll();
+        prev.anomaly.removeAll();
+      }
+
+      const normalCat = A.catalog({ color: NORMAL_COLOR, sourceSize: 14, name: "sources" });
+      const anomalyCat = A.catalog({ color: SEVERITY_COLORS.high, sourceSize: 16, name: "anomalies" });
+
+      aladin.addCatalog(normalCat);
+      aladin.addCatalog(anomalyCat);
+      catalogsRef.current = { normal: normalCat, anomaly: anomalyCat };
+
+      const displaySources = sources.slice(0, MAX_SOURCES);
+      const normalSources: ReturnType<typeof A.source>[] = [];
+      const anomalySources: ReturnType<typeof A.source>[] = [];
+
+      for (const src of displaySources) {
+        const info = anomalyMap?.get(src.source_id);
+        const data = { ...src };
+        if (info) {
+          anomalySources.push(A.source(src.ra, src.dec, data));
+        } else if (!showAnomaliesOnly) {
+          normalSources.push(A.source(src.ra, src.dec, data));
+        }
+      }
+
+      normalCat.addSources(normalSources);
+      anomalyCat.addSources(anomalySources);
+    });
+  }, [aladinRef, sources, anomalyMap, showAnomaliesOnly]);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+
+    if (debounceRef.current) {
+      clearTimeout(debounceRef.current);
+    }
+    debounceRef.current = setTimeout(populateCatalogs, 300);
+
+    return () => {
+      if (debounceRef.current) {
+        clearTimeout(debounceRef.current);
+      }
+    };
+  }, [status, populateCatalogs]);
+
+  // Center on selected source
+  useEffect(() => {
+    if (!selectedSourceId || status !== "ready") return;
+    const src = sources.find((s) => s.source_id === selectedSourceId);
+    if (src) {
+      gotoRaDec(src.ra, src.dec);
+    }
+  }, [selectedSourceId, sources, gotoRaDec, status]);
+
+  return (
+    <div className="relative h-full w-full">
+      {/* Container always rendered so ref is attached for init */}
+      <div
+        ref={containerRef}
+        data-testid="aladin-container"
+        className="h-full w-full"
+      />
+
+      {/* Loading overlay */}
+      {(status === "loading" || status === "idle") && (
+        <div className="absolute inset-0 flex items-center justify-center bg-obsidian">
+          <div className="flex flex-col items-center gap-3">
+            <LoadingSpinner size="lg" />
+            <span className="text-xs text-text-tertiary">
+              {t("cosmicQueries.skyView.loading")}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Error overlay */}
+      {status === "error" && (
+        <div className="absolute inset-0 flex items-center justify-center bg-obsidian">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <p className="text-sm text-red-400">{t("cosmicQueries.skyView.error")}</p>
+            {error && <p className="text-xs text-text-tertiary">{error}</p>}
+            <a
+              href="https://aladin.cds.unistra.fr/AladinLite/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-stellar hover:underline"
+            >
+              {t("cosmicQueries.skyView.errorLink")}
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* Truncation warning */}
+      {status === "ready" && sources.length > MAX_SOURCES && (
+        <div className="absolute bottom-1 left-1 rounded bg-obsidian/80 px-2 py-0.5 text-xs text-amber-400">
+          {t("cosmicQueries.skyView.truncated", { max: MAX_SOURCES, total: sources.length })}
+        </div>
+      )}
+    </div>
+  );
+}

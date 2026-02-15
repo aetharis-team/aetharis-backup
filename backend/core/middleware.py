@@ -84,15 +84,21 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             response.headers["Strict-Transport-Security"] = (
                 "max-age=31536000; includeSubDomains"
             )
-        # CSP tailored for Cesium (fonts self-hosted, no external CDN needed)
+        # CSP tailored for Cesium + Aladin Lite (fonts self-hosted, no external CDN needed)
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self' blob:; "
+            "script-src 'self' blob: 'wasm-unsafe-eval'; "
             "style-src 'self'; "
             "font-src 'self'; "
-            "img-src 'self' data: blob:; "
+            "img-src 'self' data: blob: "
+            "https://alasky.cds.unistra.fr https://alaskybis.cds.unistra.fr "
+            "https://alasky.unistra.fr https://alaskybis.unistra.fr "
+            "https://aladin.cds.unistra.fr; "
             "worker-src 'self' blob:; "
-            "connect-src 'self'; "
+            "connect-src 'self' "
+            "https://alasky.cds.unistra.fr https://alaskybis.cds.unistra.fr "
+            "https://alasky.unistra.fr https://alaskybis.unistra.fr "
+            "https://aladin.cds.unistra.fr; "
             "frame-ancestors 'none'"
         )
         return response

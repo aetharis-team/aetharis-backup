@@ -1,0 +1,112 @@
+import { useRef, useState, useEffect, useCallback } from "react";
+import type { AladinInstance } from "aladin-lite";
+import type { SurveyId } from "../types";
+
+export type AladinStatus = "idle" | "loading" | "ready" | "error";
+
+interface UseAladinViewerOptions {
+  containerRef: React.RefObject<HTMLDivElement | null>;
+  ra: number;
+  dec: number;
+  fov?: number;
+  survey: SurveyId;
+}
+
+interface UseAladinViewerReturn {
+  aladinRef: React.RefObject<AladinInstance | null>;
+  status: AladinStatus;
+  error: string | null;
+  gotoRaDec: (ra: number, dec: number) => void;
+  setFov: (fov: number) => void;
+}
+
+// Module-level cache to avoid double-init in React StrictMode
+let initPromise: Promise<typeof import("aladin-lite")["default"]> | null = null;
+
+function getAladinInit(): Promise<typeof import("aladin-lite")["default"]> {
+  if (!initPromise) {
+    initPromise = import("aladin-lite").then((mod) => {
+      const A = mod.default;
+      return A.init.then(() => A);
+    });
+  }
+  return initPromise;
+}
+
+export function useAladinViewer({
+  containerRef,
+  ra,
+  dec,
+  fov = 0.5,
+  survey,
+}: UseAladinViewerOptions): UseAladinViewerReturn {
+  const aladinRef = useRef<AladinInstance | null>(null);
+  const [status, setStatus] = useState<AladinStatus>("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  // Init Aladin when container is available
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    let cancelled = false;
+
+    setStatus("loading");
+    setError(null);
+
+    getAladinInit()
+      .then((A) => {
+        if (cancelled || !containerRef.current) return;
+
+        const instance = A.aladin(containerRef.current, {
+          target: `${ra} ${dec}`,
+          fov,
+          survey,
+          showReticle: true,
+          showContextMenu: false,
+          showZoomControl: false,
+          showSettingsControl: false,
+          showShareControl: false,
+          showSimbadPointerControl: false,
+          showCooGridControl: false,
+        });
+
+        aladinRef.current = instance;
+        setStatus("ready");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setStatus("error");
+        setError(err instanceof Error ? err.message : String(err));
+      });
+
+    return () => {
+      cancelled = true;
+      // Aladin v3 has no destroy() -- clean up container children
+      if (container) {
+        while (container.firstChild) {
+          container.removeChild(container.firstChild);
+        }
+      }
+      aladinRef.current = null;
+    };
+    // Only init once -- survey/position changes handled by separate effects
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [containerRef]);
+
+  // Sync survey changes
+  useEffect(() => {
+    if (status !== "ready" || !aladinRef.current) return;
+    aladinRef.current.setBaseImageLayer(survey);
+  }, [survey, status]);
+
+  const gotoRaDec = useCallback((targetRa: number, targetDec: number) => {
+    aladinRef.current?.gotoRaDec(targetRa, targetDec);
+  }, []);
+
+  const setFovFn = useCallback((newFov: number) => {
+    aladinRef.current?.setFoV(newFov);
+  }, []);
+
+  return { aladinRef, status, error, gotoRaDec, setFov: setFovFn };
+}
