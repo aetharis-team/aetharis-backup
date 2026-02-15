@@ -14,8 +14,8 @@ from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.core.scheduler import (
     JOB_REFRESH_TLE,
     JOB_REFRESH_VIZIER,
-    PipelineScheduler,
     VALID_JOBS,
+    PipelineScheduler,
 )
 from backend.shared.cache import RedisCache
 

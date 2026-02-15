@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator  # noqa: TC003 - needed at runtime
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - needed at runtime by FastAPI
 
 from backend.api.v1.admin import router as admin_router
 from backend.api.v1.auth import router as auth_router
@@ -37,13 +37,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Start/stop the pipeline scheduler when the app runs."""
     settings = get_settings()
     if settings.scheduler_enabled:
+        import redis.asyncio as aioredis
         from sqlalchemy.ext.asyncio import async_sessionmaker
 
         from backend.core.database import create_async_engine_from_url
         from backend.core.scheduler import PipelineScheduler
         from backend.shared.cache import RedisCache
-
-        import redis.asyncio as aioredis
 
         engine = create_async_engine_from_url(settings.database_url)
         session_maker = async_sessionmaker(engine, expire_on_commit=False)

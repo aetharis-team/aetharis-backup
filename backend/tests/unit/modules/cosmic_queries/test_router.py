@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
 from collections.abc import AsyncGenerator  # noqa: TC003
 from unittest.mock import AsyncMock, patch
 

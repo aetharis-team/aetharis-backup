@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import uuid
+import uuid  # noqa: TC003 - needed at runtime by FastAPI/Pydantic
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
 from sqlalchemy import desc, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - needed at runtime by FastAPI
 
 from backend.api.v1.admin_schemas import (
     CacheStatsResponse,
