@@ -11,6 +11,17 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          cesium: ["cesium"],
+          vendor: ["react", "react-dom", "react-router-dom"],
+          i18n: ["i18next", "react-i18next"],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

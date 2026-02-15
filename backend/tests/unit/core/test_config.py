@@ -149,6 +149,26 @@ class TestRateLimitConfig:
         assert settings.rate_limit_application == "10000/hour"
 
 
+class TestSecretKeyValidation:
+    """Secret key must be changed from default in production."""
+
+    def test_default_secret_key_ok_in_dev(self) -> None:
+        settings = Settings(_env_file=None, app_env="development")
+        assert settings.secret_key == "dev-secret-change-in-production"
+
+    def test_default_secret_key_rejected_in_prod(self) -> None:
+        with pytest.raises(Exception):
+            Settings(_env_file=None, app_env="production")
+
+    def test_custom_secret_key_ok_in_prod(self) -> None:
+        settings = Settings(
+            _env_file=None,
+            app_env="production",
+            secret_key="a-real-production-secret-key-that-is-long-enough",
+        )
+        assert settings.secret_key == "a-real-production-secret-key-that-is-long-enough"
+
+
 class TestSettingsGetFunction:
     """get_settings() should return a cached singleton."""
 

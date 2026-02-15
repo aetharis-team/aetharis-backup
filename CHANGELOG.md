@@ -5,6 +5,34 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-02-15
+
+### Added
+
+- Advanced health probes: `/health/live` (liveness, always 200) and `/health/ready` (readiness, checks DB + Redis, 503 if degraded) replacing naive `/health` endpoint (`backend/core/health.py`, `backend/main.py`)
+- Structured JSON logging: `JSONFormatter` for production, pretty format for dev, `setup_logging()` integrated in app factory with request_id and exception fields (`backend/core/logging_config.py`)
+- Secret key production validation: `model_validator` rejects default dev secret key when `APP_ENV=production` (`backend/core/config.py`)
+- HSTS header in production (`max-age=31536000; includeSubDomains`) and CSP header tailored for Cesium (`blob:`, workers) and Google Fonts (`backend/core/middleware.py`)
+- Frontend bundle splitting: `manualChunks` in vite.config.ts for vendor/i18n separation, lazy-loading all 4 module pages (CosmicQueries, DiscoveryEngine, LaunchRisk, Globe3D) reducing main bundle from ~4.7MB to 517KB (`frontend/vite.config.ts`, `frontend/src/App.tsx`)
+- React ErrorBoundary class component with fallback UI and reload button (`frontend/src/shared/components/ErrorBoundary.tsx`)
+- Configurable API base URL via `VITE_API_BASE_URL` env variable with `/api/v1` fallback (`frontend/src/api/client.ts`)
+- Backend Dockerfile: multi-stage build, non-root appuser, gunicorn with 4 uvicorn workers (`backend/Dockerfile`, `backend/gunicorn.conf.py`)
+- Frontend Dockerfile: multi-stage build (Node 20 + nginx 1.27) with gzip, SPA routing, API reverse proxy, security headers, static asset caching (`frontend/Dockerfile`, `frontend/nginx.conf`)
+- Production docker-compose: 4-service stack (PostGIS 16, Redis 7, backend, frontend) with healthchecks, restart policies, named volumes, required env vars (`docker-compose.prod.yml`)
+- CI/CD: frontend job (npm ci, vitest, build) and docker-build job validating both Docker images (`/.github/workflows/ci.yml`)
+- Favicon SVG, meta description, theme-color in index.html
+- tsconfig.build.json excluding test files from production type check
+- .env.production.example template, frontend .env.example, vite-env.d.ts for env var types
+- ~27 new tests (backend: ~23, frontend: ~5)
+
+### Changed
+
+- Development Status classifier updated to "4 - Beta" in pyproject.toml
+
+### Dependencies
+
+- Added `gunicorn>=22.0.0` to project dependencies
+
 ## [0.20.0] - 2026-02-15
 
 ### Added

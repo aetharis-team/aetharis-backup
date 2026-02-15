@@ -5,13 +5,18 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
+from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.v1.admin import router as admin_router
 from backend.api.v1.auth import router as auth_router
 from backend.api.v1.formulas import router as formulas_router
 from backend.core.config import get_settings
+from backend.core.deps import get_db
 from backend.core.exceptions import install_exception_handlers
+from backend.core.health import HealthService
+from backend.core.logging_config import setup_logging
 from backend.core.middleware import install_middleware
 from backend.core.module_registry import ModuleRegistry
 from backend.modules.cosmic_queries import CosmicQueriesModule
@@ -58,10 +63,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
+    settings = get_settings()
+    setup_logging(app_env=settings.app_env, log_level=settings.log_level)
+
     app = FastAPI(
         title="Aetharis",
         description="Modular space operations platform",
-        version="0.20.0",
+        version="1.0.0",
         lifespan=lifespan,
     )
 
@@ -73,9 +81,16 @@ def create_app() -> FastAPI:
     app.include_router(formulas_router, prefix="/api/v1")
     registry.mount_routes(app)
 
-    @app.get("/health")
-    async def health() -> dict[str, str]:
+    @app.get("/health/live")
+    async def liveness() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/health/ready")
+    async def readiness(db: AsyncSession = Depends(get_db)) -> JSONResponse:
+        settings = get_settings()
+        result = await HealthService.readiness(db, settings.redis_url)
+        status_code = 200 if result["status"] == "ok" else 503
+        return JSONResponse(content=result, status_code=status_code)
 
     return app
 

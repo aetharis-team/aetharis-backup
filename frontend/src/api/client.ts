@@ -5,7 +5,7 @@ import { useAuthStore } from "@/store/auth";
 const AUTH_URLS = ["/auth/login", "/auth/register", "/auth/refresh"];
 
 export const apiClient = axios.create({
-  baseURL: "/api/v1",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "/api/v1",
 });
 
 // Request interceptor: inject Bearer token

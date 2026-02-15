@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -146,6 +147,51 @@ class TestSecurityHeaders:
         client = TestClient(_make_test_app())
         resp = client.get("/test")
         assert "permissions-policy" in resp.headers
+
+
+class TestHSTSHeader:
+    """HSTS header present in production, absent in development."""
+
+    def test_hsts_present_in_prod(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value")
+        from backend.core.config import get_settings
+        get_settings.cache_clear()
+        try:
+            client = TestClient(_make_test_app())
+            resp = client.get("/test")
+            assert "strict-transport-security" in resp.headers
+            assert "max-age=31536000" in resp.headers["strict-transport-security"]
+        finally:
+            get_settings.cache_clear()
+            monkeypatch.delenv("APP_ENV")
+            monkeypatch.delenv("SECRET_KEY")
+
+    def test_hsts_absent_in_dev(self) -> None:
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        assert "strict-transport-security" not in resp.headers
+
+
+class TestCSPHeader:
+    """Content-Security-Policy header is present with Cesium-safe values."""
+
+    def test_csp_present(self) -> None:
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        assert "content-security-policy" in resp.headers
+
+    def test_csp_contains_blob_for_cesium(self) -> None:
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        csp = resp.headers["content-security-policy"]
+        assert "blob:" in csp
+
+    def test_csp_contains_google_fonts(self) -> None:
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        csp = resp.headers["content-security-policy"]
+        assert "fonts.googleapis.com" in csp
 
 
 class TestCorsMiddleware:
