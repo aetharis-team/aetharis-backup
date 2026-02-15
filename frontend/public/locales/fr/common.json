@@ -1,0 +1,34 @@
+{
+  "nav": {
+    "admin": "Admin",
+    "settings": "Parametres",
+    "logout": "Deconnexion"
+  },
+  "tier": {
+    "free": "Gratuit",
+    "premium": "Premium",
+    "admin": "Admin"
+  },
+  "actions": {
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "confirm": "Confirmer",
+    "download": "Telecharger",
+    "close": "Fermer",
+    "ok": "OK"
+  },
+  "errors": {
+    "generic": "Une erreur est survenue",
+    "network": "Erreur reseau",
+    "unauthorized": "Session expiree, veuillez vous reconnecter"
+  },
+  "cookie": {
+    "message": "Ce site utilise uniquement des cookies essentiels (authentification). Aucun cookie de suivi n'est utilise.",
+    "accept": "OK, compris"
+  },
+  "language": {
+    "en": "Anglais",
+    "fr": "Francais"
+  }
+}
