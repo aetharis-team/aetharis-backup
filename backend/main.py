@@ -69,7 +69,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Aetharis",
         description="Modular space operations platform",
-        version="0.20.0",
+        version="1.0.0",
         lifespan=lifespan,
     )
 
