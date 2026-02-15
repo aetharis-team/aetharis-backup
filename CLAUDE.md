@@ -1,4 +1,4 @@
-# CLAUDE.md - Aetharis v0.18.0
+# CLAUDE.md - Aetharis v0.19.0
 
 Plateforme spatiale modulaire. Stack: FastAPI REST + React/TypeScript + PostgreSQL/Redis.
 
