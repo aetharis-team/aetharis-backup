@@ -8,6 +8,7 @@ import AdminRoute from "@/core/auth/AdminRoute";
 import PremiumRoute from "@/core/auth/PremiumRoute";
 import Shell from "@/core/layout/Shell";
 import CookieBanner from "@/shared/components/CookieBanner";
+import ErrorBoundary from "@/shared/components/ErrorBoundary";
 const CosmicQueriesPage = lazy(() => import("@/modules/cosmic-queries/CosmicQueriesPage"));
 const DiscoveryEnginePage = lazy(() => import("@/modules/discovery-engine/DiscoveryEnginePage"));
 const LaunchRiskPage = lazy(() => import("@/modules/launch-risk/LaunchRiskPage"));
@@ -56,7 +57,7 @@ function ShellWrapper() {
 
 export default function App() {
   return (
-    <>
+    <ErrorBoundary>
     <CookieBanner />
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -105,6 +106,6 @@ export default function App() {
         </Route>
       </Route>
     </Routes>
-    </>
+    </ErrorBoundary>
   );
 }
