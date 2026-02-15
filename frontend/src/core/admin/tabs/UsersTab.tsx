@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Table from "@/shared/components/Table";
 import Pagination from "@/shared/components/Pagination";
 import Select from "@/shared/components/Select";
@@ -6,13 +7,6 @@ import Badge from "@/shared/components/Badge";
 import { useUsers, useUpdateUserRole } from "../api";
 import type { Column } from "@/shared/components/Table";
 import type { AdminUser } from "../types";
-
-const ROLES = [
-  { value: "", label: "All roles" },
-  { value: "user", label: "User" },
-  { value: "premium", label: "Premium" },
-  { value: "admin", label: "Admin" },
-];
 
 const PAGE_SIZE = 20;
 
@@ -23,6 +17,7 @@ const ROLE_VARIANTS: Record<string, "info" | "success" | "warning" | "danger"> =
 };
 
 export default function UsersTab() {
+  const { t } = useTranslation("admin");
   const [roleFilter, setRoleFilter] = useState("");
   const [page, setPage] = useState(1);
 
@@ -33,28 +28,35 @@ export default function UsersTab() {
   });
   const updateRole = useUpdateUserRole();
 
+  const ROLES = [
+    { value: "", label: t("users.allRoles") },
+    { value: "user", label: "User" },
+    { value: "premium", label: "Premium" },
+    { value: "admin", label: "Admin" },
+  ];
+
   const columns: Column<AdminUser>[] = [
-    { key: "email", header: "Email" },
+    { key: "email", header: t("users.email") },
     {
       key: "role",
-      header: "Role",
+      header: t("users.role"),
       render: (user) => (
         <Badge variant={ROLE_VARIANTS[user.role] ?? "info"}>{user.role}</Badge>
       ),
     },
     {
       key: "created_at",
-      header: "Created",
+      header: t("users.created"),
       render: (user) => new Date(user.created_at).toLocaleDateString(),
     },
     {
       key: "actions",
-      header: "Actions",
+      header: t("users.actions"),
       render: (user) => (
         <Select
           options={ROLES.filter((r) => r.value && r.value !== user.role)}
           value=""
-          placeholder="Change role"
+          placeholder={t("users.changeRole")}
           onChange={(newRole) => {
             if (newRole && confirm(`Change ${user.email} to ${newRole}?`)) {
               updateRole.mutate({ userId: user.id, role: newRole });
@@ -79,14 +81,14 @@ export default function UsersTab() {
           }}
         />
         {isLoading && (
-          <span className="text-sm text-text-tertiary">Loading...</span>
+          <span className="text-sm text-text-tertiary">{t("users.loading")}</span>
         )}
       </div>
       <Table
         columns={columns}
         data={data?.users ?? []}
         keyExtractor={(u) => u.id}
-        emptyMessage="No users found"
+        emptyMessage={t("users.noUsers")}
       />
       <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>

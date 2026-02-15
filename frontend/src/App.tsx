@@ -7,12 +7,16 @@ import Register from "@/core/auth/Register";
 import AdminRoute from "@/core/auth/AdminRoute";
 import PremiumRoute from "@/core/auth/PremiumRoute";
 import Shell from "@/core/layout/Shell";
+import CookieBanner from "@/shared/components/CookieBanner";
 import CosmicQueriesPage from "@/modules/cosmic-queries/CosmicQueriesPage";
 import DiscoveryEnginePage from "@/modules/discovery-engine/DiscoveryEnginePage";
 import LaunchRiskPage from "@/modules/launch-risk/LaunchRiskPage";
 import Globe3DPage from "@/modules/globe-3d/Globe3DPage";
 
 const AdminPage = lazy(() => import("@/core/admin/AdminPage"));
+const SettingsPage = lazy(() => import("@/core/settings/SettingsPage"));
+const PrivacyPage = lazy(() => import("@/core/legal/PrivacyPage"));
+const TermsPage = lazy(() => import("@/core/legal/TermsPage"));
 
 function ProtectedRoute() {
   const tokens = useAuthStore((s) => s.tokens);
@@ -52,9 +56,13 @@ function ShellWrapper() {
 
 export default function App() {
   return (
+    <>
+    <CookieBanner />
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/privacy" element={<Suspense fallback={null}><PrivacyPage /></Suspense>} />
+      <Route path="/terms" element={<Suspense fallback={null}><TermsPage /></Suspense>} />
       <Route element={<ProtectedRoute />}>
         <Route element={<ShellWrapper />}>
           <Route path="/modules/cosmic-queries" element={<CosmicQueriesPage />} />
@@ -76,6 +84,14 @@ export default function App() {
             }
           />
           <Route
+            path="/settings"
+            element={
+              <Suspense fallback={null}>
+                <SettingsPage />
+              </Suspense>
+            }
+          />
+          <Route
             path="/admin"
             element={
               <AdminRoute>
@@ -89,5 +105,6 @@ export default function App() {
         </Route>
       </Route>
     </Routes>
+    </>
   );
 }

@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class RegisterRequest(BaseModel):
@@ -11,6 +11,16 @@ class RegisterRequest(BaseModel):
 
     email: EmailStr
     password: str = Field(min_length=8)
+    consent: bool
+    newsletter_opt_in: bool = False
+
+    @field_validator("consent")
+    @classmethod
+    def consent_must_be_true(cls, v: bool) -> bool:
+        if not v:
+            msg = "You must accept the privacy policy to register"
+            raise ValueError(msg)
+        return v
 
 
 class LoginRequest(BaseModel):
@@ -38,6 +48,9 @@ class UserResponse(BaseModel):
     role: str
     is_active: bool
     created_at: datetime
+    consented_at: datetime | None = None
+    newsletter_opt_in: bool = False
+    deletion_requested_at: datetime | None = None
 
 
 class ApiKeyCreate(BaseModel):

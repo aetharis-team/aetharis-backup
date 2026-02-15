@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { useResolveObject } from "../api";
 import { Button } from "@/shared/components";
 
@@ -7,6 +8,7 @@ interface NameResolverProps {
 }
 
 export default function NameResolver({ onResolved }: NameResolverProps) {
+  const { t } = useTranslation("modules");
   const [objectName, setObjectName] = useState("");
   const [triggerName, setTriggerName] = useState("");
   const [enabled, setEnabled] = useState(false);
@@ -29,14 +31,14 @@ export default function NameResolver({ onResolved }: NameResolverProps) {
     <div className="flex items-end gap-3">
       <div className="flex-1">
         <label htmlFor="name-resolver" className="mb-1 block text-sm text-text-secondary">
-          Object name (SIMBAD)
+          {t("cosmicQueries.nameResolver.label")}
         </label>
         <input
           id="name-resolver"
           type="text"
           value={objectName}
           onChange={(e) => setObjectName(e.target.value)}
-          placeholder="e.g. M31, Sirius, NGC 1234"
+          placeholder={t("cosmicQueries.nameResolver.placeholder")}
           onKeyDown={(e) => {
             if (e.key === "Enter") handleResolve();
           }}
@@ -49,11 +51,11 @@ export default function NameResolver({ onResolved }: NameResolverProps) {
         isLoading={isLoading}
         disabled={!objectName.trim()}
       >
-        Resolve
+        {t("cosmicQueries.nameResolver.resolve")}
       </Button>
       {isError && (
         <p className="self-center text-xs text-flare" role="alert">
-          Object not found
+          {t("cosmicQueries.nameResolver.notFound")}
         </p>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/shared/components";
 
 interface RiskScoreDisplayProps {
@@ -27,6 +28,7 @@ export default function RiskScoreDisplay({
   successProbability,
   collisionProbability,
 }: RiskScoreDisplayProps) {
+  const { t } = useTranslation("modules");
   const colorClass = levelColor[riskLevel] ?? "text-text-primary";
 
   return (
@@ -43,13 +45,13 @@ export default function RiskScoreDisplay({
           <p className="font-data text-lg text-text-primary">
             {(successProbability * 100).toFixed(1)}%
           </p>
-          <p className="text-xs text-text-secondary">Success Probability</p>
+          <p className="text-xs text-text-secondary">{t("launchRisk.results.successProbability")}</p>
         </div>
         <div>
           <p className="font-data text-lg text-text-primary">
             {collisionProbability.toExponential(2)}
           </p>
-          <p className="text-xs text-text-secondary">Collision Probability</p>
+          <p className="text-xs text-text-secondary">{t("launchRisk.results.collisionProbability")}</p>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Badge, Card } from "@/shared/components";
 import type { OptimalWindow } from "../types";
 
@@ -24,10 +25,12 @@ function formatHour(hour: number): string {
 }
 
 export default function WindowsTab({ windows }: WindowsTabProps) {
+  const { t } = useTranslation("modules");
+
   if (windows.length === 0) {
     return (
       <div className="rounded-lg border border-graphite bg-obsidian p-8 text-center text-sm text-text-tertiary">
-        No launch windows available. Run an assessment first.
+        {t("launchRisk.windows.empty")}
       </div>
     );
   }

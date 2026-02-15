@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Button, Modal, LoadingSpinner } from "@/shared/components";
 import SavedQueryItem from "../components/SavedQueryItem";
 import { useHistory, useSavedQueries, useToggleFavorite, useSaveQuery, useDeleteSavedQuery } from "../api";
@@ -8,6 +9,7 @@ interface HistoryTabProps {
 }
 
 export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
+  const { t } = useTranslation("modules");
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveName, setSaveName] = useState("");
   const [saveDescription, setSaveDescription] = useState("");
@@ -38,10 +40,10 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
     <div className="space-y-6">
       {/* History section */}
       <div>
-        <h3 className="mb-3 text-sm font-medium text-text-secondary">Recent queries</h3>
+        <h3 className="mb-3 text-sm font-medium text-text-secondary">{t("cosmicQueries.history.recentQueries")}</h3>
         {historyQuery.isLoading && <LoadingSpinner size="sm" />}
         {historyQuery.data && historyQuery.data.length === 0 && (
-          <p className="text-sm text-text-tertiary">No query history yet.</p>
+          <p className="text-sm text-text-tertiary">{t("cosmicQueries.history.noHistory")}</p>
         )}
         {historyQuery.data && historyQuery.data.length > 0 && (
           <div className="space-y-2">
@@ -53,19 +55,19 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm text-text-primary">{entry.display_label}</p>
                   <p className="text-xs text-text-tertiary">
-                    {entry.result_count} results -- {new Date(entry.created_at).toLocaleString()}
+                    {entry.result_count} {t("cosmicQueries.history.results")} -- {new Date(entry.created_at).toLocaleString()}
                   </p>
                 </div>
                 <div className="ml-4 flex items-center gap-2">
                   <button
                     onClick={() => toggleFavorite.mutate(entry.id)}
                     className={`text-sm ${entry.is_favorite ? "text-stellar" : "text-text-tertiary hover:text-stellar"}`}
-                    aria-label={entry.is_favorite ? "Remove favorite" : "Add favorite"}
+                    aria-label={entry.is_favorite ? t("cosmicQueries.history.removeFavorite") : t("cosmicQueries.history.addFavorite")}
                   >
                     {entry.is_favorite ? "[*]" : "[ ]"}
                   </button>
                   <Button variant="ghost" size="sm" onClick={() => handleSaveOpen(entry.query_params)}>
-                    Save
+                    {t("cosmicQueries.history.save")}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => onLoadQuery(entry.query_params)}>
                     Load
@@ -79,10 +81,10 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
 
       {/* Saved queries section */}
       <div>
-        <h3 className="mb-3 text-sm font-medium text-text-secondary">Saved queries</h3>
+        <h3 className="mb-3 text-sm font-medium text-text-secondary">{t("cosmicQueries.history.savedQueries")}</h3>
         {savedQueriesQuery.isLoading && <LoadingSpinner size="sm" />}
         {savedQueriesQuery.data && savedQueriesQuery.data.length === 0 && (
-          <p className="text-sm text-text-tertiary">No saved queries yet.</p>
+          <p className="text-sm text-text-tertiary">{t("cosmicQueries.history.noSaved")}</p>
         )}
         {savedQueriesQuery.data && savedQueriesQuery.data.length > 0 && (
           <div className="space-y-2">
@@ -101,11 +103,11 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
 
       {/* Save modal */}
       <Modal open={saveModalOpen} onClose={() => setSaveModalOpen(false)}>
-        <h2 className="mb-4 text-lg font-semibold text-text-primary">Save Query</h2>
+        <h2 className="mb-4 text-lg font-semibold text-text-primary">{t("cosmicQueries.history.saveQuery")}</h2>
         <div className="space-y-3">
           <div>
             <label htmlFor="save-name" className="mb-1 block text-sm text-text-secondary">
-              Name
+              {t("cosmicQueries.history.name")}
             </label>
             <input
               id="save-name"
@@ -117,7 +119,7 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
           </div>
           <div>
             <label htmlFor="save-desc" className="mb-1 block text-sm text-text-secondary">
-              Description (optional)
+              {t("cosmicQueries.history.descriptionOptional")}
             </label>
             <input
               id="save-desc"
@@ -129,10 +131,10 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setSaveModalOpen(false)}>
-              Cancel
+              {t("cosmicQueries.history.cancel")}
             </Button>
             <Button onClick={handleSaveSubmit} disabled={!saveName.trim()} isLoading={saveQuery.isPending}>
-              Save
+              {t("cosmicQueries.history.save")}
             </Button>
           </div>
         </div>

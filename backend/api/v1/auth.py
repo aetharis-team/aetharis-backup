@@ -1,4 +1,6 @@
-"""Auth endpoints: register, login, refresh, me."""
+"""Auth endpoints: register, login, refresh, me, RGPD profile."""
+
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from jose import JWTError
@@ -8,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
-from backend.core.deps import get_current_user, get_db
+from backend.core.deps import get_current_user, get_current_user_allow_inactive, get_db
 from backend.core.models import User
 from backend.core.schemas import (
     LoginRequest,
@@ -39,6 +41,8 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
     user = User(
         email=body.email,
         hashed_password=hash_password(body.password),
+        consented_at=datetime.now(UTC),
+        newsletter_opt_in=body.newsletter_opt_in,
     )
     db.add(user)
     try:
@@ -112,4 +116,58 @@ async def refresh(
 @router.get("/me", response_model=UserResponse)
 async def me(current_user: User = Depends(get_current_user)) -> User:
     """Return the authenticated user's profile."""
+    return current_user
+
+
+# -- RGPD endpoints -----------------------------------------------------------
+
+from backend.api.v1.auth_schemas import DeletionResponse, ProfileUpdateRequest
+from backend.core.gdpr_service import GDPRService
+
+_gdpr = GDPRService()
+
+
+@router.get("/export")
+async def export_data(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Export all user data (RGPD portability)."""
+    return await _gdpr.export_user_data(current_user.id, db)
+
+
+@router.post("/delete-account", response_model=DeletionResponse)
+async def delete_account(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> DeletionResponse:
+    """Request account deletion (soft delete with 48h grace period)."""
+    await _gdpr.request_deletion(current_user.id, db)
+    return DeletionResponse(
+        message="Account scheduled for deletion. You have 48 hours to cancel.",
+    )
+
+
+@router.post("/cancel-deletion", response_model=UserResponse)
+async def cancel_deletion(
+    current_user: User = Depends(get_current_user_allow_inactive),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """Cancel a pending account deletion request."""
+    await _gdpr.cancel_deletion(current_user.id, db)
+    await db.refresh(current_user)
+    return current_user
+
+
+@router.patch("/profile", response_model=UserResponse)
+async def update_profile(
+    body: ProfileUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """Update user profile (newsletter preference)."""
+    if body.newsletter_opt_in is not None:
+        current_user.newsletter_opt_in = body.newsletter_opt_in
+    await db.commit()
+    await db.refresh(current_user)
     return current_user

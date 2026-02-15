@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import Login from "./Login";
 import { useAuthStore } from "@/store/auth";
 
@@ -33,9 +35,11 @@ function mockAuthStore(overrides: Record<string, unknown> = {}) {
 
 function renderLogin() {
   return render(
-    <MemoryRouter>
-      <Login />
-    </MemoryRouter>,
+    <I18nextProvider i18n={testI18n}>
+      <MemoryRouter>
+        <Login />
+      </MemoryRouter>
+    </I18nextProvider>,
   );
 }
 

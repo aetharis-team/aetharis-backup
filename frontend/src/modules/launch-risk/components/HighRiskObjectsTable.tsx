@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Badge } from "@/shared/components";
 import type { HighRiskObject } from "../types";
 
@@ -12,10 +13,12 @@ const levelVariant: Record<string, "danger" | "warning" | "info"> = {
 };
 
 export default function HighRiskObjectsTable({ objects }: HighRiskObjectsTableProps) {
+  const { t } = useTranslation("modules");
+
   if (objects.length === 0) {
     return (
       <div className="rounded-lg border border-graphite bg-obsidian p-6 text-center text-sm text-text-tertiary">
-        No high-risk objects detected
+        {t("launchRisk.results.noHighRisk")}
       </div>
     );
   }
@@ -27,11 +30,11 @@ export default function HighRiskObjectsTable({ objects }: HighRiskObjectsTablePr
       <table className="w-full text-left text-sm">
         <thead className="bg-slate text-xs text-text-secondary">
           <tr>
-            <th className="px-4 py-2">NORAD ID</th>
-            <th className="px-4 py-2">Name</th>
-            <th className="px-4 py-2">Distance (km)</th>
-            <th className="px-4 py-2">Risk Level</th>
-            <th className="px-4 py-2">Type</th>
+            <th className="px-4 py-2">{t("launchRisk.results.noradId")}</th>
+            <th className="px-4 py-2">{t("launchRisk.results.name")}</th>
+            <th className="px-4 py-2">{t("launchRisk.results.distanceKm")}</th>
+            <th className="px-4 py-2">{t("launchRisk.results.riskLevel")}</th>
+            <th className="px-4 py-2">{t("launchRisk.results.type")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-graphite bg-obsidian">

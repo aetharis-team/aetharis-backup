@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import ResultsTable from "../components/ResultsTable";
 import type { QueryResponse } from "../types";
@@ -31,6 +32,7 @@ function exportCSV(data: Record<string, unknown>[]) {
 }
 
 export default function ResultsTab({ queryResults, onDetectAnomalies }: ResultsTabProps) {
+  const { t } = useTranslation("modules");
   const data = queryResults?.data ?? [];
 
   const handleExport = useCallback(() => {
@@ -44,7 +46,7 @@ export default function ResultsTab({ queryResults, onDetectAnomalies }: ResultsT
   if (!queryResults) {
     return (
       <p className="text-sm text-text-tertiary">
-        Run a search to see results here.
+        {t("cosmicQueries.results.empty")}
       </p>
     );
   }
@@ -54,15 +56,15 @@ export default function ResultsTab({ queryResults, onDetectAnomalies }: ResultsT
       {/* Summary */}
       <div className="flex items-center justify-between">
         <p className="text-sm text-text-secondary">
-          {queryResults.count} result{queryResults.count !== 1 ? "s" : ""}
-          {queryResults.catalog ? ` from ${queryResults.catalog}` : ""}
+          {t("cosmicQueries.results.result", { count: queryResults.count })}
+          {queryResults.catalog ? ` ${t("cosmicQueries.results.from")} ${queryResults.catalog}` : ""}
         </p>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={handleExport} disabled={data.length === 0}>
-            Export CSV
+            {t("cosmicQueries.results.exportCsv")}
           </Button>
           <Button variant="secondary" size="sm" onClick={handleDetect} disabled={data.length === 0}>
-            Detect Anomalies
+            {t("cosmicQueries.results.detectAnomalies")}
           </Button>
         </div>
       </div>

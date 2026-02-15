@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from sqlalchemy import select
 
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.shared.data_sources.celestrak import fetch_all_categories
@@ -25,8 +26,41 @@ logger = logging.getLogger(__name__)
 
 JOB_REFRESH_TLE = "refresh_tle"
 JOB_REFRESH_VIZIER = "refresh_vizier"
+JOB_PURGE_DELETED_USERS = "purge_deleted_users"
 
-VALID_JOBS = {JOB_REFRESH_TLE, JOB_REFRESH_VIZIER}
+VALID_JOBS = {JOB_REFRESH_TLE, JOB_REFRESH_VIZIER, JOB_PURGE_DELETED_USERS}
+
+
+PURGE_GRACE_HOURS = 48
+
+
+async def purge_deleted_users(db: AsyncSession) -> int:
+    """Hard-delete users whose deletion_requested_at is older than PURGE_GRACE_HOURS.
+
+    Returns the number of users purged.
+    """
+    from backend.core.gdpr_service import GDPRService
+    from backend.core.models import User
+
+    cutoff = datetime.now(UTC) - timedelta(hours=PURGE_GRACE_HOURS)
+    result = await db.execute(
+        select(User).where(
+            User.deletion_requested_at.isnot(None),
+            User.deletion_requested_at < cutoff,
+        )
+    )
+    users = result.scalars().all()
+    gdpr = GDPRService()
+    count = 0
+    for user in users:
+        try:
+            await gdpr.purge_user(user.id, db)
+            count += 1
+        except Exception:
+            logger.exception("Failed to purge user %s", user.id)
+    if count:
+        logger.info("Purged %d expired users", count)
+    return count
 
 
 class PipelineScheduler:
@@ -67,6 +101,14 @@ class PipelineScheduler:
             hours=self._settings.vizier_refresh_interval_hours,
             id=JOB_REFRESH_VIZIER,
             name="Refresh VizieR catalog cache",
+            replace_existing=True,
+        )
+        self._scheduler.add_job(
+            self._purge_deleted_users,
+            "interval",
+            hours=24,
+            id=JOB_PURGE_DELETED_USERS,
+            name="Purge expired deleted user accounts (GDPR)",
             replace_existing=True,
         )
 
@@ -165,6 +207,17 @@ class PipelineScheduler:
 
         return run
 
+    async def _purge_deleted_users(self) -> None:
+        """Scheduled job: purge expired deleted user accounts."""
+        session = self._db_session_factory()
+        try:
+            count = await purge_deleted_users(session)
+            logger.info("Purge job completed: %d users removed", count)
+        except Exception:
+            logger.exception("Purge deleted users job failed")
+        finally:
+            await session.close()
+
     # -- Manual trigger --------------------------------------------------------
 
     async def run_job_now(self, job_id: str, triggered_by: str) -> PipelineRun:
@@ -178,7 +231,16 @@ class PipelineScheduler:
 
         if job_id == JOB_REFRESH_TLE:
             return await self.refresh_tle(triggered_by=triggered_by)
-        return await self.refresh_vizier(triggered_by=triggered_by)
+        if job_id == JOB_REFRESH_VIZIER:
+            return await self.refresh_vizier(triggered_by=triggered_by)
+        # purge_deleted_users doesn't return a PipelineRun
+        await self._purge_deleted_users()
+        return PipelineRun(
+            source="gdpr_purge",
+            status=PipelineStatus.SUCCESS,
+            triggered_by=triggered_by,
+            finished_at=datetime.now(UTC),
+        )
 
     # -- Introspection ---------------------------------------------------------
 

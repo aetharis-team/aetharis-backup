@@ -107,6 +107,40 @@ async def _resolve_api_key(key: str, db: AsyncSession) -> User:
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
 
 
+async def get_current_user_allow_inactive(
+    *,
+    token: str | None = Header(None, alias="Authorization"),
+    db: AsyncSession = Depends(get_db),
+    secret_key: str | None = None,
+) -> User:
+    """Like get_current_user but allows inactive users (for cancel-deletion)."""
+    settings = get_settings()
+    _secret = secret_key or settings.secret_key
+
+    if not token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+    if token.startswith("Bearer "):
+        token = token[7:]
+
+    try:
+        payload = decode_token(token, _secret)
+    except (JWTError, Exception):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
+        ) from None
+
+    email: str | None = payload.get("sub")
+    if not email:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+    result = await db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+
+    return user
+
+
 def require_role(*roles: UserRole) -> Callable:
     """Factory that returns a dependency checking the user's role."""
 

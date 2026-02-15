@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import Sidebar from "./Sidebar";
 
 const mockClearAuth = vi.fn();
@@ -28,9 +30,11 @@ function renderSidebar(collapsed = true, onToggle = vi.fn()) {
   return {
     onToggle,
     ...render(
-      <MemoryRouter>
-        <Sidebar collapsed={collapsed} onToggle={onToggle} modules={mockModules} />
-      </MemoryRouter>,
+      <I18nextProvider i18n={testI18n}>
+        <MemoryRouter>
+          <Sidebar collapsed={collapsed} onToggle={onToggle} modules={mockModules} />
+        </MemoryRouter>
+      </I18nextProvider>,
     ),
   };
 }

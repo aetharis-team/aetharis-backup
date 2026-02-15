@@ -1,0 +1,90 @@
+{
+  "privacy": {
+    "title": "Politique de confidentialite",
+    "lastUpdated": "Derniere mise a jour : fevrier 2026",
+    "intro": "Aetharis (\"le Service\") s'engage a proteger vos donnees personnelles conformement au Reglement General sur la Protection des Donnees (RGPD - UE 2016/679).",
+    "dataCollected": {
+      "heading": "Donnees collectees",
+      "description": "Nous collectons et traitons les donnees personnelles suivantes :",
+      "items": {
+        "account": "Informations de compte : adresse email, mot de passe hache, date d'inscription",
+        "usage": "Donnees d'utilisation : journaux d'acces aux modules, historique des requetes, configurations sauvegardees",
+        "technical": "Donnees techniques : jetons d'authentification (stockes en cookies httpOnly)"
+      }
+    },
+    "purpose": {
+      "heading": "Finalite du traitement",
+      "description": "Vos donnees sont traitees aux fins suivantes :",
+      "items": {
+        "service": "Fourniture et maintien du Service",
+        "auth": "Authentification et gestion de compte",
+        "quotas": "Suivi d'utilisation et application des quotas",
+        "improvement": "Amelioration du service et analyses (donnees agregees uniquement)"
+      }
+    },
+    "retention": {
+      "heading": "Duree de conservation",
+      "description": "Vos donnees personnelles sont conservees tant que votre compte est actif. Lors de la suppression du compte, vos donnees entrent dans un delai de grace de 48 heures avant suppression definitive. Les statistiques d'utilisation agregees et anonymisees peuvent etre conservees indefiniment."
+    },
+    "rights": {
+      "heading": "Vos droits",
+      "description": "En vertu du RGPD, vous disposez des droits suivants :",
+      "items": {
+        "access": "Droit d'acces : consultez vos donnees dans les Parametres",
+        "portability": "Droit a la portabilite : exportez vos donnees en JSON dans les Parametres",
+        "rectification": "Droit de rectification : mettez a jour votre profil dans les Parametres",
+        "erasure": "Droit a l'effacement : supprimez votre compte dans les Parametres",
+        "restriction": "Droit a la limitation du traitement : contactez-nous",
+        "objection": "Droit d'opposition : contactez-nous"
+      }
+    },
+    "cookies": {
+      "heading": "Cookies",
+      "description": "Aetharis utilise uniquement des cookies essentiels pour l'authentification (cookies de session httpOnly). Nous n'utilisons aucun cookie de suivi, d'analyse ou de publicite."
+    },
+    "subprocessors": {
+      "heading": "Sous-traitants",
+      "description": "Vos donnees peuvent etre traitees par les services tiers suivants :",
+      "placeholder": "[A completer avec la liste des sous-traitants]"
+    },
+    "dpo": {
+      "heading": "Delegue a la protection des donnees",
+      "description": "Pour toute question concernant cette politique ou pour exercer vos droits, contactez :",
+      "placeholder": "[Coordonnees du DPO a ajouter]"
+    },
+    "updates": {
+      "heading": "Mises a jour de la politique",
+      "description": "Cette politique peut etre mise a jour periodiquement. Les utilisateurs seront informes des changements significatifs par email ou notification dans l'application."
+    }
+  },
+  "terms": {
+    "title": "Conditions d'utilisation",
+    "lastUpdated": "Derniere mise a jour : fevrier 2026",
+    "intro": "En utilisant Aetharis (\"le Service\"), vous acceptez les presentes Conditions d'utilisation. Veuillez les lire attentivement.",
+    "ip": {
+      "heading": "Propriete intellectuelle",
+      "description": "Le Service, y compris son code source, son design et son contenu, est la propriete intellectuelle de l'equipe Aetharis. Les utilisateurs conservent la propriete de leurs donnees et configurations creees au sein du Service."
+    },
+    "responsibilities": {
+      "heading": "Responsabilites de l'utilisateur",
+      "items": {
+        "accurate": "Fournir des informations d'inscription exactes",
+        "secure": "Maintenir la securite de vos identifiants de compte",
+        "lawful": "Utiliser le Service uniquement a des fins legales",
+        "respect": "Respecter les quotas d'utilisation et les limites de debit"
+      }
+    },
+    "liability": {
+      "heading": "Limitation de responsabilite",
+      "description": "Le Service est fourni \"en l'etat\" sans garantie d'aucune sorte. L'equipe Aetharis ne saurait etre tenue responsable de tout dommage indirect, accessoire ou consecutif decoulant de l'utilisation du Service. Les donnees orbitales et spatiales sont fournies a titre informatif uniquement et ne doivent pas etre utilisees comme seule base pour des decisions critiques."
+    },
+    "law": {
+      "heading": "Droit applicable",
+      "description": "Les presentes conditions sont regies par le droit de l'Union europeenne et la juridiction de l'Etat membre applicable."
+    },
+    "termination": {
+      "heading": "Resiliation",
+      "description": "Nous nous reservons le droit de suspendre ou de resilier les comptes qui enfreignent ces conditions. Vous pouvez resilier votre compte a tout moment via la page Parametres."
+    }
+  }
+}

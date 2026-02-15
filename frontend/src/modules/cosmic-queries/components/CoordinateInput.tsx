@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { useTranslation } from "react-i18next";
 
 interface Coordinates {
   ra: number;
@@ -13,6 +14,7 @@ interface CoordinateInputProps {
 }
 
 export default function CoordinateInput({ value, onChange, errors }: CoordinateInputProps) {
+  const { t } = useTranslation("modules");
   const handleChange = useCallback(
     (field: keyof Coordinates, raw: string) => {
       const num = parseFloat(raw);
@@ -27,7 +29,7 @@ export default function CoordinateInput({ value, onChange, errors }: CoordinateI
     <div className="grid grid-cols-3 gap-4">
       <div>
         <label htmlFor="coord-ra" className="mb-1 block text-sm text-text-secondary">
-          RA (deg)
+          {t("cosmicQueries.coordinates.ra")}
         </label>
         <input
           id="coord-ra"
@@ -45,7 +47,7 @@ export default function CoordinateInput({ value, onChange, errors }: CoordinateI
       </div>
       <div>
         <label htmlFor="coord-dec" className="mb-1 block text-sm text-text-secondary">
-          Dec (deg)
+          {t("cosmicQueries.coordinates.dec")}
         </label>
         <input
           id="coord-dec"
@@ -63,7 +65,7 @@ export default function CoordinateInput({ value, onChange, errors }: CoordinateI
       </div>
       <div>
         <label htmlFor="coord-radius" className="mb-1 block text-sm text-text-secondary">
-          Radius (deg)
+          {t("cosmicQueries.coordinates.radius")}
         </label>
         <input
           id="coord-radius"

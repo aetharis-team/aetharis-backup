@@ -5,6 +5,27 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.20.0] - 2026-02-15
+
+### Added
+
+- RGPD consent fields on User model: `consented_at`, `newsletter_opt_in`, `deletion_requested_at` with Alembic migration 007 (`backend/core/models.py`, `backend/core/schemas.py`)
+- GDPRService: data export (all user tables), soft delete (48h grace period), cancel deletion, hard purge with Redis cleanup (`backend/core/gdpr_service.py`)
+- RGPD endpoints: GET /auth/export, POST /auth/delete-account, POST /auth/cancel-deletion, PATCH /auth/profile (`backend/api/v1/auth.py`)
+- Admin RGPD endpoints: GET /admin/gdpr/pending-deletions, POST /admin/gdpr/purge/{user_id} (`backend/api/v1/admin.py`)
+- Scheduled user purge job: daily purge of users with deletion_requested_at > 48h (`backend/core/scheduler.py`)
+- Full i18n infrastructure: react-i18next with EN/FR translations, 6 namespaces (common, auth, modules, admin, settings, legal), language detector, LanguageSelector component (`frontend/src/core/i18n/`)
+- Internationalized all frontend pages: auth (login, register, locked module), layout (topbar, sidebar, tier badge), all 4 module pages, admin pages (`frontend/src/`)
+- RGPD consent checkbox on registration: non-pre-checked checkbox required for form submission, links to privacy policy (`frontend/src/core/auth/Register.tsx`)
+- Cookie consent banner: essential cookies only, localStorage persistence (`frontend/src/shared/components/CookieBanner.tsx`)
+- Settings page: profile (newsletter toggle), data export (JSON download), account deletion (modal with DELETE confirmation, 48h grace period, cancel option) (`frontend/src/core/settings/SettingsPage.tsx`)
+- Legal pages: Privacy Policy (GDPR-compliant structure) and Terms of Service, accessible without authentication at /privacy and /terms (`frontend/src/core/legal/`)
+- ~123 new tests (backend: ~47, frontend: ~76)
+
+### Dependencies
+
+- Added `react-i18next`, `i18next`, `i18next-browser-languagedetector`, `i18next-http-backend` to frontend
+
 ## [0.19.0] - 2026-02-15
 
 ### Added

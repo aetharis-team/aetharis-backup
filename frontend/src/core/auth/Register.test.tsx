@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import Register from "./Register";
 import { useAuthStore } from "@/store/auth";
 
@@ -33,9 +35,11 @@ function mockAuthStore(overrides: Record<string, unknown> = {}) {
 
 function renderRegister() {
   return render(
-    <MemoryRouter>
-      <Register />
-    </MemoryRouter>,
+    <I18nextProvider i18n={testI18n}>
+      <MemoryRouter>
+        <Register />
+      </MemoryRouter>
+    </I18nextProvider>,
   );
 }
 
@@ -53,12 +57,19 @@ describe("Register", () => {
     expect(screen.getByLabelText(/confirm password/i)).toBeInTheDocument();
   });
 
+  it("renders consent checkbox unchecked by default", () => {
+    renderRegister();
+    const checkbox = screen.getByTestId("consent-checkbox");
+    expect(checkbox).not.toBeChecked();
+  });
+
   it("shows error for password less than 8 characters", async () => {
     const user = userEvent.setup();
     renderRegister();
     await user.type(screen.getByLabelText(/email/i), "test@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "short");
     await user.type(screen.getByLabelText(/confirm password/i), "short");
+    await user.click(screen.getByTestId("consent-checkbox"));
     await user.click(screen.getByRole("button", { name: /create account/i }));
     expect(await screen.findByText(/at least 8 characters/i)).toBeInTheDocument();
   });
@@ -69,19 +80,33 @@ describe("Register", () => {
     await user.type(screen.getByLabelText(/email/i), "test@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "password123");
     await user.type(screen.getByLabelText(/confirm password/i), "different123");
+    await user.click(screen.getByTestId("consent-checkbox"));
     await user.click(screen.getByRole("button", { name: /create account/i }));
     expect(await screen.findByText(/passwords do not match/i)).toBeInTheDocument();
   });
 
-  it("calls authStore.register on valid submit", async () => {
+  it("blocks submission without consent", async () => {
     const user = userEvent.setup();
     renderRegister();
     await user.type(screen.getByLabelText(/email/i), "test@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "password123");
     await user.type(screen.getByLabelText(/confirm password/i), "password123");
+    // Do NOT click consent
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+    expect(await screen.findByText(/must accept the privacy policy/i)).toBeInTheDocument();
+    expect(mockRegister).not.toHaveBeenCalled();
+  });
+
+  it("calls authStore.register on valid submit with consent", async () => {
+    const user = userEvent.setup();
+    renderRegister();
+    await user.type(screen.getByLabelText(/email/i), "test@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "password123");
+    await user.type(screen.getByLabelText(/confirm password/i), "password123");
+    await user.click(screen.getByTestId("consent-checkbox"));
     await user.click(screen.getByRole("button", { name: /create account/i }));
     await waitFor(() => {
-      expect(mockRegister).toHaveBeenCalledWith("test@example.com", "password123");
+      expect(mockRegister).toHaveBeenCalledWith("test@example.com", "password123", true, false);
     });
   });
 
@@ -96,12 +121,18 @@ describe("Register", () => {
     expect(screen.getByRole("link", { name: /sign in/i })).toHaveAttribute("href", "/login");
   });
 
+  it("has a link to privacy policy", () => {
+    renderRegister();
+    expect(screen.getByRole("link", { name: /privacy policy/i })).toHaveAttribute("href", "/privacy");
+  });
+
   it("navigates to /login on successful register", async () => {
     const user = userEvent.setup();
     renderRegister();
     await user.type(screen.getByLabelText(/email/i), "test@example.com");
     await user.type(screen.getByLabelText(/^password$/i), "password123");
     await user.type(screen.getByLabelText(/confirm password/i), "password123");
+    await user.click(screen.getByTestId("consent-checkbox"));
     await user.click(screen.getByRole("button", { name: /create account/i }));
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/login");

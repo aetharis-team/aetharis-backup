@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Card, Button, Badge } from "@/shared/components";
 import type { SavedViewResponse } from "../types";
 
@@ -14,6 +15,7 @@ export default function SavedViewCard({
   onDelete,
   onSetDefault,
 }: SavedViewCardProps) {
+  const { t } = useTranslation("modules");
   const createdDate = new Date(view.created_at).toLocaleDateString();
 
   return (
@@ -24,7 +26,7 @@ export default function SavedViewCard({
             <h4 className="text-sm font-semibold text-text-primary truncate">
               {view.name}
             </h4>
-            {view.is_default && <Badge variant="success" size="sm">Default</Badge>}
+            {view.is_default && <Badge variant="success" size="sm">{t("globe3d.views.default")}</Badge>}
           </div>
           {view.description && (
             <p className="text-xs text-text-secondary mt-0.5 line-clamp-2">
@@ -32,20 +34,20 @@ export default function SavedViewCard({
             </p>
           )}
           <p className="text-xs text-text-secondary mt-1">
-            Created: {createdDate}
+            {t("globe3d.views.created")} {createdDate}
           </p>
         </div>
         <div className="flex gap-1 ml-2 shrink-0">
           <Button variant="primary" size="sm" onClick={() => onLoad(view)}>
-            Load
+            {t("globe3d.views.load")}
           </Button>
           {onSetDefault && !view.is_default && (
             <Button variant="ghost" size="sm" onClick={() => onSetDefault(view)}>
-              Set Default
+              {t("globe3d.views.setDefault")}
             </Button>
           )}
           <Button variant="danger" size="sm" onClick={() => onDelete(view.id)}>
-            Delete
+            {t("globe3d.views.delete")}
           </Button>
         </div>
       </div>

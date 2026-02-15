@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import CatalogSelector from "./CatalogSelector";
 import type { CatalogInfo } from "../types";
 
@@ -13,7 +15,9 @@ const mockCatalogs: Record<string, CatalogInfo> = {
 describe("CatalogSelector", () => {
   it("renders a checkbox for each catalog", () => {
     render(
-      <CatalogSelector catalogs={mockCatalogs} selected={[]} onSelectionChange={vi.fn()} />,
+      <I18nextProvider i18n={testI18n}>
+        <CatalogSelector catalogs={mockCatalogs} selected={[]} onSelectionChange={vi.fn()} />
+      </I18nextProvider>
     );
     expect(screen.getByText("Gaia DR3")).toBeInTheDocument();
     expect(screen.getByText("2MASS")).toBeInTheDocument();
@@ -22,7 +26,9 @@ describe("CatalogSelector", () => {
 
   it("checks selected catalogs", () => {
     render(
-      <CatalogSelector catalogs={mockCatalogs} selected={["gaia"]} onSelectionChange={vi.fn()} />,
+      <I18nextProvider i18n={testI18n}>
+        <CatalogSelector catalogs={mockCatalogs} selected={["gaia"]} onSelectionChange={vi.fn()} />
+      </I18nextProvider>
     );
     const checkboxes = screen.getAllByRole("checkbox");
     const gaiaCheckbox = checkboxes.find(
@@ -35,7 +41,9 @@ describe("CatalogSelector", () => {
     const onSelectionChange = vi.fn();
     const user = userEvent.setup();
     render(
-      <CatalogSelector catalogs={mockCatalogs} selected={["gaia"]} onSelectionChange={onSelectionChange} />,
+      <I18nextProvider i18n={testI18n}>
+        <CatalogSelector catalogs={mockCatalogs} selected={["gaia"]} onSelectionChange={onSelectionChange} />
+      </I18nextProvider>
     );
     const label = screen.getByText("2MASS");
     await user.click(label);
@@ -46,7 +54,9 @@ describe("CatalogSelector", () => {
     const onSelectionChange = vi.fn();
     const user = userEvent.setup();
     render(
-      <CatalogSelector catalogs={mockCatalogs} selected={["gaia", "2mass"]} onSelectionChange={onSelectionChange} />,
+      <I18nextProvider i18n={testI18n}>
+        <CatalogSelector catalogs={mockCatalogs} selected={["gaia", "2mass"]} onSelectionChange={onSelectionChange} />
+      </I18nextProvider>
     );
     const label = screen.getByText("Gaia DR3");
     await user.click(label);

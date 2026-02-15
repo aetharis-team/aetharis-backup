@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import type { RuleCreate, RuleCondition, RulePriority } from "../types";
 
@@ -10,6 +11,7 @@ interface RuleFormProps {
 const EMPTY_CONDITION: RuleCondition = { field: "", operator: ">", value: undefined };
 
 export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
+  const { t } = useTranslation("modules");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<RulePriority>("medium");
@@ -58,7 +60,7 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <label htmlFor="rule-name" className="mb-1 block text-xs text-text-secondary">Name</label>
+          <label htmlFor="rule-name" className="mb-1 block text-xs text-text-secondary">{t("discoveryEngine.rules.name")}</label>
           <input
             id="rule-name"
             type="text"
@@ -68,22 +70,22 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
           />
         </div>
         <div>
-          <label htmlFor="rule-priority" className="mb-1 block text-xs text-text-secondary">Priority</label>
+          <label htmlFor="rule-priority" className="mb-1 block text-xs text-text-secondary">{t("discoveryEngine.rules.priority")}</label>
           <select
             id="rule-priority"
             value={priority}
             onChange={(e) => setPriority(e.target.value as RulePriority)}
             className="w-full rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
           >
-            <option value="low">low</option>
-            <option value="medium">medium</option>
-            <option value="high">high</option>
-            <option value="critical">critical</option>
+            <option value="low">{t("discoveryEngine.rules.low")}</option>
+            <option value="medium">{t("discoveryEngine.rules.medium")}</option>
+            <option value="high">{t("discoveryEngine.rules.high")}</option>
+            <option value="critical">{t("discoveryEngine.rules.critical")}</option>
           </select>
         </div>
       </div>
       <div>
-        <label htmlFor="rule-description" className="mb-1 block text-xs text-text-secondary">Description</label>
+        <label htmlFor="rule-description" className="mb-1 block text-xs text-text-secondary">{t("discoveryEngine.rules.description")}</label>
         <input
           id="rule-description"
           type="text"
@@ -94,14 +96,14 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
       </div>
 
       <div className="space-y-2">
-        <p className="text-xs text-text-secondary">Conditions</p>
+        <p className="text-xs text-text-secondary">{t("discoveryEngine.rules.conditions")}</p>
         {conditions.map((cond, i) => (
           <div key={i} className="flex items-center gap-2">
             <input
               type="text"
               value={cond.field}
               onChange={(e) => handleConditionChange(i, "field", e.target.value)}
-              placeholder="Field"
+              placeholder={t("discoveryEngine.rules.field")}
               className="w-32 rounded border border-graphite bg-slate px-2 py-1 font-data text-sm text-text-primary placeholder:text-text-tertiary"
             />
             <select
@@ -117,7 +119,7 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
               type="text"
               value={cond.value != null ? String(cond.value) : ""}
               onChange={(e) => handleConditionChange(i, "value", e.target.value)}
-              placeholder="Value"
+              placeholder={t("discoveryEngine.rules.value")}
               className="w-24 rounded border border-graphite bg-slate px-2 py-1 font-data text-sm text-text-primary placeholder:text-text-tertiary"
             />
             {conditions.length > 1 && (
@@ -126,7 +128,7 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
                 onClick={() => handleRemoveCondition(i)}
                 className="text-xs text-flare hover:text-flare/80"
               >
-                Remove
+                {t("discoveryEngine.rules.remove")}
               </button>
             )}
           </div>
@@ -136,12 +138,12 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
           onClick={handleAddCondition}
           className="text-xs text-signal hover:text-signal/80"
         >
-          Add condition
+          {t("discoveryEngine.rules.addCondition")}
         </button>
       </div>
 
       <Button size="md" isLoading={isLoading} disabled={!name.trim()}>
-        Create rule
+        {t("discoveryEngine.rules.createRule")}
       </Button>
     </form>
   );

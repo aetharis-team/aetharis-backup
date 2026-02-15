@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import SiteSelector from "./SiteSelector";
 import type { LaunchSite } from "../types";
 
@@ -11,14 +13,22 @@ const mockSites: LaunchSite[] = [
 
 describe("SiteSelector", () => {
   it("renders select with sites", () => {
-    render(<SiteSelector sites={mockSites} value="" onChange={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <SiteSelector sites={mockSites} value="" onChange={vi.fn()} />
+      </I18nextProvider>
+    );
     expect(screen.getByLabelText("Launch Site")).toBeInTheDocument();
     expect(screen.getByText("Kourou (CSG)")).toBeInTheDocument();
     expect(screen.getByText("Cape Canaveral")).toBeInTheDocument();
   });
 
   it("shows details of selected site", () => {
-    render(<SiteSelector sites={mockSites} value="Kourou (CSG)" onChange={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <SiteSelector sites={mockSites} value="Kourou (CSG)" onChange={vi.fn()} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("French Guiana")).toBeInTheDocument();
     expect(screen.getByText(/ESA\/Arianespace/)).toBeInTheDocument();
     expect(screen.getByText(/5\.236/)).toBeInTheDocument();
@@ -28,7 +38,11 @@ describe("SiteSelector", () => {
   it("calls onChange when selection changes", async () => {
     const handleChange = vi.fn();
     const user = userEvent.setup();
-    render(<SiteSelector sites={mockSites} value="" onChange={handleChange} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <SiteSelector sites={mockSites} value="" onChange={handleChange} />
+      </I18nextProvider>
+    );
     await user.selectOptions(screen.getByLabelText("Launch Site"), "Cape Canaveral");
     expect(handleChange).toHaveBeenCalledWith("Cape Canaveral");
   });

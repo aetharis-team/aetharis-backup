@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 
 interface ResultsTableProps {
   data: Record<string, unknown>[];
@@ -8,6 +9,7 @@ type SortDir = "asc" | "desc";
 const PAGE_SIZES = [10, 25, 50] as const;
 
 export default function ResultsTable({ data }: ResultsTableProps) {
+  const { t } = useTranslation("modules");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [page, setPage] = useState(0);
@@ -53,7 +55,7 @@ export default function ResultsTable({ data }: ResultsTableProps) {
   );
 
   if (data.length === 0) {
-    return <p className="text-sm text-text-tertiary">No results</p>;
+    return <p className="text-sm text-text-tertiary">{t("cosmicQueries.table.noResults")}</p>;
   }
 
   return (
@@ -95,7 +97,7 @@ export default function ResultsTable({ data }: ResultsTableProps) {
       {/* Pagination */}
       <div className="mt-3 flex items-center justify-between text-sm text-text-secondary">
         <div className="flex items-center gap-2">
-          <span>Rows:</span>
+          <span>{t("cosmicQueries.table.rows")}</span>
           <select
             value={pageSize}
             onChange={(e) => {
@@ -118,7 +120,7 @@ export default function ResultsTable({ data }: ResultsTableProps) {
             disabled={page === 0}
             className="rounded px-2 py-1 hover:bg-slate disabled:opacity-40"
           >
-            Prev
+            {t("cosmicQueries.table.prev")}
           </button>
           <span>
             {page + 1} / {totalPages}
@@ -128,7 +130,7 @@ export default function ResultsTable({ data }: ResultsTableProps) {
             disabled={page >= totalPages - 1}
             className="rounded px-2 py-1 hover:bg-slate disabled:opacity-40"
           >
-            Next
+            {t("cosmicQueries.table.next")}
           </button>
         </div>
       </div>

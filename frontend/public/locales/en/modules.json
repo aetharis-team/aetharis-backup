@@ -1,0 +1,256 @@
+{
+  "cosmicQueries": {
+    "title": "Cosmic Queries",
+    "tabs": { "search": "Search", "results": "Results", "anomalies": "Anomalies", "history": "History" },
+    "search": {
+      "catalogSearch": "Catalog Search",
+      "crossMatch": "Cross-match",
+      "catalogs": "Catalogs",
+      "maxSeparation": "Max separation (arcsec)",
+      "includeCatalogs": "Include catalogs",
+      "submit": "Search",
+      "raError": "RA must be 0-360",
+      "decError": "Dec must be -90 to 90",
+      "radiusError": "Radius must be 0.001-5",
+      "queryFailed": "Query failed:"
+    },
+    "results": {
+      "empty": "Run a search to see results here.",
+      "result_one": "{{count}} result",
+      "result_other": "{{count}} results",
+      "from": "from",
+      "exportCsv": "Export CSV",
+      "detectAnomalies": "Detect Anomalies"
+    },
+    "anomalies": {
+      "empty": "Run a search and get results first to detect anomalies.",
+      "detect": "Detect Anomalies",
+      "totalSources": "Total sources",
+      "withAnomalies": "With anomalies",
+      "totalAnomalies": "Total anomalies",
+      "anomalyRate": "Anomaly rate",
+      "topAnomalies": "Top anomalies",
+      "noAnomalies": "No anomalies detected.",
+      "interpret": "Interpret"
+    },
+    "history": {
+      "recentQueries": "Recent queries",
+      "noHistory": "No query history yet.",
+      "results": "results",
+      "savedQueries": "Saved queries",
+      "noSaved": "No saved queries yet.",
+      "saveQuery": "Save Query",
+      "name": "Name",
+      "descriptionOptional": "Description (optional)",
+      "cancel": "Cancel",
+      "save": "Save",
+      "removeFavorite": "Remove favorite",
+      "addFavorite": "Add favorite"
+    },
+    "nameResolver": {
+      "label": "Object name (SIMBAD)",
+      "placeholder": "e.g. M31, Sirius, NGC 1234",
+      "resolve": "Resolve",
+      "notFound": "Object not found"
+    },
+    "coordinates": {
+      "ra": "RA (deg)",
+      "dec": "Dec (deg)",
+      "radius": "Radius (deg)"
+    },
+    "table": {
+      "noResults": "No results",
+      "rows": "Rows:",
+      "prev": "Prev",
+      "next": "Next"
+    }
+  },
+  "discoveryEngine": {
+    "title": "Discovery Engine",
+    "tabs": { "scan": "Scan", "pois": "POIs", "rules": "Rules", "stats": "Stats" },
+    "scan": {
+      "sourcesScanned": "Sources scanned",
+      "anomaliesFound": "Anomalies found",
+      "poisFound": "POIs found",
+      "poisTitle": "Points of Interest",
+      "target": "Target",
+      "targetPlaceholder": "e.g. M31, NGC 1234",
+      "ra": "RA",
+      "raPlaceholder": "0-360",
+      "dec": "Dec",
+      "decPlaceholder": "-90 to 90",
+      "radiusDeg": "Radius (deg)",
+      "matchExternal": "Match external catalogs",
+      "submit": "Scan"
+    },
+    "pois": {
+      "filterStatus": "Filter status",
+      "minScore": "Min score",
+      "all": "All",
+      "new": "new",
+      "reviewed": "reviewed",
+      "archived": "archived",
+      "falsePositive": "false_positive",
+      "apply": "Apply",
+      "title": "POIs",
+      "empty": "No points of interest found.",
+      "prev": "Prev",
+      "next": "Next",
+      "of": "of",
+      "match_one": "{{count}} match",
+      "match_other": "{{count}} matches"
+    },
+    "rules": {
+      "title": "Discovery Rules",
+      "newRule": "New rule",
+      "presets": "Presets",
+      "noPresets": "No preset rules.",
+      "custom": "Custom",
+      "noCustom": "No custom rules yet.",
+      "newRuleTitle": "New Discovery Rule",
+      "preset": "preset",
+      "name": "Name",
+      "priority": "Priority",
+      "low": "low",
+      "medium": "medium",
+      "high": "high",
+      "critical": "critical",
+      "description": "Description",
+      "conditions": "Conditions",
+      "field": "Field",
+      "value": "Value",
+      "remove": "Remove",
+      "addCondition": "Add condition",
+      "createRule": "Create rule"
+    },
+    "stats": {
+      "empty": "No statistics available yet.",
+      "totalPois": "Total POIs",
+      "byStatus": "By Status",
+      "avgScore": "Avg Score",
+      "rules": "Rules",
+      "enabled": "enabled"
+    }
+  },
+  "launchRisk": {
+    "title": "Launch Risk",
+    "tabs": { "config": "Config", "results": "Results", "windows": "Windows" },
+    "config": {
+      "launchDate": "Launch Date/Time (optional)",
+      "assessRisk": "Assess Risk",
+      "launchSite": "Launch Site",
+      "selectSite": "Select a launch site",
+      "operator": "Operator:",
+      "lat": "Lat",
+      "lon": "Lon",
+      "targetOrbit": "Target Orbit",
+      "selectOrbit": "Select a target orbit",
+      "inclination": "Inclination:"
+    },
+    "results": {
+      "empty": "No assessment results yet. Configure and run an assessment first.",
+      "highRiskObjects": "High Risk Objects",
+      "recommendations": "Recommendations",
+      "successProbability": "Success Probability",
+      "collisionProbability": "Collision Probability",
+      "noHighRisk": "No high-risk objects detected",
+      "noradId": "NORAD ID",
+      "name": "Name",
+      "distanceKm": "Distance (km)",
+      "riskLevel": "Risk Level",
+      "type": "Type"
+    },
+    "riskFactors": {
+      "title": "Risk Factors",
+      "debrisDensity": "Debris Density",
+      "collisionProbability": "Collision Probability",
+      "conjunctionEvents": "Conjunction Events",
+      "orbitalCongestion": "Orbital Congestion",
+      "temporal": "Temporal",
+      "total": "Total"
+    },
+    "density": {
+      "title": "Orbital Density Analysis",
+      "totalObjects": "Total Objects",
+      "debris": "Debris",
+      "satellites": "Satellites",
+      "rocketBodies": "Rocket Bodies",
+      "altitudeBand": "Altitude band:",
+      "density": "Density:",
+      "unit": "obj/1000 km3"
+    },
+    "windows": {
+      "empty": "No launch windows available. Run an assessment first."
+    }
+  },
+  "globe3d": {
+    "title": "Globe 3D",
+    "tabs": { "globe": "Globe", "tracked": "Tracked", "views": "Views" },
+    "globe": {
+      "loadCategory": "Load Category",
+      "loadTracked": "Load Tracked",
+      "category": "Category",
+      "spaceStations": "Space Stations",
+      "activeSatellites": "Active Satellites",
+      "starlink": "Starlink",
+      "oneweb": "OneWeb",
+      "visibleSatellites": "Visible Satellites",
+      "weatherSatellites": "Weather Satellites",
+      "noaa": "NOAA",
+      "gpsOperational": "GPS Operational",
+      "galileo": "Galileo",
+      "debrisCosmos": "Debris (Cosmos-2251)"
+    },
+    "tracked": {
+      "title": "Tracked Objects",
+      "trackNew": "Track New Object",
+      "editTitle": "Edit Tracked Object",
+      "empty": "No tracked objects yet. Start tracking satellites to see them here.",
+      "noradId": "NORAD ID",
+      "label": "Label",
+      "color": "Color",
+      "notes": "Notes",
+      "favorite": "Favorite",
+      "update": "Update",
+      "track": "Track",
+      "cancel": "Cancel",
+      "norad": "NORAD",
+      "edit": "Edit",
+      "delete": "Delete",
+      "unfavorite": "Unfavorite",
+      "addFavorite": "Favorite"
+    },
+    "views": {
+      "saveCurrent": "Save Current View",
+      "emptyCurrent": "Navigate on the Globe tab first to capture a camera position.",
+      "name": "Name",
+      "description": "Description",
+      "saveView": "Save View",
+      "title": "Saved Views",
+      "empty": "No saved views yet. Save your current globe position to create one.",
+      "default": "Default",
+      "created": "Created:",
+      "load": "Load",
+      "setDefault": "Set Default",
+      "delete": "Delete"
+    },
+    "orbital": {
+      "selectSatellite": "Select a satellite to view orbital information",
+      "loading": "Loading orbital data...",
+      "title": "Orbital Parameters -- NORAD",
+      "orbitType": "Orbit Type",
+      "na": "N/A",
+      "inclination": "Inclination",
+      "deg": "deg",
+      "eccentricity": "Eccentricity",
+      "period": "Period",
+      "min": "min",
+      "altitudeApprox": "Altitude (approx)",
+      "km": "km",
+      "raan": "RAAN",
+      "argPerigee": "Arg. Perigee",
+      "meanMotion": "Mean Motion",
+      "revDay": "rev/day"
+    }
+  }
+}

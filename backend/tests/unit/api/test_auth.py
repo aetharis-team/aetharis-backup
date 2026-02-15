@@ -15,7 +15,7 @@ class TestRegister:
     async def test_register_success_201(self, test_client: AsyncClient) -> None:
         resp = await test_client.post(
             "/api/v1/auth/register",
-            json={"email": "new@example.com", "password": "securepass123"},
+            json={"email": "new@example.com", "password": "securepass123", "consent": True},
         )
         assert resp.status_code == 201
         data = resp.json()
@@ -24,7 +24,7 @@ class TestRegister:
         assert "hashed_password" not in data
 
     async def test_register_duplicate_email_409(self, test_client: AsyncClient) -> None:
-        payload = {"email": "dup@example.com", "password": "securepass123"}
+        payload = {"email": "dup@example.com", "password": "securepass123", "consent": True}
         await test_client.post("/api/v1/auth/register", json=payload)
         resp = await test_client.post("/api/v1/auth/register", json=payload)
         assert resp.status_code == 409
@@ -32,14 +32,14 @@ class TestRegister:
     async def test_register_invalid_email_422(self, test_client: AsyncClient) -> None:
         resp = await test_client.post(
             "/api/v1/auth/register",
-            json={"email": "not-an-email", "password": "securepass123"},
+            json={"email": "not-an-email", "password": "securepass123", "consent": True},
         )
         assert resp.status_code == 422
 
     async def test_register_short_password_422(self, test_client: AsyncClient) -> None:
         resp = await test_client.post(
             "/api/v1/auth/register",
-            json={"email": "valid@example.com", "password": "short"},
+            json={"email": "valid@example.com", "password": "short", "consent": True},
         )
         assert resp.status_code == 422
 

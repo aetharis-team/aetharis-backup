@@ -3,6 +3,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import RuleCard from "./RuleCard";
 import type { RuleResponse } from "../types";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const baseRule: RuleResponse = {
   id: "r1",
@@ -18,19 +20,31 @@ const baseRule: RuleResponse = {
 
 describe("RuleCard", () => {
   it("renders name, priority badge, and conditions", () => {
-    render(<RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("High Proper Motion")).toBeInTheDocument();
     expect(screen.getByText("high")).toBeInTheDocument();
     expect(screen.getByText(/pm_total/)).toBeInTheDocument();
   });
 
   it("shows preset badge for preset rules", () => {
-    render(<RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
     expect(screen.getByText(/preset/i)).toBeInTheDocument();
   });
 
   it("hides delete button for preset rules", () => {
-    render(<RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
     expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
   });
 
@@ -38,7 +52,11 @@ describe("RuleCard", () => {
     const customRule = { ...baseRule, is_preset: false };
     const onDelete = vi.fn();
     const user = userEvent.setup();
-    render(<RuleCard rule={customRule} onToggle={vi.fn()} onDelete={onDelete} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={customRule} onToggle={vi.fn()} onDelete={onDelete} />
+      </I18nextProvider>
+    );
     await user.click(screen.getByRole("button", { name: /delete/i }));
     expect(onDelete).toHaveBeenCalledWith("r1");
   });
@@ -46,13 +64,21 @@ describe("RuleCard", () => {
   it("renders toggle and calls onToggle", async () => {
     const onToggle = vi.fn();
     const user = userEvent.setup();
-    render(<RuleCard rule={baseRule} onToggle={onToggle} onDelete={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={baseRule} onToggle={onToggle} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
     await user.click(screen.getByRole("checkbox"));
     expect(onToggle).toHaveBeenCalledWith("r1");
   });
 
   it("renders tags", () => {
-    render(<RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("astrometric")).toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button, Card, LoadingSpinner } from "@/shared/components";
 import SavedViewCard from "../components/SavedViewCard";
 import { useViews, useCreateView, useUpdateView, useDeleteView } from "../api";
@@ -10,6 +11,7 @@ interface ViewsTabProps {
 }
 
 export default function ViewsTab({ cameraPosition, onLoadView }: ViewsTabProps) {
+  const { t } = useTranslation("modules");
   const [viewName, setViewName] = useState("");
   const [viewDescription, setViewDescription] = useState("");
 
@@ -57,17 +59,17 @@ export default function ViewsTab({ cameraPosition, onLoadView }: ViewsTabProps) 
     <div className="space-y-6">
       <Card>
         <h4 className="text-sm font-semibold text-text-primary mb-3">
-          Save Current View
+          {t("globe3d.views.saveCurrent")}
         </h4>
         {!cameraPosition ? (
           <p className="text-sm text-text-secondary">
-            Navigate on the Globe tab first to capture a camera position.
+            {t("globe3d.views.emptyCurrent")}
           </p>
         ) : (
           <div className="space-y-3">
             <div>
               <label htmlFor="view-name" className="block text-sm font-medium text-text-secondary mb-1">
-                Name
+                {t("globe3d.views.name")}
               </label>
               <input
                 id="view-name"
@@ -80,7 +82,7 @@ export default function ViewsTab({ cameraPosition, onLoadView }: ViewsTabProps) 
             </div>
             <div>
               <label htmlFor="view-description" className="block text-sm font-medium text-text-secondary mb-1">
-                Description
+                {t("globe3d.views.description")}
               </label>
               <input
                 id="view-description"
@@ -91,7 +93,7 @@ export default function ViewsTab({ cameraPosition, onLoadView }: ViewsTabProps) 
               />
             </div>
             <Button onClick={handleSave} disabled={!canSave} isLoading={createView.isPending}>
-              Save View
+              {t("globe3d.views.saveView")}
             </Button>
           </div>
         )}
@@ -99,11 +101,11 @@ export default function ViewsTab({ cameraPosition, onLoadView }: ViewsTabProps) 
 
       <div className="space-y-4">
         <h3 className="text-sm font-semibold text-text-primary">
-          Saved Views ({views.data?.length ?? 0})
+          {t("globe3d.views.title")} ({views.data?.length ?? 0})
         </h3>
         {(!views.data || views.data.length === 0) ? (
           <Card className="text-center text-text-secondary text-sm py-8">
-            No saved views yet. Save your current globe position to create one.
+            {t("globe3d.views.empty")}
           </Card>
         ) : (
           <div className="space-y-2">

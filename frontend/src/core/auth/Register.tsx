@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/auth";
 import { registerSchema, type RegisterFormData } from "./auth-schemas";
 
 export default function Register() {
+  const { t } = useTranslation("auth");
   const register = useAuthStore((s) => s.register);
   const isLoading = useAuthStore((s) => s.isLoading);
   const error = useAuthStore((s) => s.error);
@@ -14,8 +16,10 @@ export default function Register() {
     email: "",
     password: "",
     confirmPassword: "",
+    consent: false,
+    newsletterOptIn: false,
   });
-  const [errors, setErrors] = useState<Partial<Record<keyof RegisterFormData, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<string, string>>>({});
   const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -24,18 +28,22 @@ export default function Register() {
 
     const result = registerSchema.safeParse(formData);
     if (!result.success) {
-      const fieldErrors: typeof errors = {};
+      const fieldErrors: Record<string, string> = {};
       for (const issue of result.error.issues) {
-        const key = issue.path[0] as keyof RegisterFormData;
+        const key = issue.path[0] as string;
         fieldErrors[key] = issue.message;
       }
       setErrors(fieldErrors);
       return;
     }
 
-    await register(result.data.email, result.data.password);
+    await register(
+      result.data.email,
+      result.data.password,
+      result.data.consent,
+      result.data.newsletterOptIn,
+    );
 
-    // Navigate to login on success (no error set by store)
     const storeError = useAuthStore.getState().error;
     if (!storeError) {
       navigate("/login");
@@ -46,16 +54,16 @@ export default function Register() {
     <div className="flex min-h-screen items-center justify-center bg-void px-4">
       <div className="w-full max-w-md rounded-lg border border-graphite bg-obsidian p-8">
         <h1 className="mb-2 font-display text-2xl font-bold text-text-primary">
-          Create account
+          {t("register.title")}
         </h1>
         <p className="mb-6 text-sm text-text-secondary">
-          Join Aetharis to explore the cosmos
+          {t("register.subtitle")}
         </p>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div>
             <label htmlFor="email" className="mb-1 block text-sm text-text-secondary">
-              Email
+              {t("register.email")}
             </label>
             <input
               id="email"
@@ -64,7 +72,7 @@ export default function Register() {
               value={formData.email}
               onChange={(e) => setFormData((f) => ({ ...f, email: e.target.value }))}
               className="w-full rounded-md border border-graphite bg-slate px-3 py-2 text-text-primary placeholder:text-text-tertiary focus:border-stellar focus:outline-none"
-              placeholder="you@example.com"
+              placeholder={t("register.emailPlaceholder")}
             />
             {errors.email && (
               <p className="mt-1 text-sm text-flare">{errors.email}</p>
@@ -73,7 +81,7 @@ export default function Register() {
 
           <div>
             <label htmlFor="password" className="mb-1 block text-sm text-text-secondary">
-              Password
+              {t("register.password")}
             </label>
             <div className="relative">
               <input
@@ -83,7 +91,7 @@ export default function Register() {
                 value={formData.password}
                 onChange={(e) => setFormData((f) => ({ ...f, password: e.target.value }))}
                 className="w-full rounded-md border border-graphite bg-slate px-3 py-2 pr-10 text-text-primary placeholder:text-text-tertiary focus:border-stellar focus:outline-none"
-                placeholder="Min. 8 characters"
+                placeholder={t("register.passwordPlaceholder")}
               />
               <button
                 type="button"
@@ -101,7 +109,7 @@ export default function Register() {
 
           <div>
             <label htmlFor="confirmPassword" className="mb-1 block text-sm text-text-secondary">
-              Confirm password
+              {t("register.confirmPassword")}
             </label>
             <input
               id="confirmPassword"
@@ -110,11 +118,45 @@ export default function Register() {
               value={formData.confirmPassword}
               onChange={(e) => setFormData((f) => ({ ...f, confirmPassword: e.target.value }))}
               className="w-full rounded-md border border-graphite bg-slate px-3 py-2 text-text-primary placeholder:text-text-tertiary focus:border-stellar focus:outline-none"
-              placeholder="Repeat password"
+              placeholder={t("register.confirmPasswordPlaceholder")}
             />
             {errors.confirmPassword && (
               <p className="mt-1 text-sm text-flare">{errors.confirmPassword}</p>
             )}
+          </div>
+
+          <div className="space-y-3">
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={formData.consent}
+                onChange={(e) => setFormData((f) => ({ ...f, consent: e.target.checked }))}
+                className="mt-1 rounded border-graphite bg-slate"
+                data-testid="consent-checkbox"
+              />
+              <span className="text-sm text-text-secondary">
+                {t("register.consent")}{" "}
+                <Link to="/privacy" className="text-signal hover:underline">
+                  {t("register.privacyPolicy")}
+                </Link>
+              </span>
+            </label>
+            {errors.consent && (
+              <p className="text-sm text-flare">{errors.consent}</p>
+            )}
+
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                checked={formData.newsletterOptIn}
+                onChange={(e) => setFormData((f) => ({ ...f, newsletterOptIn: e.target.checked }))}
+                className="mt-1 rounded border-graphite bg-slate"
+                data-testid="newsletter-checkbox"
+              />
+              <span className="text-sm text-text-secondary">
+                {t("register.newsletter")}
+              </span>
+            </label>
           </div>
 
           {error && (
@@ -126,14 +168,14 @@ export default function Register() {
             disabled={isLoading}
             className="w-full rounded-md bg-stellar px-4 py-2 font-medium text-void transition-colors hover:bg-stellar/90 disabled:opacity-50"
           >
-            {isLoading ? "Creating account..." : "Create account"}
+            {isLoading ? t("register.submitting") : t("register.submit")}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-text-secondary">
-          Already have an account?{" "}
+          {t("register.hasAccount")}{" "}
           <Link to="/login" className="text-signal hover:underline">
-            Sign in
+            {t("register.signIn")}
           </Link>
         </p>
       </div>

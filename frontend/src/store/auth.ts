@@ -15,7 +15,7 @@ interface AuthState {
 
 interface AuthActions {
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, consent?: boolean, newsletterOptIn?: boolean) => Promise<void>;
   fetchUser: () => Promise<void>;
   setTokens: (tokens: TokenResponse) => void;
   clearAuth: () => void;
@@ -76,10 +76,15 @@ export const useAuthStore = create<AuthStore>()(
         }
       },
 
-      register: async (email, password) => {
+      register: async (email, password, consent = true, newsletterOptIn = false) => {
         set({ isLoading: true, error: null });
         try {
-          await apiClient.post("/auth/register", { email, password });
+          await apiClient.post("/auth/register", {
+            email,
+            password,
+            consent,
+            newsletter_opt_in: newsletterOptIn,
+          });
           set({ isLoading: false });
         } catch (err: unknown) {
           const message =

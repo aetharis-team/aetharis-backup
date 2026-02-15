@@ -1,0 +1,27 @@
+{
+  "title": "Parametres",
+  "profile": {
+    "heading": "Profil",
+    "email": "Email",
+    "newsletter": "S'abonner a la newsletter",
+    "saved": "Preferences sauvegardees"
+  },
+  "export": {
+    "heading": "Exporter mes donnees",
+    "description": "Telechargez un fichier JSON contenant toutes vos donnees personnelles stockees sur Aetharis.",
+    "button": "Telecharger mes donnees",
+    "downloading": "Telechargement..."
+  },
+  "deletion": {
+    "heading": "Supprimer mon compte",
+    "description": "Votre compte sera desactive immediatement et supprime definitivement apres 48 heures. Vous pouvez annuler la suppression pendant cette periode en vous reconnectant.",
+    "button": "Supprimer mon compte",
+    "modalTitle": "Confirmer la suppression du compte",
+    "modalDescription": "Cette action est irreversible apres 48 heures. Tapez DELETE pour confirmer.",
+    "inputPlaceholder": "Tapez DELETE",
+    "confirm": "Supprimer mon compte",
+    "cancel": "Annuler",
+    "pending": "Votre compte est programme pour suppression.",
+    "cancelDeletion": "Annuler la suppression"
+  }
+}

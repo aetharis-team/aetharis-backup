@@ -4,6 +4,9 @@ export interface UserResponse {
   role: "user" | "premium" | "admin";
   is_active: boolean;
   created_at: string;
+  consented_at: string | null;
+  newsletter_opt_in: boolean;
+  deletion_requested_at: string | null;
 }
 
 export interface TokenResponse {
@@ -20,6 +23,8 @@ export interface LoginRequest {
 export interface RegisterRequest {
   email: string;
   password: string;
+  consent: boolean;
+  newsletter_opt_in: boolean;
 }
 
 export interface RefreshRequest {

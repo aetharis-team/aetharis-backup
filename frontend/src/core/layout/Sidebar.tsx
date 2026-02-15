@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Telescope,
   Sparkles,
@@ -10,6 +11,7 @@ import {
   LogOut,
   Lock,
   Shield,
+  Settings,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -35,6 +37,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) {
+  const { t } = useTranslation("common");
   const location = useLocation();
   const navigate = useNavigate();
   const clearAuth = useAuthStore((s) => s.clearAuth);
@@ -121,9 +124,24 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
         })}
       </nav>
 
+      {/* Settings link */}
+      <div className="border-t border-graphite px-2 pt-2">
+        <button
+          onClick={() => navigate("/settings")}
+          className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+            location.pathname.startsWith("/settings")
+              ? "bg-stellar/10 text-stellar"
+              : "text-text-secondary hover:bg-slate hover:text-text-primary"
+          }`}
+        >
+          <Settings size={20} />
+          {!collapsed && <span>{t("nav.settings")}</span>}
+        </button>
+      </div>
+
       {/* Admin link */}
       {isAdmin && (
-        <div className="border-t border-graphite px-2 pt-2">
+        <div className="px-2">
           <button
             onClick={() => navigate("/admin")}
             className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
@@ -133,7 +151,7 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
             }`}
           >
             <Shield size={20} />
-            {!collapsed && <span>Admin</span>}
+            {!collapsed && <span>{t("nav.admin")}</span>}
           </button>
         </div>
       )}
@@ -145,11 +163,11 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
         )}
         <button
           onClick={clearAuth}
-          aria-label="Logout"
+          aria-label={t("nav.logout")}
           className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-text-secondary hover:bg-slate hover:text-flare"
         >
           <LogOut size={16} />
-          {!collapsed && <span>Logout</span>}
+          {!collapsed && <span>{t("nav.logout")}</span>}
         </button>
       </div>
     </motion.aside>

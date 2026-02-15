@@ -4,6 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ViewsTab from "./ViewsTab";
 import type { CameraPosition } from "../types";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 const mockViews = [
   {
@@ -32,7 +34,11 @@ vi.mock("../api", () => ({
 function createWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Wrapper({ children }: { children: React.ReactNode }) {
-    return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+    return (
+      <I18nextProvider i18n={testI18n}>
+        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+      </I18nextProvider>
+    );
   };
 }
 

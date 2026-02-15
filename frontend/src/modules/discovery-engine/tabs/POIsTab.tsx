@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "@/shared/components";
 import { usePOIs, useUpdatePOIStatus, useInterpretPOI } from "../api";
 import type { POIStatus } from "../types";
@@ -7,6 +8,7 @@ import POICard from "../components/POICard";
 const PAGE_SIZE = 20;
 
 export default function POIsTab() {
+  const { t } = useTranslation("modules");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [minScore, setMinScore] = useState<string>("");
   const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0 });
@@ -59,7 +61,7 @@ export default function POIsTab() {
       <div className="flex items-end gap-4">
         <div>
           <label htmlFor="poi-status-filter" className="mb-1 block text-xs text-text-secondary">
-            Filter status
+            {t("discoveryEngine.pois.filterStatus")}
           </label>
           <select
             id="poi-status-filter"
@@ -67,16 +69,16 @@ export default function POIsTab() {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
           >
-            <option value="all">All</option>
-            <option value="new">new</option>
-            <option value="reviewed">reviewed</option>
-            <option value="archived">archived</option>
-            <option value="false_positive">false_positive</option>
+            <option value="all">{t("discoveryEngine.pois.all")}</option>
+            <option value="new">{t("discoveryEngine.pois.new")}</option>
+            <option value="reviewed">{t("discoveryEngine.pois.reviewed")}</option>
+            <option value="archived">{t("discoveryEngine.pois.archived")}</option>
+            <option value="false_positive">{t("discoveryEngine.pois.falsePositive")}</option>
           </select>
         </div>
         <div>
           <label htmlFor="poi-min-score" className="mb-1 block text-xs text-text-secondary">
-            Min score
+            {t("discoveryEngine.pois.minScore")}
           </label>
           <input
             id="poi-min-score"
@@ -94,12 +96,12 @@ export default function POIsTab() {
           onClick={handleApply}
           className="rounded bg-stellar px-4 py-1.5 text-sm font-medium text-obsidian hover:bg-stellar/90"
         >
-          Apply
+          {t("discoveryEngine.pois.apply")}
         </button>
       </div>
 
       {/* Count */}
-      <p className="text-sm text-text-secondary">{total} POIs</p>
+      <p className="text-sm text-text-secondary">{total} {t("discoveryEngine.pois.title")}</p>
 
       {/* Loading */}
       {isLoading && (
@@ -110,7 +112,7 @@ export default function POIsTab() {
 
       {/* Empty state */}
       {!isLoading && total === 0 && (
-        <p className="py-8 text-center text-sm text-text-tertiary">No points of interest found.</p>
+        <p className="py-8 text-center text-sm text-text-tertiary">{t("discoveryEngine.pois.empty")}</p>
       )}
 
       {/* POI list */}
@@ -136,17 +138,17 @@ export default function POIsTab() {
             disabled={offset === 0}
             className="rounded border border-graphite px-3 py-1 text-sm text-text-secondary hover:bg-slate disabled:opacity-40"
           >
-            Prev
+            {t("discoveryEngine.pois.prev")}
           </button>
           <span className="text-xs text-text-tertiary">
-            {offset + 1}-{Math.min(offset + PAGE_SIZE, total)} of {total}
+            {offset + 1}-{Math.min(offset + PAGE_SIZE, total)} {t("discoveryEngine.pois.of")} {total}
           </span>
           <button
             onClick={handleNext}
             disabled={offset + PAGE_SIZE >= total}
             className="rounded border border-graphite px-3 py-1 text-sm text-text-secondary hover:bg-slate disabled:opacity-40"
           >
-            Next
+            {t("discoveryEngine.pois.next")}
           </button>
         </div>
       )}

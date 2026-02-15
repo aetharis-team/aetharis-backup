@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Card from "@/shared/components/Card";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
@@ -15,12 +16,6 @@ import {
 import type { Column } from "@/shared/components/Table";
 import type { DataSourceHealth, PipelineRun, PipelineJobStatus } from "../types";
 
-const SOURCES = [
-  { value: "", label: "All sources" },
-  { value: "tle", label: "TLE" },
-  { value: "vizier", label: "VizieR" },
-];
-
 const PAGE_SIZE = 10;
 
 const STATUS_VARIANTS: Record<string, "info" | "success" | "warning" | "danger"> = {
@@ -31,6 +26,7 @@ const STATUS_VARIANTS: Record<string, "info" | "success" | "warning" | "danger">
 };
 
 export default function PipelineTab() {
+  const { t } = useTranslation("admin");
   const { data: healthData } = useSourceHealth();
   const { data: jobsData } = usePipelineStatus();
   const { data: cacheData } = useCacheStats();
@@ -45,6 +41,12 @@ export default function PipelineTab() {
     offset: (historyPage - 1) * PAGE_SIZE,
   });
 
+  const SOURCES = [
+    { value: "", label: t("pipeline.allSources") },
+    { value: "tle", label: "TLE" },
+    { value: "vizier", label: "VizieR" },
+  ];
+
   // -- Health cards -----------------------------------------------------------
 
   const healthCards = (healthData ?? []).map((src: DataSourceHealth) => (
@@ -52,7 +54,7 @@ export default function PipelineTab() {
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium text-text-primary">{src.source}</span>
         <Badge variant={src.healthy ? "success" : "warning"}>
-          {src.healthy ? "healthy" : "unhealthy"}
+          {src.healthy ? t("pipeline.healthy") : t("pipeline.unhealthy")}
         </Badge>
       </div>
       {src.latency_ms != null && (
@@ -67,11 +69,11 @@ export default function PipelineTab() {
   // -- Jobs table -------------------------------------------------------------
 
   const jobColumns: Column<PipelineJobStatus>[] = [
-    { key: "name", header: "Job" },
-    { key: "job_id", header: "ID" },
+    { key: "name", header: t("pipeline.job") },
+    { key: "job_id", header: t("pipeline.id") },
     {
       key: "next_run_time",
-      header: "Next run",
+      header: t("pipeline.nextRun"),
       render: (j) =>
         j.next_run_time ? new Date(j.next_run_time).toLocaleString() : "N/A",
     },
@@ -85,7 +87,7 @@ export default function PipelineTab() {
           disabled={trigger.isPending}
           onClick={() => trigger.mutate(j.job_id)}
         >
-          Trigger
+          {t("pipeline.trigger")}
         </Button>
       ),
     },
@@ -94,24 +96,24 @@ export default function PipelineTab() {
   // -- History table ----------------------------------------------------------
 
   const historyColumns: Column<PipelineRun>[] = [
-    { key: "source", header: "Source" },
+    { key: "source", header: t("pipeline.source") },
     {
       key: "status",
-      header: "Status",
+      header: t("pipeline.status"),
       render: (r) => (
         <Badge variant={STATUS_VARIANTS[r.status] ?? "info"}>{r.status}</Badge>
       ),
     },
     {
       key: "started_at",
-      header: "Started",
+      header: t("pipeline.started"),
       render: (r) => new Date(r.started_at).toLocaleString(),
     },
-    { key: "records_fetched", header: "Records" },
-    { key: "triggered_by", header: "Triggered by" },
+    { key: "records_fetched", header: t("pipeline.records") },
+    { key: "triggered_by", header: t("pipeline.triggeredBy") },
     {
       key: "error_message",
-      header: "Error",
+      header: t("pipeline.error"),
       render: (r) =>
         r.error_message ? (
           <span className="text-flare">{r.error_message}</span>
@@ -131,7 +133,7 @@ export default function PipelineTab() {
       {/* Health */}
       <section>
         <h3 className="mb-3 text-sm font-medium text-text-secondary">
-          Data Source Health
+          {t("pipeline.healthTitle")}
         </h3>
         <div className="flex gap-3">{healthCards}</div>
       </section>
@@ -140,13 +142,13 @@ export default function PipelineTab() {
       {cacheData && (
         <section>
           <h3 className="mb-3 text-sm font-medium text-text-secondary">
-            Cache
+            {t("pipeline.cacheTitle")}
           </h3>
           <div className="flex gap-4 text-sm text-text-primary">
-            <span>Hits: {cacheData.hits}</span>
-            <span>Misses: {cacheData.misses}</span>
-            <span>Sets: {cacheData.sets}</span>
-            <span>Keys: {cacheData.key_count}</span>
+            <span>{t("pipeline.hits")} {cacheData.hits}</span>
+            <span>{t("pipeline.misses")} {cacheData.misses}</span>
+            <span>{t("pipeline.sets")} {cacheData.sets}</span>
+            <span>{t("pipeline.keys")} {cacheData.key_count}</span>
           </div>
         </section>
       )}
@@ -154,13 +156,13 @@ export default function PipelineTab() {
       {/* Scheduled jobs */}
       <section>
         <h3 className="mb-3 text-sm font-medium text-text-secondary">
-          Scheduled Jobs
+          {t("pipeline.jobsTitle")}
         </h3>
         <Table
           columns={jobColumns}
           data={jobsData ?? []}
           keyExtractor={(j) => j.job_id}
-          emptyMessage="Scheduler not running"
+          emptyMessage={t("pipeline.schedulerOff")}
         />
       </section>
 
@@ -168,7 +170,7 @@ export default function PipelineTab() {
       <section>
         <div className="mb-3 flex items-center gap-3">
           <h3 className="text-sm font-medium text-text-secondary">
-            Run History
+            {t("pipeline.historyTitle")}
           </h3>
           <Select
             options={SOURCES}
@@ -183,7 +185,7 @@ export default function PipelineTab() {
           columns={historyColumns}
           data={historyData?.runs ?? []}
           keyExtractor={(r) => r.id}
-          emptyMessage="No pipeline runs yet"
+          emptyMessage={t("pipeline.noRuns")}
         />
         <div className="mt-3">
           <Pagination

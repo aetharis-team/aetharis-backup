@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import ResultsTable from "./ResultsTable";
 
 const mockData = [
@@ -11,7 +13,11 @@ const mockData = [
 
 describe("ResultsTable", () => {
   it("renders column headers from data keys", () => {
-    render(<ResultsTable data={mockData} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTable data={mockData} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("ra")).toBeInTheDocument();
     expect(screen.getByText("dec")).toBeInTheDocument();
     expect(screen.getByText("mag")).toBeInTheDocument();
@@ -19,13 +25,21 @@ describe("ResultsTable", () => {
   });
 
   it("shows empty state when no data", () => {
-    render(<ResultsTable data={[]} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTable data={[]} />
+      </I18nextProvider>
+    );
     expect(screen.getByText("No results")).toBeInTheDocument();
   });
 
   it("sorts ascending then descending on header click", async () => {
     const user = userEvent.setup();
-    render(<ResultsTable data={mockData} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTable data={mockData} />
+      </I18nextProvider>
+    );
 
     // Click mag header to sort ascending
     await user.click(screen.getByText("mag"));
@@ -40,7 +54,11 @@ describe("ResultsTable", () => {
   });
 
   it("uses font-data class on data cells", () => {
-    render(<ResultsTable data={mockData} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTable data={mockData} />
+      </I18nextProvider>
+    );
     const cell = screen.getByText("Star A");
     expect(cell.className).toContain("font-data");
   });

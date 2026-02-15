@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 
 vi.mock("resium", () => ({
   Viewer: ({ children }: { children?: React.ReactNode }) => (
@@ -20,18 +22,30 @@ import CesiumGlobe from "./CesiumGlobe";
 
 describe("CesiumGlobe", () => {
   it("renders the viewer", () => {
-    render(<CesiumGlobe />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe />
+      </I18nextProvider>,
+    );
     expect(screen.getByTestId("cesium-viewer")).toBeInTheDocument();
   });
 
   it("renders CzmlDataSource when czmlData is provided", () => {
     const czml = [{ id: "document", version: "1.0" }];
-    render(<CesiumGlobe czmlData={czml} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe czmlData={czml} />
+      </I18nextProvider>,
+    );
     expect(screen.getByTestId("czml-datasource")).toBeInTheDocument();
   });
 
   it("does not render CzmlDataSource when czmlData is null", () => {
-    render(<CesiumGlobe czmlData={null} />);
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe czmlData={null} />
+      </I18nextProvider>,
+    );
     expect(screen.queryByTestId("czml-datasource")).not.toBeInTheDocument();
   });
 });

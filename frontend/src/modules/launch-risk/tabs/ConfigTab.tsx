@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import SiteSelector from "../components/SiteSelector";
 import OrbitSelector from "../components/OrbitSelector";
@@ -12,6 +13,7 @@ interface ConfigTabProps {
 }
 
 export default function ConfigTab({ sites, orbits, onAssess, isLoading }: ConfigTabProps) {
+  const { t } = useTranslation("modules");
   const [selectedSite, setSelectedSite] = useState("");
   const [selectedOrbit, setSelectedOrbit] = useState("");
   const [launchDatetime, setLaunchDatetime] = useState("");
@@ -36,7 +38,7 @@ export default function ConfigTab({ sites, orbits, onAssess, isLoading }: Config
 
       <div className="space-y-3">
         <label htmlFor="launch-datetime" className="block text-sm font-medium text-text-secondary">
-          Launch Date/Time (optional)
+          {t("launchRisk.config.launchDate")}
         </label>
         <input
           id="launch-datetime"
@@ -48,7 +50,7 @@ export default function ConfigTab({ sites, orbits, onAssess, isLoading }: Config
       </div>
 
       <Button onClick={handleAssess} disabled={!canAssess} isLoading={isLoading} size="lg">
-        Assess Risk
+        {t("launchRisk.config.assessRisk")}
       </Button>
     </div>
   );

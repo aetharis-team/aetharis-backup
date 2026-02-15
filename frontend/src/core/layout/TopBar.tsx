@@ -1,5 +1,6 @@
 import { useAuthStore } from "@/store/auth";
 import TierBadge from "@/shared/components/TierBadge";
+import LanguageSelector from "@/shared/components/LanguageSelector";
 
 export default function TopBar() {
   return (
@@ -8,6 +9,7 @@ export default function TopBar() {
         Aetharis
       </h1>
       <div className="flex items-center gap-4">
+        <LanguageSelector />
         <TierBadge />
         <span className="text-sm text-text-secondary">
           {useAuthStore((s) => s.user?.email)}

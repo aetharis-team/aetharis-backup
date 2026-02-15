@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import type { ScanRequest } from "../types";
 
@@ -8,6 +9,7 @@ interface ScanFormProps {
 }
 
 export default function ScanForm({ onScan, isLoading }: ScanFormProps) {
+  const { t } = useTranslation("modules");
   const [target, setTarget] = useState("");
   const [ra, setRa] = useState("");
   const [dec, setDec] = useState("");
@@ -42,20 +44,20 @@ export default function ScanForm({ onScan, isLoading }: ScanFormProps) {
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <div>
           <label htmlFor="scan-target" className="mb-1 block text-xs text-text-secondary">
-            Target
+            {t("discoveryEngine.scan.target")}
           </label>
           <input
             id="scan-target"
             type="text"
             value={target}
             onChange={(e) => setTarget(e.target.value)}
-            placeholder="e.g. M31, NGC 1234"
+            placeholder={t("discoveryEngine.scan.targetPlaceholder")}
             className="w-full rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary placeholder:text-text-tertiary"
           />
         </div>
         <div>
           <label htmlFor="scan-ra" className="mb-1 block text-xs text-text-secondary">
-            RA
+            {t("discoveryEngine.scan.ra")}
           </label>
           <input
             id="scan-ra"
@@ -65,13 +67,13 @@ export default function ScanForm({ onScan, isLoading }: ScanFormProps) {
             min={0}
             max={360}
             step="any"
-            placeholder="0-360"
+            placeholder={t("discoveryEngine.scan.raPlaceholder")}
             className="w-full rounded border border-graphite bg-slate px-3 py-1.5 font-data text-sm text-text-primary placeholder:text-text-tertiary"
           />
         </div>
         <div>
           <label htmlFor="scan-dec" className="mb-1 block text-xs text-text-secondary">
-            Dec
+            {t("discoveryEngine.scan.dec")}
           </label>
           <input
             id="scan-dec"
@@ -81,13 +83,13 @@ export default function ScanForm({ onScan, isLoading }: ScanFormProps) {
             min={-90}
             max={90}
             step="any"
-            placeholder="-90 to 90"
+            placeholder={t("discoveryEngine.scan.decPlaceholder")}
             className="w-full rounded border border-graphite bg-slate px-3 py-1.5 font-data text-sm text-text-primary placeholder:text-text-tertiary"
           />
         </div>
         <div>
           <label htmlFor="scan-radius" className="mb-1 block text-xs text-text-secondary">
-            Radius (deg)
+            {t("discoveryEngine.scan.radiusDeg")}
           </label>
           <input
             id="scan-radius"
@@ -109,10 +111,10 @@ export default function ScanForm({ onScan, isLoading }: ScanFormProps) {
             onChange={(e) => setMatchExternal(e.target.checked)}
             className="accent-stellar"
           />
-          Match external catalogs
+          {t("discoveryEngine.scan.matchExternal")}
         </label>
         <Button size="md" isLoading={isLoading} disabled={!canSubmit}>
-          Scan
+          {t("discoveryEngine.scan.submit")}
         </Button>
       </div>
     </form>
