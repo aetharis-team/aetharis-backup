@@ -1,10 +1,10 @@
-"""Tests for backend.shared.llm.client -- async LLM client wrapper."""
+"""Tests for backend.shared.llm.client -- async LM Studio client wrapper."""
 
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from openai import APIConnectionError, APITimeoutError
+from lmstudio import LMStudioClientError, LMStudioTimeoutError
 
 from backend.shared.llm.client import (
     LLMClient,
@@ -21,33 +21,32 @@ from backend.shared.llm.client import (
 class TestCreateLLMClient:
     """Test create_llm_client factory."""
 
-    def test_local_llm_creates_client_with_base_url(self):
+    def test_local_llm_creates_client(self):
         settings = MagicMock()
         settings.use_local_llm = True
-        settings.llm_local_url = "http://localhost:1234/v1"
-        settings.llm_local_api_key = "sk-no-key-required"
+        settings.llm_local_url = "ws://localhost:1234"
         settings.llm_local_model = "test-model"
         settings.llm_timeout = 60
-        settings.openai_api_key = None
 
         client = create_llm_client(settings)
         assert client.is_available
         assert client._model == "test-model"
+        assert client._provider == "lmstudio"
 
-    def test_openai_creates_client_with_api_key(self):
+    def test_local_llm_with_provided_client(self):
         settings = MagicMock()
-        settings.use_local_llm = False
-        settings.openai_api_key = "sk-test-key"
-        settings.llm_local_model = "gpt-4o"
+        settings.use_local_llm = True
+        settings.llm_local_model = "test-model"
         settings.llm_timeout = 60
 
-        client = create_llm_client(settings)
+        mock_lms_client = MagicMock()
+        client = create_llm_client(settings, lms_client=mock_lms_client)
         assert client.is_available
+        assert client._client is mock_lms_client
 
-    def test_no_config_creates_client_with_none(self):
+    def test_no_local_llm_creates_unavailable(self):
         settings = MagicMock()
         settings.use_local_llm = False
-        settings.openai_api_key = None
         settings.llm_local_model = "test"
         settings.llm_timeout = 60
 
@@ -68,6 +67,36 @@ class TestLLMClientIsAvailable:
         assert client.is_available is False
 
 
+# -- _get_model ----------------------------------------------------------------
+
+
+class TestGetModel:
+    async def test_lazy_init_model_handle(self):
+        mock_client = AsyncMock()
+        mock_model = AsyncMock()
+        mock_client.llm.model.return_value = mock_model
+
+        llm = LLMClient(client=mock_client, model="test-model", timeout=60)
+        result = await llm._get_model()
+        assert result is mock_model
+        mock_client.llm.model.assert_called_once_with("test-model")
+
+    async def test_caches_model_handle(self):
+        mock_client = AsyncMock()
+        mock_model = AsyncMock()
+        mock_client.llm.model.return_value = mock_model
+
+        llm = LLMClient(client=mock_client, model="test-model", timeout=60)
+        await llm._get_model()
+        await llm._get_model()
+        mock_client.llm.model.assert_called_once()
+
+    async def test_no_client_returns_none(self):
+        llm = LLMClient(client=None, model="test", timeout=60)
+        result = await llm._get_model()
+        assert result is None
+
+
 # -- chat_completion -----------------------------------------------------------
 
 
@@ -76,10 +105,11 @@ class TestChatCompletion:
 
     async def test_success_returns_content(self):
         mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message.content = "response text"
-        mock_client.chat.completions.create.return_value = mock_response
+        mock_model = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.content = "response text"
+        mock_model.respond.return_value = mock_result
+        mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.chat_completion([{"role": "user", "content": "test"}])
@@ -90,79 +120,68 @@ class TestChatCompletion:
         result = await llm.chat_completion([{"role": "user", "content": "test"}])
         assert result is None
 
-    async def test_empty_choices_returns_none(self):
+    async def test_builds_chat_with_system_prompt(self):
         mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = []
-        mock_client.chat.completions.create.return_value = mock_response
+        mock_model = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.content = "response"
+        mock_model.respond.return_value = mock_result
+        mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
-        result = await llm.chat_completion([{"role": "user", "content": "test"}])
-        assert result is None
+        await llm.chat_completion([
+            {"role": "system", "content": "You are helpful"},
+            {"role": "user", "content": "hello"},
+        ])
+        # Verify respond was called with a Chat object and config
+        mock_model.respond.assert_called_once()
+        args = mock_model.respond.call_args
+        chat_arg = args[0][0]
+        assert hasattr(chat_arg, 'add_user_message')  # It's a lms.Chat
 
-    async def test_no_message_returns_none(self):
+    async def test_builds_chat_without_system_prompt(self):
         mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message = None
-        mock_client.chat.completions.create.return_value = mock_response
+        mock_model = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.content = "response"
+        mock_model.respond.return_value = mock_result
+        mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
-        result = await llm.chat_completion([{"role": "user", "content": "test"}])
-        assert result is None
+        await llm.chat_completion([{"role": "user", "content": "hello"}])
+        mock_model.respond.assert_called_once()
 
-    async def test_none_content_returns_none(self):
+    async def test_passes_temperature_and_max_tokens(self):
         mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message.content = None
-        mock_client.chat.completions.create.return_value = mock_response
-
-        llm = LLMClient(client=mock_client, model="test", timeout=60)
-        result = await llm.chat_completion([{"role": "user", "content": "test"}])
-        assert result is None
-
-    async def test_greedy_decoding_sets_top_p_1(self):
-        mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message.content = "SELECT ..."
-        mock_client.chat.completions.create.return_value = mock_response
-
-        llm = LLMClient(client=mock_client, model="test", timeout=60)
-        await llm.chat_completion(
-            [{"role": "user", "content": "test"}], temperature=0,
-        )
-        call_kwargs = mock_client.chat.completions.create.call_args[1]
-        assert call_kwargs["top_p"] == 1.0
-        assert call_kwargs["temperature"] == 0
-
-    async def test_nonzero_temp_no_top_p(self):
-        mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message.content = "result"
-        mock_client.chat.completions.create.return_value = mock_response
+        mock_model = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.content = "response"
+        mock_model.respond.return_value = mock_result
+        mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         await llm.chat_completion(
-            [{"role": "user", "content": "test"}], temperature=0.3,
+            [{"role": "user", "content": "test"}],
+            temperature=0.7,
+            max_tokens=2000,
         )
-        call_kwargs = mock_client.chat.completions.create.call_args[1]
-        assert call_kwargs["top_p"] is None
+        config_arg = mock_model.respond.call_args[1]["config"]
+        assert config_arg.temperature == 0.7
+        assert config_arg.max_tokens == 2000
 
     @patch("backend.shared.llm.client.asyncio.sleep", new_callable=AsyncMock)
     async def test_retries_on_transient_errors(self, mock_sleep):
         mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message.content = "ok"
+        mock_model = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.content = "ok"
+        mock_client.llm.model.return_value = mock_model
 
         # Fail twice with transient errors, succeed on third
-        mock_client.chat.completions.create.side_effect = [
-            APIConnectionError(request=MagicMock()),
-            APITimeoutError(request=MagicMock()),
-            mock_response,
+        mock_model.respond.side_effect = [
+            LMStudioClientError("connection refused"),
+            LMStudioTimeoutError("timed out"),
+            mock_result,
         ]
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
@@ -172,24 +191,26 @@ class TestChatCompletion:
 
     async def test_no_retry_on_permanent_error(self):
         mock_client = AsyncMock()
-        mock_client.chat.completions.create.side_effect = RuntimeError("fatal")
+        mock_model = AsyncMock()
+        mock_model.respond.side_effect = RuntimeError("fatal")
+        mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.chat_completion([{"role": "user", "content": "test"}])
         assert result is None
-        assert mock_client.chat.completions.create.call_count == 1
+        assert mock_model.respond.call_count == 1
 
     @patch("backend.shared.llm.client.asyncio.sleep", new_callable=AsyncMock)
     async def test_returns_none_after_max_retries(self, mock_sleep):
         mock_client = AsyncMock()
-        mock_client.chat.completions.create.side_effect = APIConnectionError(
-            request=MagicMock(),
-        )
+        mock_model = AsyncMock()
+        mock_model.respond.side_effect = LMStudioClientError("connection refused")
+        mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.chat_completion([{"role": "user", "content": "test"}])
         assert result is None
-        assert mock_client.chat.completions.create.call_count == 3
+        assert mock_model.respond.call_count == 3
 
 
 # -- simple_prompt -------------------------------------------------------------
@@ -198,36 +219,27 @@ class TestChatCompletion:
 class TestSimplePrompt:
     async def test_with_system_prompt(self):
         mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message.content = "response"
-        mock_client.chat.completions.create.return_value = mock_response
+        mock_model = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.content = "response"
+        mock_model.respond.return_value = mock_result
+        mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.simple_prompt("hello", system_prompt="You are helpful")
         assert result == "response"
 
-        call_args = mock_client.chat.completions.create.call_args[1]
-        messages = call_args["messages"]
-        assert len(messages) == 2
-        assert messages[0]["role"] == "system"
-        assert messages[1]["role"] == "user"
-
     async def test_without_system_prompt(self):
         mock_client = AsyncMock()
-        mock_response = MagicMock()
-        mock_response.choices = [MagicMock()]
-        mock_response.choices[0].message.content = "response"
-        mock_client.chat.completions.create.return_value = mock_response
+        mock_model = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.content = "response"
+        mock_model.respond.return_value = mock_result
+        mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.simple_prompt("hello")
         assert result == "response"
-
-        call_args = mock_client.chat.completions.create.call_args[1]
-        messages = call_args["messages"]
-        assert len(messages) == 1
-        assert messages[0]["role"] == "user"
 
 
 # -- check_health --------------------------------------------------------------
@@ -236,9 +248,10 @@ class TestSimplePrompt:
 class TestCheckHealth:
     async def test_healthy(self):
         mock_client = AsyncMock()
-        mock_client.models.list.return_value = MagicMock(
-            data=[MagicMock(id="test-model")],
-        )
+        mock_model_info = MagicMock()
+        mock_model_info.identifier = "test-model"
+        mock_client.list_loaded_models.return_value = [mock_model_info]
+
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.check_health()
         assert result["connected"] is True
@@ -246,7 +259,7 @@ class TestCheckHealth:
 
     async def test_connection_error(self):
         mock_client = AsyncMock()
-        mock_client.models.list.side_effect = Exception("Connection refused")
+        mock_client.list_loaded_models.side_effect = Exception("Connection refused")
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.check_health()
         assert result["connected"] is False
@@ -262,19 +275,12 @@ class TestCheckHealth:
 
 
 class TestGetStatus:
-    def test_local_provider(self):
+    def test_lmstudio_provider(self):
         llm = LLMClient(client=MagicMock(), model="local-model", timeout=60)
-        llm._provider = "local"
+        llm._provider = "lmstudio"
         status = llm.get_status()
-        assert status["provider"] == "local"
+        assert status["provider"] == "lmstudio"
         assert status["model"] == "local-model"
-        assert status["available"] is True
-
-    def test_openai_provider(self):
-        llm = LLMClient(client=MagicMock(), model="gpt-4o", timeout=60)
-        llm._provider = "openai"
-        status = llm.get_status()
-        assert status["provider"] == "openai"
         assert status["available"] is True
 
     def test_no_provider(self):

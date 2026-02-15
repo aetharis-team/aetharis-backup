@@ -124,10 +124,7 @@ class TestExternalApiConfig:
     def test_llm_local_url_default(self) -> None:
         settings = Settings(_env_file=None)
         assert "1234" in settings.llm_local_url
-
-    def test_openai_api_key_optional(self) -> None:
-        settings = Settings(_env_file=None)
-        assert settings.openai_api_key is None
+        assert settings.llm_local_url.startswith("ws://")
 
 
 class TestRateLimitConfig:

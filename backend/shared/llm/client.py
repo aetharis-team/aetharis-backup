@@ -1,4 +1,4 @@
-"""Async OpenAI-compatible LLM client with retry logic."""
+"""Async LM Studio LLM client with retry logic."""
 
 from __future__ import annotations
 
@@ -8,7 +8,8 @@ import logging
 import re
 from typing import TYPE_CHECKING, Any
 
-from openai import APIConnectionError, APITimeoutError, AsyncOpenAI, RateLimitError
+import lmstudio as lms
+from lmstudio import LMStudioClientError, LMStudioTimeoutError
 
 if TYPE_CHECKING:
     from backend.core.config import Settings
@@ -17,23 +18,30 @@ logger = logging.getLogger(__name__)
 
 
 class LLMClient:
-    """Async OpenAI-compatible LLM client with retry logic."""
+    """Async LM Studio LLM client with retry logic."""
 
     def __init__(
         self,
         *,
-        client: AsyncOpenAI | None,
+        client: lms.AsyncClient | None,
         model: str,
         timeout: int = 60,
     ) -> None:
         self._client = client
         self._model = model
         self._timeout = timeout
+        self._model_handle: Any = None
         self._provider: str | None = None
 
     @property
     def is_available(self) -> bool:
         return self._client is not None
+
+    async def _get_model(self) -> Any:
+        """Lazy init of the model handle."""
+        if self._model_handle is None and self._client:
+            self._model_handle = await self._client.llm.model(self._model)
+        return self._model_handle
 
     async def chat_completion(
         self,
@@ -46,26 +54,33 @@ class LLMClient:
         if not self._client:
             return None
 
-        top_p = 1.0 if temperature == 0 else None
+        # Build lms.Chat from message list
+        system_prompt = None
+        for msg in messages:
+            if msg["role"] == "system":
+                system_prompt = msg["content"]
+                break
+
+        chat = lms.Chat(system_prompt) if system_prompt else lms.Chat()
+        for msg in messages:
+            if msg["role"] == "user":
+                chat.add_user_message(msg["content"])
+            elif msg["role"] == "assistant":
+                chat.add_assistant_response(msg["content"])
+
+        config = lms.LlmPredictionConfig(
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+
+        model = await self._get_model()
         max_retries = 3
 
         for attempt in range(max_retries):
             try:
-                response = await self._client.chat.completions.create(
-                    model=self._model,
-                    messages=messages,  # type: ignore[arg-type]
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                    top_p=top_p,
-                    timeout=self._timeout,
-                )
-                if not response.choices or not response.choices[0].message:
-                    return None
-                content = response.choices[0].message.content
-                if content is None:
-                    return None
-                return extract_response_content(content)
-            except (APIConnectionError, APITimeoutError, RateLimitError) as e:
+                result = await model.respond(chat, config=config)
+                return extract_response_content(result.content)
+            except (LMStudioClientError, LMStudioTimeoutError) as e:
                 if attempt < max_retries - 1:
                     delay = 2**attempt  # 1s, 2s
                     logger.warning(
@@ -106,12 +121,12 @@ class LLMClient:
         return await self.chat_completion(messages, temperature=temperature)
 
     async def check_health(self) -> dict[str, Any]:
-        """Test actual connectivity to LLM server."""
+        """Test actual connectivity to LM Studio server."""
         if not self._client:
             return {"connected": False, "error": "No client configured"}
         try:
-            models = await self._client.models.list()
-            model_ids = [m.id for m in models.data] if models.data else []
+            loaded = await self._client.list_loaded_models(namespace="llm")
+            model_ids = [m.identifier for m in loaded] if loaded else []
             return {"connected": True, "models": model_ids}
         except Exception as e:
             return {"connected": False, "error": str(e)}
@@ -121,38 +136,34 @@ class LLMClient:
         if not self._client:
             return {
                 "available": False,
-                "error": "No LLM configured. Set OPENAI_API_KEY or enable local LLM.",
+                "error": "No LLM configured. Enable local LLM in settings.",
             }
         return {
             "available": True,
-            "provider": self._provider or "unknown",
+            "provider": self._provider or "lmstudio",
             "model": self._model,
         }
 
 
-def create_llm_client(settings: Settings) -> LLMClient:
-    """Factory: creates LLMClient from Settings (local > openai > none)."""
-    if settings.use_local_llm:
-        client = AsyncOpenAI(
-            base_url=settings.llm_local_url,
-            api_key=settings.llm_local_api_key,
-        )
-        llm = LLMClient(
-            client=client,
-            model=settings.llm_local_model,
-            timeout=settings.llm_timeout,
-        )
-        llm._provider = "local"
-        return llm
+def create_llm_client(
+    settings: Settings,
+    *,
+    lms_client: lms.AsyncClient | None = None,
+) -> LLMClient:
+    """Factory: creates LLMClient from Settings.
 
-    if settings.openai_api_key:
-        client = AsyncOpenAI(api_key=settings.openai_api_key)
+    If lms_client is provided, it will be used directly.
+    Otherwise, a new AsyncClient is created (caller manages lifecycle).
+    """
+    if settings.use_local_llm:
+        if lms_client is None:
+            lms_client = lms.AsyncClient(api_host=settings.llm_local_url)
         llm = LLMClient(
-            client=client,
+            client=lms_client,
             model=settings.llm_local_model,
             timeout=settings.llm_timeout,
         )
-        llm._provider = "openai"
+        llm._provider = "lmstudio"
         return llm
 
     return LLMClient(
