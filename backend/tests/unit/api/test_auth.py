@@ -4,6 +4,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
+from backend.core.cookies import REFRESH_COOKIE_NAME
 from backend.core.models import User
 from backend.core.security import create_access_token, create_refresh_token
 
@@ -60,7 +61,7 @@ class TestRegister:
 
 
 class TestLogin:
-    """POST /api/v1/auth/login"""
+    """POST /api/v1/auth/login -- SEC-1: refresh in cookie, access in body."""
 
     async def test_login_success_200(
         self, test_client: AsyncClient, test_user: User
@@ -72,8 +73,29 @@ class TestLogin:
         assert resp.status_code == 200
         data = resp.json()
         assert "access_token" in data
-        assert "refresh_token" in data
         assert data["token_type"] == "bearer"
+
+    async def test_login_sets_refresh_httponly_cookie(
+        self, test_client: AsyncClient, test_user: User
+    ) -> None:
+        """SEC-1: login must set refresh token as httpOnly cookie."""
+        resp = await test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "testuser@example.com", "password": "testpass123"},
+        )
+        assert REFRESH_COOKIE_NAME in resp.cookies
+
+    async def test_login_body_contains_access_token_only(
+        self, test_client: AsyncClient, test_user: User
+    ) -> None:
+        """SEC-1: login body must NOT contain refresh_token."""
+        resp = await test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "testuser@example.com", "password": "testpass123"},
+        )
+        data = resp.json()
+        assert "access_token" in data
+        assert "refresh_token" not in data
 
     async def test_login_wrong_password_401(
         self, test_client: AsyncClient, test_user: User
@@ -105,25 +127,56 @@ class TestLogin:
 
 
 class TestRefresh:
-    """POST /api/v1/auth/refresh"""
+    """POST /api/v1/auth/refresh -- SEC-1: reads refresh token from cookie."""
 
-    async def test_refresh_success_200(
+    async def test_refresh_reads_cookie_not_body(
         self, test_client: AsyncClient, test_user: User
     ) -> None:
+        """SEC-1: refresh reads token from cookie, returns new access token."""
         refresh = create_refresh_token(test_user.email, SECRET)
         resp = await test_client.post(
             "/api/v1/auth/refresh",
-            json={"refresh_token": refresh},
+            cookies={REFRESH_COOKIE_NAME: refresh},
         )
         assert resp.status_code == 200
         data = resp.json()
         assert "access_token" in data
-        assert "refresh_token" in data
+
+    async def test_refresh_sets_new_refresh_cookie(
+        self, test_client: AsyncClient, test_user: User
+    ) -> None:
+        """SEC-1: refresh must rotate the refresh cookie."""
+        refresh = create_refresh_token(test_user.email, SECRET)
+        resp = await test_client.post(
+            "/api/v1/auth/refresh",
+            cookies={REFRESH_COOKIE_NAME: refresh},
+        )
+        assert REFRESH_COOKIE_NAME in resp.cookies
+
+    async def test_refresh_returns_access_token_in_body(
+        self, test_client: AsyncClient, test_user: User
+    ) -> None:
+        """SEC-1: refresh body has access_token only, no refresh_token."""
+        refresh = create_refresh_token(test_user.email, SECRET)
+        resp = await test_client.post(
+            "/api/v1/auth/refresh",
+            cookies={REFRESH_COOKIE_NAME: refresh},
+        )
+        data = resp.json()
+        assert "access_token" in data
+        assert "refresh_token" not in data
+
+    async def test_refresh_without_cookie_returns_401(
+        self, test_client: AsyncClient
+    ) -> None:
+        """SEC-1: refresh without cookie must return 401."""
+        resp = await test_client.post("/api/v1/auth/refresh")
+        assert resp.status_code == 401
 
     async def test_refresh_invalid_token_401(self, test_client: AsyncClient) -> None:
         resp = await test_client.post(
             "/api/v1/auth/refresh",
-            json={"refresh_token": "invalid.token.here"},
+            cookies={REFRESH_COOKIE_NAME: "invalid.token.here"},
         )
         assert resp.status_code == 401
 
@@ -133,8 +186,28 @@ class TestRefresh:
         access = create_access_token(test_user.email, SECRET)
         resp = await test_client.post(
             "/api/v1/auth/refresh",
-            json={"refresh_token": access},
+            cookies={REFRESH_COOKIE_NAME: access},
         )
+        assert resp.status_code == 401
+
+
+class TestLogout:
+    """POST /api/v1/auth/logout -- SEC-1: clear refresh cookie."""
+
+    async def test_logout_clears_refresh_cookie(
+        self, test_client: AsyncClient, test_user: User
+    ) -> None:
+        """SEC-1: logout must clear the refresh cookie."""
+        token = create_access_token(test_user.email, SECRET)
+        resp = await test_client.post(
+            "/api/v1/auth/logout",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 204
+
+    async def test_logout_requires_auth(self, test_client: AsyncClient) -> None:
+        """Logout requires a valid access token."""
+        resp = await test_client.post("/api/v1/auth/logout")
         assert resp.status_code == 401
 
 

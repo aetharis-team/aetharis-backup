@@ -1,23 +1,27 @@
-"""Auth endpoints: register, login, refresh, me, RGPD profile."""
+"""Auth endpoints: register, login, refresh, logout, me, RGPD profile."""
 
 import logging
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from jwt.exceptions import PyJWTError
-from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
+from backend.core.cookies import (
+    REFRESH_COOKIE_NAME,
+    clear_refresh_cookie,
+    set_refresh_cookie,
+)
 from backend.core.deps import get_current_user, get_current_user_allow_inactive, get_db
 from backend.core.middleware import RateLimitDep
 from backend.core.models import User
 from backend.core.schemas import (
     LoginRequest,
+    LoginResponse,
     RegisterRequest,
-    TokenResponse,
     UserResponse,
 )
 from backend.core.security import (
@@ -34,12 +38,6 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 _login_rate_limit = RateLimitDep("5/minute")
 _register_rate_limit = RateLimitDep("3/minute")
-
-
-class RefreshRequest(BaseModel):
-    """Refresh token input."""
-
-    refresh_token: str
 
 
 @router.post(
@@ -73,10 +71,12 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
 
 
 @router.post(
-    "/login", response_model=TokenResponse, dependencies=[Depends(_login_rate_limit)]
+    "/login", response_model=LoginResponse, dependencies=[Depends(_login_rate_limit)]
 )
-async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
-    """Authenticate and return JWT tokens."""
+async def login(
+    body: LoginRequest, response: Response, db: AsyncSession = Depends(get_db)
+) -> LoginResponse:
+    """Authenticate user. Access token in body, refresh token in httpOnly cookie."""
     settings = get_settings()
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
@@ -92,20 +92,27 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Token
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
         )
-    return TokenResponse(
+    refresh_token = create_refresh_token(user.email, settings.secret_key)
+    set_refresh_cookie(response, refresh_token)
+    return LoginResponse(
         access_token=create_access_token(user.email, settings.secret_key, role=user.role),
-        refresh_token=create_refresh_token(user.email, settings.secret_key),
     )
 
 
-@router.post("/refresh", response_model=TokenResponse)
+@router.post("/refresh", response_model=LoginResponse)
 async def refresh(
-    body: RefreshRequest, db: AsyncSession = Depends(get_db)
-) -> TokenResponse:
-    """Exchange a refresh token for new tokens."""
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    aetharis_refresh: str | None = Cookie(None),
+) -> LoginResponse:
+    """Exchange refresh cookie for new access token + new refresh cookie."""
+    if not aetharis_refresh:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Missing refresh token"
+        )
     settings = get_settings()
     try:
-        payload = decode_token(body.refresh_token, settings.secret_key)
+        payload = decode_token(aetharis_refresh, settings.secret_key)
     except (PyJWTError, Exception):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
@@ -125,10 +132,20 @@ async def refresh(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive"
         )
-    return TokenResponse(
+    new_refresh = create_refresh_token(user.email, settings.secret_key)
+    set_refresh_cookie(response, new_refresh)
+    return LoginResponse(
         access_token=create_access_token(user.email, settings.secret_key, role=user.role),
-        refresh_token=create_refresh_token(user.email, settings.secret_key),
     )
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(
+    response: Response,
+    _current_user: User = Depends(get_current_user),
+) -> None:
+    """Clear the refresh cookie (logout)."""
+    clear_refresh_cookie(response)
 
 
 @router.get("/me", response_model=UserResponse)
