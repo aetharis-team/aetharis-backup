@@ -66,6 +66,13 @@ class Settings(BaseSettings):
             raise ValueError("Secret key must be changed in production")
         return self
 
+    @model_validator(mode="after")
+    def validate_cors_origins(self) -> "Settings":
+        """SEC-5: reject wildcard CORS in production."""
+        if self.app_env == "production" and "*" in self.cors_origins_str:
+            raise ValueError("Wildcard CORS origin (*) is not allowed in production")
+        return self
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def cors_origins(self) -> list[str]:

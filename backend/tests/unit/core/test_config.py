@@ -166,6 +166,32 @@ class TestSecretKeyValidation:
         assert settings.secret_key == "a-real-production-secret-key-that-is-long-enough"
 
 
+class TestCorsProductionValidation:
+    """SEC-5: wildcard CORS must be rejected in production."""
+
+    def test_cors_wildcard_rejected_in_production(self) -> None:
+        with pytest.raises(Exception, match="[Ww]ildcard"):
+            Settings(
+                _env_file=None,
+                app_env="production",
+                secret_key="a-real-production-secret-key-that-is-long-enough",
+                cors_origins_str="*",
+            )
+
+    def test_cors_specific_origins_accepted_in_production(self) -> None:
+        settings = Settings(
+            _env_file=None,
+            app_env="production",
+            secret_key="a-real-production-secret-key-that-is-long-enough",
+            cors_origins_str="https://aetharis.app,https://www.aetharis.app",
+        )
+        assert "https://aetharis.app" in settings.cors_origins
+
+    def test_cors_wildcard_ok_in_development(self) -> None:
+        settings = Settings(_env_file=None, cors_origins_str="*")
+        assert "*" in settings.cors_origins
+
+
 class TestSettingsGetFunction:
     """get_settings() should return a cached singleton."""
 
