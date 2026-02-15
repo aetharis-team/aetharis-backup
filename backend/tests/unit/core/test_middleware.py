@@ -1,9 +1,17 @@
 """Tests for backend.core.middleware -- TDD: written before implementation."""
 
+from __future__ import annotations
+
+from unittest.mock import AsyncMock, MagicMock
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.core.middleware import install_middleware
+from backend.core.base_module import ModuleManifest, ModuleTier
+from backend.core.middleware import TierEnforcementMiddleware, install_middleware
+from backend.core.security import create_access_token
+
+SECRET = "test-secret-key-for-unit-tests"
 
 
 def _make_test_app() -> FastAPI:
@@ -15,6 +23,84 @@ def _make_test_app() -> FastAPI:
         return {"ok": True}
 
     return app
+
+
+def _make_mock_registry() -> MagicMock:
+    """Create a mock registry with 2 free + 2 premium modules."""
+    registry = MagicMock()
+
+    def _get(name: str) -> MagicMock | None:
+        tiers = {
+            "cosmic_queries": ModuleTier.FREE,
+            "discovery_engine": ModuleTier.FREE,
+            "launch_risk": ModuleTier.PREMIUM,
+            "globe_3d": ModuleTier.PREMIUM,
+        }
+        if name not in tiers:
+            return None
+        mod = MagicMock()
+        mod.manifest = ModuleManifest(
+            name=name,
+            display_name=name.replace("_", " ").title(),
+            description=f"{name} module",
+            version="1.0.0",
+            tier=tiers[name],
+        )
+        return mod
+
+    registry.get = _get
+    return registry
+
+
+def _make_mock_usage_tracker(*, over_quota: bool = False) -> AsyncMock:
+    tracker = AsyncMock()
+    tracker.check_quota = AsyncMock(return_value=not over_quota)
+    tracker.increment = AsyncMock()
+    return tracker
+
+
+def _make_tier_app(
+    *,
+    registry: MagicMock | None = None,
+    usage_tracker: AsyncMock | None = None,
+) -> FastAPI:
+    """App with TierEnforcementMiddleware for testing."""
+    app = FastAPI()
+    reg = registry or _make_mock_registry()
+    tracker = usage_tracker or _make_mock_usage_tracker()
+
+    app.add_middleware(
+        TierEnforcementMiddleware,
+        registry=reg,
+        secret_key=SECRET,
+        usage_tracker=tracker,
+    )
+
+    @app.get("/api/v1/modules/cosmic-queries/ask")
+    async def cosmic_ask() -> dict:
+        return {"answer": "42"}
+
+    @app.get("/api/v1/modules/launch-risk/assess")
+    async def launch_assess() -> dict:
+        return {"risk": "low"}
+
+    @app.get("/api/v1/modules/globe-3d/czml")
+    async def globe_czml() -> dict:
+        return {"czml": []}
+
+    @app.get("/api/v1/auth/me")
+    async def auth_me() -> dict:
+        return {"email": "test@example.com"}
+
+    @app.get("/health")
+    async def health() -> dict:
+        return {"status": "ok"}
+
+    return app
+
+
+def _make_token(role: str) -> str:
+    return create_access_token("user@example.com", SECRET, role=role)
 
 
 class TestRequestIdMiddleware:
@@ -75,3 +161,182 @@ class TestCorsMiddleware:
             },
         )
         assert resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
+
+
+# -- Tier enforcement middleware ----------------------------------------------
+
+
+class TestTierEnforcementFreeModules:
+    """Free modules accessible to all authenticated users."""
+
+    def test_free_module_user_role_200(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+    def test_free_module_premium_role_200(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("premium")
+        resp = client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+
+class TestTierEnforcementPremiumModules:
+    """Premium modules blocked for free users."""
+
+    def test_premium_module_user_role_403(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 403
+        assert "Premium subscription required" in resp.json()["detail"]
+
+    def test_premium_module_premium_role_200(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("premium")
+        resp = client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+    def test_premium_module_admin_role_200(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("admin")
+        resp = client.get(
+            "/api/v1/modules/globe-3d/czml",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+
+class TestTierEnforcementPassthrough:
+    """Non-module paths and unauthenticated requests pass through."""
+
+    def test_non_module_path_passthrough(self) -> None:
+        client = TestClient(_make_tier_app())
+        resp = client.get("/api/v1/auth/me")
+        assert resp.status_code == 200
+
+    def test_no_auth_header_passthrough(self) -> None:
+        client = TestClient(_make_tier_app())
+        resp = client.get("/api/v1/modules/launch-risk/assess")
+        assert resp.status_code == 200  # Middleware passes through, endpoint handles 401
+
+    def test_invalid_token_passthrough(self) -> None:
+        client = TestClient(_make_tier_app())
+        resp = client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"Authorization": "Bearer invalid.token.here"},
+        )
+        assert resp.status_code == 200  # Middleware passes through
+
+    def test_health_endpoint_passthrough(self) -> None:
+        client = TestClient(_make_tier_app())
+        resp = client.get("/health")
+        assert resp.status_code == 200
+
+
+class TestTierEnforcementQuotas:
+    """Quota enforcement via middleware."""
+
+    def test_quota_exceeded_429(self) -> None:
+        tracker = _make_mock_usage_tracker(over_quota=True)
+        client = TestClient(_make_tier_app(usage_tracker=tracker))
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 429
+        assert "Quota exceeded" in resp.json()["detail"]
+
+    def test_quota_within_limits_200(self) -> None:
+        tracker = _make_mock_usage_tracker(over_quota=False)
+        client = TestClient(_make_tier_app(usage_tracker=tracker))
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+    def test_admin_never_blocked_by_quota(self) -> None:
+        tracker = _make_mock_usage_tracker(over_quota=True)
+        client = TestClient(_make_tier_app(usage_tracker=tracker))
+        token = _make_token("admin")
+        resp = client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        # Admin bypasses quota (check_quota returns True for admin in UsageTracker)
+        # But our mock always returns False, so we need to adjust...
+        # Actually the middleware should skip quota check for admins
+        assert resp.status_code == 200
+
+
+class TestTierEnforcementDetails:
+    """403/429 response body and side effects."""
+
+    def test_403_body_correct(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        body = resp.json()
+        assert body["detail"] == "Premium subscription required"
+
+    def test_tier_check_before_usage_increment(self) -> None:
+        tracker = _make_mock_usage_tracker()
+        client = TestClient(_make_tier_app(usage_tracker=tracker))
+        token = _make_token("user")
+        # Premium module blocked for free user -> no increment
+        client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        tracker.increment.assert_not_called()
+
+    def test_usage_increment_on_valid_request(self) -> None:
+        tracker = _make_mock_usage_tracker()
+        client = TestClient(_make_tier_app(usage_tracker=tracker))
+        token = _make_token("user")
+        client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        tracker.increment.assert_called_once()
+
+    def test_usage_not_incremented_on_403(self) -> None:
+        tracker = _make_mock_usage_tracker()
+        client = TestClient(_make_tier_app(usage_tracker=tracker))
+        token = _make_token("user")
+        client.get(
+            "/api/v1/modules/globe-3d/czml",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        tracker.increment.assert_not_called()
+
+    def test_options_preflight_not_affected(self) -> None:
+        client = TestClient(_make_tier_app())
+        resp = client.options(
+            "/api/v1/modules/launch-risk/assess",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        # OPTIONS should not be blocked by tier middleware
+        assert resp.status_code != 403

@@ -92,34 +92,6 @@ class TestAuthRequired:
         assert resp.status_code == 401
 
 
-# -- PREMIUM required ---------------------------------------------------------
-
-
-class TestPremiumRequired:
-    """PREMIUM tier required (403 for free user)."""
-
-    @pytest.mark.anyio
-    async def test_czml_free_user_403(
-        self, g3d_client: AsyncClient, g3d_auth_headers: dict
-    ):
-        resp = await g3d_client.post(
-            f"{MODULE_PREFIX}/czml",
-            json={"norad_ids": [25544]},
-            headers=g3d_auth_headers,
-        )
-        assert resp.status_code == 403
-
-    @pytest.mark.anyio
-    async def test_views_free_user_403(
-        self, g3d_client: AsyncClient, g3d_auth_headers: dict
-    ):
-        resp = await g3d_client.get(
-            f"{MODULE_PREFIX}/views",
-            headers=g3d_auth_headers,
-        )
-        assert resp.status_code == 403
-
-
 # -- CZML endpoints -----------------------------------------------------------
 
 

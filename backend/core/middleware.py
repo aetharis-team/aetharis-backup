@@ -1,12 +1,26 @@
-"""Middleware stack: request ID, security headers, CORS."""
+"""Middleware stack: request ID, security headers, CORS, tier enforcement."""
 
+from __future__ import annotations
+
+import json
+import logging
 import uuid
+from typing import TYPE_CHECKING, Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
+from backend.core.base_module import ModuleTier
 from backend.core.config import get_settings
+from backend.core.quotas import resolve_module_from_path
+from backend.core.security import decode_token
+
+if TYPE_CHECKING:
+    from backend.core.module_registry import ModuleRegistry
+    from backend.core.usage import UsageTracker
+
+logger = logging.getLogger(__name__)
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):
@@ -33,7 +47,98 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
-def install_middleware(app: FastAPI) -> None:
+class TierEnforcementMiddleware(BaseHTTPMiddleware):
+    """Enforce module tier access and usage quotas at the middleware level."""
+
+    def __init__(
+        self,
+        app: Any,
+        *,
+        registry: ModuleRegistry,
+        secret_key: str | None = None,
+        usage_tracker: UsageTracker | None = None,
+    ) -> None:
+        super().__init__(app)
+        self._registry = registry
+        self._secret_key = secret_key or get_settings().secret_key
+        self._usage_tracker = usage_tracker
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        # Skip OPTIONS preflight
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
+        # Resolve module from path
+        module_name = resolve_module_from_path(request.url.path)
+        if module_name is None:
+            return await call_next(request)
+
+        # Decode JWT (without DB hit)
+        auth_header = request.headers.get("authorization", "")
+        if not auth_header.startswith("Bearer "):
+            return await call_next(request)
+
+        token = auth_header[7:]
+        try:
+            payload = decode_token(token, self._secret_key)
+        except Exception:
+            return await call_next(request)
+
+        role: str = payload.get("role", "user")
+        user_id: str = payload.get("sub", "")
+
+        # Check module tier
+        module = self._registry.get(module_name)
+        if module and module.manifest.tier == ModuleTier.PREMIUM and role == "user":
+            return self._json_response(403, {"detail": "Premium subscription required"})
+
+        # Check quota (skip for admin)
+        if self._usage_tracker and role != "admin":
+            allowed = await self._usage_tracker.check_quota(user_id, module_name, role)
+            if not allowed:
+                return self._json_response(429, {"detail": "Quota exceeded"})
+
+        # Increment usage counter
+        if self._usage_tracker:
+            await self._usage_tracker.increment(user_id, module_name)
+
+        return await call_next(request)
+
+    @staticmethod
+    def _json_response(status_code: int, body: dict[str, Any]) -> Response:
+        return Response(
+            content=json.dumps(body),
+            status_code=status_code,
+            media_type="application/json",
+        )
+
+
+def install_rate_limiting(app: FastAPI, *, default_limit: str | None = None) -> None:
+    """Install slowapi rate limiting on the app."""
+    from slowapi import Limiter, _rate_limit_exceeded_handler
+    from slowapi.errors import RateLimitExceeded
+    from slowapi.middleware import SlowAPIMiddleware
+    from slowapi.util import get_remote_address
+
+    settings = get_settings()
+    limit = default_limit or settings.rate_limit_default
+
+    limiter = Limiter(
+        key_func=get_remote_address,
+        default_limits=[limit],
+        storage_uri="memory://",
+    )
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_middleware(SlowAPIMiddleware)
+
+
+def install_middleware(
+    app: FastAPI,
+    *,
+    registry: ModuleRegistry | None = None,
+    usage_tracker: UsageTracker | None = None,
+) -> None:
     """Install all middleware on the app. Order matters (last added = first executed)."""
     settings = get_settings()
 
@@ -46,8 +151,19 @@ def install_middleware(app: FastAPI) -> None:
         allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-Request-ID"],
     )
 
+    # Rate limiting (after CORS, before security headers)
+    install_rate_limiting(app)
+
     # Security headers
     app.add_middleware(SecurityHeadersMiddleware)
+
+    # Tier enforcement (after security headers, before request ID)
+    if registry is not None:
+        app.add_middleware(
+            TierEnforcementMiddleware,
+            registry=registry,
+            usage_tracker=usage_tracker,
+        )
 
     # Request ID (innermost -- runs first)
     app.add_middleware(RequestIdMiddleware)

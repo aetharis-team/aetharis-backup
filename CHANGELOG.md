@@ -5,6 +5,28 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.18.0] - 2026-02-15
+
+### Added
+
+- JWT role claim: `role` field added to access token payload for middleware-level tier enforcement without DB hits (`backend/core/security.py`, `backend/api/v1/auth.py`)
+- Quota configuration: `QuotaConfig` dataclass with `TIER_QUOTAS` dict defining daily/monthly request limits per role per module (`backend/core/quotas.py`)
+- Redis usage tracking: `UsageTracker` with daily/monthly INCR counters, TTL expiry, fail-open on Redis errors (`backend/core/usage.py`)
+- Tier enforcement middleware: `TierEnforcementMiddleware` blocks free users from premium modules (403), enforces quotas (429), increments usage counters (`backend/core/middleware.py`)
+- slowapi rate limiting: per-IP rate limiting (100/min default, 5000/hr application) via slowapi middleware (`backend/core/middleware.py`, `backend/core/config.py`)
+- Admin endpoints: `GET /api/v1/admin/users` (paginated, filterable), `PATCH /api/v1/admin/users/{id}/role`, `GET /api/v1/admin/usage/{id}` (`backend/api/v1/admin.py`)
+- Frontend route guards: `PremiumRoute` component blocks free users with `LockedModulePage` on premium module routes (`frontend/src/core/auth/PremiumRoute.tsx`, `LockedModulePage.tsx`)
+- Module sync fix: `syncFromUser()` now called in `ShellWrapper` when user role changes (`frontend/src/App.tsx`)
+- Shell derives modules from `useModuleStore` instead of props (`frontend/src/core/layout/Shell.tsx`)
+- Sidebar click navigation via `useNavigate` (`frontend/src/core/layout/Sidebar.tsx`)
+- `TierBadge` component with role-based styling (Free/Premium/Admin) in TopBar (`frontend/src/shared/components/TierBadge.tsx`, `frontend/src/core/layout/TopBar.tsx`)
+- ~92 new tests (backend: ~70, frontend: ~22)
+
+### Changed
+
+- Removed per-endpoint `require_role(PREMIUM, ADMIN)` from globe_3d (14 endpoints) and launch_risk (1 endpoint) routers; tier enforcement now handled globally by middleware
+- Endpoints retain `get_current_user` for authentication; tier/quota checks delegated to middleware
+
 ## [0.12.0] - 2026-02-14
 
 ### Added
@@ -171,7 +193,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Testing infrastructure (pytest, pytest-asyncio, Factory Boy, conftest.py)
 - Quality tooling (ruff strict, mypy strict, pip-audit)
 - CI/CD pipeline (GitHub Actions: lint, type-check, test, audit)
-- Documentation structure (`aetharis-docs/` with ADRs, guide, D2 diagrams)
+- Documentation structure (`Aetharis-Vault/` with ADRs, guide, D2 diagrams)
 - ADR-001: Architecture modulaire
 - ADR-002: Stack technique
 - Guide chapter 1: Presentation produit

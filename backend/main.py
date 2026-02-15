@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI
 
+from backend.api.v1.admin import router as admin_router
 from backend.api.v1.auth import router as auth_router
 from backend.api.v1.formulas import router as formulas_router
 from backend.core.exceptions import install_exception_handlers
@@ -24,13 +25,14 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Aetharis",
         description="Modular space operations platform",
-        version="0.4.0",
+        version="0.18.0",
     )
 
-    install_middleware(app)
+    install_middleware(app, registry=registry)
     install_exception_handlers(app)
 
     app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(admin_router, prefix="/api/v1")
     app.include_router(formulas_router, prefix="/api/v1")
     registry.mount_routes(app)
 

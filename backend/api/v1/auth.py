@@ -71,7 +71,7 @@ async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> Token
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
         )
     return TokenResponse(
-        access_token=create_access_token(user.email, settings.secret_key),
+        access_token=create_access_token(user.email, settings.secret_key, role=user.role),
         refresh_token=create_refresh_token(user.email, settings.secret_key),
     )
 
@@ -104,7 +104,7 @@ async def refresh(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive"
         )
     return TokenResponse(
-        access_token=create_access_token(user.email, settings.secret_key),
+        access_token=create_access_token(user.email, settings.secret_key, role=user.role),
         refresh_token=create_refresh_token(user.email, settings.secret_key),
     )
 

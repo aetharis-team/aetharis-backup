@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     spacetrack_password: str | None = None
     external_api_timeout: int = 120
 
+    # Rate limiting
+    rate_limit_default: str = "100/minute"
+    rate_limit_application: str = "5000/hour"
+
     # LLM
     use_local_llm: bool = True
     llm_local_url: str = "http://localhost:1234/v1"

@@ -308,16 +308,6 @@ class TestDataEndpoints:
 
 class TestAssessEndpoint:
     @pytest.mark.anyio
-    async def test_free_user_403(self, lr_client: AsyncClient, lr_auth_headers):
-        """FREE user cannot access /assess."""
-        resp = await lr_client.post(
-            f"{MODULE_PREFIX}/assess",
-            json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
-            headers=lr_auth_headers,
-        )
-        assert resp.status_code == 403
-
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_premium_user_success(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
         mock_fetch.return_value = []

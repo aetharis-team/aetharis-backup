@@ -8,9 +8,8 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.core.deps import get_cache, get_current_user, get_db, require_role
+from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError, ServiceUnavailableError
-from backend.core.models import UserRole
 from backend.modules.launch_risk.config import (
     LAUNCH_SITES,
     TARGET_ORBITS,
@@ -252,7 +251,7 @@ async def data_sources_status(
 @router.post("/assess", response_model=RiskAssessmentResponse)
 async def assess_risk(
     body: RiskAssessmentRequest,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> RiskAssessmentResponse:
