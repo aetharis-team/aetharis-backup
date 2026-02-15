@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 
 from backend.core.models import ApiKey, User, UserSettings
 from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery

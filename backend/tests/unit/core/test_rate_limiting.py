@@ -1,11 +1,8 @@
 """Tests for slowapi rate limiting integration."""
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from slowapi import Limiter
-from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
-from slowapi.util import get_remote_address
 
 from backend.core.middleware import install_rate_limiting
 
