@@ -5,6 +5,9 @@ Plateforme spatiale modulaire. Stack: FastAPI REST + React/TypeScript + PostgreS
 ## Quick Start
 
 ```bash
+python3 dev.py                                          # Full stack (recommended)
+
+# Or manually:
 docker compose up -d                                    # Postgres + Redis
 pip install -e ".[dev]"                                 # Backend deps
 python3 -m pytest backend/tests/ -x --tb=short          # Tests
