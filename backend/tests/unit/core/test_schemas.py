@@ -18,17 +18,17 @@ class TestRegisterRequest:
     """Registration input validation."""
 
     def test_register_request_valid(self) -> None:
-        req = RegisterRequest(email="valid@example.com", password="securepass123")
+        req = RegisterRequest(email="valid@example.com", password="securepass123", consent=True)
         assert req.email == "valid@example.com"
         assert req.password == "securepass123"
 
     def test_register_request_invalid_email(self) -> None:
         with pytest.raises(ValidationError):
-            RegisterRequest(email="not-an-email", password="securepass123")
+            RegisterRequest(email="not-an-email", password="securepass123", consent=True)
 
     def test_register_request_short_password(self) -> None:
         with pytest.raises(ValidationError):
-            RegisterRequest(email="valid@example.com", password="short")
+            RegisterRequest(email="valid@example.com", password="short", consent=True)
 
 
 class TestLoginRequest:

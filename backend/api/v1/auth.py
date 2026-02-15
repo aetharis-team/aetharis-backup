@@ -1,4 +1,6 @@
-"""Auth endpoints: register, login, refresh, me."""
+"""Auth endpoints: register, login, refresh, me, RGPD profile."""
+
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from jose import JWTError
@@ -39,6 +41,8 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
     user = User(
         email=body.email,
         hashed_password=hash_password(body.password),
+        consented_at=datetime.now(UTC),
+        newsletter_opt_in=body.newsletter_opt_in,
     )
     db.add(user)
     try:
