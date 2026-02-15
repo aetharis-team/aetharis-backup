@@ -1,9 +1,10 @@
-"""Middleware stack: request ID, security headers, CORS, tier enforcement."""
+"""Middleware stack: request ID, security headers, CORS, tier enforcement, logging."""
 
 from __future__ import annotations
 
 import json
 import logging
+import time
 import uuid
 from typing import TYPE_CHECKING, Any
 
@@ -13,6 +14,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 
 from backend.core.base_module import ModuleTier
 from backend.core.config import get_settings
+from backend.core.correlation import correlation_id_var
 from backend.core.quotas import resolve_module_from_path
 from backend.core.security import decode_token
 
@@ -22,15 +24,47 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_SKIP_LOG_PREFIXES = ("/health/",)
+
 
 class RequestIdMiddleware(BaseHTTPMiddleware):
-    """Inject X-Request-ID header (preserve client-provided or generate UUID)."""
+    """Inject X-Request-ID header, populate ContextVar and request.state."""
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
-        response = await call_next(request)
-        response.headers["X-Request-ID"] = request_id
-        return response
+        request.state.correlation_id = request_id
+        token = correlation_id_var.set(request_id)
+        try:
+            response = await call_next(request)
+            response.headers["X-Request-ID"] = request_id
+            return response
+        finally:
+            correlation_id_var.reset(token)
+
+
+class RequestLoggingMiddleware(BaseHTTPMiddleware):
+    """Log request method, path, status, and duration for each HTTP request."""
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        path = request.url.path
+        if any(path.startswith(p) for p in _SKIP_LOG_PREFIXES):
+            return await call_next(request)
+
+        start = time.monotonic()
+        status_code = 500
+        try:
+            response = await call_next(request)
+            status_code = response.status_code
+            return response
+        finally:
+            duration_ms = (time.monotonic() - start) * 1000
+            logger.info(
+                "%s %s %d %.1fms",
+                request.method,
+                path,
+                status_code,
+                duration_ms,
+            )
 
 
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
@@ -182,5 +216,8 @@ def install_middleware(
             usage_tracker=usage_tracker,
         )
 
-    # Request ID (innermost -- runs first)
+    # Request logging (after tier enforcement, before request ID)
+    app.add_middleware(RequestLoggingMiddleware)
+
+    # Request ID (innermost -- runs first, sets correlation_id ContextVar)
     app.add_middleware(RequestIdMiddleware)

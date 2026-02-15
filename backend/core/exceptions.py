@@ -5,6 +5,8 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+from backend.core.correlation import get_correlation_id
+
 logger = logging.getLogger(__name__)
 
 
@@ -45,18 +47,38 @@ class ServiceUnavailableError(AetharisError):
         super().__init__(status_code=503, detail=detail)
 
 
+def _resolve_correlation_id(request: Request) -> str | None:
+    """Get correlation_id from request.state, falling back to contextvars."""
+    return getattr(request.state, "correlation_id", None) or get_correlation_id()
+
+
+def _error_body(detail: str, request: Request) -> dict[str, str | None]:
+    """Build a JSON error body with correlation_id when available."""
+    body: dict[str, str | None] = {"detail": detail}
+    cid = _resolve_correlation_id(request)
+    if cid is not None:
+        body["correlation_id"] = cid
+    return body
+
+
 def install_exception_handlers(app: FastAPI) -> None:
     """Register exception handlers on the FastAPI app."""
 
     @app.exception_handler(AetharisError)
     async def aetharis_error_handler(
-        request: Request, exc: AetharisError  # noqa: ARG001
+        request: Request, exc: AetharisError,
     ) -> JSONResponse:
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=_error_body(exc.detail, request),
+        )
 
     @app.exception_handler(Exception)
     async def generic_error_handler(
-        request: Request, exc: Exception  # noqa: ARG001
+        request: Request, exc: Exception,
     ) -> JSONResponse:
         logger.exception("Unhandled exception: %s", exc)
-        return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+        return JSONResponse(
+            status_code=500,
+            content=_error_body("Internal server error", request),
+        )
