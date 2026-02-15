@@ -73,7 +73,7 @@ class TestJSONFormatter:
         assert "exception" in parsed
         assert "ValueError" in parsed["exception"]
 
-    def test_includes_request_id_when_present(self) -> None:
+    def test_includes_correlation_id_when_present(self) -> None:
         from backend.core.logging_config import JSONFormatter
 
         formatter = JSONFormatter()
@@ -81,10 +81,10 @@ class TestJSONFormatter:
             name="test", level=logging.INFO, pathname="", lineno=0,
             msg="msg", args=(), exc_info=None,
         )
-        record.request_id = "abc-123"  # type: ignore[attr-defined]
+        record.correlation_id = "abc-123"  # type: ignore[attr-defined]
         output = formatter.format(record)
         parsed = json.loads(output)
-        assert parsed["request_id"] == "abc-123"
+        assert parsed["correlation_id"] == "abc-123"
 
 
 class TestLogLevel:

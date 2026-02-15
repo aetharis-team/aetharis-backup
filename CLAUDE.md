@@ -29,10 +29,44 @@ python3 -m mypy backend/                                 # Types
 - Pas d'emojis (utiliser [OK], [WARN], [TODO])
 - Repondre en francais quand l'utilisateur ecrit en francais
 
+## Debugging
+
+### Scripts CLI (scripts/debug/)
+
+| Script | Usage | Description |
+|--------|-------|-------------|
+| `debug-health.sh` | `./scripts/debug/debug-health.sh` | Verifie API, PostgreSQL, Redis |
+| `debug-logs.sh` | `./scripts/debug/debug-logs.sh --level ERROR --last 5m` | Recherche dans les logs |
+| `debug-api.sh` | `./scripts/debug/debug-api.sh GET /health/live` | Test endpoint avec details complets |
+| `debug-db.sh` | `./scripts/debug/debug-db.sh tables` | Diagnostics PostgreSQL |
+| `debug-trace.sh` | `./scripts/debug/debug-trace.sh <correlation-id>` | Trace un ID de correlation |
+
+### Workflow de debug standard
+
+1. `debug-health.sh` -- verifier que les services tournent
+2. `debug-logs.sh --level ERROR --last 5m` -- chercher les erreurs recentes
+3. `debug-trace.sh <correlation-id>` -- tracer une requete specifique
+4. `debug-api.sh GET /api/v1/...` -- reproduire le probleme
+5. `debug-db.sh last <table>` -- verifier les donnees
+
+### Conventions logging
+
+- Correlation ID : propage via ContextVar, present dans chaque log et chaque reponse d'erreur
+- Header : `X-Request-ID` (response) -- utiliser pour tracer les requetes
+- Logs JSON en production, pretty-print en dev
+- Pattern de log : `METHOD /path STATUS DURATIONms`
+
+### VS Code
+
+- `scripts/start-debug.sh` -- lance uvicorn avec debugpy (port 5678)
+- `.vscode/launch.json` : FastAPI Debug, Chrome Frontend, Full Stack, pytest
+- Attacher VS Code apres avoir lance le script
+
 ## Source de reference
 
 `../App-RefactorV3/` -- lecture seule, code a migrer
 
 ## Documentation
 
-`../Aetharis-Vault/` -- Vault Obsidian unique, ADRs + guide + diagrammes D2
+- `../Aetharis-Vault/` -- Vault Obsidian unique, ADRs + guide + diagrammes D2
+- `../Aetharis-Vault/Guide/07-debugging.md` -- Guide complet de debugging

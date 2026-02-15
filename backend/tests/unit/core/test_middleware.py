@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -9,7 +10,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend.core.base_module import ModuleManifest, ModuleTier
-from backend.core.middleware import TierEnforcementMiddleware, install_middleware
+from backend.core.correlation import correlation_id_var
+from backend.core.middleware import (
+    RequestLoggingMiddleware,
+    TierEnforcementMiddleware,
+    install_middleware,
+)
 from backend.core.security import create_access_token
 
 SECRET = "test-secret-key-for-unit-tests"
@@ -123,6 +129,98 @@ class TestRequestIdMiddleware:
         client = TestClient(_make_test_app())
         resp = client.get("/test", headers={"X-Request-ID": "my-custom-id"})
         assert resp.headers["x-request-id"] == "my-custom-id"
+
+    def test_sets_correlation_id_contextvar(self) -> None:
+        """RequestIdMiddleware must populate the correlation_id ContextVar."""
+        captured: list[str | None] = []
+
+        app = FastAPI()
+        install_middleware(app)
+
+        @app.get("/capture")
+        async def capture_correlation() -> dict:
+            captured.append(correlation_id_var.get())
+            return {"ok": True}
+
+        client = TestClient(app)
+        client.get("/capture")
+        assert captured[0] is not None
+        assert len(captured[0]) > 0
+
+    def test_contextvar_matches_response_header(self) -> None:
+        """ContextVar value must match the X-Request-ID in the response."""
+        captured: list[str | None] = []
+
+        app = FastAPI()
+        install_middleware(app)
+
+        @app.get("/capture")
+        async def capture_correlation() -> dict:
+            captured.append(correlation_id_var.get())
+            return {"ok": True}
+
+        client = TestClient(app)
+        resp = client.get("/capture")
+        assert captured[0] == resp.headers["x-request-id"]
+
+
+class TestRequestLoggingMiddleware:
+    """Request/response logging middleware."""
+
+    def _make_logging_app(self) -> FastAPI:
+        app = FastAPI()
+        app.add_middleware(RequestLoggingMiddleware)
+
+        @app.get("/ok")
+        async def ok_endpoint() -> dict:
+            return {"status": "ok"}
+
+        @app.post("/echo")
+        async def echo_endpoint() -> dict:
+            return {"echoed": True}
+
+        @app.get("/error")
+        async def error_endpoint() -> None:
+            raise ValueError("boom")
+
+        return app
+
+    def test_logs_request_info(self, caplog: pytest.LogCaptureFixture) -> None:
+        client = TestClient(self._make_logging_app(), raise_server_exceptions=False)
+        with caplog.at_level(logging.INFO, logger="backend.core.middleware"):
+            client.get("/ok")
+        assert any("GET /ok" in r.message and "200" in r.message for r in caplog.records)
+
+    def test_logs_duration_ms(self, caplog: pytest.LogCaptureFixture) -> None:
+        client = TestClient(self._make_logging_app(), raise_server_exceptions=False)
+        with caplog.at_level(logging.INFO, logger="backend.core.middleware"):
+            client.get("/ok")
+        assert any("ms" in r.message for r in caplog.records)
+
+    def test_logs_post_request(self, caplog: pytest.LogCaptureFixture) -> None:
+        client = TestClient(self._make_logging_app(), raise_server_exceptions=False)
+        with caplog.at_level(logging.INFO, logger="backend.core.middleware"):
+            client.post("/echo", json={"data": "test"})
+        assert any("POST /echo" in r.message for r in caplog.records)
+
+    def test_logs_error_responses(self, caplog: pytest.LogCaptureFixture) -> None:
+        client = TestClient(self._make_logging_app(), raise_server_exceptions=False)
+        with caplog.at_level(logging.INFO, logger="backend.core.middleware"):
+            client.get("/error")
+        assert any("500" in r.message for r in caplog.records)
+
+    def test_skips_health_endpoints(self, caplog: pytest.LogCaptureFixture) -> None:
+        app = FastAPI()
+        app.add_middleware(RequestLoggingMiddleware)
+
+        @app.get("/health/live")
+        async def health() -> dict:
+            return {"status": "ok"}
+
+        client = TestClient(app)
+        with caplog.at_level(logging.INFO, logger="backend.core.middleware"):
+            client.get("/health/live")
+        assert not any("/health/live" in r.message for r in caplog.records)
 
 
 class TestSecurityHeaders:

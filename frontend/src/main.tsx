@@ -5,6 +5,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import "./app.css";
 import "./core/i18n/i18n";
+import { initErrorReporter } from "@/shared/utils/errorReporter";
+import { initApiInterceptor } from "@/shared/utils/apiInterceptor";
+
+initErrorReporter();
+initApiInterceptor();
 
 const queryClient = new QueryClient({
   defaultOptions: {

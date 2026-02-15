@@ -3,6 +3,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from backend.core.correlation import correlation_id_var
 from backend.core.exceptions import (
     AetharisError,
     ConflictError,
@@ -11,6 +12,7 @@ from backend.core.exceptions import (
     ServiceUnavailableError,
     install_exception_handlers,
 )
+from backend.core.middleware import RequestIdMiddleware
 
 
 class TestExceptionClasses:
@@ -89,3 +91,56 @@ class TestExceptionHandler:
         resp = client.get("/crash")
         assert resp.status_code == 500
         assert resp.json()["detail"] == "Internal server error"
+
+
+class TestExceptionHandlerCorrelationId:
+    """Error responses include correlation_id when available."""
+
+    def test_aetharis_error_includes_correlation_id(self) -> None:
+        app = FastAPI()
+        app.add_middleware(RequestIdMiddleware)
+        install_exception_handlers(app)
+
+        @app.get("/fail")
+        async def fail() -> None:
+            raise NotFoundError("gone")
+
+        client = TestClient(app, raise_server_exceptions=False)
+        resp = client.get("/fail")
+        body = resp.json()
+        assert body["detail"] == "gone"
+        assert "correlation_id" in body
+        assert body["correlation_id"] == resp.headers["x-request-id"]
+
+    def test_generic_error_includes_correlation_id(self) -> None:
+        app = FastAPI()
+        app.add_middleware(RequestIdMiddleware)
+        install_exception_handlers(app)
+
+        @app.get("/crash")
+        async def crash() -> None:
+            raise RuntimeError("unexpected")
+
+        client = TestClient(app, raise_server_exceptions=False)
+        resp = client.get("/crash")
+        body = resp.json()
+        assert body["detail"] == "Internal server error"
+        assert "correlation_id" in body
+
+    def test_no_correlation_id_without_middleware(self) -> None:
+        """Without RequestIdMiddleware, correlation_id should be absent."""
+        token = correlation_id_var.set(None)
+        try:
+            app = FastAPI()
+            install_exception_handlers(app)
+
+            @app.get("/fail")
+            async def fail() -> None:
+                raise NotFoundError("gone")
+
+            client = TestClient(app, raise_server_exceptions=False)
+            resp = client.get("/fail")
+            body = resp.json()
+            assert "correlation_id" not in body
+        finally:
+            correlation_id_var.reset(token)
