@@ -130,6 +130,25 @@ class TestExternalApiConfig:
         assert settings.openai_api_key is None
 
 
+class TestRateLimitConfig:
+    """Rate limit configuration defaults."""
+
+    def test_rate_limit_default(self) -> None:
+        settings = Settings(_env_file=None)
+        assert settings.rate_limit_default == "100/minute"
+
+    def test_rate_limit_application(self) -> None:
+        settings = Settings(_env_file=None)
+        assert settings.rate_limit_application == "5000/hour"
+
+    def test_rate_limit_custom(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setenv("RATE_LIMIT_DEFAULT", "200/minute")
+        monkeypatch.setenv("RATE_LIMIT_APPLICATION", "10000/hour")
+        settings = Settings(_env_file=None)
+        assert settings.rate_limit_default == "200/minute"
+        assert settings.rate_limit_application == "10000/hour"
+
+
 class TestSettingsGetFunction:
     """get_settings() should return a cached singleton."""
 

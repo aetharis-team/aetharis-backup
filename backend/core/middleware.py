@@ -113,6 +113,26 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         )
 
 
+def install_rate_limiting(app: FastAPI, *, default_limit: str | None = None) -> None:
+    """Install slowapi rate limiting on the app."""
+    from slowapi import Limiter, _rate_limit_exceeded_handler
+    from slowapi.errors import RateLimitExceeded
+    from slowapi.middleware import SlowAPIMiddleware
+    from slowapi.util import get_remote_address
+
+    settings = get_settings()
+    limit = default_limit or settings.rate_limit_default
+
+    limiter = Limiter(
+        key_func=get_remote_address,
+        default_limits=[limit],
+        storage_uri="memory://",
+    )
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_middleware(SlowAPIMiddleware)
+
+
 def install_middleware(
     app: FastAPI,
     *,
@@ -130,6 +150,9 @@ def install_middleware(
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-Request-ID"],
     )
+
+    # Rate limiting (after CORS, before security headers)
+    install_rate_limiting(app)
 
     # Security headers
     app.add_middleware(SecurityHeadersMiddleware)
