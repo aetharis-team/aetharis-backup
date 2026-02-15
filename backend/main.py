@@ -34,18 +34,36 @@ registry.register(Globe3DModule())
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Start/stop the pipeline scheduler when the app runs."""
+    """Seed formulas + start/stop pipeline scheduler."""
+    import logging
+
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from backend.core.database import create_async_engine_from_url
+
+    logger = logging.getLogger(__name__)
     settings = get_settings()
+
+    engine = create_async_engine_from_url(settings.database_url)
+    session_maker = async_sessionmaker(engine, expire_on_commit=False)
+
+    # Seed formulas on startup
+    try:
+        from backend.shared.formula_seed import seed_formulas
+
+        async with session_maker() as db:
+            count = await seed_formulas(db)
+            if count:
+                logger.info("Seeded %d formula(s)", count)
+    except Exception:
+        logger.warning("Formula seeding failed (DB may not be ready)")
+
     if settings.scheduler_enabled:
         import redis.asyncio as aioredis
-        from sqlalchemy.ext.asyncio import async_sessionmaker
 
-        from backend.core.database import create_async_engine_from_url
         from backend.core.scheduler import PipelineScheduler
         from backend.shared.cache import RedisCache
 
-        engine = create_async_engine_from_url(settings.database_url)
-        session_maker = async_sessionmaker(engine, expire_on_commit=False)
         r = aioredis.from_url(settings.redis_url)
         cache = RedisCache(redis=r)
 
@@ -59,6 +77,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     yield
     if hasattr(app.state, "scheduler"):
         app.state.scheduler.stop()
+    await engine.dispose()
 
 
 def create_app() -> FastAPI:

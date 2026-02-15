@@ -19,6 +19,18 @@ vi.mock("./api", () => ({
   useAssessRisk: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock("react-katex", () => ({
+  InlineMath: ({ math }: { math: string }) => <span>{math}</span>,
+  BlockMath: ({ math }: { math: string }) => <div>{math}</div>,
+}));
+
+vi.mock("@/api/hooks/useFormulas", () => ({
+  useModuleFormulas: () => ({ data: { formulas: [], total: 0, offset: 0, limit: 50 }, isLoading: false, error: null }),
+  useUserOverrides: () => ({ data: [], isLoading: false }),
+  useUpdateOverride: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteOverride: () => ({ mutate: vi.fn() }),
+}));
+
 function createWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Wrapper({ children }: { children: React.ReactNode }) {
@@ -33,12 +45,13 @@ function createWrapper() {
 }
 
 describe("LaunchRiskPage", () => {
-  it("renders title and 3 tabs", () => {
+  it("renders title and 4 tabs", () => {
     render(<LaunchRiskPage />, { wrapper: createWrapper() });
     expect(screen.getByText("Launch Risk")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Config" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Results" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Windows" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Options" })).toBeInTheDocument();
   });
 
   it("defaults to Config tab active", () => {
@@ -61,5 +74,13 @@ describe("LaunchRiskPage", () => {
     await user.click(screen.getByRole("tab", { name: "Windows" }));
     expect(screen.getByRole("tab", { name: "Windows" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText(/No launch windows available/)).toBeInTheDocument();
+  });
+
+  it("switches to Options tab", async () => {
+    const user = userEvent.setup();
+    render(<LaunchRiskPage />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    expect(screen.getByRole("tab", { name: "Options" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(/no formulas/i)).toBeInTheDocument();
   });
 });

@@ -1,6 +1,6 @@
 {
   "title": "Administration",
-  "tabs": { "users": "Users", "pipeline": "Pipeline", "usage": "Usage" },
+  "tabs": { "users": "Users", "pipeline": "Pipeline", "usage": "Usage", "formulas": "Formulas" },
   "users": {
     "allRoles": "All roles",
     "email": "Email",

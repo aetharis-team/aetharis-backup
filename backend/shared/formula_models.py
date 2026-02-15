@@ -77,3 +77,28 @@ class FormulaVersion(Base):
     )
 
     formula: Mapped["Formula"] = relationship("Formula", back_populates="versions")
+
+
+class UserFormulaOverride(Base):
+    """Per-user parameter overrides for a formula."""
+
+    __tablename__ = "shared_user_formula_overrides"
+    __table_args__ = (
+        UniqueConstraint("user_id", "formula_key", name="uq_user_formula_override"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    formula_key: Mapped[str] = mapped_column(String(150), nullable=False, index=True)
+    parameters: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
+        nullable=False,
+    )

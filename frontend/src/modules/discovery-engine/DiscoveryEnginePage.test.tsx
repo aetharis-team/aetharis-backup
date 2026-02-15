@@ -21,6 +21,18 @@ vi.mock("./api", () => ({
   useStats: () => ({ data: undefined, isLoading: false }),
 }));
 
+vi.mock("react-katex", () => ({
+  InlineMath: ({ math }: { math: string }) => <span>{math}</span>,
+  BlockMath: ({ math }: { math: string }) => <div>{math}</div>,
+}));
+
+vi.mock("@/api/hooks/useFormulas", () => ({
+  useModuleFormulas: () => ({ data: { formulas: [], total: 0, offset: 0, limit: 50 }, isLoading: false, error: null }),
+  useUserOverrides: () => ({ data: [], isLoading: false }),
+  useUpdateOverride: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteOverride: () => ({ mutate: vi.fn() }),
+}));
+
 function createWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Wrapper({ children }: { children: React.ReactNode }) {
@@ -35,13 +47,14 @@ function createWrapper() {
 }
 
 describe("DiscoveryEnginePage", () => {
-  it("renders title and 4 tabs", () => {
+  it("renders title and 5 tabs", () => {
     render(<DiscoveryEnginePage />, { wrapper: createWrapper() });
     expect(screen.getByText("Discovery Engine")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Scan" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "POIs" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Rules" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Stats" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Options" })).toBeInTheDocument();
   });
 
   it("defaults to Scan tab active", () => {
@@ -63,5 +76,13 @@ describe("DiscoveryEnginePage", () => {
     render(<DiscoveryEnginePage />, { wrapper: createWrapper() });
     await user.click(screen.getByRole("tab", { name: "Stats" }));
     expect(screen.getByText(/no statistics/i)).toBeInTheDocument();
+  });
+
+  it("switches to Options tab", async () => {
+    const user = userEvent.setup();
+    render(<DiscoveryEnginePage />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    expect(screen.getByRole("tab", { name: "Options" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(/no formulas/i)).toBeInTheDocument();
   });
 });

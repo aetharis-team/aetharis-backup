@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Tabs } from "@/shared/components";
+import { FormulaParameterPanel, Tabs } from "@/shared/components";
 import ScanTab from "./tabs/ScanTab";
 import POIsTab from "./tabs/POIsTab";
 import RulesTab from "./tabs/RulesTab";
@@ -16,6 +16,7 @@ export default function DiscoveryEnginePage() {
     { id: "pois" as const, label: t("discoveryEngine.tabs.pois") },
     { id: "rules" as const, label: t("discoveryEngine.tabs.rules") },
     { id: "stats" as const, label: t("discoveryEngine.tabs.stats") },
+    { id: "options" as const, label: t("discoveryEngine.tabs.options") },
   ];
 
   return (
@@ -27,6 +28,7 @@ export default function DiscoveryEnginePage() {
         {activeTab === "pois" && <POIsTab />}
         {activeTab === "rules" && <RulesTab />}
         {activeTab === "stats" && <StatsTab />}
+        {activeTab === "options" && <FormulaParameterPanel module="discovery_engine" />}
       </div>
     </div>
   );

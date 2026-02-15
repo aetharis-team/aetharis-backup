@@ -1,9 +1,10 @@
 """FormulaProvider: coefficient loader for services.
 
-Triple-layer fallback:
-1. DB (primary) via FormulaRepository.load()
-2. SEED_FORMULAS (fallback if DB empty/unavailable)
-3. Defaults in service signatures (if everything fails)
+Four-layer fallback:
+1. User overrides (per-user parameter customisation)
+2. DB global (shared_formulas table)
+3. SEED_FORMULAS (fallback if DB empty/unavailable)
+4. Defaults in service signatures (if everything fails)
 """
 
 from __future__ import annotations
@@ -12,6 +13,8 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    import uuid
+
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -66,3 +69,22 @@ class FormulaProvider:
         if isinstance(val, dict) and "default" in val:
             return val["default"]
         return val
+
+    async def get_coefficient_for_user(
+        self, user_id: uuid.UUID, key: str, param: str, default: Any = None
+    ) -> Any:
+        """Get a coefficient with 4-level fallback: user override -> DB -> seed -> default."""
+        # 1. Check user override
+        if self._db is not None:
+            try:
+                from backend.shared.formula_repository import FormulaRepository
+
+                repo = FormulaRepository(self._db)
+                override = await repo.get_user_override(user_id, key)
+                if override is not None and param in override.parameters:
+                    return override.parameters[param]
+            except Exception:
+                logger.warning("Failed to load user override for %s/%s", user_id, key)
+
+        # 2-3-4. Fall through to existing get_coefficient (DB/seed/default)
+        return self.get_coefficient(key, param, default)

@@ -4,6 +4,7 @@ import Tabs from "@/shared/components/Tabs";
 import UsersTab from "./tabs/UsersTab";
 import PipelineTab from "./tabs/PipelineTab";
 import UsageTab from "./tabs/UsageTab";
+import FormulasTab from "./tabs/FormulasTab";
 
 export default function AdminPage() {
   const { t } = useTranslation("admin");
@@ -13,6 +14,7 @@ export default function AdminPage() {
     { id: "users", label: t("tabs.users") },
     { id: "pipeline", label: t("tabs.pipeline") },
     { id: "usage", label: t("tabs.usage") },
+    { id: "formulas", label: t("tabs.formulas") },
   ];
 
   return (
@@ -25,6 +27,7 @@ export default function AdminPage() {
         {activeTab === "users" && <UsersTab />}
         {activeTab === "pipeline" && <PipelineTab />}
         {activeTab === "usage" && <UsageTab />}
+        {activeTab === "formulas" && <FormulasTab />}
       </div>
     </div>
   );

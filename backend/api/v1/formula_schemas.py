@@ -109,3 +109,25 @@ class FormulaVersionListResponse(BaseModel):
 
     versions: list[FormulaVersionResponse]
     current_version: int
+
+
+# -- User override schemas ---------------------------------------------------
+
+
+class UserFormulaOverrideResponse(BaseModel):
+    """User-specific parameter override."""
+
+    model_config = {"from_attributes": True}
+
+    id: uuid.UUID
+    user_id: uuid.UUID
+    formula_key: str
+    parameters: dict[str, Any]
+    created_at: datetime
+    updated_at: datetime
+
+
+class UserFormulaOverrideUpdate(BaseModel):
+    """Create or update a user override."""
+
+    parameters: dict[str, Any]

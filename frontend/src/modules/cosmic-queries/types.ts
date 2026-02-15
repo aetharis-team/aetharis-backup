@@ -116,7 +116,7 @@ export interface SavedQueryEntry {
 
 // -- UI types ----------------------------------------------------------------
 
-export type TabId = "search" | "results" | "anomalies" | "history";
+export type TabId = "search" | "results" | "anomalies" | "history" | "options";
 export type AnomalyType = "photometric" | "astrometric" | "color" | "missing";
 export type AnomalySeverity = "high" | "medium" | "low";
 

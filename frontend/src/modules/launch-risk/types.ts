@@ -1,6 +1,6 @@
 // -- UI types ----------------------------------------------------------------
 
-export type TabId = "config" | "results" | "windows";
+export type TabId = "config" | "results" | "windows" | "options";
 
 // -- Request types -----------------------------------------------------------
 

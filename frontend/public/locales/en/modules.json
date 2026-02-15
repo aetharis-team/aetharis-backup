@@ -1,7 +1,7 @@
 {
   "cosmicQueries": {
     "title": "Cosmic Queries",
-    "tabs": { "search": "Search", "results": "Results", "anomalies": "Anomalies", "history": "History" },
+    "tabs": { "search": "Search", "results": "Results", "anomalies": "Anomalies", "history": "History", "options": "Options" },
     "search": {
       "catalogSearch": "Catalog Search",
       "crossMatch": "Cross-match",
@@ -80,7 +80,7 @@
   },
   "discoveryEngine": {
     "title": "Discovery Engine",
-    "tabs": { "scan": "Scan", "pois": "POIs", "rules": "Rules", "stats": "Stats" },
+    "tabs": { "scan": "Scan", "pois": "POIs", "rules": "Rules", "stats": "Stats", "options": "Options" },
     "scan": {
       "sourcesScanned": "Sources scanned",
       "anomaliesFound": "Anomalies found",
@@ -147,7 +147,7 @@
   },
   "launchRisk": {
     "title": "Launch Risk",
-    "tabs": { "config": "Config", "results": "Results", "windows": "Windows" },
+    "tabs": { "config": "Config", "results": "Results", "windows": "Windows", "options": "Options" },
     "config": {
       "launchDate": "Launch Date/Time (optional)",
       "assessRisk": "Assess Risk",
@@ -193,7 +193,16 @@
       "unit": "obj/1000 km3"
     },
     "windows": {
-      "empty": "No launch windows available. Run an assessment first."
+      "empty": "No launch windows available. Run an assessment first.",
+      "best": "Best",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "dayN": "Day {{n}}",
+      "score": "Score",
+      "rec_optimal": "optimal",
+      "rec_preferred": "preferred",
+      "rec_acceptable": "acceptable",
+      "rec_elevated": "elevated"
     }
   },
   "globe3d": {

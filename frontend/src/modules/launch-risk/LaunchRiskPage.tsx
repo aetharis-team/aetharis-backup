@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Tabs, LoadingSpinner } from "@/shared/components";
+import { FormulaParameterPanel, LoadingSpinner, Tabs } from "@/shared/components";
 import { useSites, useOrbits, useAssessRisk } from "./api";
 import ConfigTab from "./tabs/ConfigTab";
 import ResultsTab from "./tabs/ResultsTab";
@@ -14,6 +14,7 @@ export default function LaunchRiskPage() {
     { id: "config" as const, label: t("launchRisk.tabs.config") },
     { id: "results" as const, label: t("launchRisk.tabs.results") },
     { id: "windows" as const, label: t("launchRisk.tabs.windows") },
+    { id: "options" as const, label: t("launchRisk.tabs.options") },
   ];
   const [activeTab, setActiveTab] = useState<TabId>("config");
   const [assessmentResult, setAssessmentResult] = useState<RiskAssessmentResponse | null>(null);
@@ -58,6 +59,7 @@ export default function LaunchRiskPage() {
         {activeTab === "windows" && (
           <WindowsTab windows={assessmentResult?.optimal_windows ?? []} />
         )}
+        {activeTab === "options" && <FormulaParameterPanel module="launch_risk" />}
       </div>
     </div>
   );

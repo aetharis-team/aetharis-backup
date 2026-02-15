@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, select
 
-from backend.shared.formula_models import Formula, FormulaVersion
+from backend.shared.formula_models import Formula, FormulaVersion, UserFormulaOverride
 
 if TYPE_CHECKING:
     import uuid
@@ -248,3 +248,51 @@ class FormulaRepository:
         if inserted:
             await self._db.flush()
         return inserted
+
+    # -- User overrides -------------------------------------------------------
+
+    async def get_user_overrides(self, user_id: uuid.UUID) -> list[UserFormulaOverride]:
+        result = await self._db.execute(
+            select(UserFormulaOverride)
+            .where(UserFormulaOverride.user_id == user_id)
+            .order_by(UserFormulaOverride.formula_key)
+        )
+        return list(result.scalars().all())
+
+    async def get_user_override(
+        self, user_id: uuid.UUID, formula_key: str
+    ) -> UserFormulaOverride | None:
+        result = await self._db.execute(
+            select(UserFormulaOverride).where(
+                UserFormulaOverride.user_id == user_id,
+                UserFormulaOverride.formula_key == formula_key,
+            )
+        )
+        return result.scalar_one_or_none()
+
+    async def upsert_user_override(
+        self, user_id: uuid.UUID, formula_key: str, parameters: dict[str, Any]
+    ) -> UserFormulaOverride:
+        existing = await self.get_user_override(user_id, formula_key)
+        if existing is not None:
+            existing.parameters = parameters
+            existing.updated_at = datetime.now(UTC)
+            await self._db.flush()
+            return existing
+
+        override = UserFormulaOverride(
+            user_id=user_id,
+            formula_key=formula_key,
+            parameters=parameters,
+        )
+        self._db.add(override)
+        await self._db.flush()
+        return override
+
+    async def delete_user_override(self, user_id: uuid.UUID, formula_key: str) -> bool:
+        existing = await self.get_user_override(user_id, formula_key)
+        if existing is None:
+            return False
+        await self._db.delete(existing)
+        await self._db.flush()
+        return True
