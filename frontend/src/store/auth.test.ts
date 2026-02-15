@@ -22,6 +22,9 @@ const mockUser: UserResponse = {
   role: "user",
   is_active: true,
   created_at: "2026-01-01T00:00:00Z",
+  consented_at: "2026-01-01T00:00:00Z",
+  newsletter_opt_in: false,
+  deletion_requested_at: null,
 };
 
 describe("Auth Store", () => {
@@ -151,10 +154,12 @@ describe("Auth Store", () => {
     const { apiClient } = await import("@/api/client");
     vi.mocked(apiClient.post).mockResolvedValue({ data: mockUser });
 
-    await useAuthStore.getState().register("test@example.com", "password123");
+    await useAuthStore.getState().register("test@example.com", "password123", true, false);
     expect(apiClient.post).toHaveBeenCalledWith("/auth/register", {
       email: "test@example.com",
       password: "password123",
+      consent: true,
+      newsletter_opt_in: false,
     });
   });
 
