@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner } from "@/shared/components";
 import CoordinateInput from "../components/CoordinateInput";
@@ -72,11 +72,13 @@ export default function SearchTab({ onResults }: SearchTabProps) {
 
   // Forward results to parent
   const activeQuery = mode === "search" ? catalogQuery : crossmatchQuery;
-  if (activeQuery.data && (searchEnabled || crossmatchEnabled)) {
-    onResults(activeQuery.data);
-    setSearchEnabled(false);
-    setCrossmatchEnabled(false);
-  }
+  useEffect(() => {
+    if (activeQuery.data && (searchEnabled || crossmatchEnabled)) {
+      onResults(activeQuery.data);
+      setSearchEnabled(false);
+      setCrossmatchEnabled(false);
+    }
+  }, [activeQuery.data, searchEnabled, crossmatchEnabled, onResults]);
 
   const validate = useCallback(() => {
     const errs: Record<string, string> = {};
