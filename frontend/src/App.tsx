@@ -7,6 +7,7 @@ import Register from "@/core/auth/Register";
 import AdminRoute from "@/core/auth/AdminRoute";
 import PremiumRoute from "@/core/auth/PremiumRoute";
 import Shell from "@/core/layout/Shell";
+import CookieBanner from "@/shared/components/CookieBanner";
 import CosmicQueriesPage from "@/modules/cosmic-queries/CosmicQueriesPage";
 import DiscoveryEnginePage from "@/modules/discovery-engine/DiscoveryEnginePage";
 import LaunchRiskPage from "@/modules/launch-risk/LaunchRiskPage";
@@ -52,6 +53,8 @@ function ShellWrapper() {
 
 export default function App() {
   return (
+    <>
+    <CookieBanner />
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
@@ -89,5 +92,6 @@ export default function App() {
         </Route>
       </Route>
     </Routes>
+    </>
   );
 }

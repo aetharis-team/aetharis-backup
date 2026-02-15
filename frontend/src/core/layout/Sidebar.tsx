@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import {
   Telescope,
   Sparkles,
@@ -35,6 +36,7 @@ interface SidebarProps {
 }
 
 export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) {
+  const { t } = useTranslation("common");
   const location = useLocation();
   const navigate = useNavigate();
   const clearAuth = useAuthStore((s) => s.clearAuth);
@@ -133,7 +135,7 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
             }`}
           >
             <Shield size={20} />
-            {!collapsed && <span>Admin</span>}
+            {!collapsed && <span>{t("nav.admin")}</span>}
           </button>
         </div>
       )}
@@ -145,11 +147,11 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
         )}
         <button
           onClick={clearAuth}
-          aria-label="Logout"
+          aria-label={t("nav.logout")}
           className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-text-secondary hover:bg-slate hover:text-flare"
         >
           <LogOut size={16} />
-          {!collapsed && <span>Logout</span>}
+          {!collapsed && <span>{t("nav.logout")}</span>}
         </button>
       </div>
     </motion.aside>
