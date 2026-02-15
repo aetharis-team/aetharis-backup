@@ -50,7 +50,7 @@ dependencies = [
     # Formula evaluation
     "asteval>=1.0.5",
     # LLM client
-    "openai>=1.55.0",
+    "lmstudio>=1.5.0",
     # Scheduling
     "apscheduler>=3.10,<4",
     # Rate limiting

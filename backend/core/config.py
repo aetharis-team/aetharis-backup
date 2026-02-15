@@ -53,10 +53,8 @@ class Settings(BaseSettings):
 
     # LLM
     use_local_llm: bool = True
-    llm_local_url: str = "http://localhost:1234/v1"
-    openai_api_key: str | None = None
+    llm_local_url: str = "ws://localhost:1234"
     llm_local_model: str = "zai-org/glm-4.7-flash"
-    llm_local_api_key: str = "sk-no-key-required"
     llm_timeout: int = 60
 
     @model_validator(mode="after")
