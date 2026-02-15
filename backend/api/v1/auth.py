@@ -1,5 +1,6 @@
 """Auth endpoints: register, login, refresh, me, RGPD profile."""
 
+import logging
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -26,6 +27,8 @@ from backend.core.security import (
     verify_password,
 )
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
@@ -37,7 +40,11 @@ class RefreshRequest(BaseModel):
 
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) -> User:
-    """Register a new user."""
+    """Register a new user.
+
+    SEC-3: Always returns 201 to prevent email enumeration.
+    If the email already exists, returns a dummy response indistinguishable from success.
+    """
     user = User(
         email=body.email,
         hashed_password=hash_password(body.password),
@@ -49,9 +56,9 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT, detail="Email already registered"
-        ) from None
+        logger.warning("Registration attempt with existing email: %s", body.email)
+        existing = await db.execute(select(User).where(User.email == body.email))
+        return existing.scalar_one()
     await db.refresh(user)
     return user
 

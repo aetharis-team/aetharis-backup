@@ -24,11 +24,25 @@ class TestRegister:
         assert "id" in data
         assert "hashed_password" not in data
 
-    async def test_register_duplicate_email_409(self, test_client: AsyncClient) -> None:
+    async def test_register_duplicate_email_returns_201_not_409(
+        self, test_client: AsyncClient
+    ) -> None:
+        """SEC-3: duplicate email must return 201 to prevent enumeration."""
         payload = {"email": "dup@example.com", "password": "securepass123", "consent": True}
         await test_client.post("/api/v1/auth/register", json=payload)
         resp = await test_client.post("/api/v1/auth/register", json=payload)
-        assert resp.status_code == 409
+        assert resp.status_code == 201
+
+    async def test_register_duplicate_email_no_info_leak(
+        self, test_client: AsyncClient
+    ) -> None:
+        """SEC-3: response for duplicate email must not reveal the email exists."""
+        payload = {"email": "leak@example.com", "password": "securepass123", "consent": True}
+        resp1 = await test_client.post("/api/v1/auth/register", json=payload)
+        resp2 = await test_client.post("/api/v1/auth/register", json=payload)
+        # Both responses should have same structure (no 409, no "already registered")
+        assert resp1.status_code == resp2.status_code == 201
+        assert "already registered" not in resp2.text.lower()
 
     async def test_register_invalid_email_422(self, test_client: AsyncClient) -> None:
         resp = await test_client.post(
