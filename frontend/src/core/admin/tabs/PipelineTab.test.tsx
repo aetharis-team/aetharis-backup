@@ -89,7 +89,7 @@ describe("PipelineTab", () => {
     const user = userEvent.setup();
     renderTab();
     const triggerButtons = screen.getAllByText("Trigger");
-    await user.click(triggerButtons[0]);
+    await user.click(triggerButtons[0]!);
     expect(mockTrigger).toHaveBeenCalledWith("refresh_tle");
   });
 

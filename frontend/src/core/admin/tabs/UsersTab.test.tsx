@@ -61,7 +61,7 @@ describe("UsersTab", () => {
     vi.mocked(api.useUsers).mockReturnValue({
       data: { users: [], total: 0 },
       isLoading: false,
-    } as ReturnType<typeof api.useUsers>);
+    } as unknown as ReturnType<typeof api.useUsers>);
     renderTab();
     expect(screen.getByText("No users found")).toBeInTheDocument();
   });

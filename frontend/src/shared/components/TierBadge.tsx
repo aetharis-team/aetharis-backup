@@ -11,14 +11,14 @@ export default function TierBadge() {
 
   if (!role) return null;
 
-  const config = TIER_CONFIG[role] ?? TIER_CONFIG.user;
+  const config = TIER_CONFIG[role] ?? TIER_CONFIG["user"]!;
 
   return (
     <span
       data-testid="tier-badge"
-      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${config.className}`}
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${config!.className}`}
     >
-      {config.label}
+      {config!.label}
     </span>
   );
 }

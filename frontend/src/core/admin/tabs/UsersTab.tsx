@@ -16,9 +16,9 @@ const ROLES = [
 
 const PAGE_SIZE = 20;
 
-const ROLE_VARIANTS: Record<string, "default" | "info" | "success" | "warning"> = {
-  user: "default",
-  premium: "info",
+const ROLE_VARIANTS: Record<string, "info" | "success" | "warning" | "danger"> = {
+  user: "info",
+  premium: "success",
   admin: "warning",
 };
 
@@ -39,7 +39,7 @@ export default function UsersTab() {
       key: "role",
       header: "Role",
       render: (user) => (
-        <Badge variant={ROLE_VARIANTS[user.role] ?? "default"}>{user.role}</Badge>
+        <Badge variant={ROLE_VARIANTS[user.role] ?? "info"}>{user.role}</Badge>
       ),
     },
     {

@@ -23,11 +23,11 @@ const SOURCES = [
 
 const PAGE_SIZE = 10;
 
-const STATUS_VARIANTS: Record<string, "default" | "info" | "success" | "warning"> = {
+const STATUS_VARIANTS: Record<string, "info" | "success" | "warning" | "danger"> = {
   success: "success",
   running: "info",
-  pending: "default",
-  failed: "warning",
+  pending: "info",
+  failed: "danger",
 };
 
 export default function PipelineTab() {
@@ -99,7 +99,7 @@ export default function PipelineTab() {
       key: "status",
       header: "Status",
       render: (r) => (
-        <Badge variant={STATUS_VARIANTS[r.status] ?? "default"}>{r.status}</Badge>
+        <Badge variant={STATUS_VARIANTS[r.status] ?? "info"}>{r.status}</Badge>
       ),
     },
     {
