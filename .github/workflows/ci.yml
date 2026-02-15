@@ -60,7 +60,7 @@ jobs:
           REDIS_URL: redis://localhost:6379/0
           SECRET_KEY: test-secret-key
           APP_ENV: test
-        run: pytest backend/tests/ -x --tb=short -q
+        run: pytest backend/tests/ -x --tb=short -q --cov=backend --cov-report=term-missing --cov-fail-under=80
 
       - name: Pip audit
         run: pip-audit --strict --desc
@@ -80,6 +80,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npx vitest run
       - run: npm run build
 
