@@ -50,6 +50,8 @@ dependencies = [
     "asteval>=1.0.5",
     # LLM client
     "openai>=1.55.0",
+    # Scheduling
+    "apscheduler>=3.10,<4",
     # Rate limiting
     "slowapi>=0.1.9",
     # Environment
