@@ -7,6 +7,7 @@ import { I18nextProvider } from "react-i18next";
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import modulesEn from "../../public/locales/en/modules.json";
+import adminEn from "../../public/locales/en/admin.json";
 
 // Test i18n instance with inline resources (no HTTP backend)
 const testI18n = i18n.createInstance();
@@ -32,7 +33,7 @@ testI18n.use(initReactI18next).init({
         validation: { emailInvalid: "Invalid email address", passwordMin: "Password must be at least 8 characters", passwordRequired: "Password is required", passwordMismatch: "Passwords do not match", consentRequired: "You must accept the privacy policy" },
       },
       modules: modulesEn,
-      admin: {},
+      admin: adminEn,
       settings: {},
       legal: {},
     },

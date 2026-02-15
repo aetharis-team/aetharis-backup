@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import UsersTab from "./UsersTab";
 import * as api from "../api";
 
@@ -24,11 +26,13 @@ vi.mock("../api", () => ({
 function renderTab() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter>
-        <UsersTab />
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <I18nextProvider i18n={testI18n}>
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <UsersTab />
+        </MemoryRouter>
+      </QueryClientProvider>
+    </I18nextProvider>,
   );
 }
 

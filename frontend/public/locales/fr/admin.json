@@ -1,0 +1,47 @@
+{
+  "title": "Administration",
+  "tabs": { "users": "Utilisateurs", "pipeline": "Pipeline", "usage": "Utilisation" },
+  "users": {
+    "allRoles": "Tous les roles",
+    "email": "Email",
+    "role": "Role",
+    "created": "Cree le",
+    "actions": "Actions",
+    "changeRole": "Changer le role",
+    "loading": "Chargement...",
+    "noUsers": "Aucun utilisateur trouve"
+  },
+  "pipeline": {
+    "healthTitle": "Sante des sources de donnees",
+    "healthy": "sain",
+    "unhealthy": "defaillant",
+    "cacheTitle": "Cache",
+    "hits": "Hits :",
+    "misses": "Misses :",
+    "sets": "Sets :",
+    "keys": "Cles :",
+    "jobsTitle": "Jobs planifies",
+    "job": "Job",
+    "id": "ID",
+    "nextRun": "Prochaine exec",
+    "trigger": "Declencher",
+    "schedulerOff": "Scheduler non actif",
+    "historyTitle": "Historique des executions",
+    "allSources": "Toutes les sources",
+    "source": "Source",
+    "status": "Statut",
+    "started": "Demarre le",
+    "records": "Enregistrements",
+    "triggeredBy": "Declenche par",
+    "error": "Erreur",
+    "noRuns": "Aucune execution de pipeline"
+  },
+  "usage": {
+    "selectUser": "Selectionnez un utilisateur",
+    "loading": "Chargement de l'utilisation...",
+    "module": "Module",
+    "daily": "Quotidien",
+    "monthly": "Mensuel",
+    "noData": "Aucune donnee d'utilisation"
+  }
+}

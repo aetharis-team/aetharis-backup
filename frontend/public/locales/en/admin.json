@@ -1,0 +1,47 @@
+{
+  "title": "Administration",
+  "tabs": { "users": "Users", "pipeline": "Pipeline", "usage": "Usage" },
+  "users": {
+    "allRoles": "All roles",
+    "email": "Email",
+    "role": "Role",
+    "created": "Created",
+    "actions": "Actions",
+    "changeRole": "Change role",
+    "loading": "Loading...",
+    "noUsers": "No users found"
+  },
+  "pipeline": {
+    "healthTitle": "Data Source Health",
+    "healthy": "healthy",
+    "unhealthy": "unhealthy",
+    "cacheTitle": "Cache",
+    "hits": "Hits:",
+    "misses": "Misses:",
+    "sets": "Sets:",
+    "keys": "Keys:",
+    "jobsTitle": "Scheduled Jobs",
+    "job": "Job",
+    "id": "ID",
+    "nextRun": "Next run",
+    "trigger": "Trigger",
+    "schedulerOff": "Scheduler not running",
+    "historyTitle": "Run History",
+    "allSources": "All sources",
+    "source": "Source",
+    "status": "Status",
+    "started": "Started",
+    "records": "Records",
+    "triggeredBy": "Triggered by",
+    "error": "Error",
+    "noRuns": "No pipeline runs yet"
+  },
+  "usage": {
+    "selectUser": "Select a user",
+    "loading": "Loading usage...",
+    "module": "Module",
+    "daily": "Daily",
+    "monthly": "Monthly",
+    "noData": "No usage data"
+  }
+}
