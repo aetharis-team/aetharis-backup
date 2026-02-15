@@ -16,6 +16,7 @@ from backend.core.config import get_settings
 from backend.core.deps import get_db
 from backend.core.exceptions import install_exception_handlers
 from backend.core.health import HealthService
+from backend.core.logging_config import setup_logging
 from backend.core.middleware import install_middleware
 from backend.core.module_registry import ModuleRegistry
 from backend.modules.cosmic_queries import CosmicQueriesModule
@@ -62,6 +63,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
+    settings = get_settings()
+    setup_logging(app_env=settings.app_env, log_level=settings.log_level)
+
     app = FastAPI(
         title="Aetharis",
         description="Modular space operations platform",
