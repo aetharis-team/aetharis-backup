@@ -5,12 +5,7 @@
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
 | F-015 | CRITIQUE | GitHub | Globe 3D crash complet (resium/React incompatibilite) | frontend/src/modules/globe-3d/ | #21 | 2026-02-15 |
-| F-016 | HAUT | GitHub | POST /debug/client-errors retourne 503 | backend/api/v1/debug.py | #22 | 2026-02-15 |
-| F-017 | HAUT | GitHub | Probabilite de succes 7450% dans Launch Risk | backend/modules/launch_risk/service.py | #19 | 2026-02-15 |
-| F-018 | HAUT | GitHub | Resultats crossmatch perdus apres completion | frontend/src/modules/cosmic-queries/ | #18 | 2026-02-15 |
-| F-019 | MOYEN | GitHub | React setState pendant render (2 occurrences) | frontend/src/modules/cosmic-queries/ | #17 | 2026-02-15 |
-| F-020 | MOYEN | GitHub | Bouton Rechercher disabled pour RA=0, Dec=0 | frontend/src/modules/cosmic-queries/tabs/SearchTab.tsx | #16 | 2026-02-15 |
-| F-021 | MOYEN | GitHub | Densite orbitale "unknown" + labels non traduits | backend+frontend launch-risk | #20 | 2026-02-15 |
+| F-018 | HAUT | GitHub | Resultats crossmatch perdus apres completion (probable fix par F-019) | frontend/src/modules/cosmic-queries/ | #18 | 2026-02-15 |
 | F-022 | BAS | GitHub | CVE esbuild vitest/vite (dev-only) | frontend/package.json | #10 | 2026-02-15 |
 | F-023 | BAS | GitHub | Eval migration frontend (React 19, router v7) | frontend/package.json | #9 | 2026-02-15 |
 
@@ -31,3 +26,8 @@
 | F-012 | JWT TTL trop long (30min) | Reduit `DEFAULT_ACCESS_EXPIRE` a 15min | - | 2026-02-15 |
 | F-013 | LLM prompt input non sanitise | `html_escape` + limite 20 items sur dict details | - | 2026-02-15 |
 | F-014 | `console.warn` sans garde DEV | Ajoute `import.meta.env.DEV` guard | - | 2026-02-15 |
+| F-016 | POST /debug/client-errors retourne 503 | Ajout `swallow_errors=True` + `in_memory_fallback_enabled=True` sur SlowAPI Limiter | #22 [CLOSED] | 2026-02-16 |
+| F-017 | Probabilite de succes 7450% | Ajout clamp `max(min(val, 100.0), 0.0)` apres calcul | #19 [CLOSED] | 2026-02-16 |
+| F-019 | React setState pendant render | Wrap state updates dans useEffect (SearchTab + NameResolver) | #17 [CLOSED] | 2026-02-16 |
+| F-020 | Bouton Rechercher disabled pour RA=0, Dec=0 | Ajout flag `coordsTouched` au lieu de tester valeurs zero | #16 [CLOSED] | 2026-02-16 |
+| F-021 | Densite orbitale "unknown" + labels non traduits | `"unknown"` -> `"low"` + i18n WindowsTab (EN/FR) | #20 [CLOSED] | 2026-02-16 |
