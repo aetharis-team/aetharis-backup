@@ -7,6 +7,10 @@ import re
 import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
+from sqlalchemy import func, select
+
+from backend.core.config import get_settings
+from backend.core.exceptions import ConflictError
 from backend.modules.cosmic_queries.models import QueryHistory
 from backend.shared.data_sources.vizier import (
     CATALOGS,
@@ -221,6 +225,42 @@ class CatalogService:
         display_label: str,
         result_summary: dict[str, Any] | None = None,
     ) -> QueryHistory:
+        settings = get_settings()
+        max_active = settings.history_max_active_entries
+
+        # Count active (non-archived) entries for this user
+        count_result = await self._db.execute(
+            select(func.count())
+            .select_from(QueryHistory)
+            .where(
+                QueryHistory.user_id == user_id,
+                QueryHistory.is_archived == False,  # noqa: E712
+            )
+        )
+        active_count = count_result.scalar_one()
+
+        if active_count >= max_active:
+            # Find the oldest non-archived, non-favorite entry
+            oldest_result = await self._db.execute(
+                select(QueryHistory)
+                .where(
+                    QueryHistory.user_id == user_id,
+                    QueryHistory.is_archived == False,  # noqa: E712
+                    QueryHistory.is_favorite == False,  # noqa: E712
+                )
+                .order_by(QueryHistory.created_at.asc())
+                .limit(1)
+            )
+            oldest = oldest_result.scalar_one_or_none()
+
+            if oldest is None:
+                raise ConflictError(
+                    "All active history entries are favorites. "
+                    "Remove a favorite before adding new queries."
+                )
+
+            oldest.is_archived = True
+
         entry = QueryHistory(
             user_id=user_id,
             catalog_type=catalog_type,

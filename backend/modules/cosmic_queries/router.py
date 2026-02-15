@@ -216,9 +216,11 @@ async def get_history(
 ) -> list[QueryHistoryResponse]:
     result = await db.execute(
         select(QueryHistory)
-        .where(QueryHistory.user_id == user.id)
+        .where(
+            QueryHistory.user_id == user.id,
+            QueryHistory.is_archived == False,  # noqa: E712
+        )
         .order_by(QueryHistory.created_at.desc())
-        .limit(100)
     )
     entries = result.scalars().all()
     return [QueryHistoryResponse.model_validate(e, from_attributes=True) for e in entries]
@@ -234,6 +236,7 @@ async def toggle_favorite(
         select(QueryHistory).where(
             QueryHistory.id == entry_id,
             QueryHistory.user_id == user.id,
+            QueryHistory.is_archived == False,  # noqa: E712
         )
     )
     entry = result.scalar_one_or_none()

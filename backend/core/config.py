@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     tle_refresh_interval_hours: int = 6
     vizier_refresh_interval_hours: int = 168  # 7 days
 
+    # History
+    history_max_active_entries: int = 50
+
     # LLM
     use_local_llm: bool = True
     llm_local_url: str = "http://localhost:1234/v1"

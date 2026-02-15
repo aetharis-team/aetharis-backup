@@ -38,6 +38,9 @@ class QueryHistory(Base):
     is_favorite: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=sa.false(), nullable=False
     )
+    is_archived: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=sa.false(), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )

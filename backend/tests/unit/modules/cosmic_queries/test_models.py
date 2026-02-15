@@ -139,6 +139,62 @@ class TestQueryHistoryCRUD:
         assert entry.result_summary is None
 
     @pytest.mark.anyio
+    async def test_is_archived_defaults_false(self, test_session: AsyncSession):
+        entry = QueryHistory(
+            user_id=uuid.uuid4(),
+            catalog_type="single",
+            catalog_name="gaia",
+            query_params={},
+            result_count=0,
+            display_label="test",
+        )
+        test_session.add(entry)
+        await test_session.commit()
+        await test_session.refresh(entry)
+        assert entry.is_archived is False
+
+    @pytest.mark.anyio
+    async def test_is_archived_set_true(self, test_session: AsyncSession):
+        entry = QueryHistory(
+            user_id=uuid.uuid4(),
+            catalog_type="single",
+            catalog_name="gaia",
+            query_params={},
+            result_count=0,
+            display_label="test",
+            is_archived=True,
+        )
+        test_session.add(entry)
+        await test_session.commit()
+        await test_session.refresh(entry)
+        assert entry.is_archived is True
+
+    @pytest.mark.anyio
+    async def test_filter_by_archived(self, test_session: AsyncSession):
+        uid = uuid.uuid4()
+        test_session.add(QueryHistory(
+            user_id=uid, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=0, display_label="active",
+            is_archived=False,
+        ))
+        test_session.add(QueryHistory(
+            user_id=uid, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=0, display_label="archived",
+            is_archived=True,
+        ))
+        await test_session.commit()
+
+        result = await test_session.execute(
+            select(QueryHistory).where(
+                QueryHistory.user_id == uid,
+                QueryHistory.is_archived == False,  # noqa: E712
+            )
+        )
+        active = result.scalars().all()
+        assert len(active) == 1
+        assert active[0].display_label == "active"
+
+    @pytest.mark.anyio
     async def test_delete(self, test_session: AsyncSession):
         entry = QueryHistory(
             user_id=uuid.uuid4(),
