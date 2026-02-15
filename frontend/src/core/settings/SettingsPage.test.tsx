@@ -31,14 +31,14 @@ const mockUser = {
 };
 
 const mockFetchUser = vi.fn();
-const mockClearAuth = vi.fn();
+const mockLogout = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/store/auth", () => ({
   useAuthStore: (selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       user: mockUser,
       fetchUser: mockFetchUser,
-      clearAuth: mockClearAuth,
+      logout: mockLogout,
     }),
 }));
 

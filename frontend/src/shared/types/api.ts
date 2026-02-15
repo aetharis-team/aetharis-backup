@@ -9,9 +9,8 @@ export interface UserResponse {
   deletion_requested_at: string | null;
 }
 
-export interface TokenResponse {
+export interface LoginResponse {
   access_token: string;
-  refresh_token: string;
   token_type: "bearer";
 }
 
@@ -25,10 +24,6 @@ export interface RegisterRequest {
   password: string;
   consent: boolean;
   newsletter_opt_in: boolean;
-}
-
-export interface RefreshRequest {
-  refresh_token: string;
 }
 
 export interface ApiError {

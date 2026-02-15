@@ -9,7 +9,7 @@ export default function SettingsPage() {
   const { t } = useTranslation("settings");
   const user = useAuthStore((s) => s.user);
   const fetchUser = useAuthStore((s) => s.fetchUser);
-  const clearAuth = useAuthStore((s) => s.clearAuth);
+  const logout = useAuthStore((s) => s.logout);
 
   const exportData = useExportData();
   const deleteAccount = useDeleteAccount();
@@ -57,7 +57,7 @@ export default function SettingsPage() {
     deleteAccount.mutate(undefined, {
       onSuccess: () => {
         setShowDeleteModal(false);
-        clearAuth();
+        void logout();
       },
     });
   }
