@@ -6,14 +6,14 @@ import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import Sidebar from "./Sidebar";
 
-const mockClearAuth = vi.fn();
+const mockLogout = vi.fn().mockResolvedValue(undefined);
 let mockIsAdmin = false;
 
 vi.mock("@/store/auth", () => ({
   useAuthStore: vi.fn((selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       user: { email: "test@test.com" },
-      clearAuth: mockClearAuth,
+      logout: mockLogout,
       isAdmin: mockIsAdmin,
     }),
   ),
@@ -99,11 +99,11 @@ describe("Sidebar", () => {
     expect(screen.getByLabelText("Logout")).toBeInTheDocument();
   });
 
-  it("calls clearAuth on logout click", async () => {
+  it("calls logout on logout click", async () => {
     const user = userEvent.setup();
     renderSidebar(false);
     await user.click(screen.getByLabelText("Logout"));
-    expect(mockClearAuth).toHaveBeenCalledTimes(1);
+    expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
   it("shows admin link when user is admin", () => {

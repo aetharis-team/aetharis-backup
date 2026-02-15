@@ -20,23 +20,22 @@ const PrivacyPage = lazy(() => import("@/core/legal/PrivacyPage"));
 const TermsPage = lazy(() => import("@/core/legal/TermsPage"));
 
 function ProtectedRoute() {
-  const tokens = useAuthStore((s) => s.tokens);
-  const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const fetchUser = useAuthStore((s) => s.fetchUser);
+  const isInitializing = useAuthStore((s) => s.isInitializing);
+  const checkSession = useAuthStore((s) => s.checkSession);
 
   useEffect(() => {
-    if (tokens && !user) {
-      fetchUser();
+    if (isInitializing) {
+      checkSession();
     }
-  }, [tokens, user, fetchUser]);
+  }, [isInitializing, checkSession]);
 
-  if (!tokens) {
-    return <Navigate to="/login" replace />;
+  if (isInitializing) {
+    return null; // Waiting for session check
   }
 
   if (!isAuthenticated) {
-    return null; // Loading user
+    return <Navigate to="/login" replace />;
   }
 
   return <Outlet />;

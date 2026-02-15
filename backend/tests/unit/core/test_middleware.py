@@ -23,7 +23,7 @@ SECRET = "test-secret-key-for-unit-tests"
 
 def _make_test_app() -> FastAPI:
     app = FastAPI()
-    install_middleware(app)
+    install_middleware(app, rate_limit_storage_uri="memory://")
 
     @app.get("/test")
     async def test_endpoint() -> dict:
@@ -285,11 +285,19 @@ class TestCSPHeader:
         csp = resp.headers["content-security-policy"]
         assert "blob:" in csp
 
-    def test_csp_contains_google_fonts(self) -> None:
+    def test_csp_no_unsafe_inline(self) -> None:
         client = TestClient(_make_test_app())
         resp = client.get("/test")
         csp = resp.headers["content-security-policy"]
-        assert "fonts.googleapis.com" in csp
+        assert "unsafe-inline" not in csp
+
+    def test_csp_fonts_self_hosted(self) -> None:
+        client = TestClient(_make_test_app())
+        resp = client.get("/test")
+        csp = resp.headers["content-security-policy"]
+        assert "fonts.googleapis.com" not in csp
+        assert "fonts.gstatic.com" not in csp
+        assert "font-src 'self'" in csp
 
 
 class TestCorsMiddleware:
@@ -496,6 +504,80 @@ class TestTierEnforcementDetails:
         )
         # OPTIONS should not be blocked by tier middleware
         assert resp.status_code != 403
+
+
+# -- Rate limiting (SEC-2) ---------------------------------------------------
+
+
+class TestRateLimitingStorage:
+    """SEC-2: rate limiting must use Redis, not in-memory storage."""
+
+    def test_rate_limiting_uses_redis_storage(self) -> None:
+        """install_rate_limiting with Redis URI should use RedisStorage."""
+        from limits.storage import RedisStorage
+
+        from backend.core.middleware import install_rate_limiting
+
+        app = FastAPI()
+        install_rate_limiting(app, storage_uri="redis://localhost:6379/0")
+        assert isinstance(app.state.limiter._storage, RedisStorage)
+
+    def test_rate_limiting_memory_fallback_for_tests(self) -> None:
+        """Explicit memory:// storage_uri should use MemoryStorage."""
+        from limits.storage import MemoryStorage
+
+        from backend.core.middleware import install_rate_limiting
+
+        app = FastAPI()
+        install_rate_limiting(app, storage_uri="memory://")
+        assert isinstance(app.state.limiter._storage, MemoryStorage)
+
+    def test_rate_limiting_default_uses_redis_in_production(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """In production, without explicit storage_uri, should use Redis."""
+        from limits.storage import RedisStorage
+
+        from backend.core.config import get_settings
+        from backend.core.middleware import install_rate_limiting
+
+        monkeypatch.setenv("APP_ENV", "production")
+        monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value")
+        get_settings.cache_clear()
+        try:
+            app = FastAPI()
+            install_rate_limiting(app)
+            assert isinstance(app.state.limiter._storage, RedisStorage)
+        finally:
+            get_settings.cache_clear()
+
+    def test_rate_limiting_default_uses_memory_in_dev(self) -> None:
+        """In development, without explicit storage_uri, should use memory."""
+        from limits.storage import MemoryStorage
+
+        from backend.core.middleware import install_rate_limiting
+
+        app = FastAPI()
+        install_rate_limiting(app)  # dev -> memory://
+        assert isinstance(app.state.limiter._storage, MemoryStorage)
+
+
+class TestAuthEndpointRateLimits:
+    """SEC-2: auth endpoints have stricter per-route rate limits."""
+
+    def test_auth_login_has_rate_limit_dependency(self) -> None:
+        """POST /auth/login should use RateLimitDep dependency."""
+        from backend.api.v1.auth import _login_rate_limit
+        from backend.core.middleware import RateLimitDep
+
+        assert isinstance(_login_rate_limit, RateLimitDep)
+
+    def test_auth_register_has_rate_limit_dependency(self) -> None:
+        """POST /auth/register should use RateLimitDep dependency."""
+        from backend.api.v1.auth import _register_rate_limit
+        from backend.core.middleware import RateLimitDep
+
+        assert isinstance(_register_rate_limit, RateLimitDep)
 
 
 # -- Debug router conditional mounting ----------------------------------------

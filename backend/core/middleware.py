@@ -8,7 +8,7 @@ import time
 import uuid
 from typing import TYPE_CHECKING, Any
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
@@ -84,12 +84,12 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             response.headers["Strict-Transport-Security"] = (
                 "max-age=31536000; includeSubDomains"
             )
-        # CSP tailored for Cesium + Google Fonts
+        # CSP tailored for Cesium (fonts self-hosted, no external CDN needed)
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
             "script-src 'self' blob:; "
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-            "font-src 'self' https://fonts.gstatic.com; "
+            "style-src 'self'; "
+            "font-src 'self'; "
             "img-src 'self' data: blob:; "
             "worker-src 'self' blob:; "
             "connect-src 'self'; "
@@ -164,8 +164,14 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         )
 
 
-def install_rate_limiting(app: FastAPI, *, default_limit: str | None = None) -> None:
-    """Install slowapi rate limiting on the app."""
+def install_rate_limiting(
+    app: FastAPI, *, default_limit: str | None = None, storage_uri: str | None = None
+) -> None:
+    """Install slowapi rate limiting on the app.
+
+    SEC-2: uses Redis storage in production (not in-memory).
+    Pass storage_uri="memory://" in tests to avoid Redis dependency.
+    """
     from slowapi import Limiter, _rate_limit_exceeded_handler
     from slowapi.errors import RateLimitExceeded
     from slowapi.middleware import SlowAPIMiddleware
@@ -173,15 +179,43 @@ def install_rate_limiting(app: FastAPI, *, default_limit: str | None = None) -> 
 
     settings = get_settings()
     limit = default_limit or settings.rate_limit_default
+    if storage_uri is not None:
+        uri = storage_uri
+    elif settings.app_env == "production":
+        uri = settings.redis_url
+    else:
+        uri = "memory://"
 
     limiter = Limiter(
         key_func=get_remote_address,
         default_limits=[limit],
-        storage_uri="memory://",
+        storage_uri=uri,
     )
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
     app.add_middleware(SlowAPIMiddleware)
+
+
+class RateLimitDep:
+    """FastAPI dependency for per-route rate limiting via limits library.
+
+    SEC-2: stricter rate limits for auth endpoints (login, register).
+    Uses the same storage backend as the global slowapi limiter.
+    """
+
+    def __init__(self, limit_string: str) -> None:
+        from limits import parse
+
+        self._limit = parse(limit_string)
+
+    async def __call__(self, request: Request) -> None:
+        from limits.strategies import FixedWindowRateLimiter
+
+        limiter = request.app.state.limiter
+        strategy = FixedWindowRateLimiter(limiter._storage)
+        key = request.client.host if request.client else "unknown"
+        if not strategy.hit(self._limit, "auth", key):
+            raise HTTPException(status_code=429, detail="Rate limit exceeded")
 
 
 def install_middleware(
@@ -189,6 +223,7 @@ def install_middleware(
     *,
     registry: ModuleRegistry | None = None,
     usage_tracker: UsageTracker | None = None,
+    rate_limit_storage_uri: str | None = None,
 ) -> None:
     """Install all middleware on the app. Order matters (last added = first executed)."""
     settings = get_settings()
@@ -203,7 +238,7 @@ def install_middleware(
     )
 
     # Rate limiting (after CORS, before security headers)
-    install_rate_limiting(app)
+    install_rate_limiting(app, storage_uri=rate_limit_storage_uri)
 
     # Security headers
     app.add_middleware(SecurityHeadersMiddleware)

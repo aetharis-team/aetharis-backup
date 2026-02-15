@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useAuthStore } from "./auth";
-import type { TokenResponse, UserResponse } from "@/shared/types/api";
+import type { LoginResponse, UserResponse } from "@/shared/types/api";
 
 // Mock apiClient
 vi.mock("@/api/client", () => ({
@@ -10,9 +10,8 @@ vi.mock("@/api/client", () => ({
   },
 }));
 
-const mockTokens: TokenResponse = {
+const mockLoginResponse: LoginResponse = {
   access_token: "access-123",
-  refresh_token: "refresh-456",
   token_type: "bearer",
 };
 
@@ -31,46 +30,50 @@ describe("Auth Store", () => {
   beforeEach(() => {
     useAuthStore.setState({
       user: null,
-      tokens: null,
+      accessToken: null,
       isLoading: false,
+      isInitializing: true,
       error: null,
+      isAuthenticated: false,
+      isPremium: false,
+      isAdmin: false,
     });
     vi.clearAllMocks();
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    localStorage.clear();
   });
 
   it("has correct initial state", () => {
     const state = useAuthStore.getState();
     expect(state.user).toBeNull();
-    expect(state.tokens).toBeNull();
+    expect(state.accessToken).toBeNull();
     expect(state.isLoading).toBe(false);
+    expect(state.isInitializing).toBe(true);
     expect(state.error).toBeNull();
   });
 
-  it("isAuthenticated is false when no tokens or user", () => {
+  it("isAuthenticated is false when no accessToken or user", () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
   it("isAuthenticated is true when login succeeds", async () => {
     const { apiClient } = await import("@/api/client");
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockTokens });
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockLoginResponse });
     vi.mocked(apiClient.get).mockResolvedValue({ data: mockUser });
     await useAuthStore.getState().login("test@example.com", "password123");
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
   });
 
-  it("isAuthenticated is false when only tokens exist (no user)", () => {
-    useAuthStore.getState().setTokens(mockTokens);
+  it("isAuthenticated is false when only accessToken exists (no user)", () => {
+    useAuthStore.setState({ accessToken: "some-token" });
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
   });
 
   it("isPremium is true for premium role", async () => {
     const { apiClient } = await import("@/api/client");
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockTokens });
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockLoginResponse });
     vi.mocked(apiClient.get).mockResolvedValue({ data: { ...mockUser, role: "premium" } });
     await useAuthStore.getState().login("test@example.com", "password123");
     expect(useAuthStore.getState().isPremium).toBe(true);
@@ -78,7 +81,7 @@ describe("Auth Store", () => {
 
   it("isPremium is true for admin role", async () => {
     const { apiClient } = await import("@/api/client");
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockTokens });
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockLoginResponse });
     vi.mocked(apiClient.get).mockResolvedValue({ data: { ...mockUser, role: "admin" } });
     await useAuthStore.getState().login("test@example.com", "password123");
     expect(useAuthStore.getState().isPremium).toBe(true);
@@ -86,7 +89,7 @@ describe("Auth Store", () => {
 
   it("isPremium is false for user role", async () => {
     const { apiClient } = await import("@/api/client");
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockTokens });
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockLoginResponse });
     vi.mocked(apiClient.get).mockResolvedValue({ data: mockUser });
     await useAuthStore.getState().login("test@example.com", "password123");
     expect(useAuthStore.getState().isPremium).toBe(false);
@@ -94,7 +97,7 @@ describe("Auth Store", () => {
 
   it("isAdmin is true only for admin role", async () => {
     const { apiClient } = await import("@/api/client");
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockTokens });
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockLoginResponse });
     vi.mocked(apiClient.get).mockResolvedValue({ data: { ...mockUser, role: "admin" } });
     await useAuthStore.getState().login("test@example.com", "password123");
     expect(useAuthStore.getState().isAdmin).toBe(true);
@@ -104,15 +107,15 @@ describe("Auth Store", () => {
     expect(useAuthStore.getState().isAdmin).toBe(false);
   });
 
-  it("login stores tokens and user on success", async () => {
+  it("login stores accessToken and user on success", async () => {
     const { apiClient } = await import("@/api/client");
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockTokens });
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockLoginResponse });
     vi.mocked(apiClient.get).mockResolvedValue({ data: mockUser });
 
     await useAuthStore.getState().login("test@example.com", "password123");
 
     const state = useAuthStore.getState();
-    expect(state.tokens).toEqual(mockTokens);
+    expect(state.accessToken).toBe("access-123");
     expect(state.user).toEqual(mockUser);
     expect(state.isLoading).toBe(false);
     expect(state.error).toBeNull();
@@ -129,7 +132,7 @@ describe("Auth Store", () => {
     expect(useAuthStore.getState().isLoading).toBe(true);
 
     vi.mocked(apiClient.get).mockResolvedValue({ data: mockUser });
-    resolvePost!({ data: mockTokens });
+    resolvePost!({ data: mockLoginResponse });
     await loginPromise;
     expect(useAuthStore.getState().isLoading).toBe(false);
   });
@@ -144,7 +147,7 @@ describe("Auth Store", () => {
     expect(useAuthStore.getState().error).toBe("Invalid credentials");
 
     // Clear error on retry
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockTokens });
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockLoginResponse });
     vi.mocked(apiClient.get).mockResolvedValue({ data: mockUser });
     await useAuthStore.getState().login("test@example.com", "correct");
     expect(useAuthStore.getState().error).toBeNull();
@@ -163,18 +166,20 @@ describe("Auth Store", () => {
     });
   });
 
-  it("logout clears everything", () => {
-    useAuthStore.setState({ tokens: mockTokens, user: mockUser });
+  it("clearAuth clears everything", () => {
+    useAuthStore.setState({ accessToken: "token", user: mockUser });
     useAuthStore.getState().clearAuth();
 
     const state = useAuthStore.getState();
-    expect(state.tokens).toBeNull();
+    expect(state.accessToken).toBeNull();
     expect(state.user).toBeNull();
   });
 
-  it("setTokens updates tokens", () => {
-    useAuthStore.getState().setTokens(mockTokens);
-    expect(useAuthStore.getState().tokens).toEqual(mockTokens);
+  it("clearError resets error to null", () => {
+    useAuthStore.setState({ error: "some error" });
+    expect(useAuthStore.getState().error).toBe("some error");
+    useAuthStore.getState().clearError();
+    expect(useAuthStore.getState().error).toBeNull();
   });
 
   it("fetchUser calls GET /auth/me and updates user", async () => {
@@ -184,5 +189,57 @@ describe("Auth Store", () => {
     await useAuthStore.getState().fetchUser();
     expect(apiClient.get).toHaveBeenCalledWith("/auth/me");
     expect(useAuthStore.getState().user).toEqual(mockUser);
+  });
+
+  it("logout calls POST /auth/logout and clears state", async () => {
+    const { apiClient } = await import("@/api/client");
+    vi.mocked(apiClient.post).mockResolvedValue({});
+    useAuthStore.setState({ accessToken: "token", user: mockUser });
+
+    await useAuthStore.getState().logout();
+
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/logout");
+    expect(useAuthStore.getState().accessToken).toBeNull();
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it("logout clears state even if server call fails", async () => {
+    const { apiClient } = await import("@/api/client");
+    vi.mocked(apiClient.post).mockRejectedValue(new Error("Network error"));
+    useAuthStore.setState({ accessToken: "token", user: mockUser });
+
+    await useAuthStore.getState().logout();
+
+    expect(useAuthStore.getState().accessToken).toBeNull();
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it("checkSession recovers session from refresh cookie", async () => {
+    const { apiClient } = await import("@/api/client");
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockLoginResponse });
+    vi.mocked(apiClient.get).mockResolvedValue({ data: mockUser });
+
+    await useAuthStore.getState().checkSession();
+
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/refresh");
+    expect(useAuthStore.getState().accessToken).toBe("access-123");
+    expect(useAuthStore.getState().user).toEqual(mockUser);
+    expect(useAuthStore.getState().isInitializing).toBe(false);
+  });
+
+  it("checkSession sets isInitializing to false on failure", async () => {
+    const { apiClient } = await import("@/api/client");
+    vi.mocked(apiClient.post).mockRejectedValue({ response: { status: 401 } });
+
+    await useAuthStore.getState().checkSession();
+
+    expect(useAuthStore.getState().accessToken).toBeNull();
+    expect(useAuthStore.getState().isInitializing).toBe(false);
+  });
+
+  it("does not persist tokens to localStorage", () => {
+    useAuthStore.setState({ accessToken: "secret-token" });
+    const stored = localStorage.getItem("aetharis-auth");
+    expect(stored).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ vi.mock("@/store/auth", () => ({
   useAuthStore: vi.fn((selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       user: { email: "test@test.com" },
-      clearAuth: vi.fn(),
+      logout: vi.fn().mockResolvedValue(undefined),
     }),
   ),
 }));

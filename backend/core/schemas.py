@@ -31,10 +31,17 @@ class LoginRequest(BaseModel):
 
 
 class TokenResponse(BaseModel):
-    """JWT token pair response."""
+    """JWT token pair response (legacy -- used by tests with both tokens)."""
 
     access_token: str
     refresh_token: str
+    token_type: str = "bearer"
+
+
+class LoginResponse(BaseModel):
+    """SEC-1: login response with access token only (refresh in httpOnly cookie)."""
+
+    access_token: str
     token_type: str = "bearer"
 
 

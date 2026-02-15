@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     secret_key: str = "dev-secret-change-in-production"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
+    cookie_secure: bool = False  # True in production (behind TLS)
+    cookie_samesite: str = "lax"
 
     # Database
     database_url: str = "postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis"
@@ -42,6 +44,8 @@ class Settings(BaseSettings):
     # Rate limiting
     rate_limit_default: str = "100/minute"
     rate_limit_application: str = "5000/hour"
+    rate_limit_auth_login: str = "5/minute"
+    rate_limit_auth_register: str = "3/minute"
 
     # Scheduler
     scheduler_enabled: bool = False
@@ -64,6 +68,13 @@ class Settings(BaseSettings):
             and self.secret_key == "dev-secret-change-in-production"
         ):
             raise ValueError("Secret key must be changed in production")
+        return self
+
+    @model_validator(mode="after")
+    def validate_cors_origins(self) -> "Settings":
+        """SEC-5: reject wildcard CORS in production."""
+        if self.app_env == "production" and "*" in self.cors_origins_str:
+            raise ValueError("Wildcard CORS origin (*) is not allowed in production")
         return self
 
     @computed_field  # type: ignore[prop-decorator]
