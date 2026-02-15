@@ -3,7 +3,8 @@
 from datetime import timedelta
 
 import pytest
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import PyJWTError
 
 from backend.core.security import (
     create_access_token,
@@ -101,11 +102,11 @@ class TestDecodeToken:
         token = create_access_token(
             "user@example.com", SECRET, expires_delta=timedelta(seconds=-1)
         )
-        with pytest.raises(JWTError):
+        with pytest.raises(PyJWTError):
             decode_token(token, SECRET)
 
     def test_decode_token_invalid_raises(self) -> None:
-        with pytest.raises(JWTError):
+        with pytest.raises(PyJWTError):
             decode_token("not.a.valid.token", SECRET)
 
 

@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from jose import JWTError
+from jwt.exceptions import PyJWTError
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -88,7 +88,7 @@ async def refresh(
     settings = get_settings()
     try:
         payload = decode_token(body.refresh_token, settings.secret_key)
-    except (JWTError, Exception):
+    except (PyJWTError, Exception):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
         ) from None

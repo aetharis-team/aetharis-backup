@@ -3,7 +3,7 @@
 from collections.abc import AsyncGenerator, Callable
 
 from fastapi import Depends, Header, HTTPException, status
-from jose import JWTError
+from jwt.exceptions import PyJWTError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -74,7 +74,7 @@ async def get_current_user(
 
     try:
         payload = decode_token(token, _secret)
-    except (JWTError, Exception):
+    except (PyJWTError, Exception):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
         ) from None
@@ -124,7 +124,7 @@ async def get_current_user_allow_inactive(
 
     try:
         payload = decode_token(token, _secret)
-    except (JWTError, Exception):
+    except (PyJWTError, Exception):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
         ) from None
