@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     secret_key: str = "dev-secret-change-in-production"
     access_token_expire_minutes: int = 30
     refresh_token_expire_days: int = 7
+    cookie_secure: bool = False  # True in production (behind TLS)
+    cookie_samesite: str = "lax"
 
     # Database
     database_url: str = "postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis"
