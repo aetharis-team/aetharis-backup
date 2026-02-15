@@ -8,10 +8,10 @@ import AdminRoute from "@/core/auth/AdminRoute";
 import PremiumRoute from "@/core/auth/PremiumRoute";
 import Shell from "@/core/layout/Shell";
 import CookieBanner from "@/shared/components/CookieBanner";
-import CosmicQueriesPage from "@/modules/cosmic-queries/CosmicQueriesPage";
-import DiscoveryEnginePage from "@/modules/discovery-engine/DiscoveryEnginePage";
-import LaunchRiskPage from "@/modules/launch-risk/LaunchRiskPage";
-import Globe3DPage from "@/modules/globe-3d/Globe3DPage";
+const CosmicQueriesPage = lazy(() => import("@/modules/cosmic-queries/CosmicQueriesPage"));
+const DiscoveryEnginePage = lazy(() => import("@/modules/discovery-engine/DiscoveryEnginePage"));
+const LaunchRiskPage = lazy(() => import("@/modules/launch-risk/LaunchRiskPage"));
+const Globe3DPage = lazy(() => import("@/modules/globe-3d/Globe3DPage"));
 
 const AdminPage = lazy(() => import("@/core/admin/AdminPage"));
 const SettingsPage = lazy(() => import("@/core/settings/SettingsPage"));
@@ -65,13 +65,13 @@ export default function App() {
       <Route path="/terms" element={<Suspense fallback={null}><TermsPage /></Suspense>} />
       <Route element={<ProtectedRoute />}>
         <Route element={<ShellWrapper />}>
-          <Route path="/modules/cosmic-queries" element={<CosmicQueriesPage />} />
-          <Route path="/modules/discovery-engine" element={<DiscoveryEnginePage />} />
+          <Route path="/modules/cosmic-queries" element={<Suspense fallback={null}><CosmicQueriesPage /></Suspense>} />
+          <Route path="/modules/discovery-engine" element={<Suspense fallback={null}><DiscoveryEnginePage /></Suspense>} />
           <Route
             path="/modules/launch-risk"
             element={
               <PremiumRoute moduleName="Launch Risk">
-                <LaunchRiskPage />
+                <Suspense fallback={null}><LaunchRiskPage /></Suspense>
               </PremiumRoute>
             }
           />
@@ -79,7 +79,7 @@ export default function App() {
             path="/modules/globe-3d"
             element={
               <PremiumRoute moduleName="Globe 3D">
-                <Globe3DPage />
+                <Suspense fallback={null}><Globe3DPage /></Suspense>
               </PremiumRoute>
             }
           />
