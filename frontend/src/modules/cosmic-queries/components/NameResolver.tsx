@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useResolveObject } from "../api";
 import { Button } from "@/shared/components";
@@ -22,10 +22,12 @@ export default function NameResolver({ onResolved }: NameResolverProps) {
   }, [objectName]);
 
   // Notify parent when data arrives
-  if (data && enabled) {
-    onResolved(data.ra, data.dec);
-    setEnabled(false);
-  }
+  useEffect(() => {
+    if (data && enabled) {
+      onResolved(data.ra, data.dec);
+      setEnabled(false);
+    }
+  }, [data, enabled, onResolved]);
 
   return (
     <div className="flex items-end gap-3">

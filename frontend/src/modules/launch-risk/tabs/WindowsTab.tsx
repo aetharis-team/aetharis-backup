@@ -24,6 +24,14 @@ function formatHour(hour: number): string {
   return `${String(hour).padStart(2, "0")}:00 UTC`;
 }
 
+function translateDayLabel(dayLabel: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
+  if (dayLabel === "Today") return t("launchRisk.windows.today");
+  if (dayLabel === "Tomorrow") return t("launchRisk.windows.tomorrow");
+  const match = dayLabel.match(/^Day (\d+)$/);
+  if (match) return t("launchRisk.windows.dayN", { n: match[1] });
+  return dayLabel;
+}
+
 export default function WindowsTab({ windows }: WindowsTabProps) {
   const { t } = useTranslation("modules");
 
@@ -47,7 +55,7 @@ export default function WindowsTab({ windows }: WindowsTabProps) {
     <div className="space-y-6">
       {Array.from(groups.entries()).map(([dayLabel, dayWindows]) => (
         <div key={dayLabel} className="space-y-3">
-          <h3 className="text-sm font-medium text-text-secondary">{dayLabel}</h3>
+          <h3 className="text-sm font-medium text-text-secondary">{translateDayLabel(dayLabel, t)}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {dayWindows.map((w, i) => (
               <Card key={i} spectralColor={w.is_best ? "#3fb950" : undefined}>
@@ -58,20 +66,20 @@ export default function WindowsTab({ windows }: WindowsTabProps) {
                     </span>
                     {w.is_best && (
                       <span className="rounded bg-emission/15 px-2 py-0.5 text-xs font-medium text-emission">
-                        Best
+                        {t("launchRisk.windows.best")}
                       </span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-data text-sm text-text-secondary">
-                      Score: {w.risk_score.toFixed(1)}
+                      {t("launchRisk.windows.score")}: {w.risk_score.toFixed(1)}
                     </span>
                     <Badge variant={levelVariant[w.risk_level] ?? "info"} size="sm">
                       {w.risk_level}
                     </Badge>
                   </div>
                   <Badge variant={recVariant[w.recommendation] ?? "info"} size="sm">
-                    {w.recommendation}
+                    {t(`launchRisk.windows.rec_${w.recommendation}`)}
                   </Badge>
                 </div>
               </Card>

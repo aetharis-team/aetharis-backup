@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner } from "@/shared/components";
 import CoordinateInput from "../components/CoordinateInput";
@@ -41,6 +41,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
   const [selectedCatalogs, setSelectedCatalogs] = useState<string[]>(["gaia"]);
   const [crossmatchOpts, setCrossmatchOpts] = useState(defaultCrossmatchOptions);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [coordsTouched, setCoordsTouched] = useState(false);
 
   // Query triggers
   const [searchEnabled, setSearchEnabled] = useState(false);
@@ -71,11 +72,13 @@ export default function SearchTab({ onResults }: SearchTabProps) {
 
   // Forward results to parent
   const activeQuery = mode === "search" ? catalogQuery : crossmatchQuery;
-  if (activeQuery.data && (searchEnabled || crossmatchEnabled)) {
-    onResults(activeQuery.data);
-    setSearchEnabled(false);
-    setCrossmatchEnabled(false);
-  }
+  useEffect(() => {
+    if (activeQuery.data && (searchEnabled || crossmatchEnabled)) {
+      onResults(activeQuery.data);
+      setSearchEnabled(false);
+      setCrossmatchEnabled(false);
+    }
+  }, [activeQuery.data, searchEnabled, crossmatchEnabled, onResults]);
 
   const validate = useCallback(() => {
     const errs: Record<string, string> = {};
@@ -97,10 +100,11 @@ export default function SearchTab({ onResults }: SearchTabProps) {
 
   const handleNameResolved = useCallback((ra: number, dec: number) => {
     setCoords((c) => ({ ...c, ra, dec }));
+    setCoordsTouched(true);
   }, []);
 
   const isLoading = catalogQuery.isFetching || crossmatchQuery.isFetching;
-  const isDisabled = coords.ra === 0 && coords.dec === 0;
+  const isDisabled = !coordsTouched;
 
   return (
     <div className="space-y-6">
@@ -132,7 +136,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
       <NameResolver onResolved={handleNameResolved} />
 
       {/* Coordinates */}
-      <CoordinateInput value={coords} onChange={setCoords} errors={errors} />
+      <CoordinateInput value={coords} onChange={(c) => { setCoords(c); setCoordsTouched(true); }} errors={errors} />
 
       {/* Catalog selector (search mode only) */}
       {mode === "search" && catalogsQuery.data && (

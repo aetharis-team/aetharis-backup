@@ -196,6 +196,8 @@ def install_rate_limiting(
         key_func=get_remote_address,
         default_limits=[limit],
         storage_uri=uri,
+        swallow_errors=True,
+        in_memory_fallback_enabled=True,
     )
     app.state.limiter = limiter
     app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)

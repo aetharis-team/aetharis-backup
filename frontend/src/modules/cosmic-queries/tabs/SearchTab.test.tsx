@@ -64,7 +64,7 @@ describe("SearchTab", () => {
     expect(screen.getByLabelText(/object name/i)).toBeInTheDocument();
   });
 
-  it("disables search button when RA and Dec are both 0", () => {
+  it("disables search button until coordinates are modified", () => {
     render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
     expect(screen.getByRole("button", { name: /^search$/i })).toBeDisabled();
   });
