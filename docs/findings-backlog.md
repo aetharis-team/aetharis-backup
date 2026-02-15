@@ -1,10 +1,18 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-15 (deep)
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-15 (pipeline-2)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
-(vide)
+| F-015 | CRITIQUE | GitHub | Globe 3D crash complet (resium/React incompatibilite) | frontend/src/modules/globe-3d/ | #21 | 2026-02-15 |
+| F-016 | HAUT | GitHub | POST /debug/client-errors retourne 503 | backend/api/v1/debug.py | #22 | 2026-02-15 |
+| F-017 | HAUT | GitHub | Probabilite de succes 7450% dans Launch Risk | backend/modules/launch_risk/service.py | #19 | 2026-02-15 |
+| F-018 | HAUT | GitHub | Resultats crossmatch perdus apres completion | frontend/src/modules/cosmic-queries/ | #18 | 2026-02-15 |
+| F-019 | MOYEN | GitHub | React setState pendant render (2 occurrences) | frontend/src/modules/cosmic-queries/ | #17 | 2026-02-15 |
+| F-020 | MOYEN | GitHub | Bouton Rechercher disabled pour RA=0, Dec=0 | frontend/src/modules/cosmic-queries/tabs/SearchTab.tsx | #16 | 2026-02-15 |
+| F-021 | MOYEN | GitHub | Densite orbitale "unknown" + labels non traduits | backend+frontend launch-risk | #20 | 2026-02-15 |
+| F-022 | BAS | GitHub | CVE esbuild vitest/vite (dev-only) | frontend/package.json | #10 | 2026-02-15 |
+| F-023 | BAS | GitHub | Eval migration frontend (React 19, router v7) | frontend/package.json | #9 | 2026-02-15 |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
