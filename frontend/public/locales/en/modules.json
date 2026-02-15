@@ -193,7 +193,16 @@
       "unit": "obj/1000 km3"
     },
     "windows": {
-      "empty": "No launch windows available. Run an assessment first."
+      "empty": "No launch windows available. Run an assessment first.",
+      "best": "Best",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "dayN": "Day {{n}}",
+      "score": "Score",
+      "rec_optimal": "optimal",
+      "rec_preferred": "preferred",
+      "rec_acceptable": "acceptable",
+      "rec_elevated": "elevated"
     }
   },
   "globe3d": {

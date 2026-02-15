@@ -193,7 +193,16 @@
       "unit": "obj/1000 km3"
     },
     "windows": {
-      "empty": "Aucune fenetre de lancement disponible. Lancez une evaluation d'abord."
+      "empty": "Aucune fenetre de lancement disponible. Lancez une evaluation d'abord.",
+      "best": "Meilleur",
+      "today": "Aujourd'hui",
+      "tomorrow": "Demain",
+      "dayN": "Jour {{n}}",
+      "score": "Score",
+      "rec_optimal": "optimal",
+      "rec_preferred": "prefere",
+      "rec_acceptable": "acceptable",
+      "rec_elevated": "eleve"
     }
   },
   "globe3d": {
