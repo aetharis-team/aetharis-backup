@@ -59,7 +59,7 @@ describe("useViews", () => {
       wrapper: createWrapper(),
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/globe-3d/views");
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/globe-3d/views");
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -75,7 +75,7 @@ describe("useTracked", () => {
       wrapper: createWrapper(),
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/globe-3d/tracked");
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/globe-3d/tracked");
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -102,7 +102,7 @@ describe("useOrbitalInfo", () => {
       wrapper: createWrapper(),
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/globe-3d/orbital-info/25544");
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/globe-3d/orbital-info/25544");
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -120,7 +120,7 @@ describe("useGenerateCZML", () => {
     const req = { category: "stations" };
     result.current.mutate(req);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/globe-3d/czml", req);
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/globe-3d/czml", req);
     expect(result.current.data).toEqual(mockResponse);
   });
 });
@@ -137,7 +137,7 @@ describe("useTrackedCZML", () => {
     });
     result.current.mutate();
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/globe-3d/tracked/czml");
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/globe-3d/tracked/czml");
     expect(result.current.data).toEqual(mockResponse);
   });
 });
@@ -161,7 +161,7 @@ describe("useTrackObject", () => {
     const req = { norad_id: 25544, custom_label: "ISS" };
     result.current.mutate(req);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/globe-3d/tracked", req);
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/globe-3d/tracked", req);
     expect(result.current.data).toEqual(mockResponse);
   });
 });
@@ -177,6 +177,6 @@ describe("useUntrackObject", () => {
     });
     result.current.mutate("t1");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.delete).toHaveBeenCalledWith("/globe-3d/tracked/t1");
+    expect(apiClient.delete).toHaveBeenCalledWith("/modules/globe-3d/tracked/t1");
   });
 });

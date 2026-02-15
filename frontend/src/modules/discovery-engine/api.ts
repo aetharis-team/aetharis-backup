@@ -22,7 +22,7 @@ export const discoveryKeys = {
   stats: () => [...discoveryKeys.all, "stats"] as const,
 };
 
-const BASE = "/discovery-engine";
+const BASE = "/modules/discovery-engine";
 
 // -- Query hooks -------------------------------------------------------------
 

@@ -52,7 +52,7 @@ describe("useCatalogs", () => {
 
     const { result } = renderHook(() => useCatalogs(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/cosmic-queries/catalogs");
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/cosmic-queries/catalogs");
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -85,7 +85,7 @@ describe("useDetectAnomalies", () => {
     };
     result.current.mutate(req);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/cosmic-queries/anomalies", req);
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/cosmic-queries/anomalies", req);
   });
 });
 
@@ -99,7 +99,7 @@ describe("useSaveQuery", () => {
     const { result } = renderHook(() => useSaveQuery(), { wrapper: createWrapper() });
     result.current.mutate({ name: "My Query", query_params: { ra: 83 } });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/cosmic-queries/saved-queries", {
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/cosmic-queries/saved-queries", {
       name: "My Query",
       query_params: { ra: 83 },
     });
@@ -115,7 +115,7 @@ describe("useToggleFavorite", () => {
     const { result } = renderHook(() => useToggleFavorite(), { wrapper: createWrapper() });
     result.current.mutate("entry-123");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/cosmic-queries/history/entry-123/favorite");
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/cosmic-queries/history/entry-123/favorite");
   });
 });
 
@@ -128,6 +128,6 @@ describe("useDeleteSavedQuery", () => {
     const { result } = renderHook(() => useDeleteSavedQuery(), { wrapper: createWrapper() });
     result.current.mutate("query-456");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.delete).toHaveBeenCalledWith("/cosmic-queries/saved-queries/query-456");
+    expect(apiClient.delete).toHaveBeenCalledWith("/modules/cosmic-queries/saved-queries/query-456");
   });
 });

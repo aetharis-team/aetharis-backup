@@ -52,7 +52,7 @@ describe("useRules", () => {
 
     const { result } = renderHook(() => useRules(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/discovery-engine/rules");
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/discovery-engine/rules");
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -67,7 +67,7 @@ describe("usePOIs", () => {
     const filters = { status: "new", min_score: 50, limit: 20, offset: 0 };
     const { result } = renderHook(() => usePOIs(filters), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/discovery-engine/pois", { params: filters });
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/discovery-engine/pois", { params: filters });
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -83,7 +83,7 @@ describe("useScan", () => {
     const req = { ra: 83.63, dec: 22.01, radius_deg: 0.5, match_external: true };
     result.current.mutate(req);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/discovery-engine/scan", req);
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/discovery-engine/scan", req);
     expect(result.current.data).toEqual(mockResponse);
   });
 });
@@ -99,7 +99,7 @@ describe("useCreateRule", () => {
     const body = { name: "Custom Rule", conditions: [{ field: "pm", operator: ">", value: 100 }], priority: "high" as const, tags: [] };
     result.current.mutate(body);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/discovery-engine/rules", body);
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/discovery-engine/rules", body);
   });
 });
 
@@ -112,7 +112,7 @@ describe("useToggleRule", () => {
     const { result } = renderHook(() => useToggleRule(), { wrapper: createWrapper() });
     result.current.mutate("rule-123");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/discovery-engine/rules/rule-123/toggle");
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/discovery-engine/rules/rule-123/toggle");
   });
 });
 
@@ -125,6 +125,6 @@ describe("useDeleteRule", () => {
     const { result } = renderHook(() => useDeleteRule(), { wrapper: createWrapper() });
     result.current.mutate("rule-456");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.delete).toHaveBeenCalledWith("/discovery-engine/rules/rule-456");
+    expect(apiClient.delete).toHaveBeenCalledWith("/modules/discovery-engine/rules/rule-456");
   });
 });

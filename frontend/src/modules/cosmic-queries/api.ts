@@ -28,7 +28,7 @@ export const cosmicQueryKeys = {
   savedQueries: () => [...cosmicQueryKeys.all, "saved-queries"] as const,
 };
 
-const BASE = "/cosmic-queries";
+const BASE = "/modules/cosmic-queries";
 
 // -- Query hooks -------------------------------------------------------------
 

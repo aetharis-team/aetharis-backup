@@ -48,7 +48,7 @@ describe("useSites", () => {
 
     const { result } = renderHook(() => useSites(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/launch-risk/sites");
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/launch-risk/sites");
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -62,7 +62,7 @@ describe("useOrbits", () => {
 
     const { result } = renderHook(() => useOrbits(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/launch-risk/orbits");
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/launch-risk/orbits");
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -76,7 +76,7 @@ describe("useDataSources", () => {
 
     const { result } = renderHook(() => useDataSources(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.get).toHaveBeenCalledWith("/launch-risk/data-sources/status");
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/launch-risk/data-sources/status");
     expect(result.current.data).toEqual(mockData);
   });
 });
@@ -92,7 +92,7 @@ describe("useAssessRisk", () => {
     const req = { launch_site: "Kourou (CSG)", target_orbit: "LEO (400km)" };
     result.current.mutate(req);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/launch-risk/assess", req);
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/launch-risk/assess", req);
     expect(result.current.data).toEqual(mockResponse);
   });
 });
