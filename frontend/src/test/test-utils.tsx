@@ -9,6 +9,7 @@ import { initReactI18next } from "react-i18next";
 import modulesEn from "../../public/locales/en/modules.json";
 import adminEn from "../../public/locales/en/admin.json";
 import settingsEn from "../../public/locales/en/settings.json";
+import legalEn from "../../public/locales/en/legal.json";
 
 // Test i18n instance with inline resources (no HTTP backend)
 const testI18n = i18n.createInstance();
@@ -36,7 +37,7 @@ testI18n.use(initReactI18next).init({
       modules: modulesEn,
       admin: adminEn,
       settings: settingsEn,
-      legal: {},
+      legal: legalEn,
     },
   },
   interpolation: { escapeValue: false },

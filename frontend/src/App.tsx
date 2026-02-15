@@ -15,6 +15,8 @@ import Globe3DPage from "@/modules/globe-3d/Globe3DPage";
 
 const AdminPage = lazy(() => import("@/core/admin/AdminPage"));
 const SettingsPage = lazy(() => import("@/core/settings/SettingsPage"));
+const PrivacyPage = lazy(() => import("@/core/legal/PrivacyPage"));
+const TermsPage = lazy(() => import("@/core/legal/TermsPage"));
 
 function ProtectedRoute() {
   const tokens = useAuthStore((s) => s.tokens);
@@ -59,6 +61,8 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/privacy" element={<Suspense fallback={null}><PrivacyPage /></Suspense>} />
+      <Route path="/terms" element={<Suspense fallback={null}><TermsPage /></Suspense>} />
       <Route element={<ProtectedRoute />}>
         <Route element={<ShellWrapper />}>
           <Route path="/modules/cosmic-queries" element={<CosmicQueriesPage />} />
