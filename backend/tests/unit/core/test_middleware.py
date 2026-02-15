@@ -517,7 +517,7 @@ class TestDebugRouterConditional:
             from backend.main import create_app
 
             app = create_app()
-            routes = [r.path for r in app.routes]
+            routes = [r.path for r in app.routes if hasattr(r, "path")]
             assert any("/debug" in r for r in routes)
 
     def test_debug_router_not_mounted_in_production(self) -> None:
@@ -533,5 +533,5 @@ class TestDebugRouterConditional:
             from backend.main import create_app
 
             app = create_app()
-            routes = [r.path for r in app.routes]
+            routes = [r.path for r in app.routes if hasattr(r, "path")]
             assert not any("/debug" in r for r in routes)
