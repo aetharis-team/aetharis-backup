@@ -14,6 +14,7 @@ import LaunchRiskPage from "@/modules/launch-risk/LaunchRiskPage";
 import Globe3DPage from "@/modules/globe-3d/Globe3DPage";
 
 const AdminPage = lazy(() => import("@/core/admin/AdminPage"));
+const SettingsPage = lazy(() => import("@/core/settings/SettingsPage"));
 
 function ProtectedRoute() {
   const tokens = useAuthStore((s) => s.tokens);
@@ -76,6 +77,14 @@ export default function App() {
               <PremiumRoute moduleName="Globe 3D">
                 <Globe3DPage />
               </PremiumRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <Suspense fallback={null}>
+                <SettingsPage />
+              </Suspense>
             }
           />
           <Route

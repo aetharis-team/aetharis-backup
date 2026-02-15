@@ -1,0 +1,27 @@
+{
+  "title": "Settings",
+  "profile": {
+    "heading": "Profile",
+    "email": "Email",
+    "newsletter": "Subscribe to newsletter",
+    "saved": "Preferences saved"
+  },
+  "export": {
+    "heading": "Export my data",
+    "description": "Download a JSON file containing all your personal data stored on Aetharis.",
+    "button": "Download my data",
+    "downloading": "Downloading..."
+  },
+  "deletion": {
+    "heading": "Delete my account",
+    "description": "Your account will be deactivated immediately and permanently deleted after 48 hours. You can cancel the deletion during this period by logging in.",
+    "button": "Delete my account",
+    "modalTitle": "Confirm account deletion",
+    "modalDescription": "This action is irreversible after 48 hours. Type DELETE to confirm.",
+    "inputPlaceholder": "Type DELETE",
+    "confirm": "Delete my account",
+    "cancel": "Cancel",
+    "pending": "Your account is scheduled for deletion.",
+    "cancelDeletion": "Cancel deletion"
+  }
+}
