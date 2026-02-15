@@ -475,6 +475,7 @@ class RiskService:
         sp_cap = _fc(formulas, "launch_risk.success_probability_cap", "cap", 99.5)
         sp_floor = _fc(formulas, "launch_risk.success_probability_cap", "floor", 50)
         success_probability = max(min(base_success * sp_factor, sp_cap), sp_floor)
+        success_probability = max(min(success_probability, 100.0), 0.0)
 
         recommendations = RiskService.generate_recommendations(
             risk_factors, density_analysis, close_approaches, overall_risk,
