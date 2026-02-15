@@ -5,8 +5,7 @@
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
 | F-018 | HAUT | GitHub | Resultats crossmatch perdus apres completion (probable fix par F-019) | frontend/src/modules/cosmic-queries/ | #18 | 2026-02-15 |
-| F-022 | BAS | GitHub | CVE esbuild vitest/vite (dev-only) | frontend/package.json | #10 | 2026-02-15 |
-| F-023 | BAS | GitHub | Eval migration frontend (React 19, router v7) | frontend/package.json | #9 | 2026-02-15 |
+| F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
@@ -31,3 +30,4 @@
 | F-020 | Bouton Rechercher disabled pour RA=0, Dec=0 | Ajout flag `coordsTouched` au lieu de tester valeurs zero | #16 [CLOSED] | 2026-02-16 |
 | F-021 | Densite orbitale "unknown" + labels non traduits | `"unknown"` -> `"low"` + i18n WindowsTab (EN/FR) | #20 [CLOSED] | 2026-02-16 |
 | F-015 | Globe 3D crash (resium/React incompatibilite) | Downgrade resium 1.19.3 -> 1.18.4 (pin exact) | #21 [CLOSED] | 2026-02-16 |
+| F-022 | CVE esbuild vitest/vite (dev-only) | Upgrade vitest 4 + vite 7 + react-router 7 (0 CVE) | #10 [CLOSED] | 2026-02-16 |
