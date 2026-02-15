@@ -408,3 +408,162 @@ class TestRevertFormula:
             headers=admin_headers,
         )
         assert resp.status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# TestUserOverrides
+# ---------------------------------------------------------------------------
+
+
+class TestUserOverrides:
+    """User formula override endpoints."""
+
+    async def test_list_overrides_empty(
+        self, formulas_client: AsyncClient, user_headers: dict
+    ) -> None:
+        resp = await formulas_client.get("/api/v1/formulas/my-overrides", headers=user_headers)
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+    async def test_upsert_override(
+        self,
+        formulas_client: AsyncClient,
+        user_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        resp = await formulas_client.put(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            json={"parameters": {"x": 99}},
+            headers=user_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["formula_key"] == "test.api_formula"
+        assert data["parameters"] == {"x": 99}
+
+    async def test_get_override(
+        self,
+        formulas_client: AsyncClient,
+        user_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        # Create first
+        await formulas_client.put(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            json={"parameters": {"x": 42}},
+            headers=user_headers,
+        )
+        # Get
+        resp = await formulas_client.get(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            headers=user_headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json()["parameters"] == {"x": 42}
+
+    async def test_get_override_404(
+        self, formulas_client: AsyncClient, user_headers: dict
+    ) -> None:
+        resp = await formulas_client.get(
+            "/api/v1/formulas/by-key/nonexistent/my-override",
+            headers=user_headers,
+        )
+        assert resp.status_code == 404
+
+    async def test_update_existing_override(
+        self,
+        formulas_client: AsyncClient,
+        user_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        # Create
+        await formulas_client.put(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            json={"parameters": {"x": 1}},
+            headers=user_headers,
+        )
+        # Update
+        resp = await formulas_client.put(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            json={"parameters": {"x": 999}},
+            headers=user_headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json()["parameters"] == {"x": 999}
+
+        # Only one override should exist
+        list_resp = await formulas_client.get(
+            "/api/v1/formulas/my-overrides", headers=user_headers
+        )
+        assert len(list_resp.json()) == 1
+
+    async def test_delete_override(
+        self,
+        formulas_client: AsyncClient,
+        user_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        # Create
+        await formulas_client.put(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            json={"parameters": {"x": 1}},
+            headers=user_headers,
+        )
+        # Delete
+        resp = await formulas_client.delete(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            headers=user_headers,
+        )
+        assert resp.status_code == 204
+
+        # Verify gone
+        get_resp = await formulas_client.get(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            headers=user_headers,
+        )
+        assert get_resp.status_code == 404
+
+    async def test_delete_nonexistent_404(
+        self, formulas_client: AsyncClient, user_headers: dict
+    ) -> None:
+        resp = await formulas_client.delete(
+            "/api/v1/formulas/by-key/nonexistent/my-override",
+            headers=user_headers,
+        )
+        assert resp.status_code == 404
+
+    async def test_401_without_auth(self, formulas_client: AsyncClient) -> None:
+        resp = await formulas_client.get("/api/v1/formulas/my-overrides")
+        assert resp.status_code == 401
+
+    async def test_overrides_isolated_per_user(
+        self,
+        formulas_client: AsyncClient,
+        user_headers: dict,
+        admin_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        # User creates override
+        await formulas_client.put(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            json={"parameters": {"x": 100}},
+            headers=user_headers,
+        )
+        # Admin creates override for same formula
+        await formulas_client.put(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            json={"parameters": {"x": 200}},
+            headers=admin_headers,
+        )
+
+        # Each sees their own
+        user_resp = await formulas_client.get(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            headers=user_headers,
+        )
+        admin_resp = await formulas_client.get(
+            "/api/v1/formulas/by-key/test.api_formula/my-override",
+            headers=admin_headers,
+        )
+        assert user_resp.json()["parameters"] == {"x": 100}
+        assert admin_resp.json()["parameters"] == {"x": 200}

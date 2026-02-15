@@ -2,7 +2,7 @@
 
 export type POIStatus = "new" | "reviewed" | "archived" | "false_positive";
 export type RulePriority = "low" | "medium" | "high" | "critical";
-export type TabId = "scan" | "pois" | "rules" | "stats";
+export type TabId = "scan" | "pois" | "rules" | "stats" | "options";
 
 // -- Request types -----------------------------------------------------------
 

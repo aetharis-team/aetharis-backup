@@ -1,6 +1,6 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Tabs } from "@/shared/components";
+import { FormulaParameterPanel, Tabs } from "@/shared/components";
 import SearchTab from "./tabs/SearchTab";
 import ResultsTab from "./tabs/ResultsTab";
 import AnomaliesTab from "./tabs/AnomaliesTab";
@@ -15,6 +15,7 @@ export default function CosmicQueriesPage() {
     { id: "results" as const, label: t("cosmicQueries.tabs.results") },
     { id: "anomalies" as const, label: t("cosmicQueries.tabs.anomalies") },
     { id: "history" as const, label: t("cosmicQueries.tabs.history") },
+    { id: "options" as const, label: t("cosmicQueries.tabs.options") },
   ];
   const [activeTab, setActiveTab] = useState<TabId>("search");
   const [queryResults, setQueryResults] = useState<QueryResponse | null>(null);
@@ -47,6 +48,7 @@ export default function CosmicQueriesPage() {
         )}
         {activeTab === "anomalies" && <AnomaliesTab data={anomalyData} onAnomalyResult={setAnomalyResult} />}
         {activeTab === "history" && <HistoryTab onLoadQuery={handleLoadQuery} />}
+        {activeTab === "options" && <FormulaParameterPanel module="cosmic_queries" />}
       </div>
     </div>
   );

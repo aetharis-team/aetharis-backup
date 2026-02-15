@@ -23,6 +23,18 @@ vi.mock("./api", () => ({
   useDeleteSavedQuery: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock("react-katex", () => ({
+  InlineMath: ({ math }: { math: string }) => <span>{math}</span>,
+  BlockMath: ({ math }: { math: string }) => <div>{math}</div>,
+}));
+
+vi.mock("@/api/hooks/useFormulas", () => ({
+  useModuleFormulas: () => ({ data: { formulas: [], total: 0, offset: 0, limit: 50 }, isLoading: false, error: null }),
+  useUserOverrides: () => ({ data: [], isLoading: false }),
+  useUpdateOverride: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteOverride: () => ({ mutate: vi.fn() }),
+}));
+
 function createWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return function Wrapper({ children }: { children: React.ReactNode }) {
@@ -37,13 +49,14 @@ function createWrapper() {
 }
 
 describe("CosmicQueriesPage", () => {
-  it("renders title and 4 tabs", () => {
+  it("renders title and 5 tabs", () => {
     render(<CosmicQueriesPage />, { wrapper: createWrapper() });
     expect(screen.getByText("Cosmic Queries")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Search" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Results" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Anomalies" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "History" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Options" })).toBeInTheDocument();
   });
 
   it("defaults to Search tab active", () => {
@@ -66,5 +79,13 @@ describe("CosmicQueriesPage", () => {
     render(<CosmicQueriesPage />, { wrapper: createWrapper() });
     await user.click(screen.getByRole("tab", { name: "History" }));
     expect(screen.getByText("No query history yet.")).toBeInTheDocument();
+  });
+
+  it("switches to Options tab", async () => {
+    const user = userEvent.setup();
+    render(<CosmicQueriesPage />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("tab", { name: "Options" }));
+    expect(screen.getByRole("tab", { name: "Options" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText(/no formulas/i)).toBeInTheDocument();
   });
 });

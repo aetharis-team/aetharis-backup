@@ -223,3 +223,96 @@ class TestFormulaRelationship:
         loaded_v = result.scalar_one()
         formula = await test_session.run_sync(lambda _: loaded_v.formula)
         assert formula.key == "test.bp"
+
+
+# ---------------------------------------------------------------------------
+# TestUserFormulaOverrideModel
+# ---------------------------------------------------------------------------
+
+
+class TestUserFormulaOverrideModel:
+    """UserFormulaOverride ORM model basics."""
+
+    async def test_create_override(self, test_session: AsyncSession) -> None:
+        from backend.core.models import User, UserRole
+        from backend.core.security import hash_password
+        from backend.shared.formula_models import UserFormulaOverride
+
+        user = User(email="over@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        test_session.add(user)
+        await test_session.flush()
+
+        override = UserFormulaOverride(
+            user_id=user.id,
+            formula_key="test.basic",
+            parameters={"k": 5000},
+        )
+        test_session.add(override)
+        await test_session.flush()
+
+        assert override.id is not None
+        assert override.user_id == user.id
+        assert override.formula_key == "test.basic"
+        assert override.parameters == {"k": 5000}
+        assert override.created_at is not None
+        assert override.updated_at is not None
+
+    async def test_unique_user_key(self, test_session: AsyncSession) -> None:
+        from backend.core.models import User, UserRole
+        from backend.core.security import hash_password
+        from backend.shared.formula_models import UserFormulaOverride
+
+        user = User(email="uq@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        test_session.add(user)
+        await test_session.flush()
+
+        o1 = UserFormulaOverride(user_id=user.id, formula_key="test.k", parameters={"a": 1})
+        o2 = UserFormulaOverride(user_id=user.id, formula_key="test.k", parameters={"a": 2})
+        test_session.add(o1)
+        await test_session.flush()
+        test_session.add(o2)
+        with pytest.raises(IntegrityError):
+            await test_session.flush()
+
+    async def test_different_users_same_key(self, test_session: AsyncSession) -> None:
+        from backend.core.models import User, UserRole
+        from backend.core.security import hash_password
+        from backend.shared.formula_models import UserFormulaOverride
+
+        u1 = User(email="u1@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        u2 = User(email="u2@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        test_session.add_all([u1, u2])
+        await test_session.flush()
+
+        o1 = UserFormulaOverride(user_id=u1.id, formula_key="test.shared", parameters={"a": 1})
+        o2 = UserFormulaOverride(user_id=u2.id, formula_key="test.shared", parameters={"a": 2})
+        test_session.add_all([o1, o2])
+        await test_session.flush()
+
+        assert o1.id != o2.id
+
+    async def test_user_fk_exists(self, test_session: AsyncSession) -> None:
+        """FK to users exists (ON DELETE CASCADE enforced by PostgreSQL, not SQLite)."""
+        from backend.shared.formula_models import UserFormulaOverride
+
+        table = UserFormulaOverride.__table__
+        fks = list(table.foreign_keys)
+        user_fk = next(fk for fk in fks if fk.column.table.name == "users")
+        assert user_fk.ondelete == "CASCADE"
+
+    async def test_defaults(self, test_session: AsyncSession) -> None:
+        from backend.core.models import User, UserRole
+        from backend.core.security import hash_password
+        from backend.shared.formula_models import UserFormulaOverride
+
+        user = User(email="def@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        test_session.add(user)
+        await test_session.flush()
+
+        override = UserFormulaOverride(
+            user_id=user.id, formula_key="test.def", parameters={}
+        )
+        test_session.add(override)
+        await test_session.flush()
+
+        assert override.parameters == {}

@@ -261,3 +261,128 @@ class TestRulesServiceIntegration:
         presets = svc.get_preset_rules()
         wd = next(r for r in presets if r.id == "preset_wd")
         assert wd.conditions[0].value == 50
+
+
+# ---------------------------------------------------------------------------
+# TestUserOverrideFallback
+# ---------------------------------------------------------------------------
+
+
+class TestUserOverrideFallback:
+    """FormulaProvider.get_coefficient_for_user with 4-level fallback."""
+
+    async def test_user_override_wins(self, test_session: AsyncSession) -> None:
+        """User override takes precedence over DB global."""
+        from backend.core.models import User, UserRole
+        from backend.core.security import hash_password
+        from backend.shared.formula_seed import seed_formulas
+
+        await seed_formulas(test_session)
+
+        user = User(email="ov@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        test_session.add(user)
+        await test_session.flush()
+
+        from backend.shared.formula_repository import FormulaRepository
+
+        repo = FormulaRepository(test_session)
+        await repo.upsert_user_override(
+            user.id, "launch_risk.debris_density_scale", {"k": 9999}
+        )
+        await test_session.flush()
+
+        provider = FormulaProvider(db=test_session)
+        await provider.load("launch_risk")
+
+        val = await provider.get_coefficient_for_user(
+            user.id, "launch_risk.debris_density_scale", "k", 0
+        )
+        assert val == 9999
+
+    async def test_db_global_fallback(self, test_session: AsyncSession) -> None:
+        """Without user override, falls back to DB global."""
+        from backend.core.models import User, UserRole
+        from backend.core.security import hash_password
+        from backend.shared.formula_models import Formula
+
+        user = User(email="gl@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        test_session.add(user)
+
+        # Insert formula with custom global values
+        f = Formula(
+            key="launch_risk.debris_density_scale",
+            name="Custom Global",
+            expression="min(density * k, max_score)",
+            parameters={"k": 7777, "max_score": 50},
+            module="launch_risk",
+        )
+        test_session.add(f)
+        await test_session.flush()
+
+        provider = FormulaProvider(db=test_session)
+        await provider.load("launch_risk")
+
+        val = await provider.get_coefficient_for_user(
+            user.id, "launch_risk.debris_density_scale", "k", 0
+        )
+        assert val == 7777
+
+    async def test_seed_fallback(self) -> None:
+        """Without DB, falls back to seed data."""
+        import uuid as _uuid
+
+        provider = FormulaProvider(db=None)
+        await provider.load("launch_risk")
+
+        val = await provider.get_coefficient_for_user(
+            _uuid.uuid4(), "launch_risk.debris_density_scale", "k", 0
+        )
+        assert val == 2500
+
+    async def test_default_fallback(self) -> None:
+        """Unknown key/param returns default."""
+        import uuid as _uuid
+
+        provider = FormulaProvider(db=None)
+        await provider.load("launch_risk")
+
+        val = await provider.get_coefficient_for_user(
+            _uuid.uuid4(), "nonexistent.key", "param", 42
+        )
+        assert val == 42
+
+    async def test_partial_override(self, test_session: AsyncSession) -> None:
+        """User overrides one param, other params fall back to global."""
+        from backend.core.models import User, UserRole
+        from backend.core.security import hash_password
+        from backend.shared.formula_seed import seed_formulas
+
+        await seed_formulas(test_session)
+
+        user = User(email="partial@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        test_session.add(user)
+        await test_session.flush()
+
+        from backend.shared.formula_repository import FormulaRepository
+
+        repo = FormulaRepository(test_session)
+        # Only override 'k', not 'max_score'
+        await repo.upsert_user_override(
+            user.id, "launch_risk.debris_density_scale", {"k": 4000}
+        )
+        await test_session.flush()
+
+        provider = FormulaProvider(db=test_session)
+        await provider.load("launch_risk")
+
+        # Overridden param
+        k_val = await provider.get_coefficient_for_user(
+            user.id, "launch_risk.debris_density_scale", "k", 0
+        )
+        assert k_val == 4000
+
+        # Non-overridden param falls back to global/seed
+        max_val = await provider.get_coefficient_for_user(
+            user.id, "launch_risk.debris_density_scale", "max_score", 0
+        )
+        assert max_val == 25  # seed default

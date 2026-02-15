@@ -15,6 +15,8 @@ from backend.api.v1.formula_schemas import (
     FormulaUpdateRequest,
     FormulaVersionListResponse,
     FormulaVersionResponse,
+    UserFormulaOverrideResponse,
+    UserFormulaOverrideUpdate,
 )
 from backend.core.deps import get_current_user, get_db, require_role
 from backend.core.models import User, UserRole
@@ -168,6 +170,63 @@ async def update_formula(
     await db.commit()
     await db.refresh(formula)
     return FormulaResponse.model_validate(formula)
+
+
+# -- User overrides -----------------------------------------------------------
+
+
+@router.get("/my-overrides", response_model=list[UserFormulaOverrideResponse])
+async def list_my_overrides(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[UserFormulaOverrideResponse]:
+    """List all formula overrides for the current user."""
+    repo = FormulaRepository(db)
+    overrides = await repo.get_user_overrides(user.id)
+    return [UserFormulaOverrideResponse.model_validate(o) for o in overrides]
+
+
+@router.get("/by-key/{formula_key}/my-override", response_model=UserFormulaOverrideResponse)
+async def get_my_override(
+    formula_key: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserFormulaOverrideResponse:
+    """Get the current user's override for a specific formula."""
+    repo = FormulaRepository(db)
+    override = await repo.get_user_override(user.id, formula_key)
+    if override is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No override found")
+    return UserFormulaOverrideResponse.model_validate(override)
+
+
+@router.put("/by-key/{formula_key}/my-override", response_model=UserFormulaOverrideResponse)
+async def upsert_my_override(
+    formula_key: str,
+    body: UserFormulaOverrideUpdate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> UserFormulaOverrideResponse:
+    """Create or update the current user's override for a formula."""
+    repo = FormulaRepository(db)
+    override = await repo.upsert_user_override(user.id, formula_key, body.parameters)
+    await db.commit()
+    await db.refresh(override)
+    return UserFormulaOverrideResponse.model_validate(override)
+
+
+@router.delete("/by-key/{formula_key}/my-override", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_my_override(
+    formula_key: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Delete the current user's override for a formula (revert to global)."""
+    repo = FormulaRepository(db)
+    deleted = await repo.delete_user_override(user.id, formula_key)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No override found")
+    await db.commit()
 
 
 # -- Get by key (catch-all, must be LAST) -------------------------------------
