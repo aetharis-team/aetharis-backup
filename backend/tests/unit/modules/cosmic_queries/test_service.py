@@ -1,13 +1,17 @@
 """Tests for CatalogService -- catalog queries, crossmatch, LLM, history."""
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import numpy as np
 import pandas as pd
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.exceptions import ConflictError
+from backend.modules.cosmic_queries.models import QueryHistory
 from backend.modules.cosmic_queries.service import CatalogService
 
 
@@ -387,3 +391,151 @@ class TestSaveHistory:
             result_summary=summary,
         )
         assert entry.result_summary == summary
+
+
+# -- FIFO archival -------------------------------------------------------------
+
+
+class TestFIFOArchival:
+    """Tests for FIFO archival logic in save_query_history."""
+
+    @pytest.mark.anyio
+    async def test_insert_under_limit(self, test_session: AsyncSession, mock_vizier, mock_cache):
+        svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
+        uid = uuid.uuid4()
+        entry = await svc.save_query_history(
+            user_id=uid, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=1, display_label="q1",
+        )
+        assert entry.is_archived is False
+
+    @pytest.mark.anyio
+    async def test_archives_oldest_non_favorite_at_limit(
+        self, test_session: AsyncSession, mock_vizier, mock_cache,
+    ):
+        svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
+        uid = uuid.uuid4()
+        base_time = datetime(2025, 1, 1, tzinfo=UTC)
+
+        # Create exactly 50 entries (max_active default)
+        entries = []
+        for i in range(50):
+            e = QueryHistory(
+                user_id=uid, catalog_type="single", catalog_name="gaia",
+                query_params={}, result_count=i, display_label=f"q{i}",
+                created_at=base_time + timedelta(minutes=i),
+            )
+            test_session.add(e)
+            entries.append(e)
+        await test_session.commit()
+
+        # Insert a 51st entry -- should archive the oldest (q0)
+        new_entry = await svc.save_query_history(
+            user_id=uid, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=99, display_label="q50",
+        )
+        assert new_entry.is_archived is False
+
+        # Verify the oldest entry is archived
+        await test_session.refresh(entries[0])
+        assert entries[0].is_archived is True
+
+        # The second entry should not be archived
+        await test_session.refresh(entries[1])
+        assert entries[1].is_archived is False
+
+    @pytest.mark.anyio
+    async def test_favorites_never_archived(
+        self, test_session: AsyncSession, mock_vizier, mock_cache,
+    ):
+        svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
+        uid = uuid.uuid4()
+        base_time = datetime(2025, 1, 1, tzinfo=UTC)
+
+        # Create 50 entries: oldest one is favorite
+        for i in range(50):
+            e = QueryHistory(
+                user_id=uid, catalog_type="single", catalog_name="gaia",
+                query_params={}, result_count=i, display_label=f"q{i}",
+                created_at=base_time + timedelta(minutes=i),
+                is_favorite=(i == 0),  # oldest is favorite
+            )
+            test_session.add(e)
+        await test_session.commit()
+
+        # Insert 51st -- should archive q1 (second oldest, not q0 which is favorite)
+        await svc.save_query_history(
+            user_id=uid, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=99, display_label="q50",
+        )
+
+        result = await test_session.execute(
+            select(QueryHistory)
+            .where(QueryHistory.user_id == uid, QueryHistory.is_archived == True)  # noqa: E712
+        )
+        archived = result.scalars().all()
+        assert len(archived) == 1
+        assert archived[0].display_label == "q1"  # NOT q0 (favorite)
+
+    @pytest.mark.anyio
+    async def test_conflict_when_all_favorites(
+        self, test_session: AsyncSession, mock_vizier, mock_cache,
+    ):
+        svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
+        uid = uuid.uuid4()
+        base_time = datetime(2025, 1, 1, tzinfo=UTC)
+
+        # Create 50 entries, all favorites
+        for i in range(50):
+            e = QueryHistory(
+                user_id=uid, catalog_type="single", catalog_name="gaia",
+                query_params={}, result_count=i, display_label=f"q{i}",
+                created_at=base_time + timedelta(minutes=i),
+                is_favorite=True,
+            )
+            test_session.add(e)
+        await test_session.commit()
+
+        with pytest.raises(ConflictError):
+            await svc.save_query_history(
+                user_id=uid, catalog_type="single", catalog_name="gaia",
+                query_params={}, result_count=99, display_label="q50",
+            )
+
+    @pytest.mark.anyio
+    async def test_archival_order_respects_created_at(
+        self, test_session: AsyncSession, mock_vizier, mock_cache,
+    ):
+        svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
+        uid = uuid.uuid4()
+        base_time = datetime(2025, 1, 1, tzinfo=UTC)
+
+        # Create 50 entries
+        for i in range(50):
+            e = QueryHistory(
+                user_id=uid, catalog_type="single", catalog_name="gaia",
+                query_params={}, result_count=i, display_label=f"q{i}",
+                created_at=base_time + timedelta(minutes=i),
+            )
+            test_session.add(e)
+        await test_session.commit()
+
+        # Insert 2 more entries -- should archive q0 then q1
+        await svc.save_query_history(
+            user_id=uid, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=100, display_label="q50",
+        )
+        await svc.save_query_history(
+            user_id=uid, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=101, display_label="q51",
+        )
+
+        result = await test_session.execute(
+            select(QueryHistory)
+            .where(QueryHistory.user_id == uid, QueryHistory.is_archived == True)  # noqa: E712
+            .order_by(QueryHistory.created_at.asc())
+        )
+        archived = result.scalars().all()
+        assert len(archived) == 2
+        assert archived[0].display_label == "q0"
+        assert archived[1].display_label == "q1"

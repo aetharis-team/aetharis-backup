@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import AsyncGenerator  # noqa: TC003
 from unittest.mock import AsyncMock, patch
 
@@ -13,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from backend.core.base_module import ModuleTier
 from backend.core.config import get_settings
 from backend.core.security import create_access_token
+from backend.modules.cosmic_queries.models import QueryHistory
 
 MODULE_PREFIX = "/api/v1/modules/cosmic-queries"
 
@@ -286,3 +288,49 @@ class TestHistoryEndpoints:
             headers=cq_auth_headers,
         )
         assert resp.status_code == 204
+
+    @pytest.mark.anyio
+    async def test_get_history_excludes_archived(
+        self, cq_client: AsyncClient, cq_auth_headers,
+        test_user, test_session: AsyncSession,
+    ):
+        # Insert active + archived entries directly in DB
+        test_session.add(QueryHistory(
+            user_id=test_user.id, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=1, display_label="active",
+            is_archived=False,
+        ))
+        test_session.add(QueryHistory(
+            user_id=test_user.id, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=2, display_label="archived",
+            is_archived=True,
+        ))
+        await test_session.commit()
+
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/history", headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data) == 1
+        assert data[0]["display_label"] == "active"
+
+    @pytest.mark.anyio
+    async def test_toggle_favorite_excludes_archived(
+        self, cq_client: AsyncClient, cq_auth_headers,
+        test_user, test_session: AsyncSession,
+    ):
+        entry = QueryHistory(
+            user_id=test_user.id, catalog_type="single", catalog_name="gaia",
+            query_params={}, result_count=1, display_label="archived",
+            is_archived=True,
+        )
+        test_session.add(entry)
+        await test_session.commit()
+        await test_session.refresh(entry)
+
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/history/{entry.id}/favorite",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 404
