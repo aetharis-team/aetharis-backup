@@ -11,6 +11,13 @@ Modular space operations platform -- orbital analysis, anomaly detection, launch
 ## Quick Start
 
 ```bash
+# One-command setup (recommended)
+python3 dev.py
+```
+
+Or manually:
+
+```bash
 # Start infrastructure
 docker compose up -d
 
