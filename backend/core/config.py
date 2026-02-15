@@ -42,6 +42,8 @@ class Settings(BaseSettings):
     # Rate limiting
     rate_limit_default: str = "100/minute"
     rate_limit_application: str = "5000/hour"
+    rate_limit_auth_login: str = "5/minute"
+    rate_limit_auth_register: str = "3/minute"
 
     # Scheduler
     scheduler_enabled: bool = False

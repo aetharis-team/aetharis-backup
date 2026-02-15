@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
 from backend.core.deps import get_current_user, get_current_user_allow_inactive, get_db
+from backend.core.middleware import RateLimitDep
 from backend.core.models import User
 from backend.core.schemas import (
     LoginRequest,
@@ -31,6 +32,9 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+_login_rate_limit = RateLimitDep("5/minute")
+_register_rate_limit = RateLimitDep("3/minute")
+
 
 class RefreshRequest(BaseModel):
     """Refresh token input."""
@@ -38,7 +42,12 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(_register_rate_limit)],
+)
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) -> User:
     """Register a new user.
 
@@ -63,7 +72,9 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
     return user
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login", response_model=TokenResponse, dependencies=[Depends(_login_rate_limit)]
+)
 async def login(body: LoginRequest, db: AsyncSession = Depends(get_db)) -> TokenResponse:
     """Authenticate and return JWT tokens."""
     settings = get_settings()
