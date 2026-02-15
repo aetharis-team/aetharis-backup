@@ -7,6 +7,7 @@ import Shell from "@/core/layout/Shell";
 import CosmicQueriesPage from "@/modules/cosmic-queries/CosmicQueriesPage";
 import DiscoveryEnginePage from "@/modules/discovery-engine/DiscoveryEnginePage";
 import LaunchRiskPage from "@/modules/launch-risk/LaunchRiskPage";
+import Globe3DPage from "@/modules/globe-3d/Globe3DPage";
 
 function ProtectedRoute() {
   const tokens = useAuthStore((s) => s.tokens);
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/modules/cosmic-queries" element={<CosmicQueriesPage />} />
           <Route path="/modules/discovery-engine" element={<DiscoveryEnginePage />} />
           <Route path="/modules/launch-risk" element={<LaunchRiskPage />} />
+          <Route path="/modules/globe-3d" element={<Globe3DPage />} />
           <Route path="/" element={<Navigate to="/modules/cosmic-queries" replace />} />
         </Route>
       </Route>
