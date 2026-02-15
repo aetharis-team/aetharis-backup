@@ -1,11 +1,9 @@
 """Tests for backend.core.cookies -- SEC-1 httpOnly refresh cookie."""
 
-import pytest
 from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
 
 from backend.core.cookies import (
-    REFRESH_COOKIE_MAX_AGE,
     REFRESH_COOKIE_NAME,
     REFRESH_COOKIE_PATH,
     clear_refresh_cookie,
