@@ -8,9 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.gdpr_service import GDPRService
 from backend.core.models import User, UserRole
+from backend.core.config import get_settings
 from backend.core.security import create_access_token, hash_password
 
-SECRET = "dev-secret-change-in-production"
+SECRET = get_settings().secret_key
 
 
 @pytest.fixture
