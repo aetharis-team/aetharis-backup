@@ -1,0 +1,60 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import GlobeTab from "./GlobeTab";
+
+vi.mock("resium", () => ({
+  Viewer: ({ children }: { children?: React.ReactNode }) => (
+    <div data-testid="cesium-viewer">{children}</div>
+  ),
+  CzmlDataSource: () => <div data-testid="czml-datasource" />,
+}));
+
+vi.mock("cesium", () => ({
+  Ion: { defaultAccessToken: "" },
+  Cartesian3: { fromDegrees: vi.fn(() => ({ x: 0, y: 0, z: 0 })) },
+  Math: { toDegrees: vi.fn((rad: number) => rad * (180 / Math.PI)) },
+}));
+
+vi.mock("cesium/Build/Cesium/Widgets/widgets.css", () => ({}));
+
+function createWrapper() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return function Wrapper({ children }: { children: React.ReactNode }) {
+    return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  };
+}
+
+const defaultProps = {
+  czmlData: null,
+  onCzmlLoad: vi.fn(),
+  cameraPosition: null,
+  onCameraChange: vi.fn(),
+  selectedNoradId: null,
+  onEntitySelect: vi.fn(),
+};
+
+describe("GlobeTab", () => {
+  it("renders CesiumGlobe", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByTestId("cesium-viewer")).toBeInTheDocument();
+  });
+
+  it("renders CategorySelector", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText("Category")).toBeInTheDocument();
+  });
+
+  it("renders OrbitalInfoPanel with empty state when no noradId", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(
+      screen.getByText("Select a satellite to view orbital information"),
+    ).toBeInTheDocument();
+  });
+
+  it("renders Load Category and Load Tracked buttons", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByRole("button", { name: "Load Category" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Load Tracked" })).toBeInTheDocument();
+  });
+});
