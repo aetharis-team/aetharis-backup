@@ -6,7 +6,6 @@ import {
   useDeleteOverride,
 } from "@/api/hooks/useFormulas";
 import FormulaDisplay from "./FormulaDisplay";
-import FormulaPreview from "./FormulaPreview";
 import ParameterSlider from "./ParameterSlider";
 
 interface ParameterSpec {
