@@ -27,7 +27,7 @@ def create_app() -> FastAPI:
         version="0.4.0",
     )
 
-    install_middleware(app)
+    install_middleware(app, registry=registry)
     install_exception_handlers(app)
 
     app.include_router(auth_router, prefix="/api/v1")
