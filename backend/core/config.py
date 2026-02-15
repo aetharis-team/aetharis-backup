@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import computed_field
+from pydantic import computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -55,6 +55,15 @@ class Settings(BaseSettings):
     llm_local_model: str = "zai-org/glm-4.7-flash"
     llm_local_api_key: str = "sk-no-key-required"
     llm_timeout: int = 60
+
+    @model_validator(mode="after")
+    def validate_secret_key(self) -> "Settings":
+        if (
+            self.app_env == "production"
+            and self.secret_key == "dev-secret-change-in-production"
+        ):
+            raise ValueError("Secret key must be changed in production")
+        return self
 
     @computed_field  # type: ignore[prop-decorator]
     @property
