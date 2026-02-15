@@ -8,6 +8,7 @@ import Register from "./Register";
 import { useAuthStore } from "@/store/auth";
 
 const mockRegister = vi.fn();
+const mockClearError = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock("@/store/auth", () => ({
@@ -21,6 +22,7 @@ vi.mock("react-router-dom", async () => {
 
 const defaultState = {
   register: mockRegister,
+  clearError: mockClearError,
   isLoading: false,
   error: null,
 };
@@ -124,6 +126,12 @@ describe("Register", () => {
   it("has a link to privacy policy", () => {
     renderRegister();
     expect(screen.getByRole("link", { name: /privacy policy/i })).toHaveAttribute("href", "/privacy");
+  });
+
+  it("clears error on mount", () => {
+    mockAuthStore({ error: "previous error" });
+    renderRegister();
+    expect(mockClearError).toHaveBeenCalled();
   });
 
   it("navigates to /login on successful register", async () => {

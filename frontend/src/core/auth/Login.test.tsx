@@ -8,6 +8,7 @@ import Login from "./Login";
 import { useAuthStore } from "@/store/auth";
 
 const mockLogin = vi.fn();
+const mockClearError = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock("@/store/auth", () => ({
@@ -21,6 +22,7 @@ vi.mock("react-router-dom", async () => {
 
 const defaultState = {
   login: mockLogin,
+  clearError: mockClearError,
   isLoading: false,
   error: null,
   isAuthenticated: false,
@@ -107,5 +109,11 @@ describe("Login", () => {
     mockAuthStore({ isAuthenticated: true });
     renderLogin();
     expect(mockNavigate).toHaveBeenCalledWith("/", { replace: true });
+  });
+
+  it("clears error on mount", () => {
+    mockAuthStore({ error: "previous error" });
+    renderLogin();
+    expect(mockClearError).toHaveBeenCalled();
   });
 });

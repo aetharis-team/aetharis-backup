@@ -177,6 +177,13 @@ describe("Auth Store", () => {
     expect(useAuthStore.getState().tokens).toEqual(mockTokens);
   });
 
+  it("clearError resets error to null", () => {
+    useAuthStore.setState({ error: "some error" });
+    expect(useAuthStore.getState().error).toBe("some error");
+    useAuthStore.getState().clearError();
+    expect(useAuthStore.getState().error).toBeNull();
+  });
+
   it("fetchUser calls GET /auth/me and updates user", async () => {
     const { apiClient } = await import("@/api/client");
     vi.mocked(apiClient.get).mockResolvedValue({ data: mockUser });

@@ -19,6 +19,7 @@ interface AuthActions {
   fetchUser: () => Promise<void>;
   setTokens: (tokens: TokenResponse) => void;
   clearAuth: () => void;
+  clearError: () => void;
 }
 
 type AuthStore = AuthState & AuthActions;
@@ -116,6 +117,8 @@ export const useAuthStore = create<AuthStore>()(
           error: null,
         });
       },
+
+      clearError: () => set({ error: null }),
     })),
     {
       name: "aetharis-auth",
