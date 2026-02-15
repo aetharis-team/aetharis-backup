@@ -17,7 +17,7 @@ export const launchRiskKeys = {
   dataSources: () => [...launchRiskKeys.all, "data-sources"] as const,
 };
 
-const BASE = "/launch-risk";
+const BASE = "/modules/launch-risk";
 
 // -- Query hooks -------------------------------------------------------------
 

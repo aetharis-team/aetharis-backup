@@ -22,7 +22,7 @@ export const globe3dKeys = {
     [...globe3dKeys.all, "orbital-info", noradId] as const,
 };
 
-const BASE = "/globe-3d";
+const BASE = "/modules/globe-3d";
 
 // -- Query hooks -------------------------------------------------------------
 
