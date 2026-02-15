@@ -12,7 +12,6 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
-from backend.core.database import Base
 from backend.core.models import User, UserRole
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.core.security import create_access_token, hash_password

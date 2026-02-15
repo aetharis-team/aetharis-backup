@@ -1,6 +1,5 @@
 """Tests for backend.core.quotas -- TDD: written before implementation."""
 
-import pytest
 import jwt
 
 from backend.core.security import create_access_token, decode_token
