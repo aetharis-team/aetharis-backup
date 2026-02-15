@@ -306,6 +306,18 @@ class TestCorsMiddleware:
         )
         assert resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
+    def test_cors_allows_patch_method(self) -> None:
+        client = TestClient(_make_test_app())
+        resp = client.options(
+            "/test",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "PATCH",
+            },
+        )
+        allowed = resp.headers.get("access-control-allow-methods", "")
+        assert "PATCH" in allowed
+
 
 # -- Tier enforcement middleware ----------------------------------------------
 
