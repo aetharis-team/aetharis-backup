@@ -1,0 +1,68 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
+import UsersTab from "./UsersTab";
+import * as api from "../api";
+
+const mockMutate = vi.fn();
+
+vi.mock("../api", () => ({
+  useUsers: vi.fn(() => ({
+    data: {
+      users: [
+        { id: "1", email: "alice@test.com", role: "admin", is_active: true, created_at: "2026-01-01T00:00:00Z" },
+        { id: "2", email: "bob@test.com", role: "user", is_active: true, created_at: "2026-01-02T00:00:00Z" },
+      ],
+      total: 2,
+    },
+    isLoading: false,
+  })),
+  useUpdateUserRole: () => ({ mutate: mockMutate, isPending: false }),
+}));
+
+function renderTab() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>
+        <UsersTab />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("UsersTab", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("renders user emails", () => {
+    renderTab();
+    expect(screen.getByText("alice@test.com")).toBeInTheDocument();
+    expect(screen.getByText("bob@test.com")).toBeInTheDocument();
+  });
+
+  it("renders role badges", () => {
+    renderTab();
+    expect(screen.getByText("admin")).toBeInTheDocument();
+    expect(screen.getByText("user")).toBeInTheDocument();
+  });
+
+  it("renders role filter", () => {
+    renderTab();
+    expect(screen.getByText("All roles")).toBeInTheDocument();
+  });
+
+  it("renders pagination", () => {
+    renderTab();
+    expect(screen.getByText("Page 1 of 1")).toBeInTheDocument();
+  });
+
+  it("renders empty state", () => {
+    vi.mocked(api.useUsers).mockReturnValue({
+      data: { users: [], total: 0 },
+      isLoading: false,
+    } as ReturnType<typeof api.useUsers>);
+    renderTab();
+    expect(screen.getByText("No users found")).toBeInTheDocument();
+  });
+});
