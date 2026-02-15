@@ -77,7 +77,4 @@ class UsageTracker:
 
         if quota.daily_requests >= 0 and usage["daily"] > quota.daily_requests:
             return False
-        if quota.monthly_requests >= 0 and usage["monthly"] > quota.monthly_requests:
-            return False
-
-        return True
+        return not (quota.monthly_requests >= 0 and usage["monthly"] > quota.monthly_requests)

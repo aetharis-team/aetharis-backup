@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import uuid
-from datetime import datetime
+import uuid  # noqa: TC003 - needed at runtime by Pydantic
+from datetime import datetime  # noqa: TC003 - needed at runtime by Pydantic
 
 from pydantic import BaseModel
 

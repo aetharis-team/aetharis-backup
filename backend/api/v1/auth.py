@@ -155,8 +155,8 @@ async def me(current_user: User = Depends(get_current_user)) -> User:
 
 # -- RGPD endpoints -----------------------------------------------------------
 
-from backend.api.v1.auth_schemas import DeletionResponse, ProfileUpdateRequest
-from backend.core.gdpr_service import GDPRService
+from backend.api.v1.auth_schemas import DeletionResponse, ProfileUpdateRequest  # noqa: E402
+from backend.core.gdpr_service import GDPRService  # noqa: E402
 
 _gdpr = GDPRService()
 

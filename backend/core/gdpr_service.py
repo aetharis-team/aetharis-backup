@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from backend.core.models import ApiKey, User, UserSettings
 from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
-from backend.modules.discovery_engine.models import DiscoveryRule, ExternalPOI, POI
+from backend.modules.discovery_engine.models import POI, DiscoveryRule, ExternalPOI
 from backend.modules.globe_3d.models import SavedView, TrackedObject
 from backend.modules.launch_risk.models import RiskAssessment
 

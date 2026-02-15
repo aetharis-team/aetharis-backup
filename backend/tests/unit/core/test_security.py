@@ -2,8 +2,8 @@
 
 from datetime import timedelta
 
-import pytest
 import jwt
+import pytest
 from jwt.exceptions import PyJWTError
 
 from backend.core.security import (

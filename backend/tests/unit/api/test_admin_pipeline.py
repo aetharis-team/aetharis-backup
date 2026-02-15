@@ -184,7 +184,7 @@ class TestPipelineHistory:
     async def test_pagination(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe, test_session
     ):
-        for i in range(5):
+        for _ in range(5):
             test_session.add(
                 PipelineRun(source="tle", status=PipelineStatus.SUCCESS, triggered_by="scheduler")
             )

@@ -154,7 +154,7 @@ class TestSecretKeyValidation:
         assert settings.secret_key == "dev-secret-change-in-production"
 
     def test_default_secret_key_rejected_in_prod(self) -> None:
-        with pytest.raises(Exception):
+        with pytest.raises(ValueError):
             Settings(_env_file=None, app_env="production")
 
     def test_custom_secret_key_ok_in_prod(self) -> None:
@@ -170,7 +170,7 @@ class TestCorsProductionValidation:
     """SEC-5: wildcard CORS must be rejected in production."""
 
     def test_cors_wildcard_rejected_in_production(self) -> None:
-        with pytest.raises(Exception, match="[Ww]ildcard"):
+        with pytest.raises(ValueError, match=r"[Ww]ildcard"):
             Settings(
                 _env_file=None,
                 app_env="production",
