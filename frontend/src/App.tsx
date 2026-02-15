@@ -1,15 +1,18 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useAuthStore } from "@/store/auth";
 import { useModuleStore } from "@/store/modules";
 import Login from "@/core/auth/Login";
 import Register from "@/core/auth/Register";
+import AdminRoute from "@/core/auth/AdminRoute";
 import PremiumRoute from "@/core/auth/PremiumRoute";
 import Shell from "@/core/layout/Shell";
 import CosmicQueriesPage from "@/modules/cosmic-queries/CosmicQueriesPage";
 import DiscoveryEnginePage from "@/modules/discovery-engine/DiscoveryEnginePage";
 import LaunchRiskPage from "@/modules/launch-risk/LaunchRiskPage";
 import Globe3DPage from "@/modules/globe-3d/Globe3DPage";
+
+const AdminPage = lazy(() => import("@/core/admin/AdminPage"));
 
 function ProtectedRoute() {
   const tokens = useAuthStore((s) => s.tokens);
@@ -70,6 +73,16 @@ export default function App() {
               <PremiumRoute moduleName="Globe 3D">
                 <Globe3DPage />
               </PremiumRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute>
+                <Suspense fallback={null}>
+                  <AdminPage />
+                </Suspense>
+              </AdminRoute>
             }
           />
           <Route path="/" element={<Navigate to="/modules/cosmic-queries" replace />} />

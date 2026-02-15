@@ -5,12 +5,14 @@ import { MemoryRouter } from "react-router-dom";
 import Sidebar from "./Sidebar";
 
 const mockClearAuth = vi.fn();
+let mockIsAdmin = false;
 
 vi.mock("@/store/auth", () => ({
   useAuthStore: vi.fn((selector: (s: Record<string, unknown>) => unknown) =>
     selector({
       user: { email: "test@test.com" },
       clearAuth: mockClearAuth,
+      isAdmin: mockIsAdmin,
     }),
   ),
 }));
@@ -36,6 +38,7 @@ function renderSidebar(collapsed = true, onToggle = vi.fn()) {
 describe("Sidebar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsAdmin = false;
   });
 
   it("renders sidebar element", () => {
@@ -97,5 +100,17 @@ describe("Sidebar", () => {
     renderSidebar(false);
     await user.click(screen.getByLabelText("Logout"));
     expect(mockClearAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows admin link when user is admin", () => {
+    mockIsAdmin = true;
+    renderSidebar(false);
+    expect(screen.getByText("Admin")).toBeInTheDocument();
+  });
+
+  it("hides admin link for non-admin users", () => {
+    mockIsAdmin = false;
+    renderSidebar(false);
+    expect(screen.queryByText("Admin")).not.toBeInTheDocument();
   });
 });

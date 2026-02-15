@@ -9,6 +9,7 @@ import {
   ChevronRight,
   LogOut,
   Lock,
+  Shield,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -38,6 +39,7 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
   const navigate = useNavigate();
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const userEmail = useAuthStore((s) => s.user?.email);
+  const isAdmin = useAuthStore((s) => s.isAdmin);
   const [hoveredModule, setHoveredModule] = useState<string | null>(null);
 
   const handleToggle = useCallback(() => onToggle(), [onToggle]);
@@ -118,6 +120,23 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
           );
         })}
       </nav>
+
+      {/* Admin link */}
+      {isAdmin && (
+        <div className="border-t border-graphite px-2 pt-2">
+          <button
+            onClick={() => navigate("/admin")}
+            className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+              location.pathname.startsWith("/admin")
+                ? "bg-stellar/10 text-stellar"
+                : "text-text-secondary hover:bg-slate hover:text-text-primary"
+            }`}
+          >
+            <Shield size={20} />
+            {!collapsed && <span>Admin</span>}
+          </button>
+        </div>
+      )}
 
       {/* User section */}
       <div className="border-t border-graphite p-3">
