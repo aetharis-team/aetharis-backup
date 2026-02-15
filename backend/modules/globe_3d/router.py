@@ -8,8 +8,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.core.deps import get_cache, get_db, require_role
-from backend.core.models import UserRole
+from backend.core.deps import get_cache, get_current_user, get_db
 from backend.modules.globe_3d.schemas import (
     CZMLGenerateRequest,
     CZMLResponse,
@@ -48,7 +47,7 @@ def _build_service(db: AsyncSession, cache: RedisCache) -> Globe3DService:
 @router.post("/czml", response_model=CZMLResponse)
 async def generate_czml(
     body: CZMLGenerateRequest,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> CZMLResponse:
@@ -67,7 +66,7 @@ async def get_ground_track(
     norad_id: int,
     duration_minutes: int = Query(90, ge=1, le=1440),
     step_seconds: int = Query(60, ge=1, le=3600),
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> GroundTrackResponse:
@@ -80,7 +79,7 @@ async def get_ground_track(
 async def check_visibility(
     body: VisibilityParams,
     norad_id: int = Query(..., gt=0),
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> VisibilityResponse:
@@ -94,7 +93,7 @@ async def check_visibility(
 @router.get("/orbital-info/{norad_id}", response_model=OrbitalInfoResponse)
 async def get_orbital_info(
     norad_id: int,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> OrbitalInfoResponse:
@@ -108,7 +107,7 @@ async def get_orbital_info(
 
 @router.get("/views", response_model=list[SavedViewResponse])
 async def list_views(
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> list[SavedViewResponse]:
@@ -121,7 +120,7 @@ async def list_views(
 @router.post("/views", response_model=SavedViewResponse, status_code=201)
 async def create_view(
     body: SavedViewCreate,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> SavedViewResponse:
@@ -134,7 +133,7 @@ async def create_view(
 @router.get("/views/{view_id}", response_model=SavedViewResponse)
 async def get_view(
     view_id: uuid.UUID,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> SavedViewResponse:
@@ -148,7 +147,7 @@ async def get_view(
 async def update_view(
     view_id: uuid.UUID,
     body: SavedViewUpdate,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> SavedViewResponse:
@@ -161,7 +160,7 @@ async def update_view(
 @router.delete("/views/{view_id}", status_code=204)
 async def delete_view(
     view_id: uuid.UUID,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> None:
@@ -175,7 +174,7 @@ async def delete_view(
 
 @router.get("/tracked", response_model=list[TrackedObjectResponse])
 async def list_tracked(
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> list[TrackedObjectResponse]:
@@ -188,7 +187,7 @@ async def list_tracked(
 @router.post("/tracked", response_model=TrackedObjectResponse, status_code=201)
 async def track_object(
     body: TrackedObjectCreate,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> TrackedObjectResponse:
@@ -202,7 +201,7 @@ async def track_object(
 async def update_tracked(
     tracked_id: uuid.UUID,
     body: TrackedObjectUpdate,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> TrackedObjectResponse:
@@ -215,7 +214,7 @@ async def update_tracked(
 @router.delete("/tracked/{tracked_id}", status_code=204)
 async def untrack_object(
     tracked_id: uuid.UUID,
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> None:
@@ -226,7 +225,7 @@ async def untrack_object(
 
 @router.post("/tracked/czml", response_model=CZMLResponse)
 async def tracked_czml(
-    user: User = Depends(require_role(UserRole.PREMIUM, UserRole.ADMIN)),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> CZMLResponse:
