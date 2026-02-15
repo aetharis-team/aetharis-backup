@@ -97,9 +97,10 @@ class TestSchedulerLifecycle:
     async def test_get_jobs_info(self, scheduler: PipelineScheduler) -> None:
         scheduler.start()
         info = scheduler.get_jobs_info()
-        assert len(info) == 2
+        assert len(info) == 3
         job_ids = {j["job_id"] for j in info}
-        assert job_ids == {JOB_REFRESH_TLE, JOB_REFRESH_VIZIER}
+        assert JOB_REFRESH_TLE in job_ids
+        assert JOB_REFRESH_VIZIER in job_ids
         scheduler.stop()
 
     def test_get_jobs_info_no_scheduler(self, scheduler: PipelineScheduler) -> None:

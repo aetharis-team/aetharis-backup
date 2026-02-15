@@ -253,3 +253,45 @@ async def clear_cache(
 ) -> None:
     """Purge all cached entries for a given source."""
     await cache.delete_pattern(source, "*")
+
+
+# -- RGPD Admin ----------------------------------------------------------------
+
+
+class PendingDeletionsResponse(BaseModel):
+    users: list[UserResponse]
+
+
+@router.get("/gdpr/pending-deletions", response_model=PendingDeletionsResponse)
+async def pending_deletions(
+    admin: User = Depends(_require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> PendingDeletionsResponse:
+    """List users with pending deletion requests."""
+    result = await db.execute(
+        select(User).where(User.deletion_requested_at.isnot(None))
+    )
+    users = result.scalars().all()
+    return PendingDeletionsResponse(
+        users=[UserResponse.model_validate(u, from_attributes=True) for u in users],
+    )
+
+
+@router.post("/gdpr/purge/{user_id}")
+async def admin_purge_user(
+    user_id: uuid.UUID,
+    admin: User = Depends(_require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, str]:
+    """Admin force-purge a user immediately."""
+    from backend.core.gdpr_service import GDPRService
+
+    gdpr = GDPRService()
+    try:
+        await gdpr.purge_user(user_id, db)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    return {"message": f"User {user_id} purged"}
