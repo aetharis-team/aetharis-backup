@@ -1,0 +1,184 @@
+"""Health checking for external data sources (SpaceTrack, Celestrak, VizieR)."""
+
+from __future__ import annotations
+
+import logging
+import time
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+import httpx
+
+from backend.core.config import get_settings
+
+if TYPE_CHECKING:
+    from backend.shared.cache import RedisCache
+
+logger = logging.getLogger(__name__)
+
+HEALTH_CACHE_SOURCE = "health"
+HEALTH_CACHE_TTL = 300  # 5 minutes
+
+SPACETRACK_LOGIN_URL = "https://www.space-track.org/ajaxauth/login"
+CELESTRAK_BASE_URL = "https://celestrak.org/NORAD/elements/gp.php"
+VIZIER_TAP_URL = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync"
+
+CHECK_TIMEOUT = 10.0  # seconds
+
+
+@dataclass
+class HealthStatus:
+    """Result of a data-source health check."""
+
+    source: str
+    healthy: bool
+    latency_ms: float | None
+    last_checked: datetime
+    error: str | None = None
+
+    def to_dict(self) -> dict:
+        return {
+            "source": self.source,
+            "healthy": self.healthy,
+            "latency_ms": self.latency_ms,
+            "last_checked": self.last_checked.isoformat(),
+            "error": self.error,
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> HealthStatus:
+        return cls(
+            source=data["source"],
+            healthy=data["healthy"],
+            latency_ms=data["latency_ms"],
+            last_checked=datetime.fromisoformat(data["last_checked"]),
+            error=data.get("error"),
+        )
+
+
+class DataSourceHealthChecker:
+    """Check reachability of external data sources with cached results."""
+
+    def __init__(self, cache: RedisCache) -> None:
+        self._cache = cache
+
+    async def check_spacetrack(self) -> HealthStatus:
+        """Check SpaceTrack by attempting a login (or connection test)."""
+        cached = await self._get_cached("spacetrack")
+        if cached is not None:
+            return cached
+
+        start = time.monotonic()
+        settings = get_settings()
+        try:
+            async with httpx.AsyncClient(timeout=CHECK_TIMEOUT) as client:
+                resp = await client.post(
+                    SPACETRACK_LOGIN_URL,
+                    data={
+                        "identity": settings.spacetrack_user or "",
+                        "password": settings.spacetrack_password or "",
+                    },
+                )
+                latency = (time.monotonic() - start) * 1000
+                # 200 = auth OK or auth fail (still reachable)
+                healthy = resp.status_code == 200
+                error = None if healthy else f"HTTP {resp.status_code}"
+        except Exception as exc:
+            latency = (time.monotonic() - start) * 1000
+            healthy = False
+            error = str(exc)
+
+        result = HealthStatus(
+            source="spacetrack",
+            healthy=healthy,
+            latency_ms=round(latency, 1),
+            last_checked=datetime.now(UTC),
+            error=error,
+        )
+        await self._set_cached("spacetrack", result)
+        return result
+
+    async def check_celestrak(self) -> HealthStatus:
+        """Check Celestrak with a HEAD request."""
+        cached = await self._get_cached("celestrak")
+        if cached is not None:
+            return cached
+
+        start = time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=CHECK_TIMEOUT) as client:
+                resp = await client.head(CELESTRAK_BASE_URL)
+                latency = (time.monotonic() - start) * 1000
+                healthy = resp.status_code < 500
+                error = None if healthy else f"HTTP {resp.status_code}"
+        except Exception as exc:
+            latency = (time.monotonic() - start) * 1000
+            healthy = False
+            error = str(exc)
+
+        result = HealthStatus(
+            source="celestrak",
+            healthy=healthy,
+            latency_ms=round(latency, 1),
+            last_checked=datetime.now(UTC),
+            error=error,
+        )
+        await self._set_cached("celestrak", result)
+        return result
+
+    async def check_vizier(self) -> HealthStatus:
+        """Check VizieR with a tiny TAP query."""
+        cached = await self._get_cached("vizier")
+        if cached is not None:
+            return cached
+
+        start = time.monotonic()
+        try:
+            async with httpx.AsyncClient(timeout=CHECK_TIMEOUT) as client:
+                resp = await client.get(
+                    VIZIER_TAP_URL,
+                    params={
+                        "REQUEST": "doQuery",
+                        "LANG": "ADQL",
+                        "QUERY": "SELECT TOP 1 * FROM TAP_SCHEMA.tables",
+                    },
+                )
+                latency = (time.monotonic() - start) * 1000
+                healthy = resp.status_code == 200
+                error = None if healthy else f"HTTP {resp.status_code}"
+        except Exception as exc:
+            latency = (time.monotonic() - start) * 1000
+            healthy = False
+            error = str(exc)
+
+        result = HealthStatus(
+            source="vizier",
+            healthy=healthy,
+            latency_ms=round(latency, 1),
+            last_checked=datetime.now(UTC),
+            error=error,
+        )
+        await self._set_cached("vizier", result)
+        return result
+
+    async def check_all(self) -> list[HealthStatus]:
+        """Check all three sources and return results."""
+        return [
+            await self.check_spacetrack(),
+            await self.check_celestrak(),
+            await self.check_vizier(),
+        ]
+
+    # -- Cache helpers ---------------------------------------------------------
+
+    async def _get_cached(self, source: str) -> HealthStatus | None:
+        data = await self._cache.get(HEALTH_CACHE_SOURCE, source)
+        if data is not None:
+            return HealthStatus.from_dict(data)
+        return None
+
+    async def _set_cached(self, source: str, status: HealthStatus) -> None:
+        await self._cache.set(
+            HEALTH_CACHE_SOURCE, source, status.to_dict(), ttl=HEALTH_CACHE_TTL
+        )

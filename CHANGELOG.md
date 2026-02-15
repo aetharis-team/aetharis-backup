@@ -5,6 +5,30 @@ All notable changes to Aetharis will be documented in this file.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.19.0] - 2026-02-15
+
+### Added
+
+- PipelineRun ORM model with PipelineStatus enum (PENDING/RUNNING/SUCCESS/FAILED), composite index on (source, started_at), Alembic migration 006 (`backend/core/pipeline_models.py`, `backend/migrations/versions/006_pipeline_run_table.py`)
+- DataSourceHealthChecker service: async health checks for SpaceTrack (login), Celestrak (HEAD), VizieR (TAP query) with 10s timeout, 5-min Redis TTL caching (`backend/shared/data_sources/health.py`)
+- PipelineScheduler with APScheduler 3.x AsyncIOScheduler: refresh_tle (6h interval), refresh_vizier (7d interval), manual trigger via run_job_now(), lifespan-managed startup/shutdown (`backend/core/scheduler.py`, `backend/main.py`)
+- Scheduler config: `scheduler_enabled` (default False), `tle_refresh_interval_hours`, `vizier_refresh_interval_hours` (`backend/core/config.py`)
+- Admin pipeline endpoints: GET pipeline/status, GET pipeline/history (paginated, filterable), POST pipeline/trigger/{job_id} (`backend/api/v1/admin.py`)
+- Admin health endpoint: GET health/sources returning all data source health statuses (`backend/api/v1/admin.py`)
+- Admin cache endpoints: GET cache/stats (hits/misses/sets/key_count), POST cache/clear/{source} (`backend/api/v1/admin.py`)
+- Pipeline response schemas: PipelineJobStatusResponse, PipelineRunResponse, PipelineHistoryResponse, DataSourceHealthResponse, CacheStatsResponse (`backend/api/v1/admin_schemas.py`)
+- Shared frontend components: generic Table, Pagination, Select (`frontend/src/shared/components/`)
+- AdminRoute guard: redirects non-admin users to / (`frontend/src/core/auth/AdminRoute.tsx`)
+- Admin navigation: Shield icon link in Sidebar, visible only for admin users (`frontend/src/core/layout/Sidebar.tsx`)
+- Admin route: lazy-loaded /admin route wrapped in AdminRoute + Suspense (`frontend/src/App.tsx`)
+- Admin API layer: TypeScript types, query key factory, TanStack Query hooks (useUsers, usePipelineStatus with 30s refetch, usePipelineHistory, useSourceHealth, useCacheStats), mutation hooks (useUpdateUserRole, useTriggerPipeline, useClearCache) (`frontend/src/core/admin/`)
+- AdminPage with 3 tabs: Users (table, role filter, pagination, role change), Pipeline (health cards, cache stats, scheduled jobs, trigger buttons, run history), Usage (user select, per-module daily/monthly table) (`frontend/src/core/admin/AdminPage.tsx`, `frontend/src/core/admin/tabs/`)
+- ~117 new tests (backend: ~56, frontend: ~52)
+
+### Dependencies
+
+- Added `apscheduler>=3.10,<4` to project dependencies
+
 ## [0.18.0] - 2026-02-15
 
 ### Added

@@ -1,20 +1,29 @@
-"""Admin endpoints: user management and usage statistics."""
+"""Admin endpoints: user management, usage statistics, pipeline, health, cache."""
 
 from __future__ import annotations
 
 import uuid
 from typing import TYPE_CHECKING
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.api.v1.admin_schemas import (
+    CacheStatsResponse,
+    DataSourceHealthResponse,
+    PipelineHistoryResponse,
+    PipelineJobStatusResponse,
+    PipelineRunResponse,
+)
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.models import User, UserRole
+from backend.core.pipeline_models import PipelineRun
 from backend.core.quotas import TIER_QUOTAS
 from backend.core.schemas import UserResponse
 from backend.core.usage import UsageTracker
+from backend.shared.data_sources.health import DataSourceHealthChecker
 
 if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
@@ -126,3 +135,121 @@ async def get_user_usage(
         modules[module_name] = usage
 
     return ModuleUsageResponse(modules=modules)
+
+
+# -- Pipeline ------------------------------------------------------------------
+
+
+@router.get("/pipeline/status", response_model=list[PipelineJobStatusResponse])
+async def get_pipeline_status(
+    request: Request,
+    admin: User = Depends(_require_admin),
+) -> list[PipelineJobStatusResponse]:
+    """List scheduled pipeline jobs with next run time."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        return []
+    return [
+        PipelineJobStatusResponse(**info) for info in scheduler.get_jobs_info()
+    ]
+
+
+@router.get("/pipeline/history", response_model=PipelineHistoryResponse)
+async def get_pipeline_history(
+    source: str | None = Query(None),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    admin: User = Depends(_require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> PipelineHistoryResponse:
+    """Get paginated pipeline run history, optionally filtered by source."""
+    query = select(PipelineRun)
+    count_query = select(func.count()).select_from(PipelineRun)
+
+    if source is not None:
+        query = query.where(PipelineRun.source == source)
+        count_query = count_query.where(PipelineRun.source == source)
+
+    total_result = await db.execute(count_query)
+    total = total_result.scalar_one()
+
+    query = query.order_by(desc(PipelineRun.started_at)).offset(offset).limit(limit)
+    result = await db.execute(query)
+    runs = result.scalars().all()
+
+    return PipelineHistoryResponse(
+        runs=[PipelineRunResponse.model_validate(r, from_attributes=True) for r in runs],
+        total=total,
+    )
+
+
+@router.post("/pipeline/trigger/{job_id}", response_model=PipelineRunResponse)
+async def trigger_pipeline(
+    job_id: str,
+    request: Request,
+    admin: User = Depends(_require_admin),
+) -> PipelineRunResponse:
+    """Manually trigger a pipeline job."""
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if scheduler is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Scheduler not running",
+        )
+    try:
+        run = await scheduler.run_job_now(job_id, triggered_by=f"admin:{admin.email}")
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    return PipelineRunResponse.model_validate(run, from_attributes=True)
+
+
+# -- Health --------------------------------------------------------------------
+
+
+@router.get("/health/sources", response_model=list[DataSourceHealthResponse])
+async def get_source_health(
+    admin: User = Depends(_require_admin),
+    cache: RedisCache = Depends(get_cache),
+) -> list[DataSourceHealthResponse]:
+    """Check health of all external data sources."""
+    checker = DataSourceHealthChecker(cache=cache)
+    statuses = await checker.check_all()
+    return [
+        DataSourceHealthResponse(
+            source=s.source,
+            healthy=s.healthy,
+            latency_ms=s.latency_ms,
+            last_checked=s.last_checked,
+            error=s.error,
+        )
+        for s in statuses
+    ]
+
+
+# -- Cache ---------------------------------------------------------------------
+
+
+@router.get("/cache/stats", response_model=CacheStatsResponse)
+async def get_cache_stats(
+    admin: User = Depends(_require_admin),
+    cache: RedisCache = Depends(get_cache),
+) -> CacheStatsResponse:
+    """Get cache hit/miss/set statistics."""
+    stats = cache.stats()
+    key_count = 0
+    async for _ in cache._redis.scan_iter(match=f"{cache._prefix}:*"):
+        key_count += 1
+    return CacheStatsResponse(**stats, key_count=key_count)
+
+
+@router.post("/cache/clear/{source}", status_code=status.HTTP_204_NO_CONTENT)
+async def clear_cache(
+    source: str,
+    admin: User = Depends(_require_admin),
+    cache: RedisCache = Depends(get_cache),
+) -> None:
+    """Purge all cached entries for a given source."""
+    await cache.delete_pattern(source, "*")
