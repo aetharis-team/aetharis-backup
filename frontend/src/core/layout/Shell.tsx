@@ -1,19 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { AnimatePresence } from "motion/react";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
-
-interface ShellModule {
-  name: string;
-  displayName: string;
-  locked: boolean;
-  enabled: boolean;
-}
-
-interface ShellProps {
-  modules?: ShellModule[];
-}
+import { useModuleStore } from "@/store/modules";
 
 function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(false);
@@ -27,10 +17,25 @@ function useMediaQuery(query: string) {
   return matches;
 }
 
-export default function Shell({ modules = [] }: ShellProps) {
+export default function Shell() {
   const isMedium = useMediaQuery("(min-width: 768px) and (max-width: 1023px)");
   const isSmall = useMediaQuery("(max-width: 767px)");
   const [collapsed, setCollapsed] = useState(true);
+
+  const definitions = useModuleStore((s) => s.definitions);
+  const enabledModules = useModuleStore((s) => s.enabledModules);
+  const isModuleLocked = useModuleStore((s) => s.isModuleLocked);
+
+  const modules = useMemo(
+    () =>
+      definitions.map((d) => ({
+        name: d.name,
+        displayName: d.displayName,
+        locked: isModuleLocked(d.name),
+        enabled: enabledModules.includes(d.name),
+      })),
+    [definitions, enabledModules, isModuleLocked],
+  );
 
   useEffect(() => {
     if (isMedium || isSmall) {
@@ -42,7 +47,6 @@ export default function Shell({ modules = [] }: ShellProps) {
 
   return (
     <div className="flex h-screen bg-void" data-testid="shell">
-      {/* Sidebar overlay for small screens */}
       {isSmall && !collapsed && (
         <div
           className="fixed inset-0 z-40 bg-void/60"

@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Telescope,
   Sparkles,
@@ -35,6 +35,7 @@ interface SidebarProps {
 
 export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const userEmail = useAuthStore((s) => s.user?.email);
   const [hoveredModule, setHoveredModule] = useState<string | null>(null);
@@ -70,6 +71,11 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
           return (
             <button
               key={mod.name}
+              onClick={() => {
+                if (!mod.locked) {
+                  navigate(`/modules/${mod.name.replace(/_/g, "-")}`);
+                }
+              }}
               onMouseEnter={() => setHoveredModule(mod.name)}
               onMouseLeave={() => setHoveredModule(null)}
               disabled={mod.locked}

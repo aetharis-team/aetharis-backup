@@ -1,8 +1,10 @@
 import { useEffect } from "react";
 import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 import { useAuthStore } from "@/store/auth";
+import { useModuleStore } from "@/store/modules";
 import Login from "@/core/auth/Login";
 import Register from "@/core/auth/Register";
+import PremiumRoute from "@/core/auth/PremiumRoute";
 import Shell from "@/core/layout/Shell";
 import CosmicQueriesPage from "@/modules/cosmic-queries/CosmicQueriesPage";
 import DiscoveryEnginePage from "@/modules/discovery-engine/DiscoveryEnginePage";
@@ -33,6 +35,15 @@ function ProtectedRoute() {
 }
 
 function ShellWrapper() {
+  const user = useAuthStore((s) => s.user);
+  const syncFromUser = useModuleStore((s) => s.syncFromUser);
+
+  useEffect(() => {
+    if (user?.role) {
+      syncFromUser(user.role);
+    }
+  }, [user?.role, syncFromUser]);
+
   return <Shell />;
 }
 
@@ -45,8 +56,22 @@ export default function App() {
         <Route element={<ShellWrapper />}>
           <Route path="/modules/cosmic-queries" element={<CosmicQueriesPage />} />
           <Route path="/modules/discovery-engine" element={<DiscoveryEnginePage />} />
-          <Route path="/modules/launch-risk" element={<LaunchRiskPage />} />
-          <Route path="/modules/globe-3d" element={<Globe3DPage />} />
+          <Route
+            path="/modules/launch-risk"
+            element={
+              <PremiumRoute moduleName="Launch Risk">
+                <LaunchRiskPage />
+              </PremiumRoute>
+            }
+          />
+          <Route
+            path="/modules/globe-3d"
+            element={
+              <PremiumRoute moduleName="Globe 3D">
+                <Globe3DPage />
+              </PremiumRoute>
+            }
+          />
           <Route path="/" element={<Navigate to="/modules/cosmic-queries" replace />} />
         </Route>
       </Route>

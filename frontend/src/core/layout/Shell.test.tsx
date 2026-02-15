@@ -12,15 +12,27 @@ vi.mock("@/store/auth", () => ({
   ),
 }));
 
-const mockModules = [
-  { name: "cosmic_queries", displayName: "Cosmic Queries", locked: false, enabled: true },
-  { name: "discovery_engine", displayName: "Discovery Engine", locked: false, enabled: true },
+const mockDefinitions = [
+  { name: "cosmic_queries", displayName: "Cosmic Queries" },
+  { name: "discovery_engine", displayName: "Discovery Engine" },
+  { name: "launch_risk", displayName: "Launch Risk" },
+  { name: "globe_3d", displayName: "Globe 3D" },
 ];
+
+vi.mock("@/store/modules", () => ({
+  useModuleStore: vi.fn((selector: (s: Record<string, unknown>) => unknown) =>
+    selector({
+      definitions: mockDefinitions,
+      enabledModules: ["cosmic_queries", "discovery_engine"],
+      isModuleLocked: (name: string) => name === "launch_risk" || name === "globe_3d",
+    }),
+  ),
+}));
 
 function renderShell() {
   return render(
     <MemoryRouter>
-      <Shell modules={mockModules} />
+      <Shell />
     </MemoryRouter>,
   );
 }
@@ -61,11 +73,11 @@ describe("Shell", () => {
 
   it("renders module buttons in sidebar", () => {
     renderShell();
-    // Sidebar is collapsed by default, so module icons are shown (2 modules, 2 buttons)
+    // All 4 modules rendered (2 free + 2 premium locked)
     const sidebar = screen.getByTestId("sidebar");
     const nav = sidebar.querySelector("nav");
     expect(nav).toBeInTheDocument();
-    expect(nav!.querySelectorAll("button").length).toBe(2);
+    expect(nav!.querySelectorAll("button").length).toBe(4);
   });
 
   it("has flex h-screen layout", () => {
