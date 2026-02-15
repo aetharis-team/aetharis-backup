@@ -496,3 +496,42 @@ class TestTierEnforcementDetails:
         )
         # OPTIONS should not be blocked by tier middleware
         assert resp.status_code != 403
+
+
+# -- Debug router conditional mounting ----------------------------------------
+
+
+class TestDebugRouterConditional:
+    """Debug router should not be mounted in production."""
+
+    def test_debug_router_mounted_in_development(self) -> None:
+        from unittest.mock import patch
+
+        with patch("backend.main.get_settings") as mock_settings:
+            mock_settings.return_value = MagicMock(
+                app_env="development",
+                log_level="INFO",
+                cors_origins=["http://localhost:5173"],
+                scheduler_enabled=False,
+            )
+            from backend.main import create_app
+
+            app = create_app()
+            routes = [r.path for r in app.routes]
+            assert any("/debug" in r for r in routes)
+
+    def test_debug_router_not_mounted_in_production(self) -> None:
+        from unittest.mock import patch
+
+        with patch("backend.main.get_settings") as mock_settings:
+            mock_settings.return_value = MagicMock(
+                app_env="production",
+                log_level="INFO",
+                cors_origins=["https://aetharis.app"],
+                scheduler_enabled=False,
+            )
+            from backend.main import create_app
+
+            app = create_app()
+            routes = [r.path for r in app.routes]
+            assert not any("/debug" in r for r in routes)
