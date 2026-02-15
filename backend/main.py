@@ -25,7 +25,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="Aetharis",
         description="Modular space operations platform",
-        version="0.4.0",
+        version="0.18.0",
     )
 
     install_middleware(app, registry=registry)
