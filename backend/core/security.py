@@ -6,7 +6,8 @@ import secrets
 from datetime import UTC, datetime, timedelta
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import PyJWTError
 
 ALGORITHM = "HS256"
 DEFAULT_ACCESS_EXPIRE = timedelta(minutes=30)
@@ -51,10 +52,10 @@ def create_refresh_token(
 
 
 def decode_token(token: str, secret_key: str) -> dict:
-    """Decode and validate a JWT token. Raises JWTError on failure."""
+    """Decode and validate a JWT token. Raises PyJWTError on failure."""
     try:
         return jwt.decode(token, secret_key, algorithms=[ALGORITHM])
-    except JWTError:
+    except PyJWTError:
         raise
 
 

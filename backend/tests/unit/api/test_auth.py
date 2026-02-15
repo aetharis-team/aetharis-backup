@@ -3,10 +3,11 @@
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.config import get_settings
 from backend.core.models import User
 from backend.core.security import create_access_token, create_refresh_token
 
-SECRET = "dev-secret-change-in-production"
+SECRET = get_settings().secret_key
 
 
 class TestRegister:

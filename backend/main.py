@@ -80,7 +80,8 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(admin_router, prefix="/api/v1")
     app.include_router(formulas_router, prefix="/api/v1")
-    app.include_router(debug_router, prefix="/api/v1")
+    if settings.app_env != "production":
+        app.include_router(debug_router, prefix="/api/v1")
     registry.mount_routes(app)
 
     @app.get("/health/live")

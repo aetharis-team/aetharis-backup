@@ -15,8 +15,9 @@ from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.discovery_engine.models import DiscoveryRule
 from backend.modules.globe_3d.models import SavedView, TrackedObject
 from backend.modules.launch_risk.models import RiskAssessment
+from backend.core.config import get_settings
 
-SECRET = "dev-secret-change-in-production"
+SECRET = get_settings().secret_key
 
 
 @pytest.fixture
