@@ -5,10 +5,7 @@ import "cesium/Build/Cesium/Widgets/widgets.css";
 import type { CameraPosition } from "../types";
 
 const CESIUM_TOKEN = import.meta.env.VITE_CESIUM_ION_TOKEN as string | undefined;
-
-if (CESIUM_TOKEN) {
-  Ion.defaultAccessToken = CESIUM_TOKEN;
-}
+Ion.defaultAccessToken = CESIUM_TOKEN ?? "";
 
 interface CesiumGlobeProps {
   czmlData?: Record<string, unknown>[] | null;

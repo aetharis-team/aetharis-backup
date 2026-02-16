@@ -8,7 +8,7 @@ import type { RiskAssessmentResponse } from "../types";
 const mockResult: RiskAssessmentResponse = {
   overall_score: 42.5,
   risk_level: "Medium",
-  success_probability: 0.85,
+  success_probability: 85.0,
   collision_probability: 0.0003,
   conjunction_events: 2,
   risk_factors: {

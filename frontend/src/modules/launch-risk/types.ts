@@ -76,7 +76,7 @@ export interface DensityAnalysis {
 export interface RiskAssessmentResponse {
   overall_score: number;
   risk_level: string;
-  success_probability: number;
+  success_probability: number; // 0-100 (percentage from backend)
   collision_probability: number;
   conjunction_events: number;
   risk_factors: RiskFactors;

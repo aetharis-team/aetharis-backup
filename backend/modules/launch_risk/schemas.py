@@ -71,7 +71,7 @@ class RiskAssessmentResponse(BaseModel):
 
     overall_score: float
     risk_level: str
-    success_probability: float
+    success_probability: float  # 0-100 (percentage, capped at 99.5)
     collision_probability: float
     conjunction_events: int
     risk_factors: RiskFactorsSchema
