@@ -45,12 +45,12 @@
     "subprocessors": {
       "heading": "Sub-processors",
       "description": "Your data may be processed by the following third-party services:",
-      "placeholder": "[To be completed with actual sub-processor list]"
+      "placeholder": "This information will be published here once our sub-processor agreements are finalized."
     },
     "dpo": {
       "heading": "Data Protection Officer",
       "description": "For any questions regarding this policy or to exercise your rights, contact:",
-      "placeholder": "[DPO contact information to be added]"
+      "placeholder": "This information will be published here once our Data Protection Officer is designated."
     },
     "updates": {
       "heading": "Policy Updates",

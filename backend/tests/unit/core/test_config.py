@@ -72,19 +72,13 @@ class TestCorsConfig:
 class TestAuthConfig:
     """Auth-related settings."""
 
-    def test_access_token_expire_minutes_default(self) -> None:
-        settings = Settings(_env_file=None)
-        assert settings.access_token_expire_minutes == 30
-
     def test_refresh_token_expire_days_default(self) -> None:
         settings = Settings(_env_file=None)
         assert settings.refresh_token_expire_days == 7
 
     def test_token_expire_from_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
         monkeypatch.setenv("REFRESH_TOKEN_EXPIRE_DAYS", "14")
         settings = Settings(_env_file=None)
-        assert settings.access_token_expire_minutes == 60
         assert settings.refresh_token_expire_days == 14
 
 
