@@ -67,6 +67,7 @@ export default function ScanForm({ onScan, isLoading }: ScanFormProps) {
             min={0}
             max={360}
             step="any"
+            aria-label="RA"
             placeholder={t("discoveryEngine.scan.raPlaceholder")}
             className="w-full rounded border border-graphite bg-slate px-3 py-1.5 font-data text-sm text-text-primary placeholder:text-text-tertiary"
           />
@@ -83,6 +84,7 @@ export default function ScanForm({ onScan, isLoading }: ScanFormProps) {
             min={-90}
             max={90}
             step="any"
+            aria-label="Dec"
             placeholder={t("discoveryEngine.scan.decPlaceholder")}
             className="w-full rounded border border-graphite bg-slate px-3 py-1.5 font-data text-sm text-text-primary placeholder:text-text-tertiary"
           />

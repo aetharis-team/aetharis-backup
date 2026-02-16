@@ -84,6 +84,7 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
               onMouseEnter={() => setHoveredModule(mod.name)}
               onMouseLeave={() => setHoveredModule(null)}
               disabled={mod.locked}
+              aria-label={mod.displayName}
               className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
                 isActive
                   ? "bg-stellar/10 text-stellar"
@@ -128,6 +129,7 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
       <div className="border-t border-graphite px-2 pt-2">
         <button
           onClick={() => navigate("/settings")}
+          aria-label={t("nav.settings")}
           className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
             location.pathname.startsWith("/settings")
               ? "bg-stellar/10 text-stellar"
@@ -144,6 +146,7 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
         <div className="px-2">
           <button
             onClick={() => navigate("/admin")}
+            aria-label={t("nav.admin")}
             className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
               location.pathname.startsWith("/admin")
                 ? "bg-stellar/10 text-stellar"
