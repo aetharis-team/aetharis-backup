@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
 export default function PrivacyPage() {
@@ -69,6 +70,10 @@ export default function PrivacyPage() {
         <h2 className="mb-2 text-lg font-semibold text-text-primary">{t("privacy.updates.heading")}</h2>
         <p className="text-sm text-text-secondary">{t("privacy.updates.description")}</p>
       </section>
+
+      <Link to="/login" className="text-sm text-signal hover:underline">
+        {t("backToLogin")}
+      </Link>
     </div>
   );
 }

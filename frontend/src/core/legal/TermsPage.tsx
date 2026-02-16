@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
 export default function TermsPage() {
@@ -38,6 +39,10 @@ export default function TermsPage() {
         <h2 className="mb-2 text-lg font-semibold text-text-primary">{t("terms.termination.heading")}</h2>
         <p className="text-sm text-text-secondary">{t("terms.termination.description")}</p>
       </section>
+
+      <Link to="/login" className="text-sm text-signal hover:underline">
+        {t("backToLogin")}
+      </Link>
     </div>
   );
 }

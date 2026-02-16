@@ -11,7 +11,7 @@ describe("RiskScoreDisplay", () => {
         <RiskScoreDisplay
           overallScore={42.5}
           riskLevel="Medium"
-          successProbability={0.85}
+          successProbability={85.0}
           collisionProbability={0.0003}
         />
       </I18nextProvider>
@@ -26,7 +26,7 @@ describe("RiskScoreDisplay", () => {
         <RiskScoreDisplay
           overallScore={15.0}
           riskLevel="Low"
-          successProbability={0.95}
+          successProbability={95.0}
           collisionProbability={0.0001}
         />
       </I18nextProvider>
@@ -41,7 +41,7 @@ describe("RiskScoreDisplay", () => {
         <RiskScoreDisplay
           overallScore={80.0}
           riskLevel="Critical"
-          successProbability={0.5}
+          successProbability={50.0}
           collisionProbability={0.0042}
         />
       </I18nextProvider>

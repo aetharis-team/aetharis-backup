@@ -43,7 +43,7 @@ export default function RiskScoreDisplay({
       <div className="flex gap-6 text-center">
         <div>
           <p className="font-data text-lg text-text-primary">
-            {(successProbability * 100).toFixed(1)}%
+            {successProbability.toFixed(1)}%
           </p>
           <p className="text-xs text-text-secondary">{t("launchRisk.results.successProbability")}</p>
         </div>
