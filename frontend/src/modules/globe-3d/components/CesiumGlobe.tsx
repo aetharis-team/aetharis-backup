@@ -1,11 +1,21 @@
 import { useRef, useCallback, useEffect } from "react";
 import { Viewer, CzmlDataSource } from "resium";
-import { Ion, Cartesian3, Math as CesiumMath } from "cesium";
+import {
+  Ion,
+  Cartesian3,
+  Math as CesiumMath,
+  OpenStreetMapImageryProvider,
+  ImageryLayer,
+} from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import type { CameraPosition } from "../types";
 
 const CESIUM_TOKEN = import.meta.env.VITE_CESIUM_ION_TOKEN as string | undefined;
 Ion.defaultAccessToken = CESIUM_TOKEN ?? "";
+
+const osmBaseLayer = !CESIUM_TOKEN
+  ? new ImageryLayer(new OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/" }))
+  : undefined;
 
 interface CesiumGlobeProps {
   czmlData?: Record<string, unknown>[] | null;
@@ -83,6 +93,7 @@ export default function CesiumGlobe({
         navigationHelpButton={false}
         sceneModePicker={false}
         geocoder={false}
+        baseLayer={osmBaseLayer}
         {...(defaultPosition ? { camera: { position: defaultPosition } } : {})}
       >
         {czmlData && czmlData.length > 0 && (
