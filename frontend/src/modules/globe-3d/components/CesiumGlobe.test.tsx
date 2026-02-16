@@ -15,7 +15,7 @@ vi.mock("cesium", () => ({
   Cartesian3: { fromDegrees: vi.fn(() => ({ x: 0, y: 0, z: 0 })) },
   Math: { toDegrees: vi.fn((rad: number) => rad * (180 / Math.PI)) },
   OpenStreetMapImageryProvider: vi.fn(),
-  ImageryLayer: vi.fn(),
+  ImageryLayer: Object.assign(vi.fn(), { fromWorldImagery: vi.fn() }),
 }));
 
 vi.mock("cesium/Build/Cesium/Widgets/widgets.css", () => ({}));

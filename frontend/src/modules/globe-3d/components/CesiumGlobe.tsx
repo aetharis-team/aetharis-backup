@@ -11,11 +11,19 @@ import "cesium/Build/Cesium/Widgets/widgets.css";
 import type { CameraPosition } from "../types";
 
 const CESIUM_TOKEN = import.meta.env.VITE_CESIUM_ION_TOKEN as string | undefined;
-Ion.defaultAccessToken = CESIUM_TOKEN ?? "";
 
-const osmBaseLayer = !CESIUM_TOKEN
-  ? new ImageryLayer(new OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/" }))
-  : undefined;
+if (CESIUM_TOKEN) {
+  Ion.defaultAccessToken = CESIUM_TOKEN;
+} else {
+  // Override the default imagery factory to use OSM instead of Ion.
+  // Without a token, Ion requests return HTML instead of JSON, crashing JSON.parse.
+  // Resium 1.18.3 + Cesium 1.138 have a prop-passing incompatibility for baseLayer,
+  // so we intercept at the source rather than relying on the prop.
+  ImageryLayer.fromWorldImagery = () =>
+    new ImageryLayer(
+      new OpenStreetMapImageryProvider({ url: "https://tile.openstreetmap.org/" }),
+    );
+}
 
 interface CesiumGlobeProps {
   czmlData?: Record<string, unknown>[] | null;
@@ -93,7 +101,6 @@ export default function CesiumGlobe({
         navigationHelpButton={false}
         sceneModePicker={false}
         geocoder={false}
-        baseLayer={osmBaseLayer}
         {...(defaultPosition ? { camera: { position: defaultPosition } } : {})}
       >
         {czmlData && czmlData.length > 0 && (
