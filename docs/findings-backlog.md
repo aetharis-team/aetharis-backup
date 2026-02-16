@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-16 (pipeline-4)
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-16 (pipeline-6)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
@@ -41,3 +41,6 @@
 | F-033 | Dead config access_token_expire_minutes | Suppression champ inutilise de Settings + tests | - | 2026-02-16 |
 | F-026 | Globe 3D crash resium recentlyCreatedOwnerStacks | Downgrade resium 1.18.4 -> 1.18.3 (build React 18, purge cache Vite) | - | 2026-02-16 |
 | F-031 | Placeholders RGPD non remplis (sous-traitants, DPO) | Remplacement crochets par texte professionnel (EN/FR) | - | 2026-02-16 |
+| F-034 | Messages validation formulaire en anglais | Cles i18n dans Zod schemas + t() dans Login/Register | - | 2026-02-16 |
+| F-035 | GET /formulas/my-overrides retourne 500 | Migration 009 non appliquee, table shared_user_formula_overrides manquante. Applique `alembic upgrade 009` | - | 2026-02-16 |
+| F-036 | Pages /privacy et /terms sans lien retour vers /login | Ajout Link "Retour a la connexion" + i18n EN/FR | - | 2026-02-16 |

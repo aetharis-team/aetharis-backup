@@ -1,24 +1,24 @@
 # Matrice de Couverture Fonctionnelle
-> Mise a jour par /hunting-bugs --browser. Reset avec /hunting-bugs --reset-coverage
+> Mise a jour par /bug-pipeline. Reset avec /hunting-bugs --reset-coverage
 
 ## Progression
 - Backend : 0/83 endpoints testes
-- Frontend : 0/10 pages testees
-- Total : 0/93 (0%)
+- Frontend : 10/10 pages testees
+- Total : 10/93 (11%)
 
 ## Frontend Pages
 | Route | Page | Static | Live | Bugs | Last Test |
 |-------|------|--------|------|------|-----------|
-| /login | Login | - | - | 0 | - |
-| /register | Register | - | - | 0 | - |
-| /privacy | Privacy | - | - | 0 | - |
-| /terms | Terms | - | - | 0 | - |
-| /modules/cosmic-queries | Cosmic Queries | - | - | 0 | - |
-| /modules/discovery-engine | Discovery Engine | - | - | 0 | - |
-| /modules/launch-risk | Launch Risk | - | - | 0 | - |
-| /modules/globe-3d | Globe 3D | - | - | 0 | - |
-| /settings | Settings | - | - | 0 | - |
-| /admin | Admin | - | - | 0 | - |
+| /login | Login | - | 2026-02-16 | 1 | 2026-02-16 |
+| /register | Register | - | 2026-02-16 | 0 | 2026-02-16 |
+| /privacy | Privacy | - | 2026-02-16 | 1 | 2026-02-16 |
+| /terms | Terms | - | 2026-02-16 | 1 | 2026-02-16 |
+| /modules/cosmic-queries | Cosmic Queries | - | 2026-02-16 | 0 | 2026-02-16 |
+| /modules/discovery-engine | Discovery Engine | - | 2026-02-16 | 0 | 2026-02-16 |
+| /modules/launch-risk | Launch Risk | - | 2026-02-16 | 0 | 2026-02-16 |
+| /modules/globe-3d | Globe 3D | - | 2026-02-16 | 0 | 2026-02-16 |
+| /settings | Settings | - | 2026-02-16 | 0 | 2026-02-16 |
+| /admin | Admin | - | 2026-02-16 | 0 | 2026-02-16 |
 
 ## Backend Endpoints -- Auth (9)
 | Route | Method | Tested | Bugs | Last Test |
