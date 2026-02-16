@@ -5,6 +5,12 @@ import { useTranslation } from "react-i18next";
 import { useAuthStore } from "@/store/auth";
 import { loginSchema, type LoginFormData } from "./auth-schemas";
 
+const API_ERROR_KEYS: Record<string, string> = {
+  "Invalid credentials": "errors.invalidCredentials",
+  "Inactive user": "errors.inactiveUser",
+  "Login failed": "errors.loginFailed",
+};
+
 export default function Login() {
   const { t } = useTranslation("auth");
   const login = useAuthStore((s) => s.login);
@@ -105,7 +111,9 @@ export default function Login() {
           </div>
 
           {error && (
-            <p className="text-sm text-flare">{error}</p>
+            <p className="text-sm text-flare">
+              {API_ERROR_KEYS[error] ? t(API_ERROR_KEYS[error]) : error}
+            </p>
           )}
 
           <button

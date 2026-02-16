@@ -33,6 +33,7 @@ testI18n.use(initReactI18next).init({
         register: { title: "Create account", subtitle: "Join Aetharis to explore the cosmos", email: "Email", password: "Password", confirmPassword: "Confirm password", consent: "I have read and accept the", privacyPolicy: "Privacy Policy", newsletter: "Subscribe to newsletter (optional)", submit: "Create account", submitting: "Creating account...", hasAccount: "Already have an account?", signIn: "Sign in", emailPlaceholder: "you@example.com", passwordPlaceholder: "Min. 8 characters", confirmPasswordPlaceholder: "Repeat password" },
         locked: { title: "Premium Module", description: "The {{moduleName}} module requires a Premium subscription.", descriptionGeneric: "This module requires a Premium subscription." },
         validation: { emailInvalid: "Invalid email address", passwordMin: "Password must be at least 8 characters", passwordRequired: "Password is required", passwordMismatch: "Passwords do not match", consentRequired: "You must accept the privacy policy" },
+        errors: { invalidCredentials: "Invalid credentials", inactiveUser: "Account is inactive", loginFailed: "Login failed", registrationFailed: "Registration failed" },
       },
       modules: modulesEn,
       admin: adminEn,

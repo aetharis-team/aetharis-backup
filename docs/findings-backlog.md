@@ -1,12 +1,10 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-16 (pipeline-3)
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-16 (pipeline-4)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
 | F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
-| F-026 | HAUT | Browser | Globe 3D crash resium recentlyCreatedOwnerStacks (React 18 compat, bloque par F-023) | frontend/src/modules/globe-3d/ | - | 2026-02-16 |
-| F-031 | INFO | Browser | Placeholders RGPD non remplis (sous-traitants, DPO) | frontend/src/core/legal/ | - | 2026-02-16 |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
@@ -39,3 +37,7 @@
 | F-028 | Bouton toggle mot de passe sans aria-label (Login + Register) | Ajout aria-label dynamique show/hide password (i18n EN/FR) | - | 2026-02-16 |
 | F-029 | Label vide pour champ AD dans Discovery Engine | Ajout aria-label fallback sur inputs RA/Dec | - | 2026-02-16 |
 | F-030 | 4 endpoints formulas (override) manquants dans coverage-matrix | Ajout des 4 routes dans coverage-matrix.md | - | 2026-02-16 |
+| F-032 | i18n message "Invalid credentials" en anglais sur /login | Ajout traductions erreurs auth (EN/FR) + mapping i18n dans Login.tsx | - | 2026-02-16 |
+| F-033 | Dead config access_token_expire_minutes | Suppression champ inutilise de Settings + tests | - | 2026-02-16 |
+| F-026 | Globe 3D crash resium recentlyCreatedOwnerStacks | Downgrade resium 1.18.4 -> 1.18.3 (build React 18, purge cache Vite) | - | 2026-02-16 |
+| F-031 | Placeholders RGPD non remplis (sous-traitants, DPO) | Remplacement crochets par texte professionnel (EN/FR) | - | 2026-02-16 |

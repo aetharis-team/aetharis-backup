@@ -45,12 +45,12 @@
     "subprocessors": {
       "heading": "Sous-traitants",
       "description": "Vos donnees peuvent etre traitees par les services tiers suivants :",
-      "placeholder": "[A completer avec la liste des sous-traitants]"
+      "placeholder": "Cette information sera publiee ici des la finalisation de nos accords sous-traitants."
     },
     "dpo": {
       "heading": "Delegue a la protection des donnees",
       "description": "Pour toute question concernant cette politique ou pour exercer vos droits, contactez :",
-      "placeholder": "[Coordonnees du DPO a ajouter]"
+      "placeholder": "Cette information sera publiee ici des la designation de notre Delegue a la Protection des Donnees."
     },
     "updates": {
       "heading": "Mises a jour de la politique",
