@@ -2,9 +2,9 @@
 > Mise a jour par /hunting-bugs --browser. Reset avec /hunting-bugs --reset-coverage
 
 ## Progression
-- Backend : 0/79 endpoints testes
+- Backend : 0/83 endpoints testes
 - Frontend : 0/10 pages testees
-- Total : 0/89 (0%)
+- Total : 0/93 (0%)
 
 ## Frontend Pages
 | Route | Page | Static | Live | Bugs | Last Test |
@@ -48,7 +48,7 @@
 | /api/v1/admin/gdpr/pending-deletions | GET | - | 0 | - |
 | /api/v1/admin/gdpr/purge/{user_id} | POST | - | 0 | - |
 
-## Backend Endpoints -- Formulas (6)
+## Backend Endpoints -- Formulas (10)
 | Route | Method | Tested | Bugs | Last Test |
 |-------|--------|--------|------|-----------|
 | /api/v1/formulas | GET | - | 0 | - |
@@ -57,6 +57,10 @@
 | /api/v1/formulas/by-key/{formula_key}/revert | POST | - | 0 | - |
 | /api/v1/formulas/by-key/{formula_key} | PUT | - | 0 | - |
 | /api/v1/formulas/by-key/{formula_key} | GET | - | 0 | - |
+| /api/v1/formulas/my-overrides | GET | - | 0 | - |
+| /api/v1/formulas/by-key/{formula_key}/my-override | GET | - | 0 | - |
+| /api/v1/formulas/by-key/{formula_key}/my-override | PUT | - | 0 | - |
+| /api/v1/formulas/by-key/{formula_key}/my-override | DELETE | - | 0 | - |
 
 ## Backend Endpoints -- Cosmic Queries (13)
 | Route | Method | Tested | Bugs | Last Test |
