@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import TermsPage from "./TermsPage";
@@ -7,7 +8,9 @@ import TermsPage from "./TermsPage";
 function renderPage() {
   return render(
     <I18nextProvider i18n={testI18n}>
-      <TermsPage />
+      <MemoryRouter>
+        <TermsPage />
+      </MemoryRouter>
     </I18nextProvider>,
   );
 }

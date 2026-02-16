@@ -86,5 +86,6 @@
       "heading": "Termination",
       "description": "We reserve the right to suspend or terminate accounts that violate these terms. You may terminate your account at any time through the Settings page."
     }
-  }
+  },
+  "backToLogin": "Back to login"
 }
