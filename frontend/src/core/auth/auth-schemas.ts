@@ -1,24 +1,24 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().email("validation.emailInvalid"),
+  password: z.string().min(1, "validation.passwordRequired"),
 });
 
 export type LoginFormData = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
-    email: z.string().email("Invalid email address"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
+    email: z.string().email("validation.emailInvalid"),
+    password: z.string().min(8, "validation.passwordMin"),
     confirmPassword: z.string(),
     consent: z.boolean().refine((v) => v === true, {
-      message: "You must accept the privacy policy",
+      message: "validation.consentRequired",
     }),
     newsletterOptIn: z.boolean().default(false),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Passwords do not match",
+    message: "validation.passwordMismatch",
     path: ["confirmPassword"],
   });
 

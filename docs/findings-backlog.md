@@ -1,10 +1,12 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-16 (pipeline-4)
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-16 (pipeline-6)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
 | F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
+| F-034 | MOYEN | Browser | Messages validation formulaire en anglais (login: "Invalid email address", "Password is required") | frontend/src/pages/Login.tsx | - | 2026-02-16 |
+| F-036 | BAS | Browser | Pages /privacy et /terms sans lien retour vers /login | frontend/src/pages/PrivacyPage.tsx, TermsPage.tsx | - | 2026-02-16 |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
@@ -41,3 +43,4 @@
 | F-033 | Dead config access_token_expire_minutes | Suppression champ inutilise de Settings + tests | - | 2026-02-16 |
 | F-026 | Globe 3D crash resium recentlyCreatedOwnerStacks | Downgrade resium 1.18.4 -> 1.18.3 (build React 18, purge cache Vite) | - | 2026-02-16 |
 | F-031 | Placeholders RGPD non remplis (sous-traitants, DPO) | Remplacement crochets par texte professionnel (EN/FR) | - | 2026-02-16 |
+| F-035 | GET /formulas/my-overrides retourne 500 | Migration 009 non appliquee, table shared_user_formula_overrides manquante. Applique `alembic upgrade 009` | - | 2026-02-16 |

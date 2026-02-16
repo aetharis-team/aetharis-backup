@@ -43,7 +43,7 @@ export default function Login() {
       const fieldErrors: typeof errors = {};
       for (const issue of result.error.issues) {
         const key = issue.path[0] as keyof LoginFormData;
-        fieldErrors[key] = issue.message;
+        fieldErrors[key] = t(issue.message);
       }
       setErrors(fieldErrors);
       return;
