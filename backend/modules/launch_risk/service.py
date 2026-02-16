@@ -112,7 +112,7 @@ class RiskService:
                 "satellite_count": 0,
                 "rocket_body_count": 0,
                 "density_per_1000km3": 0,
-                "risk_level": "low",
+                "risk_level": "unknown",
             }
 
         debris_count = sum(1 for o in objects if o.get("object_type") == "DEBRIS")

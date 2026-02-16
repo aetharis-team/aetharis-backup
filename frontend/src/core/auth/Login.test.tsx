@@ -55,7 +55,7 @@ describe("Login", () => {
   it("renders email and password fields", () => {
     renderLogin();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^password$/i)).toBeInTheDocument();
   });
 
   it("renders submit button", () => {
@@ -67,7 +67,7 @@ describe("Login", () => {
     const user = userEvent.setup();
     renderLogin();
     await user.type(screen.getByLabelText(/email/i), "notanemail");
-    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.type(screen.getByLabelText(/^password$/i), "password123");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
     expect(await screen.findByText(/invalid email/i)).toBeInTheDocument();
   });
@@ -84,7 +84,7 @@ describe("Login", () => {
     const user = userEvent.setup();
     renderLogin();
     await user.type(screen.getByLabelText(/email/i), "test@example.com");
-    await user.type(screen.getByLabelText(/password/i), "password123");
+    await user.type(screen.getByLabelText(/^password$/i), "password123");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
     await waitFor(() => {
       expect(mockLogin).toHaveBeenCalledWith("test@example.com", "password123");

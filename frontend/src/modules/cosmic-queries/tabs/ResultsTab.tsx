@@ -6,7 +6,8 @@ import SkyViewPanel from "../components/SkyViewPanel";
 import type { QueryResponse, AnomalyResponse, AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
 
 interface ResultsTabProps {
-  queryResults: QueryResponse | null;
+  searchResults: QueryResponse | null;
+  crossmatchResults: QueryResponse | null;
   anomalyResult?: AnomalyResponse | null;
   onDetectAnomalies: (data: Record<string, unknown>[]) => void;
 }
@@ -87,8 +88,9 @@ function buildAnomalyMap(anomalyResult: AnomalyResponse | null | undefined): Map
   return map;
 }
 
-export default function ResultsTab({ queryResults, anomalyResult, onDetectAnomalies }: ResultsTabProps) {
+export default function ResultsTab({ searchResults, crossmatchResults, anomalyResult, onDetectAnomalies }: ResultsTabProps) {
   const { t } = useTranslation("modules");
+  const queryResults = crossmatchResults ?? searchResults;
   const data = queryResults?.data ?? [];
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
 

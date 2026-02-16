@@ -18,12 +18,18 @@ export default function CosmicQueriesPage() {
     { id: "options" as const, label: t("cosmicQueries.tabs.options") },
   ];
   const [activeTab, setActiveTab] = useState<TabId>("search");
-  const [queryResults, setQueryResults] = useState<QueryResponse | null>(null);
+  const [searchResults, setSearchResults] = useState<QueryResponse | null>(null);
+  const [crossmatchResults, setCrossmatchResults] = useState<QueryResponse | null>(null);
   const [anomalyData, setAnomalyData] = useState<Record<string, unknown>[]>([]);
   const [anomalyResult, setAnomalyResult] = useState<AnomalyResponse | null>(null);
 
-  const handleResults = useCallback((response: QueryResponse) => {
-    setQueryResults(response);
+  const handleSearchResults = useCallback((response: QueryResponse) => {
+    setSearchResults(response);
+    setActiveTab("results");
+  }, []);
+
+  const handleCrossmatchResults = useCallback((response: QueryResponse) => {
+    setCrossmatchResults(response);
     setActiveTab("results");
   }, []);
 
@@ -42,9 +48,9 @@ export default function CosmicQueriesPage() {
       <h2 className="font-display text-xl font-semibold text-text-primary">{t("cosmicQueries.title")}</h2>
       <Tabs tabs={TABS} activeId={activeTab} onChange={(id) => setActiveTab(id as TabId)} />
       <div className="mt-4">
-        {activeTab === "search" && <SearchTab onResults={handleResults} />}
+        {activeTab === "search" && <SearchTab onSearchResults={handleSearchResults} onCrossmatchResults={handleCrossmatchResults} />}
         {activeTab === "results" && (
-          <ResultsTab queryResults={queryResults} anomalyResult={anomalyResult} onDetectAnomalies={handleDetectAnomalies} />
+          <ResultsTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} onDetectAnomalies={handleDetectAnomalies} />
         )}
         {activeTab === "anomalies" && <AnomaliesTab data={anomalyData} onAnomalyResult={setAnomalyResult} />}
         {activeTab === "history" && <HistoryTab onLoadQuery={handleLoadQuery} />}

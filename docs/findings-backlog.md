@@ -1,11 +1,12 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-15 (pipeline-2)
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-16 (pipeline-3)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
-| F-018 | HAUT | GitHub | Resultats crossmatch perdus apres completion (probable fix par F-019) | frontend/src/modules/cosmic-queries/ | #18 | 2026-02-15 |
 | F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
+| F-026 | HAUT | Browser | Globe 3D crash resium recentlyCreatedOwnerStacks (React 18 compat, bloque par F-023) | frontend/src/modules/globe-3d/ | - | 2026-02-16 |
+| F-031 | INFO | Browser | Placeholders RGPD non remplis (sous-traitants, DPO) | frontend/src/core/legal/ | - | 2026-02-16 |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
@@ -26,8 +27,15 @@
 | F-014 | `console.warn` sans garde DEV | Ajoute `import.meta.env.DEV` guard | - | 2026-02-15 |
 | F-016 | POST /debug/client-errors retourne 503 | Ajout `swallow_errors=True` + `in_memory_fallback_enabled=True` sur SlowAPI Limiter | #22 [CLOSED] | 2026-02-16 |
 | F-017 | Probabilite de succes 7450% | Ajout clamp `max(min(val, 100.0), 0.0)` apres calcul | #19 [CLOSED] | 2026-02-16 |
+| F-018 | Resultats crossmatch perdus apres completion | Separe searchResults / crossmatchResults dans le state | #18 | 2026-02-16 |
 | F-019 | React setState pendant render | Wrap state updates dans useEffect (SearchTab + NameResolver) | #17 [CLOSED] | 2026-02-16 |
 | F-020 | Bouton Rechercher disabled pour RA=0, Dec=0 | Ajout flag `coordsTouched` au lieu de tester valeurs zero | #16 [CLOSED] | 2026-02-16 |
 | F-021 | Densite orbitale "unknown" + labels non traduits | `"unknown"` -> `"low"` + i18n WindowsTab (EN/FR) | #20 [CLOSED] | 2026-02-16 |
 | F-015 | Globe 3D crash (resium/React incompatibilite) | Downgrade resium 1.19.3 -> 1.18.4 (pin exact) | #21 [CLOSED] | 2026-02-16 |
 | F-022 | CVE esbuild vitest/vite (dev-only) | Upgrade vitest 4 + vite 7 + react-router 7 (0 CVE) | #10 [CLOSED] | 2026-02-16 |
+| F-024 | Regression F-021 : test_empty_objects echoue (low vs unknown) | Restore "unknown" dans le bloc `if not objects` | - | 2026-02-16 |
+| F-025 | aladin-lite manquant dans package.json (6 tests frontend KO) | npm install aladin-lite@^3.6.5 | - | 2026-02-16 |
+| F-027 | 6 boutons sidebar sans aria-label (a11y WCAG) | Ajout aria-label sur 4 modules + settings + admin | - | 2026-02-16 |
+| F-028 | Bouton toggle mot de passe sans aria-label (Login + Register) | Ajout aria-label dynamique show/hide password (i18n EN/FR) | - | 2026-02-16 |
+| F-029 | Label vide pour champ AD dans Discovery Engine | Ajout aria-label fallback sur inputs RA/Dec | - | 2026-02-16 |
+| F-030 | 4 endpoints formulas (override) manquants dans coverage-matrix | Ajout des 4 routes dans coverage-matrix.md | - | 2026-02-16 |
