@@ -10,7 +10,8 @@ import type { QueryResponse, CrossmatchParams } from "../types";
 type SearchMode = "search" | "crossmatch";
 
 interface SearchTabProps {
-  onResults: (response: QueryResponse) => void;
+  onSearchResults: (response: QueryResponse) => void;
+  onCrossmatchResults: (response: QueryResponse) => void;
 }
 
 const defaultCrossmatchOptions: Omit<CrossmatchParams, "ra" | "dec" | "radius" | "limit" | "offset"> = {
@@ -34,7 +35,7 @@ const crossmatchCatalogLabels: Record<string, string> = {
   include_hipparcos: "Hipparcos",
 };
 
-export default function SearchTab({ onResults }: SearchTabProps) {
+export default function SearchTab({ onSearchResults, onCrossmatchResults }: SearchTabProps) {
   const { t } = useTranslation("modules");
   const [mode, setMode] = useState<SearchMode>("search");
   const [coords, setCoords] = useState({ ra: 0, dec: 0, radius: 0.1 });
@@ -70,15 +71,20 @@ export default function SearchTab({ onResults }: SearchTabProps) {
   const catalogQuery = useQueryCatalog(queryParams, searchEnabled);
   const crossmatchQuery = useCrossmatch(crossmatchParams, crossmatchEnabled);
 
-  // Forward results to parent
-  const activeQuery = mode === "search" ? catalogQuery : crossmatchQuery;
+  // Forward results to parent (separate callbacks per mode)
   useEffect(() => {
-    if (activeQuery.data && (searchEnabled || crossmatchEnabled)) {
-      onResults(activeQuery.data);
+    if (catalogQuery.data && searchEnabled) {
+      onSearchResults(catalogQuery.data);
       setSearchEnabled(false);
+    }
+  }, [catalogQuery.data, searchEnabled, onSearchResults]);
+
+  useEffect(() => {
+    if (crossmatchQuery.data && crossmatchEnabled) {
+      onCrossmatchResults(crossmatchQuery.data);
       setCrossmatchEnabled(false);
     }
-  }, [activeQuery.data, searchEnabled, crossmatchEnabled, onResults]);
+  }, [crossmatchQuery.data, crossmatchEnabled, onCrossmatchResults]);
 
   const validate = useCallback(() => {
     const errs: Record<string, string> = {};
@@ -103,6 +109,7 @@ export default function SearchTab({ onResults }: SearchTabProps) {
     setCoordsTouched(true);
   }, []);
 
+  const activeQuery = mode === "search" ? catalogQuery : crossmatchQuery;
   const isLoading = catalogQuery.isFetching || crossmatchQuery.isFetching;
   const isDisabled = !coordsTouched;
 

@@ -20,7 +20,7 @@ describe("ResultsTab", () => {
   it("shows placeholder when no results", () => {
     render(
       <I18nextProvider i18n={testI18n}>
-        <ResultsTab queryResults={null} onDetectAnomalies={vi.fn()} />
+        <ResultsTab searchResults={null} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
       </I18nextProvider>
     );
     expect(screen.getByText(/run a search/i)).toBeInTheDocument();
@@ -29,7 +29,7 @@ describe("ResultsTab", () => {
   it("renders count summary with catalog name", () => {
     render(
       <I18nextProvider i18n={testI18n}>
-        <ResultsTab queryResults={mockResponse} onDetectAnomalies={vi.fn()} />
+        <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
       </I18nextProvider>
     );
     expect(screen.getByText(/2 results from gaia/)).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe("ResultsTab", () => {
   it("renders the results table with data", () => {
     render(
       <I18nextProvider i18n={testI18n}>
-        <ResultsTab queryResults={mockResponse} onDetectAnomalies={vi.fn()} />
+        <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
       </I18nextProvider>
     );
     expect(screen.getByText("ra")).toBeInTheDocument();
@@ -48,7 +48,7 @@ describe("ResultsTab", () => {
   it("has export CSV and detect anomalies buttons", () => {
     render(
       <I18nextProvider i18n={testI18n}>
-        <ResultsTab queryResults={mockResponse} onDetectAnomalies={vi.fn()} />
+        <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
       </I18nextProvider>
     );
     expect(screen.getByRole("button", { name: /export csv/i })).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe("ResultsTab", () => {
     const user = userEvent.setup();
     render(
       <I18nextProvider i18n={testI18n}>
-        <ResultsTab queryResults={mockResponse} onDetectAnomalies={onDetect} />
+        <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={onDetect} />
       </I18nextProvider>
     );
     await user.click(screen.getByRole("button", { name: /detect anomalies/i }));
