@@ -265,8 +265,7 @@ class Globe3DService:
                 .values(is_default=False)
             )
 
-        if "camera_position" in update_data and update_data["camera_position"] is not None:
-            update_data["camera_position"] = update_data["camera_position"].model_dump()
+        # camera_position is already a dict after model_dump(exclude_unset=True)
 
         for key, value in update_data.items():
             setattr(view, key, value)
