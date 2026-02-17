@@ -1,11 +1,27 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import cesium from "vite-plugin-cesium";
+import { viteStaticCopy } from "vite-plugin-static-copy";
 import path from "path";
 
+const cesiumSource = "node_modules/cesium/Build/Cesium";
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), cesium()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    viteStaticCopy({
+      targets: [
+        { src: `${cesiumSource}/Workers/**/*`, dest: "cesium/Workers" },
+        { src: `${cesiumSource}/Assets/**/*`, dest: "cesium/Assets" },
+        { src: `${cesiumSource}/Widgets/**/*`, dest: "cesium/Widgets" },
+        { src: `${cesiumSource}/ThirdParty/**/*`, dest: "cesium/ThirdParty" },
+      ],
+    }),
+  ],
+  define: {
+    CESIUM_BASE_URL: JSON.stringify("/cesium"),
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "src"),
