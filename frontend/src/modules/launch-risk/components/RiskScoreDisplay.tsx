@@ -39,7 +39,7 @@ export default function RiskScoreDisplay({
         </span>
         <span className="text-xs text-text-tertiary">/ 100</span>
       </div>
-      <Badge variant={levelVariant[riskLevel] ?? "info"}>{riskLevel}</Badge>
+      <Badge variant={levelVariant[riskLevel] ?? "info"}>{t(`launchRisk.levels.${riskLevel}`)}</Badge>
       <div className="flex gap-6 text-center">
         <div>
           <p className="font-data text-lg text-text-primary">

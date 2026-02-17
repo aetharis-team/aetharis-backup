@@ -171,16 +171,12 @@ class VizierSource:
 
         except Exception as e:
             logger.error(f"VizieR query failed for {catalog}: {e}")
-            # Try stale cache
             stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
             if stale is not None:
                 logger.warning(f"Using stale cache for {catalog}")
                 return pd.DataFrame(stale)
-            # Mock fallback on connection errors
-            error_msg = str(e).lower()
-            if "connection" in error_msg or "refused" in error_msg:
-                return _generate_mock_data(catalog, ra, dec, limit)
-            raise
+            logger.warning(f"Falling back to mock data for {catalog} (no cache, error: {e})")
+            return _generate_mock_data(catalog, ra, dec, limit)
 
     async def _query_vizier(self, query_func: partial[pd.DataFrame]) -> pd.DataFrame:
         """Run a sync astroquery call in a thread."""

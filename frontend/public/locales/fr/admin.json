@@ -1,6 +1,6 @@
 {
   "title": "Administration",
-  "tabs": { "users": "Utilisateurs", "pipeline": "Pipeline", "usage": "Utilisation" },
+  "tabs": { "users": "Utilisateurs", "pipeline": "Pipeline", "usage": "Utilisation", "formulas": "Formules" },
   "users": {
     "allRoles": "Tous les roles",
     "email": "Email",
@@ -43,5 +43,25 @@
     "daily": "Quotidien",
     "monthly": "Mensuel",
     "noData": "Aucune donnee d'utilisation"
+  },
+  "formulas": {
+    "loadingVersions": "Chargement des versions...",
+    "noVersionHistory": "Aucun historique de version.",
+    "versionHistory": "Historique des versions (actuelle : v{{version}})",
+    "initial": "Initiale",
+    "revert": "Revenir",
+    "system": "systeme",
+    "collapse": "Replier",
+    "expand": "Deployer",
+    "expression": "Expression",
+    "latex": "LaTeX",
+    "changeSummary": "Resume du changement",
+    "changeSummaryPlaceholder": "Decrivez le changement...",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "edit": "Modifier",
+    "loadingFormulas": "Chargement des formules...",
+    "errorLoadingFormulas": "Erreur lors du chargement des formules",
+    "formulaCount": "{{count}} formules dans {{modules}} modules"
   }
 }

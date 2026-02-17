@@ -56,20 +56,28 @@ export default function AladinViewer({
     const aladin = aladinRef.current;
     if (status !== "ready" || !aladin) return;
 
-    aladin.on("objectClicked", (object) => {
+    const handleObjectClicked = (object: { data?: { source_id?: string } }) => {
       if (object?.data?.source_id) {
         onSourceClick(String(object.data.source_id));
       } else {
         onSourceClick(null);
       }
-    });
+    };
+    aladin.on("objectClicked", handleObjectClicked);
+
+    const handlePositionChanged = ({ ra: newRa, dec: newDec }: { ra: number; dec: number }) => {
+      const currentFov = aladin.getFov();
+      onPositionChange?.(newRa, newDec, currentFov[0]);
+    };
 
     if (onPositionChange) {
-      aladin.on("positionChanged", ({ ra: newRa, dec: newDec }) => {
-        const currentFov = aladin.getFov();
-        onPositionChange(newRa, newDec, currentFov[0]);
-      });
+      aladin.on("positionChanged", handlePositionChanged);
     }
+
+    return () => {
+      aladin.off?.("objectClicked", handleObjectClicked);
+      aladin.off?.("positionChanged", handlePositionChanged);
+    };
   }, [status, aladinRef, onSourceClick, onPositionChange]);
 
   // Populate catalogs (debounced)

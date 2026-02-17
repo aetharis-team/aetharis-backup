@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, act } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 
@@ -11,6 +11,7 @@ const mockAladin = {
   getRaDec: vi.fn(() => [83.8, -5.4]),
   addCatalog: vi.fn(),
   on: vi.fn(),
+  off: vi.fn(),
 };
 
 const mockA = {
@@ -87,5 +88,18 @@ describe("AladinViewer", () => {
     // This test verifies the component structure with default (loading) state
     renderViewer();
     expect(screen.getByTestId("aladin-container")).toBeInTheDocument();
+  });
+
+  it("calls aladin.off on unmount to clean up event listeners", async () => {
+    let unmountFn: () => void;
+    await act(async () => {
+      const { unmount } = renderViewer();
+      unmountFn = unmount;
+      // Wait for async init to resolve and status to become "ready"
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    mockAladin.off.mockClear();
+    unmountFn!();
+    expect(mockAladin.off).toHaveBeenCalledWith("objectClicked", expect.any(Function));
   });
 });

@@ -30,5 +30,10 @@
   "language": {
     "en": "Anglais",
     "fr": "Francais"
+  },
+  "pagination": {
+    "previous": "Precedent",
+    "next": "Suivant",
+    "pageOf": "Page {{page}} sur {{totalPages}}"
   }
 }

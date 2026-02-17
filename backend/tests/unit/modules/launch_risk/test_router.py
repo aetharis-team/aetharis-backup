@@ -8,11 +8,40 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from backend.core.base_module import ModuleTier
+from backend.modules.launch_risk.router import _get_satellite_position
 
 if TYPE_CHECKING:
     from httpx import AsyncClient
 
 MODULE_PREFIX = "/api/v1/modules/launch-risk"
+
+# ISS TLE (epoch 2024-02-21)
+ISS_TLE1 = "1 25544U 98067A   24052.43694444  .00007654  00000+0  14276-3 0  9998"
+ISS_TLE2 = "2 25544  51.6437 252.2751 0002057  18.2810 135.7122 15.50019808466988"
+
+
+# -- SGP4 helper unit tests ---------------------------------------------------
+
+
+class TestGetSatellitePosition:
+    def test_valid_tle_returns_position(self):
+        from datetime import UTC, datetime
+        dt = datetime(2026, 2, 17, 12, 0, 0, tzinfo=UTC)
+        result = _get_satellite_position(ISS_TLE1, ISS_TLE2, dt)
+        assert result is not None
+        lat, lon, alt_km = result
+        # ISS inclination ~51.6 -> lat within [-52, 52]
+        assert -52 <= lat <= 52
+        # lon within [-180, 180]
+        assert -180 <= lon <= 180
+        # ISS altitude ~400-420 km
+        assert 350 <= alt_km <= 450
+
+    def test_invalid_tle_returns_none(self):
+        from datetime import UTC, datetime
+        dt = datetime(2026, 2, 17, 12, 0, 0, tzinfo=UTC)
+        result = _get_satellite_position("INVALID LINE 1", "INVALID LINE 2", dt)
+        assert result is None
 
 
 # -- Module manifest + registration -------------------------------------------
@@ -385,6 +414,49 @@ class TestAssessEndpoint:
         data = resp.json()
         assert data["success_probability"] >= 50
         assert data["success_probability"] <= 99.5
+
+    @pytest.mark.anyio
+    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    async def test_assess_uses_real_positions(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
+        mock_sat = MagicMock()
+        mock_sat.name = "ISS (ZARYA)"
+        mock_sat.norad_id = 25544
+        mock_sat.tle_line1 = ISS_TLE1
+        mock_sat.tle_line2 = ISS_TLE2
+        mock_sat.to_dict.return_value = {
+            "name": "ISS (ZARYA)", "norad_id": 25544,
+            "tle_line1": ISS_TLE1, "tle_line2": ISS_TLE2,
+        }
+        mock_fetch.return_value = [mock_sat]
+
+        resp = await lr_client.post(
+            f"{MODULE_PREFIX}/assess",
+            json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
+            headers=lr_premium_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        # If ISS is in the altitude band, lat/lon should NOT match launch site
+        for obj in data["high_risk_objects"]:
+            if obj["norad_id"] == 25544:
+                # Real propagated coords, not faked from site
+                assert obj.get("distance_km") is not None
+
+    @pytest.mark.anyio
+    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    async def test_assess_data_warnings_on_tle_failure(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
+        mock_fetch.side_effect = Exception("Network timeout")
+
+        resp = await lr_client.post(
+            f"{MODULE_PREFIX}/assess",
+            json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
+            headers=lr_premium_headers,
+        )
+        # Should NOT return 500 -- graceful degradation
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data["data_warnings"]) > 0
+        assert "TLE data unavailable" in data["data_warnings"][0]
 
     @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)

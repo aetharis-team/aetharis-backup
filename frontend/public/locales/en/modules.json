@@ -203,6 +203,27 @@
       "rec_preferred": "preferred",
       "rec_acceptable": "acceptable",
       "rec_elevated": "elevated"
+    },
+    "levels": {
+      "Low": "Low",
+      "Medium": "Medium",
+      "High": "High",
+      "Critical": "Critical"
+    },
+    "objectLevels": {
+      "critical": "critical",
+      "high": "high",
+      "moderate": "moderate"
+    },
+    "recommendations": {
+      "altitudeAdjustment": "Consider altitude adjustment to reduce debris exposure",
+      "monitorObjects": "Monitor {{count}} tracked objects with close approach potential",
+      "conjunctionAssessment": "Recommend detailed conjunction assessment with 18 SDS data",
+      "highDebris": "High debris population in target orbit - consider collision avoidance maneuver capability",
+      "nominal": "Launch conditions nominal - proceed with standard protocols",
+      "elevatedAwareness": "Elevated awareness recommended - monitor conjunction warnings",
+      "windowOptimization": "Consider launch window optimization to reduce risk",
+      "highRisk": "High risk conditions - recommend launch delay for detailed analysis"
     }
   },
   "globe3d": {

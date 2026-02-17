@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAllFormulas, useFormulaVersions, useUpdateFormula, useRevertFormula } from "@/api/hooks/useAdminFormulas";
 import { FormulaDisplay } from "@/shared/components";
 import type { FormulaResponse } from "@/api/formulas";
@@ -14,16 +15,17 @@ function groupByModule(formulas: FormulaResponse[]): Record<string, FormulaRespo
 }
 
 function FormulaVersionsPanel({ formulaKey }: { formulaKey: string }) {
+  const { t } = useTranslation("admin");
   const { data, isLoading } = useFormulaVersions(formulaKey);
   const revertMutation = useRevertFormula();
 
-  if (isLoading) return <div className="text-xs text-text-secondary">Loading versions...</div>;
-  if (!data || data.versions.length === 0) return <div className="text-xs text-text-secondary">No version history.</div>;
+  if (isLoading) return <div className="text-xs text-text-secondary">{t("formulas.loadingVersions")}</div>;
+  if (!data || data.versions.length === 0) return <div className="text-xs text-text-secondary">{t("formulas.noVersionHistory")}</div>;
 
   return (
     <div className="space-y-1">
       <div className="text-xs font-semibold text-text-secondary">
-        Version history (current: v{data.current_version})
+        {t("formulas.versionHistory", { version: data.current_version })}
       </div>
       {data.versions.map((v) => (
         <div
@@ -31,7 +33,7 @@ function FormulaVersionsPanel({ formulaKey }: { formulaKey: string }) {
           className="flex items-center justify-between rounded border border-graphite bg-void px-2 py-1 text-xs"
         >
           <span className="text-text-primary">
-            v{v.version} - {v.change_summary || "Initial"}
+            v{v.version} - {v.change_summary || t("formulas.initial")}
           </span>
           <span className="text-text-secondary">
             {new Date(v.created_at).toLocaleDateString()}
@@ -43,7 +45,7 @@ function FormulaVersionsPanel({ formulaKey }: { formulaKey: string }) {
               disabled={revertMutation.isPending}
               className="ml-2 rounded bg-caution/20 px-2 py-0.5 text-xs text-caution hover:bg-caution/30"
             >
-              Revert
+              {t("formulas.revert")}
             </button>
           )}
         </div>
@@ -53,6 +55,7 @@ function FormulaVersionsPanel({ formulaKey }: { formulaKey: string }) {
 }
 
 function FormulaCard({ formula }: { formula: FormulaResponse }) {
+  const { t } = useTranslation("admin");
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const [expression, setExpression] = useState(formula.expression);
@@ -92,7 +95,7 @@ function FormulaCard({ formula }: { formula: FormulaResponse }) {
             </span>
             {formula.is_system && (
               <span className="rounded bg-stellar/20 px-1.5 py-0.5 text-xs text-stellar">
-                system
+                {t("formulas.system")}
               </span>
             )}
           </div>
@@ -102,7 +105,7 @@ function FormulaCard({ formula }: { formula: FormulaResponse }) {
           onClick={() => setExpanded(!expanded)}
           className="text-xs text-frost hover:text-text-primary"
         >
-          {expanded ? "Collapse" : "Expand"}
+          {expanded ? t("formulas.collapse") : t("formulas.expand")}
         </button>
       </div>
 
@@ -111,7 +114,7 @@ function FormulaCard({ formula }: { formula: FormulaResponse }) {
       {expanded && (
         <div className="mt-3 space-y-3 border-t border-graphite pt-3">
           <div>
-            <div className="text-xs font-semibold text-text-secondary">Expression</div>
+            <div className="text-xs font-semibold text-text-secondary">{t("formulas.expression")}</div>
             {editing ? (
               <div className="mt-1 space-y-2">
                 <textarea
@@ -119,23 +122,23 @@ function FormulaCard({ formula }: { formula: FormulaResponse }) {
                   onChange={(e) => setExpression(e.target.value)}
                   className="w-full rounded border border-graphite bg-void p-2 font-data text-xs text-text-primary"
                   rows={2}
-                  aria-label="Expression"
+                  aria-label={t("formulas.expression")}
                 />
-                <div className="text-xs font-semibold text-text-secondary">LaTeX</div>
+                <div className="text-xs font-semibold text-text-secondary">{t("formulas.latex")}</div>
                 <textarea
                   value={latex}
                   onChange={(e) => setLatex(e.target.value)}
                   className="w-full rounded border border-graphite bg-void p-2 font-data text-xs text-text-primary"
                   rows={2}
-                  aria-label="LaTeX"
+                  aria-label={t("formulas.latex")}
                 />
-                <div className="text-xs font-semibold text-text-secondary">Change summary</div>
+                <div className="text-xs font-semibold text-text-secondary">{t("formulas.changeSummary")}</div>
                 <input
                   value={changeSummary}
                   onChange={(e) => setChangeSummary(e.target.value)}
                   className="w-full rounded border border-graphite bg-void px-2 py-1 font-data text-xs text-text-primary"
-                  placeholder="Describe the change..."
-                  aria-label="Change summary"
+                  placeholder={t("formulas.changeSummaryPlaceholder")}
+                  aria-label={t("formulas.changeSummary")}
                 />
                 <div className="flex gap-2">
                   <button
@@ -144,7 +147,7 @@ function FormulaCard({ formula }: { formula: FormulaResponse }) {
                     disabled={updateMutation.isPending}
                     className="rounded bg-stellar px-3 py-1 text-xs font-semibold text-void disabled:opacity-40"
                   >
-                    Save
+                    {t("formulas.save")}
                   </button>
                   <button
                     type="button"
@@ -156,7 +159,7 @@ function FormulaCard({ formula }: { formula: FormulaResponse }) {
                     }}
                     className="rounded border border-graphite px-3 py-1 text-xs text-frost hover:bg-graphite"
                   >
-                    Cancel
+                    {t("formulas.cancel")}
                   </button>
                 </div>
               </div>
@@ -168,7 +171,7 @@ function FormulaCard({ formula }: { formula: FormulaResponse }) {
                   onClick={() => setEditing(true)}
                   className="rounded border border-graphite px-2 py-0.5 text-xs text-frost hover:bg-graphite"
                 >
-                  Edit
+                  {t("formulas.edit")}
                 </button>
               </div>
             )}
@@ -182,14 +185,15 @@ function FormulaCard({ formula }: { formula: FormulaResponse }) {
 }
 
 export default function FormulasTab() {
+  const { t } = useTranslation("admin");
   const { data, isLoading, error } = useAllFormulas();
 
   if (isLoading) {
-    return <div className="p-4 text-text-secondary">Loading formulas...</div>;
+    return <div className="p-4 text-text-secondary">{t("formulas.loadingFormulas")}</div>;
   }
 
   if (error) {
-    return <div className="p-4 text-flare">Error loading formulas</div>;
+    return <div className="p-4 text-flare">{t("formulas.errorLoadingFormulas")}</div>;
   }
 
   const formulas = data?.formulas ?? [];
@@ -199,7 +203,7 @@ export default function FormulasTab() {
   return (
     <div className="space-y-6">
       <div className="text-sm text-text-secondary">
-        {formulas.length} formulas across {moduleNames.length} modules
+        {t("formulas.formulaCount", { count: formulas.length, modules: moduleNames.length })}
       </div>
 
       {moduleNames.map((module) => (

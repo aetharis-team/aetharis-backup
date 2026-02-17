@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Button from "./Button";
 
 interface PaginationProps {
@@ -11,6 +12,8 @@ export default function Pagination({
   totalPages,
   onPageChange,
 }: PaginationProps) {
+  const { t } = useTranslation("common");
+
   return (
     <div className="flex items-center justify-between">
       <Button
@@ -19,10 +22,10 @@ export default function Pagination({
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
-        Previous
+        {t("pagination.previous")}
       </Button>
       <span className="text-sm text-text-secondary">
-        Page {page} of {totalPages}
+        {t("pagination.pageOf", { page, totalPages })}
       </span>
       <Button
         variant="ghost"
@@ -30,7 +33,7 @@ export default function Pagination({
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >
-        Next
+        {t("pagination.next")}
       </Button>
     </div>
   );

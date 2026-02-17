@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
+from sgp4.api import WGS84, Satrec
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError, ServiceUnavailableError
@@ -32,6 +34,7 @@ from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 from backend.shared.formula_provider import FormulaProvider
 from backend.shared.orbital.calculations import get_altitude_from_tle
+from backend.shared.orbital.propagator import _datetime_to_jd, _teme_to_geodetic
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -273,22 +276,33 @@ async def assess_risk(
         launch_dt = datetime.now(UTC)
 
     space_objects: list[dict[str, Any]] = []
+    data_warnings: list[str] = []
     try:
         satellites = await fetch_tle(cache, category="active", limit=200)
         f_alt_min = orbit_details["alt_min"]
         f_alt_max = orbit_details["alt_max"]
 
-        for sat in satellites:
-            alt = get_altitude_from_tle(sat.tle_line2)
-            if alt is not None and (f_alt_min - 150) <= alt <= (f_alt_max + 150):
-                obj = sat.to_dict()
-                obj["alt_km"] = round(alt, 1)
-                obj["object_type"] = _detect_object_type(sat.name)
-                obj["lat"] = site_details["lat"] + (alt / 1000)
-                obj["lon"] = site_details["lon"]
-                space_objects.append(obj)
+        def _propagate_all() -> list[dict[str, Any]]:
+            results: list[dict[str, Any]] = []
+            for sat in satellites:
+                pos = _get_satellite_position(sat.tle_line1, sat.tle_line2, launch_dt)
+                if pos is None:
+                    continue
+                lat, lon, alt_km = pos
+                if (f_alt_min - 150) <= alt_km <= (f_alt_max + 150):
+                    obj = sat.to_dict()
+                    obj["alt_km"] = round(alt_km, 1)
+                    obj["lat"] = round(lat, 4)
+                    obj["lon"] = round(lon, 4)
+                    obj["object_type"] = _detect_object_type(sat.name)
+                    results.append(obj)
+            return results
+
+        loop = asyncio.get_running_loop()
+        space_objects = await loop.run_in_executor(None, _propagate_all)
     except Exception as exc:
-        logger.warning("Failed to fetch TLE data for risk assessment: %s", exc)
+        logger.warning("Failed to fetch/propagate TLE data for risk assessment: %s", exc)
+        data_warnings.append(f"TLE data unavailable: {exc}")
 
     provider = FormulaProvider(db=db)
     await provider.load("launch_risk")
@@ -318,10 +332,26 @@ async def assess_risk(
         recommendations=result["recommendations"],
         optimal_windows=result["optimal_windows"],
         density_analysis=result["density_analysis"],
+        data_warnings=data_warnings,
     )
 
 
 # -- Helpers ------------------------------------------------------------------
+
+
+def _get_satellite_position(
+    tle1: str, tle2: str, dt: datetime,
+) -> tuple[float, float, float] | None:
+    """Propagate TLE to get (lat, lon, alt_km) at a given time via SGP4."""
+    try:
+        sat = Satrec.twoline2rv(tle1, tle2, WGS84)
+        jd, fr = _datetime_to_jd(dt)
+        e, r, _v = sat.sgp4(jd, fr)
+        if e != 0:
+            return None
+        return _teme_to_geodetic(r, dt)
+    except Exception:
+        return None
 
 
 def _detect_object_type(name: str) -> str:

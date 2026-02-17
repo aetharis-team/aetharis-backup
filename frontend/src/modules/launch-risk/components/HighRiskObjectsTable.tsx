@@ -49,7 +49,7 @@ export default function HighRiskObjectsTable({ objects }: HighRiskObjectsTablePr
               </td>
               <td className="px-4 py-2">
                 <Badge variant={levelVariant[obj.risk_level] ?? "info"} size="sm">
-                  {obj.risk_level}
+                  {t(`launchRisk.objectLevels.${obj.risk_level}`)}
                 </Badge>
               </td>
               <td className="px-4 py-2 text-text-tertiary">{obj.object_type ?? "-"}</td>
