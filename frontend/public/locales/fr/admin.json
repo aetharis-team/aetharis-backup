@@ -13,7 +13,10 @@
     "roleUser": "Utilisateur",
     "rolePremium": "Premium",
     "roleAdmin": "Admin",
-    "confirmRoleChange": "Changer {{email}} en {{role}} ?"
+    "confirmRoleChange": "Changer {{email}} en {{role}} ?",
+    "confirmTitle": "Confirmer le changement de role",
+    "confirmButton": "Confirmer",
+    "cancelButton": "Annuler"
   },
   "pipeline": {
     "healthTitle": "Sante des sources de donnees",

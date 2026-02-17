@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import type { TrackedObjectCreate, TrackedObjectUpdate, TrackedObjectResponse } from "../types";
@@ -22,6 +22,14 @@ export default function TrackedObjectForm({
   const [customColor, setCustomColor] = useState(editingObject?.custom_color ?? "#3B82F6");
   const [notes, setNotes] = useState(editingObject?.notes ?? "");
   const [isFavorite, setIsFavorite] = useState(editingObject?.is_favorite ?? false);
+
+  useEffect(() => {
+    setNoradId(editingObject?.norad_id?.toString() ?? "");
+    setCustomLabel(editingObject?.custom_label ?? "");
+    setCustomColor(editingObject?.custom_color ?? "#3B82F6");
+    setNotes(editingObject?.notes ?? "");
+    setIsFavorite(editingObject?.is_favorite ?? false);
+  }, [editingObject]);
 
   const isEdit = !!editingObject;
   const parsedNoradId = parseInt(noradId, 10);

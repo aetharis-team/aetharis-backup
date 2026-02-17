@@ -85,7 +85,7 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
               onMouseLeave={() => setHoveredModule(null)}
               disabled={mod.locked}
               aria-label={mod.displayName}
-              className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+              className={`relative flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
                 isActive
                   ? "bg-stellar/10 text-stellar"
                   : mod.locked

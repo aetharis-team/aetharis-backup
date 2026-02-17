@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
+import Modal from "@/shared/components/Modal";
 import { useAuthStore } from "@/store/auth";
 import { useExportData, useDeleteAccount, useCancelDeletion, useUpdateProfile } from "./api";
 
@@ -144,46 +145,45 @@ export default function SettingsPage() {
       </Card>
 
       {/* Delete confirmation modal */}
-      {showDeleteModal && (
-        <div
-          data-testid="delete-modal"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/80"
-        >
-          <div className="w-full max-w-md rounded-lg border border-graphite bg-void p-6">
-            <h3 className="mb-2 text-lg font-semibold text-text-primary">
-              {t("deletion.modalTitle")}
-            </h3>
-            <p className="mb-4 text-sm text-text-tertiary">
-              {t("deletion.modalDescription")}
-            </p>
-            <input
-              type="text"
-              value={deleteConfirm}
-              onChange={(e) => setDeleteConfirm(e.target.value)}
-              placeholder={t("deletion.inputPlaceholder")}
-              className="mb-4 w-full rounded border border-graphite bg-obsidian px-3 py-2 text-sm text-text-primary placeholder-text-tertiary"
-            />
-            <div className="flex gap-3">
-              <Button
-                onClick={handleDelete}
-                disabled={deleteConfirm !== "DELETE" || deleteAccount.isPending}
-                variant="danger"
-              >
-                {t("deletion.confirm")}
-              </Button>
-              <Button
-                onClick={() => {
-                  setShowDeleteModal(false);
-                  setDeleteConfirm("");
-                }}
-                variant="secondary"
-              >
-                {t("deletion.cancel")}
-              </Button>
-            </div>
-          </div>
+      <Modal
+        open={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setDeleteConfirm("");
+        }}
+      >
+        <h3 className="mb-2 text-lg font-semibold text-text-primary">
+          {t("deletion.modalTitle")}
+        </h3>
+        <p className="mb-4 text-sm text-text-tertiary">
+          {t("deletion.modalDescription")}
+        </p>
+        <input
+          type="text"
+          value={deleteConfirm}
+          onChange={(e) => setDeleteConfirm(e.target.value)}
+          placeholder={t("deletion.inputPlaceholder")}
+          className="mb-4 w-full rounded border border-graphite bg-obsidian px-3 py-2 text-sm text-text-primary placeholder-text-tertiary"
+        />
+        <div className="flex gap-3">
+          <Button
+            onClick={handleDelete}
+            disabled={deleteConfirm !== "DELETE" || deleteAccount.isPending}
+            variant="danger"
+          >
+            {t("deletion.confirm")}
+          </Button>
+          <Button
+            onClick={() => {
+              setShowDeleteModal(false);
+              setDeleteConfirm("");
+            }}
+            variant="secondary"
+          >
+            {t("deletion.cancel")}
+          </Button>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }
