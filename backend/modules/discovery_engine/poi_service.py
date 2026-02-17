@@ -73,24 +73,25 @@ class POIService:
         """Batch create POIs, skipping duplicates. Returns count created."""
         created = 0
         for data in pois_data:
-            poi = POI(
-                user_id=user_id,
-                source_id=data["source_id"],
-                rule_id=data["rule_id"],
-                rule_name=data["rule_name"],
-                score=data.get("score", 0.0),
-                ra=data["ra"],
-                dec=data["dec"],
-                source_data=data.get("source_data", {}),
-                anomalies=data.get("anomalies", []),
-                region=data.get("region"),
-            )
-            self._session.add(poi)
-            try:
-                await self._session.flush()
-                created += 1
-            except IntegrityError:
-                await self._session.rollback()
+            async with self._session.begin_nested():
+                poi = POI(
+                    user_id=user_id,
+                    source_id=data["source_id"],
+                    rule_id=data["rule_id"],
+                    rule_name=data["rule_name"],
+                    score=data.get("score", 0.0),
+                    ra=data["ra"],
+                    dec=data["dec"],
+                    source_data=data.get("source_data", {}),
+                    anomalies=data.get("anomalies", []),
+                    region=data.get("region"),
+                )
+                self._session.add(poi)
+                try:
+                    await self._session.flush()
+                    created += 1
+                except IntegrityError:
+                    pass  # SAVEPOINT rolls back automatically
         if created > 0:
             await self._session.commit()
         return created
@@ -307,26 +308,27 @@ class POIService:
         """Batch create external POIs, skipping duplicates."""
         created = 0
         for data in pois_data:
-            epoi = ExternalPOI(
-                user_id=user_id,
-                external_id=data["external_id"],
-                source=data["source"],
-                ra=data["ra"],
-                dec=data["dec"],
-                name=data["name"],
-                object_type=data.get("object_type"),
-                magnitude=data.get("magnitude"),
-                aliases=data.get("aliases", []),
-                properties=data.get("properties", {}),
-                variability_type=data.get("variability_type"),
-                discovery_date=data.get("discovery_date"),
-            )
-            self._session.add(epoi)
-            try:
-                await self._session.flush()
-                created += 1
-            except IntegrityError:
-                await self._session.rollback()
+            async with self._session.begin_nested():
+                epoi = ExternalPOI(
+                    user_id=user_id,
+                    external_id=data["external_id"],
+                    source=data["source"],
+                    ra=data["ra"],
+                    dec=data["dec"],
+                    name=data["name"],
+                    object_type=data.get("object_type"),
+                    magnitude=data.get("magnitude"),
+                    aliases=data.get("aliases", []),
+                    properties=data.get("properties", {}),
+                    variability_type=data.get("variability_type"),
+                    discovery_date=data.get("discovery_date"),
+                )
+                self._session.add(epoi)
+                try:
+                    await self._session.flush()
+                    created += 1
+                except IntegrityError:
+                    pass  # SAVEPOINT rolls back automatically
         if created > 0:
             await self._session.commit()
         return created
