@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Coordinates {
@@ -15,8 +15,23 @@ interface CoordinateInputProps {
 
 export default function CoordinateInput({ value, onChange, errors }: CoordinateInputProps) {
   const { t } = useTranslation("modules");
+  const [local, setLocal] = useState({
+    ra: String(value.ra),
+    dec: String(value.dec),
+    radius: String(value.radius),
+  });
+
+  useEffect(() => {
+    setLocal({
+      ra: String(value.ra),
+      dec: String(value.dec),
+      radius: String(value.radius),
+    });
+  }, [value.ra, value.dec, value.radius]);
+
   const handleChange = useCallback(
     (field: keyof Coordinates, raw: string) => {
+      setLocal((prev) => ({ ...prev, [field]: raw }));
       const num = parseFloat(raw);
       if (!isNaN(num)) {
         onChange({ ...value, [field]: num });
@@ -37,7 +52,7 @@ export default function CoordinateInput({ value, onChange, errors }: CoordinateI
           min={0}
           max={360}
           step="any"
-          value={value.ra}
+          value={local.ra}
           onChange={(e) => handleChange("ra", e.target.value)}
           className="w-full rounded border border-graphite bg-slate px-3 py-2 font-data text-sm text-text-primary focus:border-stellar focus:outline-none"
         />
@@ -55,7 +70,7 @@ export default function CoordinateInput({ value, onChange, errors }: CoordinateI
           min={-90}
           max={90}
           step="any"
-          value={value.dec}
+          value={local.dec}
           onChange={(e) => handleChange("dec", e.target.value)}
           className="w-full rounded border border-graphite bg-slate px-3 py-2 font-data text-sm text-text-primary focus:border-stellar focus:outline-none"
         />
@@ -73,7 +88,7 @@ export default function CoordinateInput({ value, onChange, errors }: CoordinateI
           min={0.001}
           max={5}
           step="any"
-          value={value.radius}
+          value={local.radius}
           onChange={(e) => handleChange("radius", e.target.value)}
           className="w-full rounded border border-graphite bg-slate px-3 py-2 font-data text-sm text-text-primary focus:border-stellar focus:outline-none"
         />
