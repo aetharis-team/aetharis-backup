@@ -1,5 +1,6 @@
 """FastAPI dependencies for auth, DB sessions, cache, and role checking."""
 
+import asyncio
 from collections.abc import AsyncGenerator, Callable
 from datetime import UTC, datetime
 
@@ -32,6 +33,7 @@ def _get_engine() -> AsyncEngine:
 
 
 _cache_instance: RedisCache | None = None
+_cache_lock = asyncio.Lock()
 
 
 async def get_cache() -> RedisCache:
@@ -41,12 +43,15 @@ async def get_cache() -> RedisCache:
     Override via ``app.dependency_overrides[get_cache]`` in tests.
     """
     global _cache_instance
-    if _cache_instance is None:
-        import redis.asyncio as aioredis
+    if _cache_instance is not None:
+        return _cache_instance
+    async with _cache_lock:
+        if _cache_instance is None:
+            import redis.asyncio as aioredis
 
-        settings = get_settings()
-        r = aioredis.from_url(settings.redis_url)
-        _cache_instance = RedisCache(redis=r)
+            settings = get_settings()
+            r = aioredis.from_url(settings.redis_url)
+            _cache_instance = RedisCache(redis=r)
     return _cache_instance
 
 
