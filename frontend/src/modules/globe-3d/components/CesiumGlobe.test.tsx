@@ -21,8 +21,33 @@ vi.mock("cesium", () => ({
 vi.mock("cesium/Build/Cesium/Widgets/widgets.css", () => ({}));
 
 import CesiumGlobe from "./CesiumGlobe";
+import { ImageryLayer, OpenStreetMapImageryProvider } from "cesium";
 
 describe("CesiumGlobe", () => {
+  it("overrides fromWorldImagery when no Cesium token", () => {
+    // Module-level code in CesiumGlobe.tsx replaces fromWorldImagery
+    // because VITE_CESIUM_ION_TOKEN is undefined in test env
+    vi.mocked(OpenStreetMapImageryProvider).mockClear();
+
+    // Call the replaced fromWorldImagery
+    ImageryLayer.fromWorldImagery();
+
+    // Verify it creates an OSM provider as fallback
+    expect(OpenStreetMapImageryProvider).toHaveBeenCalledWith({
+      url: "https://tile.openstreetmap.org/",
+    });
+  });
+
+  it("renders viewer without crash when no token", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe />
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId("cesium-container")).toBeInTheDocument();
+    expect(screen.getByTestId("cesium-viewer")).toBeInTheDocument();
+  });
+
   it("renders the viewer", () => {
     render(
       <I18nextProvider i18n={testI18n}>
