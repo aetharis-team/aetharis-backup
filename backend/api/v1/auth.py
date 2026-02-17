@@ -116,10 +116,10 @@ async def refresh(
     settings = get_settings()
     try:
         payload = decode_token(aetharis_refresh, settings.secret_key)
-    except (PyJWTError, Exception):
+    except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
-        ) from None
+        )
     if payload.get("type") != "refresh":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"

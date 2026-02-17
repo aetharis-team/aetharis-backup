@@ -80,10 +80,10 @@ async def get_current_user(
 
     try:
         payload = decode_token(token, _secret)
-    except (PyJWTError, Exception):
+    except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        ) from None
+        )
 
     email: str | None = payload.get("sub")
     if not email:
@@ -138,10 +138,10 @@ async def get_current_user_allow_inactive(
 
     try:
         payload = decode_token(token, _secret)
-    except (PyJWTError, Exception):
+    except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        ) from None
+        )
 
     email: str | None = payload.get("sub")
     if not email:

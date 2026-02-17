@@ -155,11 +155,16 @@ class PipelineScheduler:
             except Exception as exc:
                 logger.warning("Celestrak refresh failed: %s", exc)
 
-            run.status = PipelineStatus.SUCCESS
             run.records_fetched = total
+            if total > 0:
+                run.status = PipelineStatus.SUCCESS
+                logger.info("TLE refresh completed: %d records", total)
+            else:
+                run.status = PipelineStatus.FAILED
+                run.error_message = "All sources failed: 0 records fetched"
+                logger.error("TLE refresh: all sources failed, 0 records")
             run.finished_at = datetime.now(UTC)
             await session.commit()
-            logger.info("TLE refresh completed: %d records", total)
         except Exception as exc:
             run.status = PipelineStatus.FAILED
             run.error_message = str(exc)
