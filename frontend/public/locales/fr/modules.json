@@ -1,7 +1,7 @@
 {
   "cosmicQueries": {
     "title": "Requetes Cosmiques",
-    "tabs": { "search": "Recherche", "results": "Resultats", "anomalies": "Anomalies", "history": "Historique" },
+    "tabs": { "search": "Recherche", "results": "Resultats", "anomalies": "Anomalies", "history": "Historique", "options": "Options" },
     "search": {
       "catalogSearch": "Recherche catalogue",
       "crossMatch": "Correspondance croisee",
@@ -80,7 +80,7 @@
   },
   "discoveryEngine": {
     "title": "Moteur de Decouverte",
-    "tabs": { "scan": "Scan", "pois": "POIs", "rules": "Regles", "stats": "Stats" },
+    "tabs": { "scan": "Scan", "pois": "POIs", "rules": "Regles", "stats": "Stats", "options": "Options" },
     "scan": {
       "sourcesScanned": "Sources scannees",
       "anomaliesFound": "Anomalies trouvees",
@@ -147,7 +147,7 @@
   },
   "launchRisk": {
     "title": "Risque de Lancement",
-    "tabs": { "config": "Config", "results": "Resultats", "windows": "Fenetres" },
+    "tabs": { "config": "Config", "results": "Resultats", "windows": "Fenetres", "options": "Options" },
     "config": {
       "launchDate": "Date/Heure de lancement (optionnel)",
       "assessRisk": "Evaluer le risque",
