@@ -56,7 +56,7 @@ function ShellWrapper() {
 
 export default function App() {
   return (
-    <ErrorBoundary>
+    <ErrorBoundary fullScreen>
     <CookieBanner />
     <Routes>
       <Route path="/login" element={<Login />} />
@@ -65,13 +65,13 @@ export default function App() {
       <Route path="/terms" element={<Suspense fallback={null}><TermsPage /></Suspense>} />
       <Route element={<ProtectedRoute />}>
         <Route element={<ShellWrapper />}>
-          <Route path="/modules/cosmic-queries" element={<Suspense fallback={null}><CosmicQueriesPage /></Suspense>} />
-          <Route path="/modules/discovery-engine" element={<Suspense fallback={null}><DiscoveryEnginePage /></Suspense>} />
+          <Route path="/modules/cosmic-queries" element={<ErrorBoundary><Suspense fallback={null}><CosmicQueriesPage /></Suspense></ErrorBoundary>} />
+          <Route path="/modules/discovery-engine" element={<ErrorBoundary><Suspense fallback={null}><DiscoveryEnginePage /></Suspense></ErrorBoundary>} />
           <Route
             path="/modules/launch-risk"
             element={
               <PremiumRoute moduleName="Launch Risk">
-                <Suspense fallback={null}><LaunchRiskPage /></Suspense>
+                <ErrorBoundary><Suspense fallback={null}><LaunchRiskPage /></Suspense></ErrorBoundary>
               </PremiumRoute>
             }
           />
@@ -79,25 +79,29 @@ export default function App() {
             path="/modules/globe-3d"
             element={
               <PremiumRoute moduleName="Globe 3D">
-                <Suspense fallback={null}><Globe3DPage /></Suspense>
+                <ErrorBoundary><Suspense fallback={null}><Globe3DPage /></Suspense></ErrorBoundary>
               </PremiumRoute>
             }
           />
           <Route
             path="/settings"
             element={
-              <Suspense fallback={null}>
-                <SettingsPage />
-              </Suspense>
+              <ErrorBoundary>
+                <Suspense fallback={null}>
+                  <SettingsPage />
+                </Suspense>
+              </ErrorBoundary>
             }
           />
           <Route
             path="/admin"
             element={
               <AdminRoute>
-                <Suspense fallback={null}>
-                  <AdminPage />
-                </Suspense>
+                <ErrorBoundary>
+                  <Suspense fallback={null}>
+                    <AdminPage />
+                  </Suspense>
+                </ErrorBoundary>
               </AdminRoute>
             }
           />

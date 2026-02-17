@@ -36,7 +36,8 @@
   },
   "errorBoundary": {
     "title": "Une erreur est survenue",
-    "reload": "Recharger"
+    "reload": "Recharger",
+    "retry": "Reessayer"
   },
   "formulas": {
     "loading": "Chargement des formules...",

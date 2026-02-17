@@ -36,7 +36,8 @@
   },
   "errorBoundary": {
     "title": "Something went wrong",
-    "reload": "Reload"
+    "reload": "Reload",
+    "retry": "Try again"
   },
   "formulas": {
     "loading": "Loading formulas...",
