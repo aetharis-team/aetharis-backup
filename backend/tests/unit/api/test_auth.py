@@ -113,9 +113,10 @@ class TestLogin:
         )
         assert resp.status_code == 401
 
-    async def test_login_inactive_user_403(
+    async def test_login_inactive_user_returns_401(
         self, test_client: AsyncClient, test_session: AsyncSession, test_user: User
     ) -> None:
+        """SEC: inactive user gets same 401 as invalid credentials (no enumeration)."""
         test_user.is_active = False
         test_session.add(test_user)
         await test_session.commit()
@@ -123,7 +124,7 @@ class TestLogin:
             "/api/v1/auth/login",
             json={"email": "testuser@example.com", "password": "testpass123"},
         )
-        assert resp.status_code == 403
+        assert resp.status_code == 401
 
 
 class TestRefresh:
