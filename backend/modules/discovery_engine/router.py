@@ -148,7 +148,7 @@ async def scan_region(
     from backend.modules.cosmic_queries.anomaly_service import AnomalyService
     from backend.shared.data_sources.vizier import VizierSource
 
-    vizier = VizierSource(cache=cache, use_mock_data=True)
+    vizier = VizierSource(cache=cache)
 
     # Resolve coordinates
     ra = body.ra

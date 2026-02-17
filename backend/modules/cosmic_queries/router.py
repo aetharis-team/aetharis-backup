@@ -43,7 +43,7 @@ router = APIRouter()
 
 def _build_service(db: AsyncSession, cache: RedisCache) -> CatalogService:
     """Build a CatalogService with real dependencies."""
-    vizier = VizierSource(cache=cache, use_mock_data=True)
+    vizier = VizierSource(cache=cache)
     try:
         from backend.core.config import get_settings
         from backend.shared.llm.client import create_llm_client
