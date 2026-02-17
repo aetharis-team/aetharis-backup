@@ -43,5 +43,25 @@
     "daily": "Daily",
     "monthly": "Monthly",
     "noData": "No usage data"
+  },
+  "formulas": {
+    "loadingVersions": "Loading versions...",
+    "noVersionHistory": "No version history.",
+    "versionHistory": "Version history (current: v{{version}})",
+    "initial": "Initial",
+    "revert": "Revert",
+    "system": "system",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "expression": "Expression",
+    "latex": "LaTeX",
+    "changeSummary": "Change summary",
+    "changeSummaryPlaceholder": "Describe the change...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "loadingFormulas": "Loading formulas...",
+    "errorLoadingFormulas": "Error loading formulas",
+    "formulaCount": "{{count}} formulas across {{modules}} modules"
   }
 }

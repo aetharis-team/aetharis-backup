@@ -27,6 +27,7 @@ testI18n.use(initReactI18next).init({
         errors: { generic: "An error occurred" },
         cookie: { message: "This site uses essential cookies only (authentication). No tracking cookies are used.", accept: "OK, understood" },
         language: { en: "English", fr: "French" },
+        pagination: { previous: "Previous", next: "Next", pageOf: "Page {{page}} of {{totalPages}}" },
       },
       auth: {
         login: { title: "Welcome back", subtitle: "Sign in to your Aetharis account", email: "Email", password: "Password", submit: "Sign in", submitting: "Signing in...", noAccount: "Don't have an account?", createAccount: "Create an account", emailPlaceholder: "you@example.com", passwordPlaceholder: "Enter your password" },
