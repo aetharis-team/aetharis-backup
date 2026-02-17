@@ -79,6 +79,7 @@ class RiskAssessmentResponse(BaseModel):
     recommendations: list[str]
     optimal_windows: list[dict[str, Any]]
     density_analysis: dict[str, Any]
+    data_warnings: list[str] = Field(default_factory=list)
 
 
 class LaunchSitesResponse(BaseModel):

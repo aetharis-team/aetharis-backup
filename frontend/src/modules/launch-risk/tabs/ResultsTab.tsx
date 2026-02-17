@@ -46,6 +46,16 @@ export default function ResultsTab({ result }: ResultsTabProps) {
 
   return (
     <div className="space-y-6">
+      {result.data_warnings && result.data_warnings.length > 0 && (
+        <div className="rounded-lg border border-caution/30 bg-caution/10 p-4">
+          <ul className="space-y-1">
+            {result.data_warnings.map((w, i) => (
+              <li key={i} className="text-sm text-caution">[WARN] {w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <RiskScoreDisplay
         overallScore={result.overall_score}
         riskLevel={result.risk_level}

@@ -84,6 +84,7 @@ export interface RiskAssessmentResponse {
   recommendations: string[];
   optimal_windows: OptimalWindow[];
   density_analysis: DensityAnalysis;
+  data_warnings?: string[];
 }
 
 export interface LaunchSitesResponse {
