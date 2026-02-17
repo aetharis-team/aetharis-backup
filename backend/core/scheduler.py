@@ -34,7 +34,9 @@ VALID_JOBS = {JOB_REFRESH_TLE, JOB_REFRESH_VIZIER, JOB_PURGE_DELETED_USERS}
 PURGE_GRACE_HOURS = 48
 
 
-async def purge_deleted_users(db: AsyncSession) -> int:
+async def purge_deleted_users(
+    db: AsyncSession, redis: RedisCache | None = None
+) -> int:
     """Hard-delete users whose deletion_requested_at is older than PURGE_GRACE_HOURS.
 
     Returns the number of users purged.
@@ -51,10 +53,11 @@ async def purge_deleted_users(db: AsyncSession) -> int:
     )
     users = result.scalars().all()
     gdpr = GDPRService()
+    redis_conn = redis.redis if redis else None
     count = 0
     for user in users:
         try:
-            await gdpr.purge_user(user.id, db)
+            await gdpr.purge_user(user.id, db, redis=redis_conn)
             count += 1
         except Exception:
             logger.exception("Failed to purge user %s", user.id)
@@ -211,7 +214,7 @@ class PipelineScheduler:
         """Scheduled job: purge expired deleted user accounts."""
         session = self._db_session_factory()
         try:
-            count = await purge_deleted_users(session)
+            count = await purge_deleted_users(session, redis=self._cache)
             logger.info("Purge job completed: %d users removed", count)
         except Exception:
             logger.exception("Purge deleted users job failed")
