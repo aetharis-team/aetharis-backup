@@ -203,6 +203,27 @@
       "rec_preferred": "prefere",
       "rec_acceptable": "acceptable",
       "rec_elevated": "eleve"
+    },
+    "levels": {
+      "Low": "Faible",
+      "Medium": "Moyen",
+      "High": "Eleve",
+      "Critical": "Critique"
+    },
+    "objectLevels": {
+      "critical": "Critique",
+      "high": "Eleve",
+      "moderate": "Modere"
+    },
+    "recommendations": {
+      "altitudeAdjustment": "Envisager un ajustement d'altitude pour reduire l'exposition aux debris",
+      "monitorObjects": "Surveiller {{count}} objets suivis avec potentiel d'approche rapprochee",
+      "conjunctionAssessment": "Recommander une evaluation detaillee des conjonctions avec les donnees 18 SDS",
+      "highDebris": "Population elevee de debris sur l'orbite cible - envisager une capacite de manoeuvre d'evitement",
+      "nominal": "Conditions de lancement nominales - proceder avec les protocoles standards",
+      "elevatedAwareness": "Vigilance accrue recommandee - surveiller les alertes de conjonction",
+      "windowOptimization": "Envisager une optimisation de la fenetre de lancement pour reduire le risque",
+      "highRisk": "Conditions de risque eleve - recommander un report du lancement pour analyse detaillee"
     }
   },
   "globe3d": {

@@ -75,7 +75,7 @@ export default function WindowsTab({ windows }: WindowsTabProps) {
                       {t("launchRisk.windows.score")}: {w.risk_score.toFixed(1)}
                     </span>
                     <Badge variant={levelVariant[w.risk_level] ?? "info"} size="sm">
-                      {w.risk_level}
+                      {t(`launchRisk.levels.${w.risk_level}`)}
                     </Badge>
                   </div>
                   <Badge variant={recVariant[w.recommendation] ?? "info"} size="sm">
