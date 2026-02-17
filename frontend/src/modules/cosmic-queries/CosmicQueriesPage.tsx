@@ -22,6 +22,7 @@ export default function CosmicQueriesPage() {
   const [crossmatchResults, setCrossmatchResults] = useState<QueryResponse | null>(null);
   const [anomalyData, setAnomalyData] = useState<Record<string, unknown>[]>([]);
   const [anomalyResult, setAnomalyResult] = useState<AnomalyResponse | null>(null);
+  const [loadedParams, setLoadedParams] = useState<Record<string, unknown> | null>(null);
 
   const handleSearchResults = useCallback((response: QueryResponse) => {
     setSearchResults(response);
@@ -38,8 +39,8 @@ export default function CosmicQueriesPage() {
     setActiveTab("anomalies");
   }, []);
 
-  const handleLoadQuery = useCallback((_params: Record<string, unknown>) => {
-    // Pre-fill search tab and switch to it
+  const handleLoadQuery = useCallback((params: Record<string, unknown>) => {
+    setLoadedParams(params);
     setActiveTab("search");
   }, []);
 
@@ -48,7 +49,7 @@ export default function CosmicQueriesPage() {
       <h2 className="font-display text-xl font-semibold text-text-primary">{t("cosmicQueries.title")}</h2>
       <Tabs tabs={TABS} activeId={activeTab} onChange={(id) => setActiveTab(id as TabId)} />
       <div className="mt-4">
-        {activeTab === "search" && <SearchTab onSearchResults={handleSearchResults} onCrossmatchResults={handleCrossmatchResults} />}
+        {activeTab === "search" && <SearchTab onSearchResults={handleSearchResults} onCrossmatchResults={handleCrossmatchResults} loadedParams={loadedParams} onParamsConsumed={() => setLoadedParams(null)} />}
         {activeTab === "results" && (
           <ResultsTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} onDetectAnomalies={handleDetectAnomalies} />
         )}

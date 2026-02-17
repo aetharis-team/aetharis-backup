@@ -12,6 +12,8 @@ type SearchMode = "search" | "crossmatch";
 interface SearchTabProps {
   onSearchResults: (response: QueryResponse) => void;
   onCrossmatchResults: (response: QueryResponse) => void;
+  loadedParams?: Record<string, unknown> | null;
+  onParamsConsumed?: () => void;
 }
 
 const defaultCrossmatchOptions: Omit<CrossmatchParams, "ra" | "dec" | "radius" | "limit" | "offset"> = {
@@ -35,7 +37,7 @@ const crossmatchCatalogLabels: Record<string, string> = {
   include_hipparcos: "Hipparcos",
 };
 
-export default function SearchTab({ onSearchResults, onCrossmatchResults }: SearchTabProps) {
+export default function SearchTab({ onSearchResults, onCrossmatchResults, loadedParams, onParamsConsumed }: SearchTabProps) {
   const { t } = useTranslation("modules");
   const [mode, setMode] = useState<SearchMode>("search");
   const [coords, setCoords] = useState({ ra: 0, dec: 0, radius: 0.1 });
@@ -43,6 +45,37 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults }: Sear
   const [crossmatchOpts, setCrossmatchOpts] = useState(defaultCrossmatchOptions);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [coordsTouched, setCoordsTouched] = useState(false);
+
+  // Apply loaded query params from history/saved queries
+  useEffect(() => {
+    if (!loadedParams) return;
+    const p = loadedParams;
+    if (typeof p.ra === "number" && typeof p.dec === "number") {
+      setCoords({
+        ra: p.ra,
+        dec: p.dec,
+        radius: typeof p.radius === "number" ? p.radius : 0.1,
+      });
+      setCoordsTouched(true);
+    }
+    if (Array.isArray(p.catalogs) && p.catalogs.length > 0) {
+      setSelectedCatalogs(p.catalogs as string[]);
+    }
+    if (typeof p.max_sep_arcsec === "number") {
+      setMode("crossmatch");
+      setCrossmatchOpts((prev) => {
+        const next = { ...prev };
+        if (typeof p.max_sep_arcsec === "number") next.max_sep_arcsec = p.max_sep_arcsec;
+        for (const key of Object.keys(crossmatchCatalogLabels)) {
+          if (typeof p[key] === "boolean") {
+            (next as Record<string, unknown>)[key] = p[key];
+          }
+        }
+        return next as typeof prev;
+      });
+    }
+    onParamsConsumed?.();
+  }, [loadedParams, onParamsConsumed]);
 
   // Query triggers
   const [searchEnabled, setSearchEnabled] = useState(false);
