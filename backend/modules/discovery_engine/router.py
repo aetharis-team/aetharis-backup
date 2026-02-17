@@ -273,8 +273,9 @@ async def list_pois(
         user_id=user.id, status=status, min_score=min_score,
         limit=limit, offset=offset,
     )
+    total = await svc.count_pois(user_id=user.id, status=status, min_score=min_score)
     return POIListResponse(
-        total=len(pois),
+        total=total,
         pois=[_poi_to_response(p) for p in pois],
     )
 

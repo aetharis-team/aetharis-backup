@@ -129,6 +129,22 @@ class POIService:
         result = await self._session.execute(query)
         return list(result.scalars().all())
 
+    async def count_pois(
+        self,
+        *,
+        user_id: uuid_mod.UUID,
+        status: str | None = None,
+        min_score: float | None = None,
+    ) -> int:
+        """Count POIs matching filters (for pagination total)."""
+        query = select(func.count()).select_from(POI).where(POI.user_id == user_id)
+        if status:
+            query = query.where(POI.status == status)
+        if min_score is not None:
+            query = query.where(POI.score >= min_score)
+        result = await self._session.execute(query)
+        return result.scalar_one()
+
     async def update_poi_status(
         self, poi_id: uuid_mod.UUID, status: str, notes: str | None = None
     ) -> bool:
