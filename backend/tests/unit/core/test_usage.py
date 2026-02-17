@@ -149,16 +149,16 @@ class TestTTL:
         assert len(monthly_ttl) >= 1
 
 
-class TestFailOpen:
-    """UsageTracker fails open if Redis is down."""
+class TestFailClosed:
+    """UsageTracker fails closed if Redis is down (SEC: deny access)."""
 
     @pytest.mark.asyncio
-    async def test_check_quota_redis_down(self, mock_redis: AsyncMock) -> None:
+    async def test_check_quota_redis_down_fails_closed(self, mock_redis: AsyncMock) -> None:
         mock_redis.get = AsyncMock(side_effect=ConnectionError("Redis down"))
         tracker = UsageTracker(mock_redis)
         with patch("backend.core.usage.logger") as mock_logger:
             result = await tracker.check_quota("user123", "cosmic_queries", "user")
-            assert result is True
+            assert result is False
             mock_logger.warning.assert_called_once()
 
     @pytest.mark.asyncio

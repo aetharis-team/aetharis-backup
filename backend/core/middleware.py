@@ -149,15 +149,14 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         if module and module.manifest.tier == ModuleTier.PREMIUM and role == "user":
             return self._json_response(403, {"detail": "Premium subscription required"})
 
-        # Check quota (skip for admin)
-        if self._usage_tracker and role != "admin":
-            allowed = await self._usage_tracker.check_quota(user_id, module_name, role)
-            if not allowed:
-                return self._json_response(429, {"detail": "Quota exceeded"})
-
-        # Increment usage counter
+        # Atomic quota check + increment (skip for admin)
         if self._usage_tracker:
-            await self._usage_tracker.increment(user_id, module_name)
+            if role == "admin":
+                await self._usage_tracker.increment(user_id, module_name)
+            else:
+                allowed = await self._usage_tracker.check_and_increment(user_id, module_name, role)
+                if not allowed:
+                    return self._json_response(429, {"detail": "Quota exceeded"})
 
         return await call_next(request)
 
