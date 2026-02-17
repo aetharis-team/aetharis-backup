@@ -116,9 +116,12 @@ async def toggle_rule(
 ) -> dict[str, Any]:
     """Toggle a rule's enabled state."""
     svc = POIService(db)
-    new_state = await svc.toggle_rule(rule_id)
-    if new_state is None:
+    rule = await svc.get_rule(rule_id)
+    if not rule:
         raise NotFoundError("Rule not found")
+    if rule.user_id is not None and rule.user_id != user.id:
+        raise NotFoundError("Rule not found")
+    new_state = await svc.toggle_rule(rule_id)
     return {"enabled": new_state}
 
 
@@ -130,8 +133,12 @@ async def delete_rule(
 ) -> None:
     """Delete a custom rule (presets cannot be deleted)."""
     svc = POIService(db)
-    if not await svc.delete_rule(rule_id):
+    rule = await svc.get_rule(rule_id)
+    if not rule or rule.is_preset:
         raise NotFoundError("Rule not found or is a preset")
+    if rule.user_id != user.id:
+        raise NotFoundError("Rule not found or is a preset")
+    await svc.delete_rule(rule_id)
 
 
 # -- Scan --------------------------------------------------------------------
@@ -288,7 +295,7 @@ async def get_poi(
     """Get a specific POI."""
     svc = POIService(db)
     poi = await svc.get_poi(poi_id)
-    if not poi:
+    if not poi or poi.user_id != user.id:
         raise NotFoundError("POI not found")
     return _poi_to_response(poi)
 
@@ -341,8 +348,10 @@ async def update_poi_status(
 ) -> dict[str, Any]:
     """Update a POI's status."""
     svc = POIService(db)
-    if not await svc.update_poi_status(poi_id, body.status.value, body.notes):
+    poi = await svc.get_poi(poi_id)
+    if not poi or poi.user_id != user.id:
         raise NotFoundError("POI not found")
+    await svc.update_poi_status(poi_id, body.status.value, body.notes)
     return {"success": True}
 
 
@@ -356,7 +365,7 @@ async def interpret_poi(
     """Generate LLM interpretation for a POI."""
     svc = POIService(db)
     poi = await svc.get_poi(poi_id)
-    if not poi:
+    if not poi or poi.user_id != user.id:
         raise NotFoundError("POI not found")
 
     try:
@@ -394,8 +403,10 @@ async def delete_poi(
 ) -> None:
     """Delete a POI."""
     svc = POIService(db)
-    if not await svc.delete_poi(poi_id):
+    poi = await svc.get_poi(poi_id)
+    if not poi or poi.user_id != user.id:
         raise NotFoundError("POI not found")
+    await svc.delete_poi(poi_id)
 
 
 # -- Stats -------------------------------------------------------------------
