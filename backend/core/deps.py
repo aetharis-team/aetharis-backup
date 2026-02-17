@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
 from backend.core.models import ApiKey, User, UserRole
-from backend.core.security import decode_token, verify_api_key
+from backend.core.security import decode_token, hash_api_key
 from backend.shared.cache import RedisCache
 
 
@@ -95,22 +95,24 @@ async def get_current_user(
 
 
 async def _resolve_api_key(key: str, db: AsyncSession) -> User:
-    """Look up a user by API key."""
+    """Look up a user by API key (O(1) via key_hash unique index)."""
     now = datetime.now(UTC)
+    key_hash = hash_api_key(key)
     result = await db.execute(
         select(ApiKey).where(
+            ApiKey.key_hash == key_hash,
             ApiKey.is_active.is_(True),
             or_(ApiKey.expires_at.is_(None), ApiKey.expires_at > now),
         )
     )
-    for api_key_row in result.scalars():
-        if verify_api_key(key, api_key_row.key_hash):
-            user_result = await db.execute(
-                select(User).where(User.id == api_key_row.user_id)
-            )
-            user = user_result.scalar_one_or_none()
-            if user and user.is_active:
-                return user
+    api_key_row = result.scalar_one_or_none()
+    if api_key_row:
+        user_result = await db.execute(
+            select(User).where(User.id == api_key_row.user_id)
+        )
+        user = user_result.scalar_one_or_none()
+        if user and user.is_active:
+            return user
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
 
 
