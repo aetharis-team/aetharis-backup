@@ -16,7 +16,10 @@
     "confirm": "Confirm",
     "download": "Download",
     "close": "Close",
-    "ok": "OK"
+    "ok": "OK",
+    "load": "Load",
+    "reset": "Reset",
+    "reload": "Reload"
   },
   "errors": {
     "generic": "An error occurred",
@@ -30,6 +33,17 @@
   "language": {
     "en": "English",
     "fr": "French"
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "reload": "Reload"
+  },
+  "formulas": {
+    "loading": "Loading formulas...",
+    "error": "Error loading formulas",
+    "empty": "No formulas for this module.",
+    "resetToGlobal": "Reset to global",
+    "result": "Result"
   },
   "pagination": {
     "previous": "Previous",

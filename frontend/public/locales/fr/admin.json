@@ -9,7 +9,11 @@
     "actions": "Actions",
     "changeRole": "Changer le role",
     "loading": "Chargement...",
-    "noUsers": "Aucun utilisateur trouve"
+    "noUsers": "Aucun utilisateur trouve",
+    "roleUser": "Utilisateur",
+    "rolePremium": "Premium",
+    "roleAdmin": "Admin",
+    "confirmRoleChange": "Changer {{email}} en {{role}} ?"
   },
   "pipeline": {
     "healthTitle": "Sante des sources de donnees",

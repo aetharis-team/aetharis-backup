@@ -72,7 +72,7 @@ export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
           </label>
           {!rule.is_preset && (
             <Button variant="danger" size="sm" onClick={handleDelete}>
-              Delete
+              {t("discoveryEngine.rules.remove")}
             </Button>
           )}
         </div>

@@ -30,9 +30,9 @@ export default function UsersTab() {
 
   const ROLES = [
     { value: "", label: t("users.allRoles") },
-    { value: "user", label: "User" },
-    { value: "premium", label: "Premium" },
-    { value: "admin", label: "Admin" },
+    { value: "user", label: t("users.roleUser") },
+    { value: "premium", label: t("users.rolePremium") },
+    { value: "admin", label: t("users.roleAdmin") },
   ];
 
   const columns: Column<AdminUser>[] = [
@@ -58,7 +58,7 @@ export default function UsersTab() {
           value=""
           placeholder={t("users.changeRole")}
           onChange={(newRole) => {
-            if (newRole && confirm(`Change ${user.email} to ${newRole}?`)) {
+            if (newRole && confirm(t("users.confirmRoleChange", { email: user.email, role: newRole }))) {
               updateRole.mutate({ userId: user.id, role: newRole });
             }
           }}

@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 interface FormulaPreviewProps {
   result: number | null;
   expression?: string;
@@ -11,10 +13,11 @@ export default function FormulaPreview({
   isLoading = false,
   error = null,
 }: FormulaPreviewProps) {
+  const { t } = useTranslation("common");
   return (
     <div className="rounded-lg border border-graphite bg-slate p-3">
       <div className="mb-1 text-xs font-semibold text-text-secondary uppercase">
-        Result
+        {t("formulas.result")}
       </div>
 
       {error ? (

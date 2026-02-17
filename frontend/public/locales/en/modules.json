@@ -31,7 +31,19 @@
       "anomalyRate": "Anomaly rate",
       "topAnomalies": "Top anomalies",
       "noAnomalies": "No anomalies detected.",
-      "interpret": "Interpret"
+      "interpret": "Interpret",
+      "source": "Source:",
+      "types": {
+        "photometric": "Photometric",
+        "astrometric": "Astrometric",
+        "color": "Color",
+        "missing": "Missing"
+      },
+      "severities": {
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      }
     },
     "history": {
       "recentQueries": "Recent queries",
@@ -45,7 +57,8 @@
       "cancel": "Cancel",
       "save": "Save",
       "removeFavorite": "Remove favorite",
-      "addFavorite": "Add favorite"
+      "addFavorite": "Add favorite",
+      "load": "Load"
     },
     "nameResolver": {
       "label": "Object name (SIMBAD)",
@@ -111,7 +124,17 @@
       "next": "Next",
       "of": "of",
       "match_one": "{{count}} match",
-      "match_other": "{{count}} matches"
+      "match_other": "{{count}} matches",
+      "ra": "RA",
+      "dec": "Dec",
+      "statusLabel": "Status",
+      "interpret": "Interpret",
+      "statusLabels": {
+        "new": "New",
+        "reviewed": "Reviewed",
+        "archived": "Archived",
+        "false_positive": "False Positive"
+      }
     },
     "rules": {
       "title": "Discovery Rules",
@@ -261,7 +284,8 @@
       "edit": "Edit",
       "delete": "Delete",
       "unfavorite": "Unfavorite",
-      "addFavorite": "Favorite"
+      "addFavorite": "Favorite",
+      "fav": "Fav"
     },
     "views": {
       "saveCurrent": "Save Current View",

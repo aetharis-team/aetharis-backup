@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 interface ParameterSliderProps {
   name: string;
   value: number;
@@ -21,6 +23,7 @@ export default function ParameterSlider({
   color,
   onChange,
 }: ParameterSliderProps) {
+  const { t } = useTranslation("common");
   const isModified = value !== defaultValue;
 
   return (
@@ -54,9 +57,9 @@ export default function ParameterSlider({
           type="button"
           onClick={() => onChange(defaultValue)}
           className="shrink-0 rounded px-1.5 py-0.5 text-xs text-frost hover:bg-graphite hover:text-text-primary"
-          aria-label="Reset"
+          aria-label={t("actions.reset")}
         >
-          Reset
+          {t("actions.reset")}
         </button>
       )}
     </div>

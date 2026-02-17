@@ -1,5 +1,6 @@
 import { Component } from "react";
 import type { ErrorInfo, ReactNode } from "react";
+import i18next from "i18next";
 
 interface Props {
   children: ReactNode;
@@ -30,7 +31,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         <div className="flex min-h-screen items-center justify-center bg-obsidian">
           <div className="text-center space-y-4">
             <h1 className="text-2xl font-bold text-white">
-              Something went wrong
+              {i18next.t("common:errorBoundary.title")}
             </h1>
             {this.state.error && (
               <p className="text-sm text-zinc-400">{this.state.error.message}</p>
@@ -39,7 +40,7 @@ export default class ErrorBoundary extends Component<Props, State> {
               onClick={() => window.location.reload()}
               className="rounded bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-500"
             >
-              Reload
+              {i18next.t("common:errorBoundary.reload")}
             </button>
           </div>
         </div>

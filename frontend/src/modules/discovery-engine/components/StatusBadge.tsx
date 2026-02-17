@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { POIStatus } from "../types";
 
 interface StatusBadgeProps {
@@ -12,11 +13,12 @@ const statusClasses: Record<POIStatus, string> = {
 };
 
 export default function StatusBadge({ status }: StatusBadgeProps) {
+  const { t } = useTranslation("modules");
   return (
     <span
       className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${statusClasses[status]}`}
     >
-      {status}
+      {t(`discoveryEngine.pois.statusLabels.${status}`)}
     </span>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   useModuleFormulas,
   useUserOverrides,
@@ -32,6 +33,7 @@ interface FormulaParameterPanelProps {
 }
 
 export default function FormulaParameterPanel({ module }: FormulaParameterPanelProps) {
+  const { t } = useTranslation("common");
   const { data: formulasData, isLoading, error } = useModuleFormulas(module);
   const { data: overrides } = useUserOverrides();
   const updateOverride = useUpdateOverride();
@@ -107,17 +109,17 @@ export default function FormulaParameterPanel({ module }: FormulaParameterPanelP
   );
 
   if (isLoading) {
-    return <div className="p-4 text-text-secondary">Loading formulas...</div>;
+    return <div className="p-4 text-text-secondary">{t("formulas.loading")}</div>;
   }
 
   if (error) {
-    return <div className="p-4 text-flare">Error loading formulas</div>;
+    return <div className="p-4 text-flare">{t("formulas.error")}</div>;
   }
 
   const formulas = (formulasData?.formulas ?? []) as FormulaData[];
 
   if (formulas.length === 0) {
-    return <div className="p-4 text-text-secondary">No formulas for this module.</div>;
+    return <div className="p-4 text-text-secondary">{t("formulas.empty")}</div>;
   }
 
   return (
@@ -164,7 +166,7 @@ export default function FormulaParameterPanel({ module }: FormulaParameterPanelP
                 disabled={!hasLocalChanges || updateOverride.isPending}
                 className="rounded bg-stellar px-3 py-1 text-xs font-semibold text-void disabled:opacity-40"
               >
-                Save
+                {t("actions.save")}
               </button>
 
               {hasServerOverride && (
@@ -173,7 +175,7 @@ export default function FormulaParameterPanel({ module }: FormulaParameterPanelP
                   onClick={() => handleReset(formula.key)}
                   className="rounded border border-graphite px-3 py-1 text-xs text-frost hover:bg-graphite"
                 >
-                  Reset to global
+                  {t("formulas.resetToGlobal")}
                 </button>
               )}
             </div>

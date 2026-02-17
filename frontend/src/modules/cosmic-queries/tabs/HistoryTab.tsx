@@ -70,7 +70,7 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
                     {t("cosmicQueries.history.save")}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => onLoadQuery(entry.query_params)}>
-                    Load
+                    {t("cosmicQueries.history.load")}
                   </Button>
                 </div>
               </div>

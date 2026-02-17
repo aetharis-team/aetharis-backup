@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import type { SavedQueryEntry } from "../types";
 
@@ -9,6 +10,7 @@ interface SavedQueryItemProps {
 }
 
 export default function SavedQueryItem({ query, onLoad, onDelete, isDeleting }: SavedQueryItemProps) {
+  const { t } = useTranslation("common");
   return (
     <div className="flex items-center justify-between rounded border border-graphite bg-slate px-4 py-3">
       <div className="min-w-0 flex-1">
@@ -22,7 +24,7 @@ export default function SavedQueryItem({ query, onLoad, onDelete, isDeleting }: 
       </div>
       <div className="ml-4 flex gap-2">
         <Button variant="ghost" size="sm" onClick={() => onLoad(query.query_params)}>
-          Load
+          {t("actions.load")}
         </Button>
         <Button
           variant="danger"
@@ -30,7 +32,7 @@ export default function SavedQueryItem({ query, onLoad, onDelete, isDeleting }: 
           onClick={() => onDelete(query.id)}
           isLoading={isDeleting}
         >
-          Delete
+          {t("actions.delete")}
         </Button>
       </div>
     </div>

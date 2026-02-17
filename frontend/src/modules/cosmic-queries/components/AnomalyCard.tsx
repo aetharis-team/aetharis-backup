@@ -50,15 +50,15 @@ export default function AnomalyCard({
               {score.toFixed(2)}
             </span>
             <Badge variant={typeVariant[type]} size="sm">
-              {type}
+              {t(`cosmicQueries.anomalies.types.${type}`)}
             </Badge>
             <Badge variant={severityVariant[severity]} size="sm">
-              {severity}
+              {t(`cosmicQueries.anomalies.severities.${severity}`)}
             </Badge>
           </div>
           {anomaly.source_id != null && (
             <p className="text-xs text-text-tertiary">
-              Source: {String(anomaly.source_id)}
+              {t("cosmicQueries.anomalies.source")} {String(anomaly.source_id)}
             </p>
           )}
         </div>

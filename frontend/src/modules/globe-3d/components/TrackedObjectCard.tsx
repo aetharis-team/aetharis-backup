@@ -24,10 +24,10 @@ export default function TrackedObjectCard({
             <h4 className="text-sm font-semibold text-text-primary truncate">
               {object.custom_label ?? `${t("globe3d.tracked.norad")} ${object.norad_id}`}
             </h4>
-            {object.is_favorite && <Badge variant="warning" size="sm">Fav</Badge>}
+            {object.is_favorite && <Badge variant="warning" size="sm">{t("globe3d.tracked.fav")}</Badge>}
           </div>
           <p className="text-xs text-text-secondary mt-0.5">
-            {t("globe3d.tracked.norad")} ID: {object.norad_id}
+            {t("globe3d.tracked.noradId")}: {object.norad_id}
           </p>
           {object.notes && (
             <p className="text-xs text-text-secondary mt-1 line-clamp-2">{object.notes}</p>
