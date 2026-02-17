@@ -105,7 +105,7 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
               const isSelected = selectedSourceId != null && rowSourceId === selectedSourceId;
               return (
                 <tr
-                  key={i}
+                  key={rowSourceId ?? `row-${page * pageSize + i}`}
                   ref={isSelected ? selectedRowRef : undefined}
                   onClick={() => {
                     if (onRowClick && rowSourceId) {
