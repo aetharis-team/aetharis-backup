@@ -434,6 +434,15 @@ class TestResolveObjectName:
 # -- Mock fallback -----------------------------------------------------------
 
 
+class TestNonConnectionErrorFallback:
+    async def test_non_connection_error_returns_mock_data(self, vizier: VizierSource) -> None:
+        with patch.object(vizier, "_query_vizier") as mock_q:
+            mock_q.side_effect = RuntimeError("parse error")
+            result = await vizier.query_gaia(180.0, 45.0)
+        assert isinstance(result, pd.DataFrame)
+        assert not result.empty
+
+
 class TestMockFallback:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_mock_mode_returns_data(self, mock_vizier_cls, cache: RedisCache) -> None:
