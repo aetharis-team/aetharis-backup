@@ -262,7 +262,7 @@ class RiskService:
 
         # Probability from approaches
         if not unique:
-            prob = 0.001
+            prob = 1e-8
         else:
             risk_sum = sum(1 / (max(ca["distance_km"], 0.1) + 0.1) for ca in unique)
             prob = float(min(risk_sum * 0.1, 99.9))
@@ -312,10 +312,11 @@ class RiskService:
         t_night = _fc(formulas, "launch_risk.temporal_factor", "night", 3)
         t_start = _fc(formulas, "launch_risk.temporal_factor", "start", 6)
         t_end = _fc(formulas, "launch_risk.temporal_factor", "end", 18)
-        if t_start <= launch_hour <= t_end:
-            factors.temporal = t_day
+        if t_start <= t_end:
+            in_day_range = t_start <= launch_hour <= t_end
         else:
-            factors.temporal = t_night
+            in_day_range = launch_hour >= t_start or launch_hour <= t_end
+        factors.temporal = t_day if in_day_range else t_night
 
         return factors
 

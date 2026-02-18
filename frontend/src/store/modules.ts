@@ -82,6 +82,17 @@ export const useModuleStore = create<ModuleState & ModuleActions>()((set, get) =
   },
 
   syncFromUser: (role) => {
+    const { definitions, enabledModules } = get();
+    if (role !== "user") {
+      const premiumNames = definitions
+        .filter((d) => d.tier === "premium")
+        .map((d) => d.name);
+      const missing = premiumNames.filter((n) => !enabledModules.includes(n));
+      if (missing.length > 0) {
+        set({ userRole: role, enabledModules: [...enabledModules, ...missing] });
+        return;
+      }
+    }
     set({ userRole: role });
   },
 

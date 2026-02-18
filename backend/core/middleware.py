@@ -18,6 +18,8 @@ from backend.core.correlation import correlation_id_var
 from backend.core.quotas import resolve_module_from_path
 from backend.core.security import decode_token
 
+from jwt.exceptions import PyJWTError
+
 if TYPE_CHECKING:
     from backend.core.module_registry import ModuleRegistry
     from backend.core.usage import UsageTracker
@@ -93,7 +95,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "img-src 'self' data: blob: "
             "https://alasky.cds.unistra.fr https://alaskybis.cds.unistra.fr "
             "https://alasky.unistra.fr https://alaskybis.unistra.fr "
-            "https://aladin.cds.unistra.fr; "
+            "https://aladin.cds.unistra.fr https://tile.openstreetmap.org; "
             "worker-src 'self' blob:; "
             "connect-src 'self' "
             "https://alasky.cds.unistra.fr https://alaskybis.cds.unistra.fr "
@@ -138,7 +140,10 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         token = auth_header[7:]
         try:
             payload = decode_token(token, self._secret_key)
+        except PyJWTError:
+            return await call_next(request)
         except Exception:
+            logger.warning("Unexpected error decoding token in TierEnforcement: %s", type(Exception).__name__)
             return await call_next(request)
 
         role: str = payload.get("role", "user")
@@ -149,15 +154,14 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         if module and module.manifest.tier == ModuleTier.PREMIUM and role == "user":
             return self._json_response(403, {"detail": "Premium subscription required"})
 
-        # Check quota (skip for admin)
-        if self._usage_tracker and role != "admin":
-            allowed = await self._usage_tracker.check_quota(user_id, module_name, role)
-            if not allowed:
-                return self._json_response(429, {"detail": "Quota exceeded"})
-
-        # Increment usage counter
+        # Atomic quota check + increment (skip for admin)
         if self._usage_tracker:
-            await self._usage_tracker.increment(user_id, module_name)
+            if role == "admin":
+                await self._usage_tracker.increment(user_id, module_name)
+            else:
+                allowed = await self._usage_tracker.check_and_increment(user_id, module_name, role)
+                if not allowed:
+                    return self._json_response(429, {"detail": "Quota exceeded"})
 
         return await call_next(request)
 

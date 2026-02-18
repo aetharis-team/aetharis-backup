@@ -21,7 +21,11 @@ function exportCSV(data: Record<string, unknown>[]) {
     headers.map((h) => {
       const val = row[h];
       const str = val != null ? String(val) : "";
-      return str.includes(",") ? `"${str}"` : str;
+      // RFC 4180: quote if contains comma, quote, or newline; double internal quotes
+      if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+      return str;
     }).join(","),
   );
   const csv = [headers.join(","), ...rows].join("\n");

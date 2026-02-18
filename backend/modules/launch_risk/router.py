@@ -132,7 +132,7 @@ async def tle_by_category(
         }
     except Exception as exc:
         logger.error("Failed to fetch TLE data for %s: %s", category, exc)
-        raise ServiceUnavailableError(f"Failed to fetch TLE data: {exc}") from exc
+        raise ServiceUnavailableError("TLE data temporarily unavailable") from exc
 
 
 # -- SpaceTrack ---------------------------------------------------------------
@@ -171,7 +171,7 @@ async def spacetrack_objects(
         }
     except Exception as exc:
         logger.error("Failed to fetch SpaceTrack objects: %s", exc)
-        raise ServiceUnavailableError(f"SpaceTrack error: {exc}") from exc
+        raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
 
 
 # -- Combined orbital data ----------------------------------------------------

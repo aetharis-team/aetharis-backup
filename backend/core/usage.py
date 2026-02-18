@@ -59,21 +59,63 @@ class UsageTracker:
             "monthly": int(monthly_raw) if monthly_raw else 0,
         }
 
-    async def check_quota(self, user_id: str, module: str, role: str) -> bool:
-        """Check if user is within quota limits. Returns True if allowed."""
+    async def check_and_increment(self, user_id: str, module: str, role: str) -> bool:
+        """Atomically check quota and increment if allowed. Returns True if allowed."""
         quota = get_quota(role, module)
         if quota is None:
             return False
 
         # Unlimited (-1) means always allowed
         if quota.daily_requests == -1 and quota.monthly_requests == -1:
+            await self.increment(user_id, module)
+            return True
+
+        daily_key = self._daily_key(user_id, module)
+        monthly_key = self._monthly_key(user_id, module)
+
+        try:
+            # Increment daily counter
+            daily_count = await self._redis.incr(daily_key)
+            await self._redis.expire(daily_key, _DAILY_TTL)
+        except Exception:
+            logger.warning("Redis error checking quota for %s/%s, failing closed", user_id, module)
+            return False
+
+        if quota.daily_requests >= 0 and daily_count > quota.daily_requests:
+            await self._redis.decr(daily_key)
+            return False
+
+        try:
+            # Increment monthly counter
+            monthly_count = await self._redis.incr(monthly_key)
+            await self._redis.expire(monthly_key, _MONTHLY_TTL)
+        except Exception:
+            # Rollback daily since monthly failed
+            await self._redis.decr(daily_key)
+            logger.warning("Redis error on monthly quota for %s/%s, failing closed", user_id, module)
+            return False
+
+        if quota.monthly_requests >= 0 and monthly_count > quota.monthly_requests:
+            await self._redis.decr(monthly_key)
+            await self._redis.decr(daily_key)
+            return False
+
+        return True
+
+    async def check_quota(self, user_id: str, module: str, role: str) -> bool:
+        """Check if user is within quota limits (read-only). Returns True if allowed."""
+        quota = get_quota(role, module)
+        if quota is None:
+            return False
+
+        if quota.daily_requests == -1 and quota.monthly_requests == -1:
             return True
 
         try:
             usage = await self.get_usage(user_id, module)
         except Exception:
-            logger.warning("Redis error checking quota for %s/%s, failing open", user_id, module)
-            return True
+            logger.warning("Redis error checking quota for %s/%s, failing closed", user_id, module)
+            return False
 
         if quota.daily_requests >= 0 and usage["daily"] > quota.daily_requests:
             return False

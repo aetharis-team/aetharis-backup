@@ -16,7 +16,10 @@
     "confirm": "Confirmer",
     "download": "Telecharger",
     "close": "Fermer",
-    "ok": "OK"
+    "ok": "OK",
+    "load": "Charger",
+    "reset": "Reinitialiser",
+    "reload": "Recharger"
   },
   "errors": {
     "generic": "Une erreur est survenue",
@@ -30,6 +33,18 @@
   "language": {
     "en": "Anglais",
     "fr": "Francais"
+  },
+  "errorBoundary": {
+    "title": "Une erreur est survenue",
+    "reload": "Recharger",
+    "retry": "Reessayer"
+  },
+  "formulas": {
+    "loading": "Chargement des formules...",
+    "error": "Erreur de chargement des formules",
+    "empty": "Aucune formule pour ce module.",
+    "resetToGlobal": "Reinitialiser aux valeurs globales",
+    "result": "Resultat"
   },
   "pagination": {
     "previous": "Precedent",

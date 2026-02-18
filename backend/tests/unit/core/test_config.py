@@ -18,7 +18,7 @@ class TestSettingsDefaults:
 
     def test_log_level_default(self) -> None:
         settings = Settings(_env_file=None)
-        assert settings.log_level == "DEBUG"
+        assert settings.log_level == "INFO"
 
     def test_secret_key_required(self) -> None:
         """SECRET_KEY has a default for dev but should be overridable."""
@@ -156,6 +156,7 @@ class TestSecretKeyValidation:
             _env_file=None,
             app_env="production",
             secret_key="a-real-production-secret-key-that-is-long-enough",
+            cookie_secure=True,
         )
         assert settings.secret_key == "a-real-production-secret-key-that-is-long-enough"
 
@@ -169,6 +170,7 @@ class TestCorsProductionValidation:
                 _env_file=None,
                 app_env="production",
                 secret_key="a-real-production-secret-key-that-is-long-enough",
+                cookie_secure=True,
                 cors_origins_str="*",
             )
 
@@ -177,6 +179,7 @@ class TestCorsProductionValidation:
             _env_file=None,
             app_env="production",
             secret_key="a-real-production-secret-key-that-is-long-enough",
+            cookie_secure=True,
             cors_origins_str="https://aetharis.app,https://www.aetharis.app",
         )
         assert "https://aetharis.app" in settings.cors_origins

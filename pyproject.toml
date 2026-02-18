@@ -38,7 +38,7 @@ dependencies = [
     "redis[hiredis]>=5.2.0",
     # Security
     "PyJWT>=2.8.0",  # [crypto] extra removed: app uses HS256 only (no RSA/EC)
-    "passlib[bcrypt]>=1.7.4",
+    "bcrypt>=4.0.0",
     "python-multipart>=0.0.12",
     # Data science & orbital
     "numpy>=1.26.0",
@@ -71,7 +71,6 @@ dev = [
     "ruff>=0.8.0",
     "pip-audit>=2.7.0",
     "types-redis>=4.6.0",
-    "types-passlib>=1.7.7",
     # types-PyJWT removed: PyJWT >=2 ships its own inline types (py.typed)
     "fakeredis[dragonfly]>=2.26.0",
     "debugpy>=1.8.0",

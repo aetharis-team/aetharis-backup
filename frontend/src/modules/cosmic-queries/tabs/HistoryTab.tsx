@@ -14,6 +14,7 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
   const [saveName, setSaveName] = useState("");
   const [saveDescription, setSaveDescription] = useState("");
   const [saveParams, setSaveParams] = useState<Record<string, unknown>>({});
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const historyQuery = useHistory();
   const savedQueriesQuery = useSavedQueries();
@@ -70,7 +71,7 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
                     {t("cosmicQueries.history.save")}
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => onLoadQuery(entry.query_params)}>
-                    Load
+                    {t("cosmicQueries.history.load")}
                   </Button>
                 </div>
               </div>
@@ -93,8 +94,11 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
                 key={q.id}
                 query={q}
                 onLoad={onLoadQuery}
-                onDelete={(id) => deleteQuery.mutate(id)}
-                isDeleting={deleteQuery.isPending}
+                onDelete={(id) => {
+                  setDeletingId(id);
+                  deleteQuery.mutate(id, { onSettled: () => setDeletingId(null) });
+                }}
+                isDeleting={deleteQuery.isPending && deletingId === q.id}
               />
             ))}
           </div>

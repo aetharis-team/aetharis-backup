@@ -1,6 +1,7 @@
 """Auth endpoints: register, login, refresh, logout, me, RGPD profile."""
 
 import logging
+import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
@@ -37,6 +38,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 _login_rate_limit = RateLimitDep("5/minute")
 _register_rate_limit = RateLimitDep("3/minute")
+_refresh_rate_limit = RateLimitDep("10/minute")
 
 
 @router.post(
@@ -63,8 +65,18 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
     except IntegrityError:
         await db.rollback()
         logger.warning("Registration attempt with existing email: %s", body.email)
-        existing = await db.execute(select(User).where(User.email == body.email))
-        return existing.scalar_one()
+        # Return a dummy response indistinguishable from a real registration
+        now = datetime.now(UTC)
+        return User(
+            id=uuid.uuid4(),
+            email=body.email,
+            hashed_password="",
+            role="user",
+            is_active=True,
+            created_at=now,
+            consented_at=now,
+            newsletter_opt_in=body.newsletter_opt_in,
+        )
     await db.refresh(user)
     return user
 
@@ -79,15 +91,7 @@ async def login(
     settings = get_settings()
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
-        )
-    if not user.is_active:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user"
-        )
-    if not verify_password(body.password, user.hashed_password):
+    if not user or not user.is_active or not verify_password(body.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
         )
@@ -98,7 +102,7 @@ async def login(
     )
 
 
-@router.post("/refresh", response_model=LoginResponse)
+@router.post("/refresh", response_model=LoginResponse, dependencies=[Depends(_refresh_rate_limit)])
 async def refresh(
     response: Response,
     db: AsyncSession = Depends(get_db),
@@ -112,10 +116,10 @@ async def refresh(
     settings = get_settings()
     try:
         payload = decode_token(aetharis_refresh, settings.secret_key)
-    except (PyJWTError, Exception):
+    except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
-        ) from None
+        )
     if payload.get("type") != "refresh":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"

@@ -1,5 +1,6 @@
 import { useRef, useCallback, useEffect } from "react";
 import { Viewer, CzmlDataSource } from "resium";
+import type { Viewer as CesiumViewer } from "cesium";
 import {
   Ion,
   Cartesian3,
@@ -32,18 +33,20 @@ interface CesiumGlobeProps {
   onEntitySelect?: (noradId: number | null) => void;
 }
 
+interface CesiumViewerRef {
+  cesiumElement?: CesiumViewer;
+}
+
 export default function CesiumGlobe({
   czmlData,
   cameraPosition,
   onCameraChange,
   onEntitySelect,
 }: CesiumGlobeProps) {
-  const viewerRef = useRef<{ cesiumElement?: { camera: unknown; selectedEntityChanged: unknown } } | null>(null);
+  const viewerRef = useRef<CesiumViewerRef>(null);
 
   const handleCameraMoveEnd = useCallback(() => {
-    const viewer = viewerRef.current?.cesiumElement as
-      | { camera: { positionCartographic: { longitude: number; latitude: number; height: number } } }
-      | undefined;
+    const viewer = viewerRef.current?.cesiumElement;
     if (!viewer || !onCameraChange) return;
     const carto = viewer.camera.positionCartographic;
     onCameraChange({
@@ -54,12 +57,7 @@ export default function CesiumGlobe({
   }, [onCameraChange]);
 
   useEffect(() => {
-    const viewer = viewerRef.current?.cesiumElement as
-      | {
-          camera: { moveEnd: { addEventListener: (fn: () => void) => void; removeEventListener: (fn: () => void) => void } };
-          selectedEntityChanged: { addEventListener: (fn: (entity: { id?: string } | undefined) => void) => void; removeEventListener: (fn: (entity: { id?: string } | undefined) => void) => void };
-        }
-      | undefined;
+    const viewer = viewerRef.current?.cesiumElement;
     if (!viewer) return;
 
     viewer.camera.moveEnd.addEventListener(handleCameraMoveEnd);
@@ -73,11 +71,11 @@ export default function CesiumGlobe({
       const parsed = parseInt(entity.id, 10);
       onEntitySelect(isNaN(parsed) ? null : parsed);
     };
-    viewer.selectedEntityChanged.addEventListener(handleEntitySelect);
+    viewer.selectedEntityChanged.addEventListener(handleEntitySelect as never);
 
     return () => {
       viewer.camera.moveEnd.removeEventListener(handleCameraMoveEnd);
-      viewer.selectedEntityChanged.removeEventListener(handleEntitySelect);
+      viewer.selectedEntityChanged.removeEventListener(handleEntitySelect as never);
     };
   }, [handleCameraMoveEnd, onEntitySelect]);
 
@@ -92,7 +90,7 @@ export default function CesiumGlobe({
   return (
     <div data-testid="cesium-container" className="h-full w-full">
       <Viewer
-        ref={viewerRef as never}
+        ref={viewerRef as React.RefObject<CesiumViewerRef & Record<string, unknown>>}
         full
         timeline={false}
         animation={false}

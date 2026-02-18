@@ -6,22 +6,7 @@ formulas as dataclasses with coefficients and validity ranges.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Any
-
-
-@dataclass(frozen=True)
-class FormulaDefinition:
-    """A named formula with coefficients and metadata."""
-
-    key: str
-    name: str
-    description: str
-    expression: str
-    coefficients: dict[str, Any] = field(default_factory=dict)
-    validity_range: tuple[float, float] | None = None
-    source: str = ""
-
+from backend.shared.formula_engine import FormulaDefinition
 
 FORMULAS: list[FormulaDefinition] = [
     FormulaDefinition(

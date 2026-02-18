@@ -305,7 +305,8 @@ class AnomalyService:
             # G < 18 should have SDSS (in SDSS footprint)
             if g_mag < 18:
                 sdss_g = _safe_float(row.get("sdss_g"))
-                if sdss_g is None and "sdss_g" in row.index if hasattr(row, "index") else "sdss_g" in row:
+                has_sdss_col = "sdss_g" in row.index if hasattr(row, "index") else "sdss_g" in row
+                if sdss_g is None and has_sdss_col:
                     anomalies.append(Anomaly(
                         source_id=sid,
                         anomaly_type=AnomalyType.MISSING,

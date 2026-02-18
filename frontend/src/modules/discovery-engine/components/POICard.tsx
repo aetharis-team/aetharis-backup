@@ -49,7 +49,7 @@ export default function POICard({ poi, onStatusChange, onInterpret, isInterpreti
             )}
           </div>
           <p className="font-data text-xs text-text-tertiary">
-            RA {poi.ra.toFixed(4)} Dec {poi.dec.toFixed(4)}
+            {t("discoveryEngine.pois.ra")} {poi.ra.toFixed(4)} {t("discoveryEngine.pois.dec")} {poi.dec.toFixed(4)}
           </p>
           {poi.interpretation && (
             <div className="mt-2 rounded bg-slate p-3 text-sm text-text-secondary">
@@ -59,7 +59,7 @@ export default function POICard({ poi, onStatusChange, onInterpret, isInterpreti
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
           <div>
-            <label htmlFor={`status-${poi.id}`} className="sr-only">Status</label>
+            <label htmlFor={`status-${poi.id}`} className="sr-only">{t("discoveryEngine.pois.statusLabel")}</label>
             <select
               id={`status-${poi.id}`}
               value={poi.status}
@@ -67,12 +67,12 @@ export default function POICard({ poi, onStatusChange, onInterpret, isInterpreti
               className="rounded border border-graphite bg-slate px-2 py-1 text-xs text-text-primary"
             >
               {STATUS_OPTIONS.map((s) => (
-                <option key={s} value={s}>{s}</option>
+                <option key={s} value={s}>{t(`discoveryEngine.pois.statusLabels.${s}`)}</option>
               ))}
             </select>
           </div>
           <Button variant="ghost" size="sm" onClick={handleInterpret} isLoading={isInterpreting}>
-            Interpret
+            {t("discoveryEngine.pois.interpret")}
           </Button>
         </div>
       </div>

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.core.config import get_settings
+from backend.core.deps import get_current_user
+from backend.core.models import User
 
 router = APIRouter(prefix="/debug", tags=["debug"])
 
@@ -29,7 +31,11 @@ class ClientError(BaseModel):
 
 
 @router.post("/client-errors", status_code=204)
-async def receive_client_error(error: ClientError, request: Request) -> None:
+async def receive_client_error(
+    error: ClientError,
+    request: Request,
+    user: User = Depends(get_current_user),
+) -> None:
     """Receive and log frontend errors. Disabled in production."""
     settings = get_settings()
     if settings.app_env == "production":

@@ -100,7 +100,6 @@ export const useAuthStore = create<AuthStore>()(
       try {
         const { data: user } = await apiClient.get<UserResponse>("/auth/me");
         set({ user });
-        void get;
       } catch {
         get().clearAuth();
       }

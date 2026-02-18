@@ -38,27 +38,21 @@ function reportError(error: ClientError): void {
 }
 
 export function initErrorReporter(): void {
-  window.onerror = (
-    message: string | Event,
-    source?: string,
-    lineno?: number,
-    colno?: number,
-    error?: Error,
-  ) => {
+  window.addEventListener("error", (event: ErrorEvent) => {
     reportError({
-      message: error?.message ?? String(message),
-      source,
-      lineno,
-      colno,
-      stack: error?.stack,
+      message: event.error?.message ?? event.message,
+      source: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+      stack: event.error?.stack,
       type: "error",
       timestamp: new Date().toISOString(),
       url: window.location.href,
       userAgent: navigator.userAgent,
     });
-  };
+  });
 
-  window.onunhandledrejection = (event: PromiseRejectionEvent) => {
+  window.addEventListener("unhandledrejection", (event: PromiseRejectionEvent) => {
     const reason = event.reason;
     reportError({
       message: reason?.message ?? String(reason),
@@ -68,5 +62,5 @@ export function initErrorReporter(): void {
       url: window.location.href,
       userAgent: navigator.userAgent,
     });
-  };
+  });
 }

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -27,6 +28,8 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.shared.formula_models import Formula
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/formulas", tags=["formulas"])
 
@@ -103,9 +106,10 @@ async def preview_formula(
     try:
         result = engine.evaluate(expression, body.variables)
     except Exception as exc:
+        logger.warning("Formula evaluation error for %s: %s", formula_key, exc)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Evaluation error: {exc}",
+            detail="Formula evaluation failed",
         ) from exc
 
     return FormulaPreviewResponse(

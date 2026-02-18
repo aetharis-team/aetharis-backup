@@ -9,7 +9,14 @@
     "actions": "Actions",
     "changeRole": "Change role",
     "loading": "Loading...",
-    "noUsers": "No users found"
+    "noUsers": "No users found",
+    "roleUser": "User",
+    "rolePremium": "Premium",
+    "roleAdmin": "Admin",
+    "confirmRoleChange": "Change {{email}} to {{role}}?",
+    "confirmTitle": "Confirm role change",
+    "confirmButton": "Confirm",
+    "cancelButton": "Cancel"
   },
   "pipeline": {
     "healthTitle": "Data Source Health",

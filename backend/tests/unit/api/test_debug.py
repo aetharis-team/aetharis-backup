@@ -2,17 +2,25 @@
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from backend.api.v1.debug import router
 from backend.core.config import get_settings
+from backend.core.deps import get_current_user
+from backend.core.models import User
 
 
 def _make_debug_app() -> FastAPI:
     app = FastAPI()
     app.include_router(router, prefix="/api/v1")
+    fake_user = MagicMock(spec=User)
+    fake_user.id = "00000000-0000-0000-0000-000000000001"
+    fake_user.email = "test@example.com"
+    app.dependency_overrides[get_current_user] = lambda: fake_user
     return app
 
 
@@ -58,7 +66,8 @@ class TestClientErrorEndpoint:
 
     def test_blocked_in_production(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("APP_ENV", "production")
-        monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value")
+        monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value-long-enough")
+        monkeypatch.setenv("COOKIE_SECURE", "true")
         get_settings.cache_clear()
         try:
             client = TestClient(_make_debug_app())
@@ -68,3 +77,4 @@ class TestClientErrorEndpoint:
             get_settings.cache_clear()
             monkeypatch.delenv("APP_ENV")
             monkeypatch.delenv("SECRET_KEY")
+            monkeypatch.delenv("COOKIE_SECURE")

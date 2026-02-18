@@ -320,7 +320,8 @@ class TestScanEndpoint:
             instance.resolve_object_name = AsyncMock(
                 return_value={"ra": 10.0, "dec": 41.0}
             )
-            instance.query_catalog = AsyncMock(return_value={"data": []})
+            import pandas as pd
+            instance.query_catalog = AsyncMock(return_value=pd.DataFrame())
             MockVizier.return_value = instance
 
             resp = await de_client.post(

@@ -62,6 +62,7 @@ def _make_mock_registry() -> MagicMock:
 def _make_mock_usage_tracker(*, over_quota: bool = False) -> AsyncMock:
     tracker = AsyncMock()
     tracker.check_quota = AsyncMock(return_value=not over_quota)
+    tracker.check_and_increment = AsyncMock(return_value=not over_quota)
     tracker.increment = AsyncMock()
     return tracker
 
@@ -252,7 +253,8 @@ class TestHSTSHeader:
 
     def test_hsts_present_in_prod(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("APP_ENV", "production")
-        monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value")
+        monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value-long-enough")
+        monkeypatch.setenv("COOKIE_SECURE", "true")
         from backend.core.config import get_settings
         get_settings.cache_clear()
         try:
@@ -264,6 +266,7 @@ class TestHSTSHeader:
             get_settings.cache_clear()
             monkeypatch.delenv("APP_ENV")
             monkeypatch.delenv("SECRET_KEY")
+            monkeypatch.delenv("COOKIE_SECURE")
 
     def test_hsts_absent_in_dev(self) -> None:
         client = TestClient(_make_test_app())
@@ -508,7 +511,7 @@ class TestTierEnforcementDetails:
             "/api/v1/modules/cosmic-queries/ask",
             headers={"Authorization": f"Bearer {token}"},
         )
-        tracker.increment.assert_called_once()
+        tracker.check_and_increment.assert_called_once()
 
     def test_usage_not_incremented_on_403(self) -> None:
         tracker = _make_mock_usage_tracker()
@@ -518,7 +521,7 @@ class TestTierEnforcementDetails:
             "/api/v1/modules/globe-3d/czml",
             headers={"Authorization": f"Bearer {token}"},
         )
-        tracker.increment.assert_not_called()
+        tracker.check_and_increment.assert_not_called()
 
     def test_options_preflight_not_affected(self) -> None:
         client = TestClient(_make_tier_app())
@@ -569,7 +572,8 @@ class TestRateLimitingStorage:
         from backend.core.middleware import install_rate_limiting
 
         monkeypatch.setenv("APP_ENV", "production")
-        monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value")
+        monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value-long-enough")
+        monkeypatch.setenv("COOKIE_SECURE", "true")
         get_settings.cache_clear()
         try:
             app = FastAPI()
@@ -577,6 +581,7 @@ class TestRateLimitingStorage:
             assert isinstance(app.state.limiter._storage, RedisStorage)
         finally:
             get_settings.cache_clear()
+            monkeypatch.delenv("COOKIE_SECURE")
 
     def test_rate_limiting_default_uses_memory_in_dev(self) -> None:
         """In development, without explicit storage_uri, should use memory."""

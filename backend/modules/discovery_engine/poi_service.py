@@ -73,24 +73,25 @@ class POIService:
         """Batch create POIs, skipping duplicates. Returns count created."""
         created = 0
         for data in pois_data:
-            poi = POI(
-                user_id=user_id,
-                source_id=data["source_id"],
-                rule_id=data["rule_id"],
-                rule_name=data["rule_name"],
-                score=data.get("score", 0.0),
-                ra=data["ra"],
-                dec=data["dec"],
-                source_data=data.get("source_data", {}),
-                anomalies=data.get("anomalies", []),
-                region=data.get("region"),
-            )
-            self._session.add(poi)
-            try:
-                await self._session.flush()
-                created += 1
-            except IntegrityError:
-                await self._session.rollback()
+            async with self._session.begin_nested():
+                poi = POI(
+                    user_id=user_id,
+                    source_id=data["source_id"],
+                    rule_id=data["rule_id"],
+                    rule_name=data["rule_name"],
+                    score=data.get("score", 0.0),
+                    ra=data["ra"],
+                    dec=data["dec"],
+                    source_data=data.get("source_data", {}),
+                    anomalies=data.get("anomalies", []),
+                    region=data.get("region"),
+                )
+                self._session.add(poi)
+                try:
+                    await self._session.flush()
+                    created += 1
+                except IntegrityError:
+                    pass  # SAVEPOINT rolls back automatically
         if created > 0:
             await self._session.commit()
         return created
@@ -127,6 +128,22 @@ class POIService:
         query = query.limit(limit).offset(offset)
         result = await self._session.execute(query)
         return list(result.scalars().all())
+
+    async def count_pois(
+        self,
+        *,
+        user_id: uuid_mod.UUID,
+        status: str | None = None,
+        min_score: float | None = None,
+    ) -> int:
+        """Count POIs matching filters (for pagination total)."""
+        query = select(func.count()).select_from(POI).where(POI.user_id == user_id)
+        if status:
+            query = query.where(POI.status == status)
+        if min_score is not None:
+            query = query.where(POI.score >= min_score)
+        result = await self._session.execute(query)
+        return result.scalar_one()
 
     async def update_poi_status(
         self, poi_id: uuid_mod.UUID, status: str, notes: str | None = None
@@ -307,26 +324,27 @@ class POIService:
         """Batch create external POIs, skipping duplicates."""
         created = 0
         for data in pois_data:
-            epoi = ExternalPOI(
-                user_id=user_id,
-                external_id=data["external_id"],
-                source=data["source"],
-                ra=data["ra"],
-                dec=data["dec"],
-                name=data["name"],
-                object_type=data.get("object_type"),
-                magnitude=data.get("magnitude"),
-                aliases=data.get("aliases", []),
-                properties=data.get("properties", {}),
-                variability_type=data.get("variability_type"),
-                discovery_date=data.get("discovery_date"),
-            )
-            self._session.add(epoi)
-            try:
-                await self._session.flush()
-                created += 1
-            except IntegrityError:
-                await self._session.rollback()
+            async with self._session.begin_nested():
+                epoi = ExternalPOI(
+                    user_id=user_id,
+                    external_id=data["external_id"],
+                    source=data["source"],
+                    ra=data["ra"],
+                    dec=data["dec"],
+                    name=data["name"],
+                    object_type=data.get("object_type"),
+                    magnitude=data.get("magnitude"),
+                    aliases=data.get("aliases", []),
+                    properties=data.get("properties", {}),
+                    variability_type=data.get("variability_type"),
+                    discovery_date=data.get("discovery_date"),
+                )
+                self._session.add(epoi)
+                try:
+                    await self._session.flush()
+                    created += 1
+                except IntegrityError:
+                    pass  # SAVEPOINT rolls back automatically
         if created > 0:
             await self._session.commit()
         return created
@@ -340,12 +358,34 @@ class POIService:
         radius_deg: float = 0.05,
         source: str | None = None,
     ) -> list[ExternalPOI]:
-        """Find external POIs near given coordinates using bounding box."""
-        query = select(ExternalPOI).where(
-            ExternalPOI.user_id == user_id,
-            ExternalPOI.ra.between(ra - radius_deg, ra + radius_deg),
-            ExternalPOI.dec.between(dec - radius_deg, dec + radius_deg),
-        )
+        """Find external POIs near given coordinates using bounding box.
+
+        Handles RA wrap-around at the 0/360 degree boundary.
+        """
+        from sqlalchemy import or_
+
+        ra_min = ra - radius_deg
+        ra_max = ra + radius_deg
+
+        conditions = [ExternalPOI.user_id == user_id]
+
+        # RA wrap-around handling
+        if ra_min < 0:
+            conditions.append(or_(
+                ExternalPOI.ra >= (ra_min % 360),
+                ExternalPOI.ra <= ra_max,
+            ))
+        elif ra_max > 360:
+            conditions.append(or_(
+                ExternalPOI.ra >= ra_min,
+                ExternalPOI.ra <= (ra_max % 360),
+            ))
+        else:
+            conditions.append(ExternalPOI.ra.between(ra_min, ra_max))
+
+        conditions.append(ExternalPOI.dec.between(dec - radius_deg, dec + radius_deg))
+
+        query = select(ExternalPOI).where(*conditions)
         if source:
             query = query.where(ExternalPOI.source == source)
         result = await self._session.execute(query)

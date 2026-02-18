@@ -23,7 +23,7 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
   const { t } = useTranslation("modules");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
-  const [page, setPage] = useState(0);
+  const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(PAGE_SIZES[0]);
   const selectedRowRef = useRef<HTMLTableRowElement>(null);
 
@@ -51,7 +51,7 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
   }, [data, sortKey, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
-  const paged = sorted.slice(page * pageSize, (page + 1) * pageSize);
+  const paged = sorted.slice((page - 1) * pageSize, page * pageSize);
 
   const handleSort = useCallback(
     (key: string) => {
@@ -61,7 +61,7 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
         setSortKey(key);
         setSortDir("asc");
       }
-      setPage(0);
+      setPage(1);
     },
     [sortKey],
   );
@@ -105,7 +105,7 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
               const isSelected = selectedSourceId != null && rowSourceId === selectedSourceId;
               return (
                 <tr
-                  key={i}
+                  key={rowSourceId ?? `row-${(page - 1) * pageSize + i}`}
                   ref={isSelected ? selectedRowRef : undefined}
                   onClick={() => {
                     if (onRowClick && rowSourceId) {
@@ -138,7 +138,7 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
             value={pageSize}
             onChange={(e) => {
               setPageSize(Number(e.target.value));
-              setPage(0);
+              setPage(1);
             }}
             className="rounded border border-graphite bg-slate px-2 py-1 text-text-primary"
             aria-label="Rows per page"
@@ -152,18 +152,18 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setPage((p) => Math.max(0, p - 1))}
-            disabled={page === 0}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1}
             className="rounded px-2 py-1 hover:bg-slate disabled:opacity-40"
           >
             {t("cosmicQueries.table.prev")}
           </button>
           <span>
-            {page + 1} / {totalPages}
+            {page} / {totalPages}
           </span>
           <button
-            onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-            disabled={page >= totalPages - 1}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            disabled={page >= totalPages}
             className="rounded px-2 py-1 hover:bg-slate disabled:opacity-40"
           >
             {t("cosmicQueries.table.next")}

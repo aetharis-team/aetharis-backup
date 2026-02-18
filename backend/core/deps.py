@@ -1,5 +1,6 @@
 """FastAPI dependencies for auth, DB sessions, cache, and role checking."""
 
+import asyncio
 from collections.abc import AsyncGenerator, Callable
 from datetime import UTC, datetime
 
@@ -10,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
 from backend.core.models import ApiKey, User, UserRole
-from backend.core.security import decode_token, verify_api_key
+from backend.core.security import decode_token, hash_api_key
 from backend.shared.cache import RedisCache
 
 
@@ -32,6 +33,7 @@ def _get_engine() -> AsyncEngine:
 
 
 _cache_instance: RedisCache | None = None
+_cache_lock = asyncio.Lock()
 
 
 async def get_cache() -> RedisCache:
@@ -41,12 +43,15 @@ async def get_cache() -> RedisCache:
     Override via ``app.dependency_overrides[get_cache]`` in tests.
     """
     global _cache_instance
-    if _cache_instance is None:
-        import redis.asyncio as aioredis
+    if _cache_instance is not None:
+        return _cache_instance
+    async with _cache_lock:
+        if _cache_instance is None:
+            import redis.asyncio as aioredis
 
-        settings = get_settings()
-        r = aioredis.from_url(settings.redis_url)
-        _cache_instance = RedisCache(redis=r)
+            settings = get_settings()
+            r = aioredis.from_url(settings.redis_url)
+            _cache_instance = RedisCache(redis=r)
     return _cache_instance
 
 
@@ -75,10 +80,10 @@ async def get_current_user(
 
     try:
         payload = decode_token(token, _secret)
-    except (PyJWTError, Exception):
+    except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        ) from None
+        )
 
     email: str | None = payload.get("sub")
     if not email:
@@ -95,22 +100,24 @@ async def get_current_user(
 
 
 async def _resolve_api_key(key: str, db: AsyncSession) -> User:
-    """Look up a user by API key."""
+    """Look up a user by API key (O(1) via key_hash unique index)."""
     now = datetime.now(UTC)
+    key_hash = hash_api_key(key)
     result = await db.execute(
         select(ApiKey).where(
+            ApiKey.key_hash == key_hash,
             ApiKey.is_active.is_(True),
             or_(ApiKey.expires_at.is_(None), ApiKey.expires_at > now),
         )
     )
-    for api_key_row in result.scalars():
-        if verify_api_key(key, api_key_row.key_hash):
-            user_result = await db.execute(
-                select(User).where(User.id == api_key_row.user_id)
-            )
-            user = user_result.scalar_one_or_none()
-            if user and user.is_active:
-                return user
+    api_key_row = result.scalar_one_or_none()
+    if api_key_row:
+        user_result = await db.execute(
+            select(User).where(User.id == api_key_row.user_id)
+        )
+        user = user_result.scalar_one_or_none()
+        if user and user.is_active:
+            return user
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
 
 
@@ -131,10 +138,10 @@ async def get_current_user_allow_inactive(
 
     try:
         payload = decode_token(token, _secret)
-    except (PyJWTError, Exception):
+    except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        ) from None
+        )
 
     email: str | None = payload.get("sub")
     if not email:
