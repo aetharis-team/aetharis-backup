@@ -207,11 +207,11 @@ async def trigger_pipeline(
         )
     try:
         run = await scheduler.run_job_now(job_id, triggered_by=f"admin:{admin.email}")
-    except ValueError as exc:
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
-        ) from exc
+            detail="Pipeline job not found",
+        )
     return PipelineRunResponse.model_validate(run, from_attributes=True)
 
 
@@ -299,10 +299,10 @@ async def admin_purge_user(
     gdpr = GDPRService()
     try:
         await gdpr.purge_user(user_id, db)
-    except ValueError as exc:
+    except ValueError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
-        ) from exc
+            detail="User not found",
+        )
     logger.info("AUDIT: action=user_purge admin=%s target=%s", admin.email, user_id)
     return {"message": f"User {user_id} purged"}

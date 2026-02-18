@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-16 (pipeline-6)
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-18 (pipeline-7)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
@@ -44,3 +44,18 @@
 | F-034 | Messages validation formulaire en anglais | Cles i18n dans Zod schemas + t() dans Login/Register | - | 2026-02-16 |
 | F-035 | GET /formulas/my-overrides retourne 500 | Migration 009 non appliquee, table shared_user_formula_overrides manquante. Applique `alembic upgrade 009` | - | 2026-02-16 |
 | F-036 | Pages /privacy et /terms sans lien retour vers /login | Ajout Link "Retour a la connexion" + i18n EN/FR | - | 2026-02-16 |
+| F-086 | [CRITIQUE] scan_region traite DataFrame comme dict | `.to_dict(orient="records")` + fix mock test | - | 2026-02-18 |
+| F-087 | [HAUT] Secret key sans validation longueur en prod | Ajout min_length=32 dans validate_secret_key | - | 2026-02-18 |
+| F-088 | [HAUT] cookie_secure=False non bloque en prod | Ajout validate_cookie_secure model_validator | - | 2026-02-18 |
+| F-089 | [HAUT] check_and_increment daily counter leak | Rollback isole daily/monthly avec try/except imbrique | #61 | 2026-02-18 |
+| F-090 | [MOYEN] debug/client-errors sans auth | Ajout Depends(get_current_user) + import User | - | 2026-02-18 |
+| F-091 | [MOYEN] formulas preview expose exc interne | Message generique + logger.warning | - | 2026-02-18 |
+| F-092 | [MOYEN] TLE/SpaceTrack expose exc dans detail | Messages generiques fixes | - | 2026-02-18 |
+| F-093 | [MOYEN] Gaia query expose exc dans detail | Message generique + logger.error | - | 2026-02-18 |
+| F-094 | [MOYEN] log_level defaut DEBUG | Change defaut en INFO | - | 2026-02-18 |
+| F-095 | [MOYEN] middleware except Exception fail-open | except PyJWTError specifique + warning | - | 2026-02-18 |
+| F-096 | [MOYEN] admin str(exc) expose details internes | Messages fixes "not found" | - | 2026-02-18 |
+| F-097 | [MOYEN] CORS defaut inclut localhost:3000 | Retire localhost:3000, garde :5173 seul | - | 2026-02-18 |
+| F-098 | [MOYEN] RA wrap-around manquant find_nearby_external | Ajout or_() pour RA < 0 et RA > 360 | - | 2026-02-18 |
+| F-099 | [MOYEN] Midnight wrap facteur temporel | Branche t_start > t_end avec or logic | - | 2026-02-18 |
+| F-100 | [MOYEN] Collision prob defaut 0.001 trop eleve | Change en 1e-8 (sous seuil NASA) | - | 2026-02-18 |

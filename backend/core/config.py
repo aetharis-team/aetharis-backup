@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     # Application
     app_env: str = "development"
     debug: bool = False
-    log_level: str = "DEBUG"
+    log_level: str = "INFO"
 
     # Security
     secret_key: str = "dev-secret-change-in-production"
@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     # CORS (comma-separated string in env, exposed as list via computed field)
-    cors_origins_str: str = "http://localhost:5173,http://localhost:3000"
+    cors_origins_str: str = "http://localhost:5173"
 
     # External APIs
     spacetrack_user: str | None = None
@@ -62,11 +62,18 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_secret_key(self) -> "Settings":
-        if (
-            self.app_env == "production"
-            and self.secret_key == "dev-secret-change-in-production"
-        ):
-            raise ValueError("Secret key must be changed in production")
+        if self.app_env == "production":
+            if self.secret_key == "dev-secret-change-in-production":
+                raise ValueError("Secret key must be changed in production")
+            if len(self.secret_key) < 32:
+                raise ValueError("Secret key must be at least 32 characters in production")
+        return self
+
+    @model_validator(mode="after")
+    def validate_cookie_secure(self) -> "Settings":
+        """SEC-2: enforce cookie_secure=True in production."""
+        if self.app_env == "production" and not self.cookie_secure:
+            raise ValueError("cookie_secure must be True in production (behind TLS)")
         return self
 
     @model_validator(mode="after")

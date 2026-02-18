@@ -18,6 +18,8 @@ from backend.core.correlation import correlation_id_var
 from backend.core.quotas import resolve_module_from_path
 from backend.core.security import decode_token
 
+from jwt.exceptions import PyJWTError
+
 if TYPE_CHECKING:
     from backend.core.module_registry import ModuleRegistry
     from backend.core.usage import UsageTracker
@@ -138,7 +140,10 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         token = auth_header[7:]
         try:
             payload = decode_token(token, self._secret_key)
+        except PyJWTError:
+            return await call_next(request)
         except Exception:
+            logger.warning("Unexpected error decoding token in TierEnforcement: %s", type(Exception).__name__)
             return await call_next(request)
 
         role: str = payload.get("role", "user")

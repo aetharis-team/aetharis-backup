@@ -41,19 +41,19 @@
 | /api/v1/admin/usage/{user_id} | GET | - | 0 | - |
 | /api/v1/admin/pipeline/status | GET | - | 0 | - |
 | /api/v1/admin/pipeline/history | GET | - | 0 | - |
-| /api/v1/admin/pipeline/trigger/{job_id} | POST | - | 0 | - |
+| /api/v1/admin/pipeline/trigger/{job_id} | POST | - | 1 (F-096) | 2026-02-18 |
 | /api/v1/admin/health/sources | GET | - | 0 | - |
 | /api/v1/admin/cache/stats | GET | - | 0 | - |
 | /api/v1/admin/cache/clear/{source} | POST | - | 0 | - |
 | /api/v1/admin/gdpr/pending-deletions | GET | - | 0 | - |
-| /api/v1/admin/gdpr/purge/{user_id} | POST | - | 0 | - |
+| /api/v1/admin/gdpr/purge/{user_id} | POST | - | 1 (F-096) | 2026-02-18 |
 
 ## Backend Endpoints -- Formulas (10)
 | Route | Method | Tested | Bugs | Last Test |
 |-------|--------|--------|------|-----------|
 | /api/v1/formulas | GET | - | 0 | - |
 | /api/v1/formulas/by-key/{formula_key}/versions | GET | - | 0 | - |
-| /api/v1/formulas/by-key/{formula_key}/preview | POST | - | 0 | - |
+| /api/v1/formulas/by-key/{formula_key}/preview | POST | - | 1 (F-091) | 2026-02-18 |
 | /api/v1/formulas/by-key/{formula_key}/revert | POST | - | 0 | - |
 | /api/v1/formulas/by-key/{formula_key} | PUT | - | 0 | - |
 | /api/v1/formulas/by-key/{formula_key} | GET | - | 0 | - |
@@ -86,7 +86,7 @@
 | /api/v1/modules/discovery-engine/rules | POST | - | 0 | - |
 | /api/v1/modules/discovery-engine/rules/{rule_id}/toggle | POST | - | 0 | - |
 | /api/v1/modules/discovery-engine/rules/{rule_id} | DELETE | - | 0 | - |
-| /api/v1/modules/discovery-engine/scan | POST | - | 0 | - |
+| /api/v1/modules/discovery-engine/scan | POST | - | 1 (F-086) | 2026-02-18 |
 | /api/v1/modules/discovery-engine/pois | GET | - | 0 | - |
 | /api/v1/modules/discovery-engine/pois/{poi_id} | GET | - | 0 | - |
 | /api/v1/modules/discovery-engine/pois/batch | POST | - | 0 | - |
@@ -126,7 +126,7 @@
 | /api/v1/modules/launch-risk/spacetrack/objects | GET | - | 0 | - |
 | /api/v1/modules/launch-risk/orbital-data | GET | - | 0 | - |
 | /api/v1/modules/launch-risk/data-sources/status | GET | - | 0 | - |
-| /api/v1/modules/launch-risk/assess | POST | - | 0 | - |
+| /api/v1/modules/launch-risk/assess | POST | - | 2 (F-099,F-100) | 2026-02-18 |
 
 ## Backend Endpoints -- Health (2)
 | Route | Method | Tested | Bugs | Last Test |
@@ -137,4 +137,4 @@
 ## Backend Endpoints -- Debug (1)
 | Route | Method | Tested | Bugs | Last Test |
 |-------|--------|--------|------|-----------|
-| /api/v1/debug/client-errors | POST | - | 0 | - |
+| /api/v1/debug/client-errors | POST | - | 1 (F-090) | 2026-02-18 |

@@ -358,12 +358,34 @@ class POIService:
         radius_deg: float = 0.05,
         source: str | None = None,
     ) -> list[ExternalPOI]:
-        """Find external POIs near given coordinates using bounding box."""
-        query = select(ExternalPOI).where(
-            ExternalPOI.user_id == user_id,
-            ExternalPOI.ra.between(ra - radius_deg, ra + radius_deg),
-            ExternalPOI.dec.between(dec - radius_deg, dec + radius_deg),
-        )
+        """Find external POIs near given coordinates using bounding box.
+
+        Handles RA wrap-around at the 0/360 degree boundary.
+        """
+        from sqlalchemy import or_
+
+        ra_min = ra - radius_deg
+        ra_max = ra + radius_deg
+
+        conditions = [ExternalPOI.user_id == user_id]
+
+        # RA wrap-around handling
+        if ra_min < 0:
+            conditions.append(or_(
+                ExternalPOI.ra >= (ra_min % 360),
+                ExternalPOI.ra <= ra_max,
+            ))
+        elif ra_max > 360:
+            conditions.append(or_(
+                ExternalPOI.ra >= ra_min,
+                ExternalPOI.ra <= (ra_max % 360),
+            ))
+        else:
+            conditions.append(ExternalPOI.ra.between(ra_min, ra_max))
+
+        conditions.append(ExternalPOI.dec.between(dec - radius_deg, dec + radius_deg))
+
+        query = select(ExternalPOI).where(*conditions)
         if source:
             query = query.where(ExternalPOI.source == source)
         result = await self._session.execute(query)

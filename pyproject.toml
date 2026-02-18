@@ -38,6 +38,7 @@ dependencies = [
     "redis[hiredis]>=5.2.0",
     # Security
     "PyJWT>=2.8.0",  # [crypto] extra removed: app uses HS256 only (no RSA/EC)
+    "bcrypt>=4.0.0",
     "python-multipart>=0.0.12",
     # Data science & orbital
     "numpy>=1.26.0",

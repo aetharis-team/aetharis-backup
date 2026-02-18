@@ -169,9 +169,10 @@ async def scan_region(
             "gaia", ra=ra, dec=dec, radius_deg=body.radius_deg, limit=500
         )
     except Exception as exc:
-        raise ServiceUnavailableError(f"Gaia query failed: {exc}") from exc
+        logger.error("Gaia catalog query failed: %s", exc)
+        raise ServiceUnavailableError("Catalog query temporarily unavailable") from exc
 
-    data = gaia_result.get("data", [])
+    data = gaia_result.to_dict(orient="records") if not gaia_result.empty else []
     if not data:
         return ScanResponse(success=True, sources_scanned=0, anomalies_found=0, pois_found=0)
 
