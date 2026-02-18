@@ -24,12 +24,18 @@ async def get_db(
         yield session
 
 
-def _get_engine() -> AsyncEngine:
-    """Lazy engine accessor -- overridden in tests."""
-    from backend.core.database import create_async_engine_from_url
+_engine_instance: AsyncEngine | None = None
 
-    settings = get_settings()
-    return create_async_engine_from_url(settings.database_url)
+
+def _get_engine() -> AsyncEngine:
+    """Lazy engine singleton -- overridden in tests."""
+    global _engine_instance
+    if _engine_instance is None:
+        from backend.core.database import create_async_engine_from_url
+
+        settings = get_settings()
+        _engine_instance = create_async_engine_from_url(settings.database_url)
+    return _engine_instance
 
 
 _cache_instance: RedisCache | None = None
