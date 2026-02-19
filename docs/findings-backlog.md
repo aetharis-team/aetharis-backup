@@ -1,10 +1,23 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-18 (pipeline-7)
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-19 (audit codebase F-101 a F-113)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
 | F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
+| F-101 | BAS | audit | Dead code : TokenResponse legacy | backend/core/schemas.py | #87 | 2026-02-19 |
+| F-102 | BAS | audit | Dead code : ApiKeyCreate + ApiKeyResponse | backend/core/schemas.py | #87 | 2026-02-19 |
+| F-103 | BAS | audit | Dead code : UsageTracker.check_quota() | backend/core/usage.py | #88 | 2026-02-19 |
+| F-104 | BAS | audit | Dead code : ModuleRegistry.list_modules() | backend/core/module_registry.py | #88 | 2026-02-19 |
+| F-105 | BAS | audit | Dead code : stubs formula engine Phase 4 | backend/shared/formula_engine.py | #89 | 2026-02-19 |
+| F-106 | BAS | audit | Dead code : FORMULAS dicts test-only | backend/modules/*/formulas.py | #89 | 2026-02-19 |
+| F-107 | BAS | audit | Dead code : composant FormulaPreview | frontend/src/shared/components/FormulaPreview.tsx | #90 | 2026-02-19 |
+| F-108 | BAS | audit | Import inconsistant FormulaDefinition | backend/modules/discovery_engine/formulas.py | #91 | 2026-02-19 |
+| F-109 | BAS | audit | Vestiges disque : node_modules, egg-info, dist, .gitkeep | (racine + frontend/) | #92 | 2026-02-19 |
+| F-110 | MOYEN | audit | Modifs locales non commitees docker-compose + vite.config | docker-compose.yml, frontend/vite.config.ts | #93 | 2026-02-19 |
+| F-111 | BAS | audit | 10 fichiers audit bug-hunting a consolider | docs/audits/security/ | #94 | 2026-02-19 |
+| F-112 | MOYEN | audit | Tests SQLite au lieu de PostgreSQL | backend/tests/conftest.py, pyproject.toml | #95 | 2026-02-19 |
+| F-113 | BAS | audit | Header findings-backlog.md desynchronise | docs/findings-backlog.md | #96 | 2026-02-19 |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
