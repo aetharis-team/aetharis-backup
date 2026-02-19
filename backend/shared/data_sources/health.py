@@ -20,9 +20,9 @@ logger = logging.getLogger(__name__)
 HEALTH_CACHE_SOURCE = "health"
 HEALTH_CACHE_TTL = 300  # 5 minutes
 
-SPACETRACK_LOGIN_URL = "https://www.space-track.org/ajaxauth/login"
-CELESTRAK_BASE_URL = "https://celestrak.org/NORAD/elements/gp.php"
-VIZIER_TAP_URL = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync"
+SPACETRACK_LOGIN_URL = "https://www.space-track.org/ajaxauth/login"  # SpaceTrack login endpoint
+CELESTRAK_BASE_URL = "https://celestrak.org/NORAD/elements/gp.php"  # Celestrak GP data
+VIZIER_TAP_URL = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync"  # VizieR TAP service
 
 CHECK_TIMEOUT = 10.0  # seconds
 

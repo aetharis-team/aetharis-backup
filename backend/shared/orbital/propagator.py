@@ -178,7 +178,7 @@ def _datetime_to_jd(dt: datetime) -> tuple[float, float]:
         + dt.day
         + 1721013.5
     )
-    fr = (dt.hour + dt.minute / 60.0 + dt.second / 3600.0) / 24.0
+    fr = (dt.hour + dt.minute / 60.0 + (dt.second + dt.microsecond / 1e6) / 3600.0) / 24.0
     return jd_base, fr
 
 

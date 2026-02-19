@@ -111,6 +111,7 @@ class RedisCache:
             if allow_stale:
                 stale = await self.get(source, key, allow_stale=True)
                 if stale is not None:
+                    self._misses -= 1  # undo initial miss: stale fallback is a hit
                     return stale
             raise
 

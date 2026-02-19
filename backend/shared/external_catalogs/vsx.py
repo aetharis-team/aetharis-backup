@@ -110,7 +110,7 @@ class VSXCatalogSource(ExternalCatalogSource):
             result = v.query_constraints(catalog=VSX_CATALOG, Name=name)
 
             if result is None or len(result) == 0:
-                return []  # type: ignore[return-value]
+                return None
 
             table = result[0]
             if len(table) == 0:

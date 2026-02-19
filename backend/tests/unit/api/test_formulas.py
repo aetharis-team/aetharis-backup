@@ -284,6 +284,20 @@ class TestPreviewFormula:
     async def test_preview_expression_override(
         self,
         formulas_client: AsyncClient,
+        admin_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        resp = await formulas_client.post(
+            "/api/v1/formulas/by-key/test.api_formula/preview",
+            json={"variables": {"x": 3, "y": 4}, "expression_override": "x * y"},
+            headers=admin_headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json()["result"] == 12
+
+    async def test_preview_expression_override_non_admin_403(
+        self,
+        formulas_client: AsyncClient,
         user_headers: dict,
         seeded_formula: Formula,
     ) -> None:
@@ -292,19 +306,18 @@ class TestPreviewFormula:
             json={"variables": {"x": 3, "y": 4}, "expression_override": "x * y"},
             headers=user_headers,
         )
-        assert resp.status_code == 200
-        assert resp.json()["result"] == 12
+        assert resp.status_code == 403
 
     async def test_preview_invalid_expression_422(
         self,
         formulas_client: AsyncClient,
-        user_headers: dict,
+        admin_headers: dict,
         seeded_formula: Formula,
     ) -> None:
         resp = await formulas_client.post(
             "/api/v1/formulas/by-key/test.api_formula/preview",
             json={"variables": {"x": 1}, "expression_override": "for i in range(10): pass"},
-            headers=user_headers,
+            headers=admin_headers,
         )
         assert resp.status_code == 422
 

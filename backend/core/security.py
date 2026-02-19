@@ -3,6 +3,7 @@
 import hashlib
 import hmac
 import secrets
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import bcrypt
@@ -45,9 +46,9 @@ def create_refresh_token(
     *,
     expires_delta: timedelta | None = None,
 ) -> str:
-    """Create a JWT refresh token."""
+    """Create a JWT refresh token with unique JTI for revocation."""
     expire = datetime.now(UTC) + (expires_delta or DEFAULT_REFRESH_EXPIRE)
-    payload = {"sub": subject, "exp": expire, "type": "refresh"}
+    payload = {"sub": subject, "exp": expire, "type": "refresh", "jti": str(uuid.uuid4())}
     return jwt.encode(payload, secret_key, algorithm=ALGORITHM)
 
 

@@ -142,9 +142,9 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
             payload = decode_token(token, self._secret_key)
         except PyJWTError:
             return await call_next(request)
-        except Exception:
-            logger.warning("Unexpected error decoding token in TierEnforcement: %s", type(Exception).__name__)
-            return await call_next(request)
+        except Exception as exc:
+            logger.error("Unexpected error decoding token in TierEnforcement: %s", type(exc).__name__)
+            return self._json_response(500, {"detail": "Internal server error"})
 
         role: str = payload.get("role", "user")
         user_id: str = payload.get("sub", "")
@@ -241,10 +241,11 @@ def install_middleware(
     settings = get_settings()
 
     # CORS (outermost -- must process preflight before other middleware)
+    use_credentials = "*" not in settings.cors_origins_str
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
-        allow_credentials=True,
+        allow_credentials=use_credentials,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Content-Type", "Authorization", "X-API-Key", "X-Request-ID"],
     )
