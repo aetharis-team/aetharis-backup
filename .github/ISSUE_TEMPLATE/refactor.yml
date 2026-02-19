@@ -1,0 +1,48 @@
+name: Refactor
+description: Refactoring, cleanup, or dead code removal
+title: "[REFACTOR] "
+labels: ["type:refactor"]
+body:
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - low
+        - medium
+        - high
+    validations:
+      required: true
+
+  - type: input
+    id: finding-id
+    attributes:
+      label: Finding ID
+      description: "ID(s) from findings-backlog.md (e.g. F-101, F-102)"
+      placeholder: "F-XXX"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: "What needs to be refactored or cleaned up?"
+    validations:
+      required: true
+
+  - type: textarea
+    id: files
+    attributes:
+      label: Affected Files
+      description: "List of affected files (one per line)"
+    validations:
+      required: false
+
+  - type: textarea
+    id: recommended-fix
+    attributes:
+      label: Recommended Fix
+      description: "How should this be resolved?"
+    validations:
+      required: false
