@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: aetharis
       POSTGRES_PASSWORD: aetharis
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -15,20 +15,29 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - aetharis_net
 
   redis:
     image: redis:7-alpine
     container_name: aetharis-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD}
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
       interval: 5s
       timeout: 5s
       retries: 5
+    networks:
+      - aetharis_net
 
 volumes:
   pgdata:
   redisdata:
+
+networks:
+  aetharis_net:
+    driver: bridge
