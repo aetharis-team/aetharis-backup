@@ -28,8 +28,11 @@ def generate_czml(
 
     Returns list[dict] (not JSON string) for flexible serialization.
     """
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = datetime.now(UTC)
     end_time = now + timedelta(hours=hours_ahead)
+
+    def _fmt(dt: datetime) -> str:
+        return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     czml: list[dict[str, Any]] = [
         {
@@ -37,8 +40,8 @@ def generate_czml(
             "name": "Satellites",
             "version": "1.0",
             "clock": {
-                "interval": f"{now.isoformat()}Z/{end_time.isoformat()}Z",
-                "currentTime": f"{now.isoformat()}Z",
+                "interval": f"{_fmt(now)}/{_fmt(end_time)}",
+                "currentTime": _fmt(now),
                 "multiplier": 60,
                 "range": "LOOP_STOP",
                 "step": "SYSTEM_CLOCK_MULTIPLIER",
@@ -73,7 +76,7 @@ def generate_czml(
                 "interpolationAlgorithm": "LAGRANGE",
                 "interpolationDegree": 5,
                 "referenceFrame": "FIXED",
-                "epoch": f"{now.isoformat()}Z",
+                "epoch": _fmt(now),
                 "cartographicDegrees": sat.get("trajectory", []),
             },
             "path": {

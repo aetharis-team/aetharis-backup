@@ -25,7 +25,7 @@
 |-------|--------|--------|------|-----------|
 | /api/v1/auth/register | POST | - | 0 | - |
 | /api/v1/auth/login | POST | - | 0 | - |
-| /api/v1/auth/refresh | POST | - | 0 | - |
+| /api/v1/auth/refresh | POST | - | 1 (F-119) | 2026-02-19 |
 | /api/v1/auth/logout | POST | - | 0 | - |
 | /api/v1/auth/me | GET | - | 0 | - |
 | /api/v1/auth/export | GET | - | 0 | - |
@@ -53,7 +53,7 @@
 |-------|--------|--------|------|-----------|
 | /api/v1/formulas | GET | - | 0 | - |
 | /api/v1/formulas/by-key/{formula_key}/versions | GET | - | 0 | - |
-| /api/v1/formulas/by-key/{formula_key}/preview | POST | - | 1 (F-091) | 2026-02-18 |
+| /api/v1/formulas/by-key/{formula_key}/preview | POST | - | 2 (F-091,F-121) | 2026-02-19 |
 | /api/v1/formulas/by-key/{formula_key}/revert | POST | - | 0 | - |
 | /api/v1/formulas/by-key/{formula_key} | PUT | - | 0 | - |
 | /api/v1/formulas/by-key/{formula_key} | GET | - | 0 | - |
@@ -98,7 +98,7 @@
 ## Backend Endpoints -- Globe 3D (14)
 | Route | Method | Tested | Bugs | Last Test |
 |-------|--------|--------|------|-----------|
-| /api/v1/modules/globe-3d/czml | POST | - | 0 | - |
+| /api/v1/modules/globe-3d/czml | POST | - | 2 (F-116,F-123) | 2026-02-19 |
 | /api/v1/modules/globe-3d/ground-track/{norad_id} | GET | - | 0 | - |
 | /api/v1/modules/globe-3d/visibility | POST | - | 0 | - |
 | /api/v1/modules/globe-3d/orbital-info/{norad_id} | GET | - | 0 | - |

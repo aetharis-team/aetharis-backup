@@ -100,6 +100,11 @@ async def preview_formula(
     """Evaluate a formula with given variables (optionally override expression)."""
     formula, _repo = await _get_formula_or_404(formula_key, db)
 
+    if body.expression_override and user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="expression_override requires admin role",
+        )
     expression = body.expression_override or formula.expression
     engine = FormulaEngine()
 

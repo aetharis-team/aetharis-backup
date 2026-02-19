@@ -44,9 +44,9 @@ async def test_session(test_engine: AsyncEngine) -> AsyncGenerator[AsyncSession,
 
 
 @pytest.fixture
-async def test_app(test_engine: AsyncEngine) -> AsyncGenerator[FastAPI, None]:
-    """FastAPI app with DB dependency overridden to use SQLite."""
-    from backend.core.deps import get_db
+async def test_app(test_engine: AsyncEngine, fake_redis: FakeRedis) -> AsyncGenerator[FastAPI, None]:
+    """FastAPI app with DB and cache dependencies overridden for testing."""
+    from backend.core.deps import get_cache, get_db
     from backend.main import create_app
 
     app = create_app()
@@ -56,7 +56,13 @@ async def test_app(test_engine: AsyncEngine) -> AsyncGenerator[FastAPI, None]:
         async with maker() as session:
             yield session
 
+    test_cache = RedisCache(redis=fake_redis, prefix="aetharis")
+
+    async def override_get_cache() -> RedisCache:
+        return test_cache
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_cache] = override_get_cache
     yield app
     app.dependency_overrides.clear()
 

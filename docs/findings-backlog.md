@@ -1,10 +1,16 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-19 (audit codebase F-101 a F-113)
+> Mis a jour par /bug-pipeline. Last scan: 2026-02-19 (pipeline-9)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
 | F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
+| F-117 | HAUT | dep | ESLint 9.39.2 CVE chain (minimatch+ajv ReDoS) | frontend/package.json | - | 2026-02-19 |
+| F-118 | HAUT | dep | jsdom 25->28 (3 majors en retard) | frontend/package.json | - | 2026-02-19 |
+| F-130 | BAS | endpoint | 5 routes POST sans response_model | backend/api+modules | - | 2026-02-19 |
+| F-131 | BAS | frontend | 5 .map() avec index comme key | frontend/src/modules/ | - | 2026-02-19 |
+| F-132 | BAS | dep | 8 updates mineures frontend | frontend/package.json | - | 2026-02-19 |
+| F-133 | BAS | dep | Updates patch/minor backend | requirements.txt | - | 2026-02-19 |
 | F-101 | BAS | audit | Dead code : TokenResponse legacy | backend/core/schemas.py | #87 | 2026-02-19 |
 | F-102 | BAS | audit | Dead code : ApiKeyCreate + ApiKeyResponse | backend/core/schemas.py | #87 | 2026-02-19 |
 | F-103 | BAS | audit | Dead code : UsageTracker.check_quota() | backend/core/usage.py | #88 | 2026-02-19 |
@@ -72,3 +78,17 @@
 | F-098 | [MOYEN] RA wrap-around manquant find_nearby_external | Ajout or_() pour RA < 0 et RA > 360 | - | 2026-02-18 |
 | F-099 | [MOYEN] Midnight wrap facteur temporel | Branche t_start > t_end avec or logic | - | 2026-02-18 |
 | F-100 | [MOYEN] Collision prob defaut 0.001 trop eleve | Change en 1e-8 (sous seuil NASA) | - | 2026-02-18 |
+| F-114 | [HAUT] vsx.py retourne [] au lieu de None | return None au lieu de return [] | - | 2026-02-19 |
+| F-115 | [HAUT] rules_service.py mauvaise cle dict anomaly | anom.get("anomaly_type") | - | 2026-02-19 |
+| F-116 | [HAUT] CZML triples -> quads (time offset manquant) | Ajout time_offset dans cartographic array | - | 2026-02-19 |
+| F-119 | [MOYEN] Refresh token sans JTI blacklist | JTI + Redis blacklist dans auth.py | - | 2026-02-19 |
+| F-120 | [MOYEN] Middleware fail-open sur Exception | Fail-close (500) + except specifique | - | 2026-02-19 |
+| F-121 | [MOYEN] expression_override sans admin check | Ajout role check admin | - | 2026-02-19 |
+| F-122 | [MOYEN] type(Exception).__name__ mauvais type | type(exc).__name__ | - | 2026-02-19 |
+| F-123 | [MOYEN] datetime naive dans czml.py | Garde tzinfo, strftime pour format | - | 2026-02-19 |
+| F-124 | [MOYEN] int(hours_ahead) tronque fractions | math.ceil | - | 2026-02-19 |
+| F-125 | [MOYEN] CORS credentials+wildcard | Credentials conditionnel | - | 2026-02-19 |
+| F-126 | [BAS] Faux positif : typed exceptions, pas bare except | REJECTED - faux positif hunter | - | 2026-02-19 |
+| F-127 | [BAS] Stats cache double-count stale fallback | self._misses -= 1 undo | - | 2026-02-19 |
+| F-128 | [BAS] JD ignore microsecondes | Ajout microsecond/1e6 | - | 2026-02-19 |
+| F-129 | [BAS] URLs hardcodees health (stable, comments) | Comments ajoutees | - | 2026-02-19 |

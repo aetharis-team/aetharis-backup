@@ -15,7 +15,8 @@ from backend.core.cookies import (
     clear_refresh_cookie,
     set_refresh_cookie,
 )
-from backend.core.deps import get_current_user, get_current_user_allow_inactive, get_db
+from backend.core.deps import get_cache, get_current_user, get_current_user_allow_inactive, get_db
+from backend.shared.cache import RedisCache
 from backend.core.middleware import RateLimitDep
 from backend.core.models import User
 from backend.core.schemas import (
@@ -102,10 +103,15 @@ async def login(
     )
 
 
+_JTI_BLACKLIST_PREFIX = "jti:blacklist:"
+_JTI_BLACKLIST_TTL = 7 * 24 * 3600  # 7 days (match refresh token expiry)
+
+
 @router.post("/refresh", response_model=LoginResponse, dependencies=[Depends(_refresh_rate_limit)])
 async def refresh(
     response: Response,
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
     aetharis_refresh: str | None = Cookie(None),
 ) -> LoginResponse:
     """Exchange refresh cookie for new access token + new refresh cookie."""
@@ -124,6 +130,15 @@ async def refresh(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
         )
+
+    # Check JTI blacklist (token revocation)
+    old_jti = payload.get("jti")
+    if old_jti:
+        if await cache._redis.get(f"{_JTI_BLACKLIST_PREFIX}{old_jti}"):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
+            )
+
     email = payload.get("sub")
     if not email:
         raise HTTPException(
@@ -135,6 +150,11 @@ async def refresh(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive"
         )
+
+    # Blacklist old JTI before issuing new token
+    if old_jti:
+        await cache._redis.setex(f"{_JTI_BLACKLIST_PREFIX}{old_jti}", _JTI_BLACKLIST_TTL, "1")
+
     new_refresh = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, new_refresh)
     return LoginResponse(

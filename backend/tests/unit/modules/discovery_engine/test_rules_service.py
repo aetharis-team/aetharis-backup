@@ -186,7 +186,7 @@ class TestSourceAssessment:
     def test_photometric_mismatch(self):
         svc = RulesService()
         source = {"bp_rp": 1.0, "pmra": 0, "pmdec": 0}
-        anomalies = [{"type": "photometric", "sigma": 7.5}]
+        anomalies = [{"anomaly_type": "photometric", "sigma": 7.5}]
         matches = svc.evaluate_source(source, anomalies)
         rule_ids = [r.id for r, _ in matches]
         assert "preset_phot" in rule_ids
@@ -242,9 +242,9 @@ class TestEnrichment:
     def test_photometric_sigma_from_anomalies(self):
         svc = RulesService()
         anomalies = [
-            {"type": "photometric", "sigma": 3.0},
-            {"type": "photometric", "sigma": 7.0},
-            {"type": "color", "sigma": 10.0},
+            {"anomaly_type": "photometric", "sigma": 3.0},
+            {"anomaly_type": "photometric", "sigma": 7.0},
+            {"anomaly_type": "color", "sigma": 10.0},
         ]
         enriched = svc._enrich_source({}, anomalies)
         assert enriched["_photometric_sigma"] == 7.0
@@ -427,7 +427,7 @@ class TestDataFrameChecks:
             {"source_id": "s1", "bp_rp": 1.0, "ra": 10.0, "dec": 20.0,
              "pmra": 0, "pmdec": 0, "parallax": 1, "phot_g_mean_mag": 16},
         ])
-        anomalies = {"s1": [{"type": "photometric", "sigma": 8.0}]}
+        anomalies = {"s1": [{"anomaly_type": "photometric", "sigma": 8.0}]}
         results = svc.evaluate_dataframe(df, anomalies)
         assert len(results) >= 1
         rule_ids = [r.rule_id for r in results]

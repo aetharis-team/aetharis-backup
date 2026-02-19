@@ -329,7 +329,7 @@ class RulesService:
         max_phot_sigma = 0.0
         if anomalies:
             for anom in anomalies:
-                if anom.get("type") == "photometric":
+                if anom.get("anomaly_type") == "photometric":
                     sigma = _safe_float(anom.get("sigma", 0)) or 0.0
                     max_phot_sigma = max(max_phot_sigma, sigma)
         enriched["_photometric_sigma"] = max_phot_sigma
