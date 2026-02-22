@@ -506,8 +506,9 @@ class TestFIFOArchival:
 
         result = await test_session.execute(
             select(QueryHistory).where(
-                QueryHistory.user_id == uid, QueryHistory.is_archived == True
-            )  # noqa: E712
+                QueryHistory.user_id == uid,
+                QueryHistory.is_archived.is_(True),
+            )
         )
         archived = result.scalars().all()
         assert len(archived) == 1
