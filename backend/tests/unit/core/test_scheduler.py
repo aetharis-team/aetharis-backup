@@ -146,7 +146,9 @@ class TestRefreshTLE:
     async def test_triggered_by_default(self, scheduler: PipelineScheduler) -> None:
         with (
             patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch("backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock) as mock_cel,
+            patch(
+                "backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock
+            ) as mock_cel,
         ):
             mock_client = AsyncMock()
             mock_client.fetch_all_objects.return_value = []
@@ -160,7 +162,9 @@ class TestRefreshTLE:
     async def test_triggered_by_admin(self, scheduler: PipelineScheduler) -> None:
         with (
             patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch("backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock) as mock_cel,
+            patch(
+                "backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock
+            ) as mock_cel,
         ):
             mock_client = AsyncMock()
             mock_client.fetch_all_objects.return_value = []
@@ -205,7 +209,9 @@ class TestRunJobNow:
     async def test_tle_job(self, scheduler: PipelineScheduler) -> None:
         with (
             patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch("backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock) as mock_cel,
+            patch(
+                "backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock
+            ) as mock_cel,
         ):
             mock_client = AsyncMock()
             mock_client.fetch_all_objects.return_value = []

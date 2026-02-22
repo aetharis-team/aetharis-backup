@@ -72,16 +72,12 @@ class TestSavedViewCRUD:
         test_session.add(view)
         await test_session.commit()
 
-        result = await test_session.execute(
-            select(SavedView).where(SavedView.id == view.id)
-        )
+        result = await test_session.execute(select(SavedView).where(SavedView.id == view.id))
         loaded = result.scalar_one()
         assert loaded.camera_position == cam
 
     @pytest.mark.anyio
-    async def test_is_default_defaults_false(
-        self, test_session: AsyncSession, test_user: User
-    ):
+    async def test_is_default_defaults_false(self, test_session: AsyncSession, test_user: User):
         view = SavedView(
             user_id=test_user.id,
             name="No Default",
@@ -158,9 +154,7 @@ class TestSavedViewCRUD:
         await test_session.delete(view)
         await test_session.commit()
 
-        result = await test_session.execute(
-            select(SavedView).where(SavedView.id == view_id)
-        )
+        result = await test_session.execute(select(SavedView).where(SavedView.id == view_id))
         assert result.scalar_one_or_none() is None
 
 
@@ -190,9 +184,7 @@ class TestTrackedObjectCRUD:
         assert obj.created_at is not None
 
     @pytest.mark.anyio
-    async def test_is_favorite_defaults_false(
-        self, test_session: AsyncSession, test_user: User
-    ):
+    async def test_is_favorite_defaults_false(self, test_session: AsyncSession, test_user: User):
         obj = TrackedObject(user_id=test_user.id, norad_id=25544)
         test_session.add(obj)
         await test_session.commit()

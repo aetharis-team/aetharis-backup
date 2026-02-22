@@ -52,7 +52,8 @@ class SimbadCatalogSource(ExternalCatalogSource):
 
             if matches:
                 await self._cache.set(
-                    CACHE_SOURCE, key,
+                    CACHE_SOURCE,
+                    key,
                     [m.to_dict() for m in matches],
                     ttl=DEFAULT_CACHE_TTL,
                 )
@@ -78,7 +79,11 @@ class SimbadCatalogSource(ExternalCatalogSource):
             return []
 
     async def _do_query_region(
-        self, ra: float, dec: float, radius_deg: float, limit: int,
+        self,
+        ra: float,
+        dec: float,
+        radius_deg: float,
+        limit: int,
     ) -> list[ExternalMatch]:
         def _sync() -> list[ExternalMatch]:
             simbad = SimbadQuery()
@@ -109,7 +114,10 @@ class SimbadCatalogSource(ExternalCatalogSource):
 
             if match is not None:
                 await self._cache.set(
-                    CACHE_SOURCE, key, match.to_dict(), ttl=DEFAULT_CACHE_TTL,
+                    CACHE_SOURCE,
+                    key,
+                    match.to_dict(),
+                    ttl=DEFAULT_CACHE_TTL,
                 )
 
             return match

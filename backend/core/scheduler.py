@@ -34,9 +34,7 @@ VALID_JOBS = {JOB_REFRESH_TLE, JOB_REFRESH_VIZIER, JOB_PURGE_DELETED_USERS}
 PURGE_GRACE_HOURS = 48
 
 
-async def purge_deleted_users(
-    db: AsyncSession, redis: RedisCache | None = None
-) -> int:
+async def purge_deleted_users(db: AsyncSession, redis: RedisCache | None = None) -> int:
     """Hard-delete users whose deletion_requested_at is older than PURGE_GRACE_HOURS.
 
     Returns the number of users purged.
@@ -192,9 +190,7 @@ class PipelineScheduler:
             source = VizierSource(cache=self._cache)
             for catalog_key in CATALOGS:
                 try:
-                    results = await source.query_catalog(
-                        catalog_key, ra=0.0, dec=0.0, radius=0.01
-                    )
+                    results = await source.query_catalog(catalog_key, ra=0.0, dec=0.0, radius=0.01)
                     total += len(results)
                 except Exception as exc:
                     logger.warning("VizieR catalog %s refresh failed: %s", catalog_key, exc)
@@ -262,9 +258,7 @@ class PipelineScheduler:
                 {
                     "job_id": job.id,
                     "name": job.name,
-                    "next_run_time": (
-                        job.next_run_time.isoformat() if job.next_run_time else None
-                    ),
+                    "next_run_time": (job.next_run_time.isoformat() if job.next_run_time else None),
                 }
             )
         return result

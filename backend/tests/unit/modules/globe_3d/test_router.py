@@ -97,9 +97,7 @@ class TestAuthRequired:
 
 class TestCZMLEndpoint:
     @pytest.mark.anyio
-    async def test_czml_by_norad_ids(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_czml_by_norad_ids(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_resp = MagicMock()
         mock_resp.czml = [{"id": "document"}, {"id": "sat_25544"}]
         mock_resp.object_count = 1
@@ -122,9 +120,7 @@ class TestCZMLEndpoint:
         assert data["object_count"] == 1
 
     @pytest.mark.anyio
-    async def test_czml_by_category(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_czml_by_category(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_resp = MagicMock()
         mock_resp.czml = [{"id": "document"}]
         mock_resp.object_count = 0
@@ -150,9 +146,7 @@ class TestCZMLEndpoint:
 
 class TestGroundTrackEndpoint:
     @pytest.mark.anyio
-    async def test_ground_track(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_ground_track(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_resp = MagicMock()
         mock_resp.norad_id = 25544
         mock_resp.points = []
@@ -179,9 +173,7 @@ class TestGroundTrackEndpoint:
 
 class TestVisibilityEndpoint:
     @pytest.mark.anyio
-    async def test_visibility(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_visibility(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_resp = MagicMock()
         mock_resp.norad_id = 25544
         mock_resp.altitude_deg = 45.2
@@ -211,9 +203,7 @@ class TestVisibilityEndpoint:
 
 class TestOrbitalInfoEndpoint:
     @pytest.mark.anyio
-    async def test_orbital_info(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_orbital_info(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_resp = MagicMock()
         mock_resp.norad_id = 25544
         mock_resp.orbit_type = "LEO"
@@ -247,9 +237,7 @@ class TestOrbitalInfoEndpoint:
 
 class TestViewsEndpoints:
     @pytest.mark.anyio
-    async def test_create_view(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_create_view(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_view = MagicMock()
         mock_view.id = "00000000-0000-0000-0000-000000000001"
         mock_view.user_id = "00000000-0000-0000-0000-000000000002"
@@ -282,9 +270,7 @@ class TestViewsEndpoints:
         assert resp.status_code == 201
 
     @pytest.mark.anyio
-    async def test_list_views(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_list_views(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         with patch(
             "backend.modules.globe_3d.router._build_service",
         ) as mock_build:
@@ -300,9 +286,7 @@ class TestViewsEndpoints:
         assert resp.status_code == 200
 
     @pytest.mark.anyio
-    async def test_get_view(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_get_view(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_view = MagicMock()
         mock_view.id = "00000000-0000-0000-0000-000000000001"
         mock_view.user_id = "00000000-0000-0000-0000-000000000002"
@@ -331,9 +315,7 @@ class TestViewsEndpoints:
         assert resp.status_code == 200
 
     @pytest.mark.anyio
-    async def test_delete_view(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_delete_view(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         with patch(
             "backend.modules.globe_3d.router._build_service",
         ) as mock_build:
@@ -354,9 +336,7 @@ class TestViewsEndpoints:
 
 class TestTrackedEndpoints:
     @pytest.mark.anyio
-    async def test_list_tracked(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_list_tracked(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         with patch(
             "backend.modules.globe_3d.router._build_service",
         ) as mock_build:
@@ -372,9 +352,7 @@ class TestTrackedEndpoints:
         assert resp.status_code == 200
 
     @pytest.mark.anyio
-    async def test_track_object(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_track_object(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_obj = MagicMock()
         mock_obj.id = "00000000-0000-0000-0000-000000000001"
         mock_obj.user_id = "00000000-0000-0000-0000-000000000002"
@@ -401,9 +379,7 @@ class TestTrackedEndpoints:
         assert resp.status_code == 201
 
     @pytest.mark.anyio
-    async def test_untrack_object(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_untrack_object(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         with patch(
             "backend.modules.globe_3d.router._build_service",
         ) as mock_build:
@@ -419,9 +395,7 @@ class TestTrackedEndpoints:
         assert resp.status_code == 204
 
     @pytest.mark.anyio
-    async def test_tracked_czml(
-        self, g3d_client: AsyncClient, g3d_premium_headers: dict
-    ):
+    async def test_tracked_czml(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
         mock_resp = MagicMock()
         mock_resp.czml = [{"id": "document"}]
         mock_resp.object_count = 0

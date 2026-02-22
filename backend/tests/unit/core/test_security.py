@@ -66,9 +66,7 @@ class TestAccessToken:
         assert payload["type"] == "access"
 
     def test_create_access_token_custom_expiry(self) -> None:
-        token = create_access_token(
-            "user@example.com", SECRET, expires_delta=timedelta(hours=2)
-        )
+        token = create_access_token("user@example.com", SECRET, expires_delta=timedelta(hours=2))
         payload = jwt.decode(token, SECRET, algorithms=["HS256"])
         assert "exp" in payload
 
@@ -99,9 +97,7 @@ class TestDecodeToken:
         assert payload["type"] == "access"
 
     def test_decode_token_expired_raises(self) -> None:
-        token = create_access_token(
-            "user@example.com", SECRET, expires_delta=timedelta(seconds=-1)
-        )
+        token = create_access_token("user@example.com", SECRET, expires_delta=timedelta(seconds=-1))
         with pytest.raises(PyJWTError):
             decode_token(token, SECRET)
 

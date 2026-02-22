@@ -42,16 +42,12 @@ class TestFormulaDefinition:
         assert fd.source == "Kepler"
 
     def test_frozen(self) -> None:
-        fd = FormulaDefinition(
-            key="k", name="n", description="d", expression="1"
-        )
+        fd = FormulaDefinition(key="k", name="n", description="d", expression="1")
         with pytest.raises(AttributeError):
             fd.key = "other"  # type: ignore[misc]
 
     def test_defaults(self) -> None:
-        fd = FormulaDefinition(
-            key="k", name="n", description="d", expression="1"
-        )
+        fd = FormulaDefinition(key="k", name="n", description="d", expression="1")
         assert fd.coefficients == {}
         assert fd.validity_range is None
         assert fd.source == ""
@@ -66,9 +62,7 @@ class TestParameterSpec:
     """ParameterSpec metadata."""
 
     def test_creation_all_fields(self) -> None:
-        ps = ParameterSpec(
-            default=1.0, min=0.0, max=10.0, step=0.1, unit="km", color="#ff0000"
-        )
+        ps = ParameterSpec(default=1.0, min=0.0, max=10.0, step=0.1, unit="km", color="#ff0000")
         assert ps.default == 1.0
         assert ps.min == 0.0
         assert ps.max == 10.0
@@ -294,9 +288,7 @@ class TestFormulaEngineEvaluateFormula:
             },
         )
 
-    def test_defaults_only(
-        self, engine: FormulaEngine, formula: EnrichedFormulaDefinition
-    ) -> None:
+    def test_defaults_only(self, engine: FormulaEngine, formula: EnrichedFormulaDefinition) -> None:
         # a=2, b=3, need x as extra_var
         result = engine.evaluate_formula(formula, extra_vars={"x": 5})
         assert result == 13  # 2*5 + 3
@@ -304,9 +296,7 @@ class TestFormulaEngineEvaluateFormula:
     def test_with_overrides(
         self, engine: FormulaEngine, formula: EnrichedFormulaDefinition
     ) -> None:
-        result = engine.evaluate_formula(
-            formula, overrides={"a": 10}, extra_vars={"x": 1}
-        )
+        result = engine.evaluate_formula(formula, overrides={"a": 10}, extra_vars={"x": 1})
         assert result == 13  # 10*1 + 3
 
     def test_with_extra_vars(
@@ -318,9 +308,7 @@ class TestFormulaEngineEvaluateFormula:
     def test_overrides_and_extra_vars_combined(
         self, engine: FormulaEngine, formula: EnrichedFormulaDefinition
     ) -> None:
-        result = engine.evaluate_formula(
-            formula, overrides={"a": 4, "b": 1}, extra_vars={"x": 2}
-        )
+        result = engine.evaluate_formula(formula, overrides={"a": 4, "b": 1}, extra_vars={"x": 2})
         assert result == 9  # 4*2 + 1
 
     def test_extra_vars_override_if_conflict(

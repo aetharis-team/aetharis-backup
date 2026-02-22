@@ -1,6 +1,5 @@
 """Tests for RulesService -- preset rules, evaluation, operators, scoring."""
 
-
 import pandas as pd
 import pytest
 
@@ -125,7 +124,9 @@ class TestRulesServiceManagement:
     def test_add_rule(self):
         svc = RulesService(rules=[])
         rule = DiscoveryRule(
-            id="custom_1", name="Custom", description="",
+            id="custom_1",
+            name="Custom",
+            description="",
             conditions=[RuleCondition(field="x", operator=">", value=1)],
         )
         svc.add_rule(rule)
@@ -168,8 +169,11 @@ class TestSourceAssessment:
     def test_white_dwarf_match(self):
         svc = RulesService()
         source = {
-            "parallax": 50, "bp_rp": 0.1, "phot_g_mean_mag": 15,
-            "pmra": 10, "pmdec": 5,
+            "parallax": 50,
+            "bp_rp": 0.1,
+            "phot_g_mean_mag": 15,
+            "pmra": 10,
+            "pmdec": 5,
         }
         matches = svc.evaluate_source(source)
         rule_ids = [r.id for r, _ in matches]
@@ -208,8 +212,12 @@ class TestSourceAssessment:
     def test_no_match_normal_source(self):
         svc = RulesService()
         source = {
-            "parallax": 5, "bp_rp": 1.5, "phot_g_mean_mag": 16,
-            "pmra": 5, "pmdec": 3, "j_mag": 14,
+            "parallax": 5,
+            "bp_rp": 1.5,
+            "phot_g_mean_mag": 16,
+            "pmra": 5,
+            "pmdec": 3,
+            "j_mag": 14,
         }
         matches = svc.evaluate_source(source)
         assert len(matches) == 0
@@ -372,22 +380,51 @@ class TestDataFrameChecks:
 
     def test_basic_dataframe(self):
         svc = RulesService()
-        df = pd.DataFrame([
-            {"source_id": "s1", "bp_rp": 5.5, "ra": 10.0, "dec": 20.0,
-             "pmra": 0, "pmdec": 0, "parallax": 1, "phot_g_mean_mag": 16},
-        ])
+        df = pd.DataFrame(
+            [
+                {
+                    "source_id": "s1",
+                    "bp_rp": 5.5,
+                    "ra": 10.0,
+                    "dec": 20.0,
+                    "pmra": 0,
+                    "pmdec": 0,
+                    "parallax": 1,
+                    "phot_g_mean_mag": 16,
+                },
+            ]
+        )
         results = svc.evaluate_dataframe(df)
         assert len(results) >= 1
         assert all(isinstance(r, POIResult) for r in results)
 
     def test_multiple_sources(self):
         svc = RulesService()
-        df = pd.DataFrame([
-            {"source_id": "s1", "bp_rp": 5.5, "ra": 10.0, "dec": 20.0,
-             "pmra": 0, "pmdec": 0, "parallax": 1, "phot_g_mean_mag": 16},
-            {"source_id": "s2", "bp_rp": 1.0, "ra": 11.0, "dec": 21.0,
-             "pmra": 0, "pmdec": 0, "parallax": 1, "phot_g_mean_mag": 16, "j_mag": 14},
-        ])
+        df = pd.DataFrame(
+            [
+                {
+                    "source_id": "s1",
+                    "bp_rp": 5.5,
+                    "ra": 10.0,
+                    "dec": 20.0,
+                    "pmra": 0,
+                    "pmdec": 0,
+                    "parallax": 1,
+                    "phot_g_mean_mag": 16,
+                },
+                {
+                    "source_id": "s2",
+                    "bp_rp": 1.0,
+                    "ra": 11.0,
+                    "dec": 21.0,
+                    "pmra": 0,
+                    "pmdec": 0,
+                    "parallax": 1,
+                    "phot_g_mean_mag": 16,
+                    "j_mag": 14,
+                },
+            ]
+        )
         results = svc.evaluate_dataframe(df)
         assert len(results) >= 1
         assert results[0].source_id == "s1"
@@ -395,22 +432,50 @@ class TestDataFrameChecks:
     def test_dedup_best_score(self):
         """Same source matching multiple rules keeps the best score."""
         svc = RulesService()
-        df = pd.DataFrame([
-            {"source_id": "s1", "bp_rp": 5.5, "ra": 10.0, "dec": 20.0,
-             "pmra": 0, "pmdec": 0, "parallax": 1, "phot_g_mean_mag": 16},
-        ])
+        df = pd.DataFrame(
+            [
+                {
+                    "source_id": "s1",
+                    "bp_rp": 5.5,
+                    "ra": 10.0,
+                    "dec": 20.0,
+                    "pmra": 0,
+                    "pmdec": 0,
+                    "parallax": 1,
+                    "phot_g_mean_mag": 16,
+                },
+            ]
+        )
         results = svc.evaluate_dataframe(df)
         source_ids = [r.source_id for r in results]
         assert source_ids.count("s1") == 1
 
     def test_sorted_by_score(self):
         svc = RulesService()
-        df = pd.DataFrame([
-            {"source_id": "s1", "bp_rp": 5.5, "ra": 10.0, "dec": 20.0,
-             "pmra": 0, "pmdec": 0, "parallax": 1, "phot_g_mean_mag": 16},
-            {"source_id": "s2", "bp_rp": 0.1, "ra": 11.0, "dec": 21.0,
-             "pmra": 0, "pmdec": 0, "parallax": 50, "phot_g_mean_mag": 15},
-        ])
+        df = pd.DataFrame(
+            [
+                {
+                    "source_id": "s1",
+                    "bp_rp": 5.5,
+                    "ra": 10.0,
+                    "dec": 20.0,
+                    "pmra": 0,
+                    "pmdec": 0,
+                    "parallax": 1,
+                    "phot_g_mean_mag": 16,
+                },
+                {
+                    "source_id": "s2",
+                    "bp_rp": 0.1,
+                    "ra": 11.0,
+                    "dec": 21.0,
+                    "pmra": 0,
+                    "pmdec": 0,
+                    "parallax": 50,
+                    "phot_g_mean_mag": 15,
+                },
+            ]
+        )
         results = svc.evaluate_dataframe(df)
         if len(results) >= 2:
             assert results[0].score >= results[1].score
@@ -423,10 +488,20 @@ class TestDataFrameChecks:
 
     def test_with_anomalies(self):
         svc = RulesService()
-        df = pd.DataFrame([
-            {"source_id": "s1", "bp_rp": 1.0, "ra": 10.0, "dec": 20.0,
-             "pmra": 0, "pmdec": 0, "parallax": 1, "phot_g_mean_mag": 16},
-        ])
+        df = pd.DataFrame(
+            [
+                {
+                    "source_id": "s1",
+                    "bp_rp": 1.0,
+                    "ra": 10.0,
+                    "dec": 20.0,
+                    "pmra": 0,
+                    "pmdec": 0,
+                    "parallax": 1,
+                    "phot_g_mean_mag": 16,
+                },
+            ]
+        )
         anomalies = {"s1": [{"anomaly_type": "photometric", "sigma": 8.0}]}
         results = svc.evaluate_dataframe(df, anomalies)
         assert len(results) >= 1

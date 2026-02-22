@@ -17,10 +17,17 @@ class TestSavedViewsTable:
         table = Base.metadata.tables["g3d_saved_views"]
         col_names = {c.name for c in table.columns}
         expected = {
-            "id", "user_id", "name", "description",
-            "camera_position", "camera_orientation",
-            "tracked_object_ids", "filters",
-            "is_default", "created_at", "updated_at",
+            "id",
+            "user_id",
+            "name",
+            "description",
+            "camera_position",
+            "camera_orientation",
+            "tracked_object_ids",
+            "filters",
+            "is_default",
+            "created_at",
+            "updated_at",
         }
         assert expected == col_names
 
@@ -37,8 +44,7 @@ class TestSavedViewsTable:
     def test_unique_constraint_user_name(self):
         table = Base.metadata.tables["g3d_saved_views"]
         unique_constraints = [
-            c for c in table.constraints
-            if hasattr(c, "columns") and len(c.columns) > 1
+            c for c in table.constraints if hasattr(c, "columns") and len(c.columns) > 1
         ]
         col_sets = [frozenset(c.name for c in uc.columns) for uc in unique_constraints]
         assert frozenset({"user_id", "name"}) in col_sets
@@ -69,8 +75,14 @@ class TestTrackedObjectsTable:
         table = Base.metadata.tables["g3d_tracked_objects"]
         col_names = {c.name for c in table.columns}
         expected = {
-            "id", "user_id", "norad_id", "custom_label",
-            "custom_color", "notes", "is_favorite", "created_at",
+            "id",
+            "user_id",
+            "norad_id",
+            "custom_label",
+            "custom_color",
+            "notes",
+            "is_favorite",
+            "created_at",
         }
         assert expected == col_names
 
@@ -85,8 +97,7 @@ class TestTrackedObjectsTable:
     def test_unique_constraint_user_norad(self):
         table = Base.metadata.tables["g3d_tracked_objects"]
         unique_constraints = [
-            c for c in table.constraints
-            if hasattr(c, "columns") and len(c.columns) > 1
+            c for c in table.constraints if hasattr(c, "columns") and len(c.columns) > 1
         ]
         col_sets = [frozenset(c.name for c in uc.columns) for uc in unique_constraints]
         assert frozenset({"user_id", "norad_id"}) in col_sets

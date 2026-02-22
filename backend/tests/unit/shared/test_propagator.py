@@ -87,8 +87,10 @@ class TestGetGroundTrack:
 class TestCheckVisibility:
     async def test_result_structure(self):
         result = await check_visibility(
-            ISS_TLE1, ISS_TLE2,
-            observer_lat=48.8566, observer_lon=2.3522,
+            ISS_TLE1,
+            ISS_TLE2,
+            observer_lat=48.8566,
+            observer_lon=2.3522,
         )
         assert "altitude_deg" in result
         assert "azimuth_deg" in result
@@ -98,16 +100,20 @@ class TestCheckVisibility:
 
     async def test_distance_reasonable(self):
         result = await check_visibility(
-            ISS_TLE1, ISS_TLE2,
-            observer_lat=0.0, observer_lon=0.0,
+            ISS_TLE1,
+            ISS_TLE2,
+            observer_lat=0.0,
+            observer_lon=0.0,
         )
         # Distance from ground to ISS should be 400-2500 km
         assert 300 < result["distance_km"] < 50000
 
     async def test_negative_altitude_clamped(self):
         result = await check_visibility(
-            ISS_TLE1, ISS_TLE2,
-            observer_lat=0.0, observer_lon=0.0,
+            ISS_TLE1,
+            ISS_TLE2,
+            observer_lat=0.0,
+            observer_lon=0.0,
             observer_alt_m=-100,
         )
         assert "altitude_deg" in result  # should not crash

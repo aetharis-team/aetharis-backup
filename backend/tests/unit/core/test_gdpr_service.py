@@ -49,11 +49,7 @@ async def user_with_data(test_session: AsyncSession) -> User:
             display_label="Gaia query",
         )
     )
-    test_session.add(
-        SavedQuery(
-            user_id=user.id, name="test-saved", query_params={"ra": 1}
-        )
-    )
+    test_session.add(SavedQuery(user_id=user.id, name="test-saved", query_params={"ra": 1}))
     test_session.add(
         DiscoveryRule(
             user_id=user.id,
@@ -104,9 +100,7 @@ class TestGDPRServiceExport:
         assert len(data["globe_3d"]["tracked_objects"]) == 1
         assert "exported_at" in data
 
-    async def test_export_empty_user(
-        self, gdpr: GDPRService, test_session: AsyncSession
-    ) -> None:
+    async def test_export_empty_user(self, gdpr: GDPRService, test_session: AsyncSession) -> None:
         user = User(
             email="empty@example.com",
             hashed_password="hash",
@@ -162,9 +156,7 @@ class TestGDPRServiceDeletion:
         deleted = await test_session.get(User, uid)
         assert deleted is None
 
-    async def test_purge_cleans_redis(
-        self, gdpr: GDPRService, test_session: AsyncSession
-    ) -> None:
+    async def test_purge_cleans_redis(self, gdpr: GDPRService, test_session: AsyncSession) -> None:
         user = User(
             email="redis@example.com",
             hashed_password="hash",
@@ -196,9 +188,7 @@ class TestGDPRServiceDeletion:
 class TestExportEndpoint:
     """GET /api/v1/auth/export"""
 
-    async def test_export_200(
-        self, test_client: AsyncClient, test_user: User
-    ) -> None:
+    async def test_export_200(self, test_client: AsyncClient, test_user: User) -> None:
         token = create_access_token(test_user.email, SECRET)
         resp = await test_client.get(
             "/api/v1/auth/export",
@@ -217,9 +207,7 @@ class TestExportEndpoint:
 class TestDeleteAccountEndpoint:
     """POST /api/v1/auth/delete-account"""
 
-    async def test_delete_account_200(
-        self, test_client: AsyncClient, test_user: User
-    ) -> None:
+    async def test_delete_account_200(self, test_client: AsyncClient, test_user: User) -> None:
         token = create_access_token(test_user.email, SECRET)
         resp = await test_client.post(
             "/api/v1/auth/delete-account",
@@ -257,9 +245,7 @@ class TestCancelDeletionEndpoint:
 class TestProfileUpdateEndpoint:
     """PATCH /api/v1/auth/profile"""
 
-    async def test_update_newsletter(
-        self, test_client: AsyncClient, test_user: User
-    ) -> None:
+    async def test_update_newsletter(self, test_client: AsyncClient, test_user: User) -> None:
         token = create_access_token(test_user.email, SECRET)
         resp = await test_client.patch(
             "/api/v1/auth/profile",

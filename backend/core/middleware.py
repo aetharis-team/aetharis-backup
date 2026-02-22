@@ -77,14 +77,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        response.headers["Permissions-Policy"] = (
-            "geolocation=(), microphone=(), camera=()"
-        )
+        response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
         # HSTS only in production (behind TLS)
         if settings.app_env == "production":
-            response.headers["Strict-Transport-Security"] = (
-                "max-age=31536000; includeSubDomains"
-            )
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         # CSP tailored for Cesium + Aladin Lite (fonts self-hosted, no external CDN needed)
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
@@ -142,7 +138,9 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         except PyJWTError:
             return await call_next(request)
         except Exception as exc:
-            logger.error("Unexpected error decoding token in TierEnforcement: %s", type(exc).__name__)
+            logger.error(
+                "Unexpected error decoding token in TierEnforcement: %s", type(exc).__name__
+            )
             return self._json_response(500, {"detail": "Internal server error"})
 
         role: str = payload.get("role", "user")

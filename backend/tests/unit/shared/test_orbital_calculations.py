@@ -72,7 +72,12 @@ class TestGetAltitudeFromTLE:
         assert get_altitude_from_tle(bad_tle2) is None
 
     def test_returns_none_on_garbage(self):
-        assert get_altitude_from_tle("not a TLE line at all xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") is None
+        assert (
+            get_altitude_from_tle(
+                "not a TLE line at all xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            )
+            is None
+        )
 
     def test_high_mean_motion(self):
         # ~16 rev/day -> ~282 km (very low LEO)
@@ -116,7 +121,12 @@ class TestGetOrbitalPeriod:
         assert get_orbital_period(bad) is None
 
     def test_returns_none_on_garbage(self):
-        assert get_orbital_period("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") is None
+        assert (
+            get_orbital_period(
+                "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+            )
+            is None
+        )
 
     def test_exact_value(self):
         # 15.48919393 rev/day -> 1440 / 15.48919393 = ~92.97 min

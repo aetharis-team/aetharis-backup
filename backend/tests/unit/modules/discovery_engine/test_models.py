@@ -136,7 +136,9 @@ class TestPOIModel:
         assert isinstance(sample_poi.id, uuid.UUID)
 
     @pytest.mark.anyio
-    async def test_create_poi_defaults(self, test_session: AsyncSession, sample_rule: DiscoveryRule):
+    async def test_create_poi_defaults(
+        self, test_session: AsyncSession, sample_rule: DiscoveryRule
+    ):
         poi = POI(
             user_id=uuid.uuid4(),
             source_id="Gaia DR3 999",
@@ -155,9 +157,7 @@ class TestPOIModel:
 
     @pytest.mark.anyio
     async def test_read_poi_source_data(self, test_session: AsyncSession, sample_poi: POI):
-        result = await test_session.execute(
-            select(POI).where(POI.id == sample_poi.id)
-        )
+        result = await test_session.execute(select(POI).where(POI.id == sample_poi.id))
         poi = result.scalar_one()
         assert poi.source_data["phot_g_mean_mag"] == 14.5
         assert poi.ra == 180.0
@@ -194,8 +194,7 @@ class TestPOIModel:
         await test_session.commit()
 
         result = await test_session.execute(
-            select(POI)
-            .where(POI.user_id == user_id, POI.status == "new", POI.score >= 50)
+            select(POI).where(POI.user_id == user_id, POI.status == "new", POI.score >= 50)
         )
         filtered = result.scalars().all()
         assert len(filtered) == 1
@@ -203,9 +202,7 @@ class TestPOIModel:
 
     @pytest.mark.anyio
     async def test_poi_rule_relationship(self, test_session: AsyncSession, sample_poi: POI):
-        result = await test_session.execute(
-            select(POI).where(POI.id == sample_poi.id)
-        )
+        result = await test_session.execute(select(POI).where(POI.id == sample_poi.id))
         poi = result.scalar_one()
         assert poi.rule is not None
         assert poi.rule.name == "test_rule"
@@ -247,15 +244,23 @@ class TestExternalPOIModel:
     async def test_unique_external_id_per_user(self, test_session: AsyncSession):
         user_id = uuid.uuid4()
         e1 = ExternalPOI(
-            user_id=user_id, external_id="SIMBAD:X", source="simbad",
-            ra=0, dec=0, name="X",
+            user_id=user_id,
+            external_id="SIMBAD:X",
+            source="simbad",
+            ra=0,
+            dec=0,
+            name="X",
         )
         test_session.add(e1)
         await test_session.commit()
 
         e2 = ExternalPOI(
-            user_id=user_id, external_id="SIMBAD:X", source="simbad",
-            ra=1, dec=1, name="X2",
+            user_id=user_id,
+            external_id="SIMBAD:X",
+            source="simbad",
+            ra=1,
+            dec=1,
+            name="X2",
         )
         test_session.add(e2)
         with pytest.raises(Exception):  # noqa: B017
@@ -266,12 +271,14 @@ class TestPOIExternalMatchModel:
     """CRUD on POIExternalMatch + cascade."""
 
     @pytest.mark.anyio
-    async def test_create_match(
-        self, test_session: AsyncSession, sample_poi: POI
-    ):
+    async def test_create_match(self, test_session: AsyncSession, sample_poi: POI):
         epoi = ExternalPOI(
-            user_id=sample_poi.user_id, external_id="SIMBAD:MATCH",
-            source="simbad", ra=180.0, dec=45.0, name="Match Star",
+            user_id=sample_poi.user_id,
+            external_id="SIMBAD:MATCH",
+            source="simbad",
+            ra=180.0,
+            dec=45.0,
+            name="Match Star",
         )
         test_session.add(epoi)
         await test_session.commit()
@@ -289,26 +296,32 @@ class TestPOIExternalMatchModel:
         assert match.confidence == 0.95
 
     @pytest.mark.anyio
-    async def test_unique_poi_external_match(
-        self, test_session: AsyncSession, sample_poi: POI
-    ):
+    async def test_unique_poi_external_match(self, test_session: AsyncSession, sample_poi: POI):
         epoi = ExternalPOI(
-            user_id=sample_poi.user_id, external_id="SIMBAD:UNQ",
-            source="simbad", ra=0, dec=0, name="Uniq",
+            user_id=sample_poi.user_id,
+            external_id="SIMBAD:UNQ",
+            source="simbad",
+            ra=0,
+            dec=0,
+            name="Uniq",
         )
         test_session.add(epoi)
         await test_session.commit()
 
         m1 = POIExternalMatch(
-            poi_id=sample_poi.id, external_poi_id=epoi.id,
-            separation_arcsec=1.0, confidence=0.9,
+            poi_id=sample_poi.id,
+            external_poi_id=epoi.id,
+            separation_arcsec=1.0,
+            confidence=0.9,
         )
         test_session.add(m1)
         await test_session.commit()
 
         m2 = POIExternalMatch(
-            poi_id=sample_poi.id, external_poi_id=epoi.id,
-            separation_arcsec=2.0, confidence=0.8,
+            poi_id=sample_poi.id,
+            external_poi_id=epoi.id,
+            separation_arcsec=2.0,
+            confidence=0.8,
         )
         test_session.add(m2)
         with pytest.raises(Exception):  # noqa: B017
@@ -319,15 +332,21 @@ class TestPOIExternalMatchModel:
         self, test_session: AsyncSession, sample_poi: POI
     ):
         epoi = ExternalPOI(
-            user_id=sample_poi.user_id, external_id="SIMBAD:CASC",
-            source="simbad", ra=0, dec=0, name="Casc",
+            user_id=sample_poi.user_id,
+            external_id="SIMBAD:CASC",
+            source="simbad",
+            ra=0,
+            dec=0,
+            name="Casc",
         )
         test_session.add(epoi)
         await test_session.commit()
 
         match = POIExternalMatch(
-            poi_id=sample_poi.id, external_poi_id=epoi.id,
-            separation_arcsec=1.0, confidence=0.9,
+            poi_id=sample_poi.id,
+            external_poi_id=epoi.id,
+            separation_arcsec=1.0,
+            confidence=0.9,
         )
         test_session.add(match)
         await test_session.commit()
@@ -349,15 +368,21 @@ class TestPOIExternalMatchModel:
         self, test_session: AsyncSession, sample_poi: POI
     ):
         epoi = ExternalPOI(
-            user_id=sample_poi.user_id, external_id="SIMBAD:REL",
-            source="simbad", ra=0, dec=0, name="Rel",
+            user_id=sample_poi.user_id,
+            external_id="SIMBAD:REL",
+            source="simbad",
+            ra=0,
+            dec=0,
+            name="Rel",
         )
         test_session.add(epoi)
         await test_session.commit()
 
         match = POIExternalMatch(
-            poi_id=sample_poi.id, external_poi_id=epoi.id,
-            separation_arcsec=2.5, confidence=0.7,
+            poi_id=sample_poi.id,
+            external_poi_id=epoi.id,
+            separation_arcsec=2.5,
+            confidence=0.7,
         )
         test_session.add(match)
         await test_session.commit()

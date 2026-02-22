@@ -16,14 +16,8 @@ from backend.shared.data_sources.spacetrack import (
 )
 
 # Valid ISS TLE lines (checksum-verified)
-VALID_TLE1 = (
-    "1 25544U 98067A   24001.50000000 "
-    " .00016717  00000-0  10270-3 0  9997"
-)
-VALID_TLE2 = (
-    "2 25544  51.6400 208.9163 0006703 "
-    " 35.1580 325.0249 15.49710558999990"
-)
+VALID_TLE1 = "1 25544U 98067A   24001.50000000  .00016717  00000-0  10270-3 0  9997"
+VALID_TLE2 = "2 25544  51.6400 208.9163 0006703  35.1580 325.0249 15.49710558999990"
 
 
 def _mock_response(
@@ -83,9 +77,7 @@ def mock_gp_response():
 
 @pytest.fixture
 def client(cache):
-    with patch(
-        "backend.shared.data_sources.spacetrack.get_settings"
-    ) as mock_settings:
+    with patch("backend.shared.data_sources.spacetrack.get_settings") as mock_settings:
         mock_settings.return_value.spacetrack_user = "testuser"
         mock_settings.return_value.spacetrack_password = "testpass"
         return SpaceTrackClient(cache=cache)
@@ -154,9 +146,7 @@ class TestSpaceTrackClientInit:
         assert client.is_configured() is True
 
     def test_not_configured(self, cache):
-        with patch(
-            "backend.shared.data_sources.spacetrack.get_settings"
-        ) as ms:
+        with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:
             ms.return_value.spacetrack_user = ""
             ms.return_value.spacetrack_password = ""
             c = SpaceTrackClient(cache=cache, username="", password="")
@@ -174,9 +164,7 @@ class TestSpaceTrackClientInit:
         await client.close()
 
     async def test_async_context_manager(self, cache):
-        with patch(
-            "backend.shared.data_sources.spacetrack.get_settings"
-        ) as ms:
+        with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:
             ms.return_value.spacetrack_user = "u"
             ms.return_value.spacetrack_password = "p"
             async with SpaceTrackClient(cache=cache) as c:
@@ -198,9 +186,7 @@ class TestLogin:
         assert client._authenticated is True
 
     async def test_not_configured(self, cache):
-        with patch(
-            "backend.shared.data_sources.spacetrack.get_settings"
-        ) as ms:
+        with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:
             ms.return_value.spacetrack_user = ""
             ms.return_value.spacetrack_password = ""
             c = SpaceTrackClient(cache=cache, username="", password="")
@@ -209,9 +195,7 @@ class TestLogin:
     async def test_invalid_credentials(self, client):
         mock_httpx = AsyncMock(spec=httpx.AsyncClient)
         mock_httpx.is_closed = False
-        mock_httpx.post.return_value = _mock_response(
-            200, text="Invalid username"
-        )
+        mock_httpx.post.return_value = _mock_response(200, text="Invalid username")
         client._client = mock_httpx
         assert await client.login() is False
         assert client._authenticated is False
@@ -315,9 +299,7 @@ class TestRequestMethod:
         client._authenticated = True
         mock_httpx = AsyncMock(spec=httpx.AsyncClient)
         mock_httpx.is_closed = False
-        mock_httpx.get = AsyncMock(
-            side_effect=httpx.ConnectError("refused")
-        )
+        mock_httpx.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
         client._client = mock_httpx
         with (
             patch("asyncio.sleep", new_callable=AsyncMock),
@@ -341,9 +323,7 @@ class TestFetchTleByType:
         assert result[0].name == "ISS"
 
     async def test_auth_fails(self, cache):
-        with patch(
-            "backend.shared.data_sources.spacetrack.get_settings"
-        ) as ms:
+        with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:
             ms.return_value.spacetrack_user = ""
             ms.return_value.spacetrack_password = ""
             c = SpaceTrackClient(cache=cache, username="", password="")
@@ -480,9 +460,7 @@ class TestFetchComprehensiveCatalog:
         assert len(result) == 1
 
     async def test_no_cache_no_auth(self, cache):
-        with patch(
-            "backend.shared.data_sources.spacetrack.get_settings"
-        ) as ms:
+        with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:
             ms.return_value.spacetrack_user = ""
             ms.return_value.spacetrack_password = ""
             c = SpaceTrackClient(cache=cache, username="", password="")
@@ -514,9 +492,7 @@ class TestFetchByNoradIds:
         assert result == []
 
     async def test_auth_fails(self, cache):
-        with patch(
-            "backend.shared.data_sources.spacetrack.get_settings"
-        ) as ms:
+        with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:
             ms.return_value.spacetrack_user = ""
             ms.return_value.spacetrack_password = ""
             c = SpaceTrackClient(cache=cache, username="", password="")
@@ -534,9 +510,7 @@ class TestFetchByNoradIds:
     async def test_error_in_batch_continues(self, client, mock_gp_response):
         client._authenticated = True
         mock_resp = _mock_response(200, json_data=mock_gp_response)
-        client._request = AsyncMock(
-            side_effect=[httpx.HTTPError("batch 1 error"), mock_resp]
-        )
+        client._request = AsyncMock(side_effect=[httpx.HTTPError("batch 1 error"), mock_resp])
         result = await client.fetch_by_norad_ids(list(range(1, 401)))
         assert len(result) == 1  # Only batch 2 succeeded
 
@@ -553,9 +527,7 @@ class TestParseGpResponse:
         assert result[0].norad_id == 25544
 
     def test_missing_tle(self, client):
-        data = [
-            {"NORAD_CAT_ID": "1", "TLE_LINE1": "", "TLE_LINE2": ""}
-        ]
+        data = [{"NORAD_CAT_ID": "1", "TLE_LINE1": "", "TLE_LINE2": ""}]
         assert client._parse_gp_response(data) == []
 
     def test_bad_checksum(self, client, caplog):

@@ -5,9 +5,7 @@ from __future__ import annotations
 import logging
 from contextvars import ContextVar
 
-correlation_id_var: ContextVar[str | None] = ContextVar(
-    "correlation_id", default=None
-)
+correlation_id_var: ContextVar[str | None] = ContextVar("correlation_id", default=None)
 
 
 def get_correlation_id() -> str | None:

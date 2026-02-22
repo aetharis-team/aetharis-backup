@@ -98,9 +98,7 @@ class POIService:
 
     async def get_poi(self, poi_id: uuid_mod.UUID) -> POI | None:
         """Get a POI by ID."""
-        result = await self._session.execute(
-            select(POI).where(POI.id == poi_id)
-        )
+        result = await self._session.execute(select(POI).where(POI.id == poi_id))
         return result.scalar_one_or_none()
 
     async def list_pois(
@@ -159,9 +157,7 @@ class POIService:
         await self._session.commit()
         return True
 
-    async def update_poi_interpretation(
-        self, poi_id: uuid_mod.UUID, interpretation: str
-    ) -> bool:
+    async def update_poi_interpretation(self, poi_id: uuid_mod.UUID, interpretation: str) -> bool:
         """Update a POI's LLM interpretation. Returns True if found."""
         poi = await self.get_poi(poi_id)
         if not poi:
@@ -190,9 +186,7 @@ class POIService:
 
         # By status
         status_result = await self._session.execute(
-            select(POI.status, func.count())
-            .where(POI.user_id == user_id)
-            .group_by(POI.status)
+            select(POI.status, func.count()).where(POI.user_id == user_id).group_by(POI.status)
         )
         by_status: dict[str, int] = {row[0]: row[1] for row in status_result.all()}
 
@@ -371,15 +365,19 @@ class POIService:
 
         # RA wrap-around handling
         if ra_min < 0:
-            conditions.append(or_(
-                ExternalPOI.ra >= (ra_min % 360),
-                ExternalPOI.ra <= ra_max,
-            ))
+            conditions.append(
+                or_(
+                    ExternalPOI.ra >= (ra_min % 360),
+                    ExternalPOI.ra <= ra_max,
+                )
+            )
         elif ra_max > 360:
-            conditions.append(or_(
-                ExternalPOI.ra >= ra_min,
-                ExternalPOI.ra <= (ra_max % 360),
-            ))
+            conditions.append(
+                or_(
+                    ExternalPOI.ra >= ra_min,
+                    ExternalPOI.ra <= (ra_max % 360),
+                )
+            )
         else:
             conditions.append(ExternalPOI.ra.between(ra_min, ra_max))
 
@@ -411,9 +409,7 @@ class POIService:
         await self._session.refresh(match)
         return match
 
-    async def get_matches_for_poi(
-        self, poi_id: uuid_mod.UUID
-    ) -> list[POIExternalMatch]:
+    async def get_matches_for_poi(self, poi_id: uuid_mod.UUID) -> list[POIExternalMatch]:
         """Get all external matches for a POI."""
         result = await self._session.execute(
             select(POIExternalMatch).where(POIExternalMatch.poi_id == poi_id)

@@ -130,9 +130,7 @@ class VizierSource:
         self._cache = cache
         self._use_mock_data = use_mock_data
 
-    def _cache_key(
-        self, catalog: str, ra: float, dec: float, radius: float, limit: int
-    ) -> str:
+    def _cache_key(self, catalog: str, ra: float, dec: float, radius: float, limit: int) -> str:
         return f"{catalog}:{ra}:{dec}:{radius}:{limit}"
 
     async def _cached_query(
@@ -162,7 +160,8 @@ class VizierSource:
 
             if isinstance(result, pd.DataFrame) and not result.empty:
                 await self._cache.set(
-                    CACHE_SOURCE, key,
+                    CACHE_SOURCE,
+                    key,
                     result.to_dict(orient="records"),
                     ttl=DEFAULT_CACHE_TTL,
                 )
@@ -187,29 +186,54 @@ class VizierSource:
 
     async def query_gaia(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["Source", "RA_ICRS", "DE_ICRS", "Plx", "e_Plx", "pmRA", "pmDE",
-                         "Gmag", "BPmag", "RPmag", "BP-RP", "RV", "Teff", "logg"],
+                columns=[
+                    "Source",
+                    "RA_ICRS",
+                    "DE_ICRS",
+                    "Plx",
+                    "e_Plx",
+                    "pmRA",
+                    "pmDE",
+                    "Gmag",
+                    "BPmag",
+                    "RPmag",
+                    "BP-RP",
+                    "RV",
+                    "Teff",
+                    "logg",
+                ],
                 row_limit=limit,
             )
             result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["gaia"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            df = df.rename(columns={
-                "Source": "source_id", "RA_ICRS": "ra", "DE_ICRS": "dec",
-                "Plx": "parallax", "e_Plx": "parallax_error",
-                "pmRA": "pmra", "pmDE": "pmdec",
-                "Gmag": "phot_g_mean_mag", "BPmag": "phot_bp_mean_mag",
-                "RPmag": "phot_rp_mean_mag", "BP-RP": "bp_rp",
-                "RV": "radial_velocity", "Teff": "teff_gspphot", "logg": "logg_gspphot",
-            })
+            df = df.rename(
+                columns={
+                    "Source": "source_id",
+                    "RA_ICRS": "ra",
+                    "DE_ICRS": "dec",
+                    "Plx": "parallax",
+                    "e_Plx": "parallax_error",
+                    "pmRA": "pmra",
+                    "pmDE": "pmdec",
+                    "Gmag": "phot_g_mean_mag",
+                    "BPmag": "phot_bp_mean_mag",
+                    "RPmag": "phot_rp_mean_mag",
+                    "BP-RP": "bp_rp",
+                    "RV": "radial_velocity",
+                    "Teff": "teff_gspphot",
+                    "logg": "logg_gspphot",
+                }
+            )
             df["catalog"] = "gaia"
             return df
 
@@ -217,28 +241,44 @@ class VizierSource:
 
     async def query_2mass(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["RAJ2000", "DEJ2000", "Jmag", "e_Jmag", "Hmag", "e_Hmag",
-                         "Kmag", "e_Kmag", "2MASS"],
+                columns=[
+                    "RAJ2000",
+                    "DEJ2000",
+                    "Jmag",
+                    "e_Jmag",
+                    "Hmag",
+                    "e_Hmag",
+                    "Kmag",
+                    "e_Kmag",
+                    "2MASS",
+                ],
                 row_limit=limit,
             )
             result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["2mass"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            df = df.rename(columns={
-                "RAJ2000": "ra", "DEJ2000": "dec",
-                "Jmag": "j_mag", "e_Jmag": "j_mag_err",
-                "Hmag": "h_mag", "e_Hmag": "h_mag_err",
-                "Kmag": "k_mag", "e_Kmag": "k_mag_err",
-                "2MASS": "tmass_id",
-            })
+            df = df.rename(
+                columns={
+                    "RAJ2000": "ra",
+                    "DEJ2000": "dec",
+                    "Jmag": "j_mag",
+                    "e_Jmag": "j_mag_err",
+                    "Hmag": "h_mag",
+                    "e_Hmag": "h_mag_err",
+                    "Kmag": "k_mag",
+                    "e_Kmag": "k_mag_err",
+                    "2MASS": "tmass_id",
+                }
+            )
             df["catalog"] = "2mass"
             return df
 
@@ -246,29 +286,52 @@ class VizierSource:
 
     async def query_sdss(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["RA_ICRS", "DE_ICRS", "umag", "gmag", "rmag", "imag", "zmag",
-                         "e_umag", "e_gmag", "e_rmag", "e_imag", "e_zmag", "objID"],
+                columns=[
+                    "RA_ICRS",
+                    "DE_ICRS",
+                    "umag",
+                    "gmag",
+                    "rmag",
+                    "imag",
+                    "zmag",
+                    "e_umag",
+                    "e_gmag",
+                    "e_rmag",
+                    "e_imag",
+                    "e_zmag",
+                    "objID",
+                ],
                 row_limit=limit,
             )
             result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["sdss"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            df = df.rename(columns={
-                "RA_ICRS": "ra", "DE_ICRS": "dec",
-                "umag": "sdss_u", "gmag": "sdss_g", "rmag": "sdss_r",
-                "imag": "sdss_i", "zmag": "sdss_z",
-                "e_umag": "sdss_u_err", "e_gmag": "sdss_g_err", "e_rmag": "sdss_r_err",
-                "e_imag": "sdss_i_err", "e_zmag": "sdss_z_err",
-                "objID": "sdss_id",
-            })
+            df = df.rename(
+                columns={
+                    "RA_ICRS": "ra",
+                    "DE_ICRS": "dec",
+                    "umag": "sdss_u",
+                    "gmag": "sdss_g",
+                    "rmag": "sdss_r",
+                    "imag": "sdss_i",
+                    "zmag": "sdss_z",
+                    "e_umag": "sdss_u_err",
+                    "e_gmag": "sdss_g_err",
+                    "e_rmag": "sdss_r_err",
+                    "e_imag": "sdss_i_err",
+                    "e_zmag": "sdss_z_err",
+                    "objID": "sdss_id",
+                }
+            )
             df["catalog"] = "sdss"
             return df
 
@@ -276,33 +339,54 @@ class VizierSource:
 
     async def query_allwise(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["AllWISE", "RAJ2000", "DEJ2000",
-                         "W1mag", "e_W1mag", "W2mag", "e_W2mag",
-                         "W3mag", "e_W3mag", "W4mag", "e_W4mag",
-                         "Jmag", "Hmag", "Kmag"],
+                columns=[
+                    "AllWISE",
+                    "RAJ2000",
+                    "DEJ2000",
+                    "W1mag",
+                    "e_W1mag",
+                    "W2mag",
+                    "e_W2mag",
+                    "W3mag",
+                    "e_W3mag",
+                    "W4mag",
+                    "e_W4mag",
+                    "Jmag",
+                    "Hmag",
+                    "Kmag",
+                ],
                 row_limit=limit,
             )
-            result = v.query_region(
-                coord, radius=radius_deg * u.deg, catalog=CATALOGS["allwise"]
-            )
+            result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["allwise"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            df = df.rename(columns={
-                "AllWISE": "allwise_id", "RAJ2000": "ra", "DEJ2000": "dec",
-                "W1mag": "w1_mag", "e_W1mag": "w1_mag_err",
-                "W2mag": "w2_mag", "e_W2mag": "w2_mag_err",
-                "W3mag": "w3_mag", "e_W3mag": "w3_mag_err",
-                "W4mag": "w4_mag", "e_W4mag": "w4_mag_err",
-                "Jmag": "wise_j_mag", "Hmag": "wise_h_mag", "Kmag": "wise_k_mag",
-            })
+            df = df.rename(
+                columns={
+                    "AllWISE": "allwise_id",
+                    "RAJ2000": "ra",
+                    "DEJ2000": "dec",
+                    "W1mag": "w1_mag",
+                    "e_W1mag": "w1_mag_err",
+                    "W2mag": "w2_mag",
+                    "e_W2mag": "w2_mag_err",
+                    "W3mag": "w3_mag",
+                    "e_W3mag": "w3_mag_err",
+                    "W4mag": "w4_mag",
+                    "e_W4mag": "w4_mag_err",
+                    "Jmag": "wise_j_mag",
+                    "Hmag": "wise_h_mag",
+                    "Kmag": "wise_k_mag",
+                }
+            )
             df["catalog"] = "allwise"
             return df
 
@@ -310,32 +394,52 @@ class VizierSource:
 
     async def query_panstarrs(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["objID", "RAJ2000", "DEJ2000",
-                         "gmag", "e_gmag", "rmag", "e_rmag",
-                         "imag", "e_imag", "zmag", "e_zmag", "ymag", "e_ymag"],
+                columns=[
+                    "objID",
+                    "RAJ2000",
+                    "DEJ2000",
+                    "gmag",
+                    "e_gmag",
+                    "rmag",
+                    "e_rmag",
+                    "imag",
+                    "e_imag",
+                    "zmag",
+                    "e_zmag",
+                    "ymag",
+                    "e_ymag",
+                ],
                 row_limit=limit,
             )
-            result = v.query_region(
-                coord, radius=radius_deg * u.deg, catalog=CATALOGS["panstarrs"]
-            )
+            result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["panstarrs"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            df = df.rename(columns={
-                "objID": "ps1_id", "RAJ2000": "ra", "DEJ2000": "dec",
-                "gmag": "ps_g", "e_gmag": "ps_g_err",
-                "rmag": "ps_r", "e_rmag": "ps_r_err",
-                "imag": "ps_i", "e_imag": "ps_i_err",
-                "zmag": "ps_z", "e_zmag": "ps_z_err",
-                "ymag": "ps_y", "e_ymag": "ps_y_err",
-            })
+            df = df.rename(
+                columns={
+                    "objID": "ps1_id",
+                    "RAJ2000": "ra",
+                    "DEJ2000": "dec",
+                    "gmag": "ps_g",
+                    "e_gmag": "ps_g_err",
+                    "rmag": "ps_r",
+                    "e_rmag": "ps_r_err",
+                    "imag": "ps_i",
+                    "e_imag": "ps_i_err",
+                    "zmag": "ps_z",
+                    "e_zmag": "ps_z_err",
+                    "ymag": "ps_y",
+                    "e_ymag": "ps_y_err",
+                }
+            )
             df["catalog"] = "panstarrs"
             return df
 
@@ -343,28 +447,32 @@ class VizierSource:
 
     async def query_galex(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["objID", "RAJ2000", "DEJ2000",
-                         "FUVmag", "e_FUVmag", "NUVmag", "e_NUVmag"],
+                columns=["objID", "RAJ2000", "DEJ2000", "FUVmag", "e_FUVmag", "NUVmag", "e_NUVmag"],
                 row_limit=limit,
             )
-            result = v.query_region(
-                coord, radius=radius_deg * u.deg, catalog=CATALOGS["galex"]
-            )
+            result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["galex"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            df = df.rename(columns={
-                "objID": "galex_id", "RAJ2000": "ra", "DEJ2000": "dec",
-                "FUVmag": "fuv_mag", "e_FUVmag": "fuv_mag_err",
-                "NUVmag": "nuv_mag", "e_NUVmag": "nuv_mag_err",
-            })
+            df = df.rename(
+                columns={
+                    "objID": "galex_id",
+                    "RAJ2000": "ra",
+                    "DEJ2000": "dec",
+                    "FUVmag": "fuv_mag",
+                    "e_FUVmag": "fuv_mag_err",
+                    "NUVmag": "nuv_mag",
+                    "e_NUVmag": "nuv_mag_err",
+                }
+            )
             df["catalog"] = "galex"
             return df
 
@@ -372,32 +480,52 @@ class VizierSource:
 
     async def query_apass(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["recno", "RAJ2000", "DEJ2000",
-                         "Bmag", "e_Bmag", "Vmag", "e_Vmag",
-                         "g'mag", "e_g'mag", "r'mag", "e_r'mag", "i'mag", "e_i'mag"],
+                columns=[
+                    "recno",
+                    "RAJ2000",
+                    "DEJ2000",
+                    "Bmag",
+                    "e_Bmag",
+                    "Vmag",
+                    "e_Vmag",
+                    "g'mag",
+                    "e_g'mag",
+                    "r'mag",
+                    "e_r'mag",
+                    "i'mag",
+                    "e_i'mag",
+                ],
                 row_limit=limit,
             )
-            result = v.query_region(
-                coord, radius=radius_deg * u.deg, catalog=CATALOGS["apass"]
-            )
+            result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["apass"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            df = df.rename(columns={
-                "recno": "apass_id", "RAJ2000": "ra", "DEJ2000": "dec",
-                "Bmag": "apass_b", "e_Bmag": "apass_b_err",
-                "Vmag": "apass_v", "e_Vmag": "apass_v_err",
-                "g'mag": "apass_g", "e_g'mag": "apass_g_err",
-                "r'mag": "apass_r", "e_r'mag": "apass_r_err",
-                "i'mag": "apass_i", "e_i'mag": "apass_i_err",
-            })
+            df = df.rename(
+                columns={
+                    "recno": "apass_id",
+                    "RAJ2000": "ra",
+                    "DEJ2000": "dec",
+                    "Bmag": "apass_b",
+                    "e_Bmag": "apass_b_err",
+                    "Vmag": "apass_v",
+                    "e_Vmag": "apass_v_err",
+                    "g'mag": "apass_g",
+                    "e_g'mag": "apass_g_err",
+                    "r'mag": "apass_r",
+                    "e_r'mag": "apass_r_err",
+                    "i'mag": "apass_i",
+                    "e_i'mag": "apass_i_err",
+                }
+            )
             df["catalog"] = "apass"
             return df
 
@@ -405,32 +533,51 @@ class VizierSource:
 
     async def query_hipparcos(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["HIP", "RAhms", "DEdms", "RArad", "DErad",
-                         "Vmag", "Plx", "e_Plx", "pmRA", "pmDE", "B-V", "SpType"],
+                columns=[
+                    "HIP",
+                    "RAhms",
+                    "DEdms",
+                    "RArad",
+                    "DErad",
+                    "Vmag",
+                    "Plx",
+                    "e_Plx",
+                    "pmRA",
+                    "pmDE",
+                    "B-V",
+                    "SpType",
+                ],
                 row_limit=limit,
             )
-            result = v.query_region(
-                coord, radius=radius_deg * u.deg, catalog=CATALOGS["hipparcos"]
-            )
+            result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["hipparcos"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
             if "RArad" in df.columns and "DErad" in df.columns:
                 df["ra"] = np.degrees(df["RArad"])
                 df["dec"] = np.degrees(df["DErad"])
-            df = df.rename(columns={
-                "HIP": "hip_id", "RAhms": "ra_hms", "DEdms": "dec_dms",
-                "Vmag": "hip_vmag", "Plx": "hip_parallax", "e_Plx": "hip_parallax_err",
-                "pmRA": "hip_pmra", "pmDE": "hip_pmdec",
-                "B-V": "hip_bv", "SpType": "spectral_type",
-            })
+            df = df.rename(
+                columns={
+                    "HIP": "hip_id",
+                    "RAhms": "ra_hms",
+                    "DEdms": "dec_dms",
+                    "Vmag": "hip_vmag",
+                    "Plx": "hip_parallax",
+                    "e_Plx": "hip_parallax_err",
+                    "pmRA": "hip_pmra",
+                    "pmDE": "hip_pmdec",
+                    "B-V": "hip_bv",
+                    "SpType": "spectral_type",
+                }
+            )
             df["catalog"] = "hipparcos"
             return df
 
@@ -438,29 +585,33 @@ class VizierSource:
 
     async def query_rosat(
         self,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
         def _impl() -> pd.DataFrame:
             coord = SkyCoord(ra=ra, dec=dec, unit=(u.deg, u.deg), frame="icrs")
             v = Vizier(
-                columns=["1RXS", "RAJ2000", "DEJ2000",
-                         "Count", "e_Count", "HR1", "HR2", "Extent"],
+                columns=["1RXS", "RAJ2000", "DEJ2000", "Count", "e_Count", "HR1", "HR2", "Extent"],
                 row_limit=limit,
             )
-            result = v.query_region(
-                coord, radius=radius_deg * u.deg, catalog=CATALOGS["rosat"]
-            )
+            result = v.query_region(coord, radius=radius_deg * u.deg, catalog=CATALOGS["rosat"])
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            df = df.rename(columns={
-                "1RXS": "rosat_id", "RAJ2000": "ra", "DEJ2000": "dec",
-                "Count": "xray_count", "e_Count": "xray_count_err",
-                "HR1": "hardness_ratio1", "HR2": "hardness_ratio2",
-                "Extent": "extent",
-            })
+            df = df.rename(
+                columns={
+                    "1RXS": "rosat_id",
+                    "RAJ2000": "ra",
+                    "DEJ2000": "dec",
+                    "Count": "xray_count",
+                    "e_Count": "xray_count_err",
+                    "HR1": "hardness_ratio1",
+                    "HR2": "hardness_ratio2",
+                    "Extent": "extent",
+                }
+            )
             df["catalog"] = "rosat"
             return df
 
@@ -471,7 +622,8 @@ class VizierSource:
     async def query_catalog(
         self,
         catalog_name: str,
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
@@ -494,7 +646,8 @@ class VizierSource:
     async def query_multiple_catalogs(
         self,
         catalogs: list[str],
-        ra: float, dec: float,
+        ra: float,
+        dec: float,
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> dict[str, pd.DataFrame]:
@@ -559,8 +712,7 @@ def crossmatch_catalogs(
         idx, sep, _ = match_coordinates_sky(coords1, coords2)
     except ModuleNotFoundError:
         raise RuntimeError(
-            "scipy is required for coordinate crossmatching. "
-            "Install it with: pip install scipy"
+            "scipy is required for coordinate crossmatching. Install it with: pip install scipy"
         ) from None
 
     result = valid1.copy()
@@ -588,14 +740,14 @@ def crossmatch_catalogs(
 # -- Mock data fallback -------------------------------------------------------
 
 
-def _generate_mock_data(
-    catalog: str, ra: float, dec: float, limit: int
-) -> pd.DataFrame:
+def _generate_mock_data(catalog: str, ra: float, dec: float, limit: int) -> pd.DataFrame:
     """Generate minimal mock data when VizieR is unavailable."""
     rng = np.random.default_rng(seed=42)
     n = min(limit, 10)
-    return pd.DataFrame({
-        "ra": ra + rng.normal(0, 0.01, n),
-        "dec": dec + rng.normal(0, 0.01, n),
-        "catalog": catalog,
-    })
+    return pd.DataFrame(
+        {
+            "ra": ra + rng.normal(0, 0.01, n),
+            "dec": dec + rng.normal(0, 0.01, n),
+            "catalog": catalog,
+        }
+    )

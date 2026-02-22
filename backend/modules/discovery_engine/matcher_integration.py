@@ -57,24 +57,24 @@ class DiscoveryMatcher:
         results = []
         for cr in cross_results:
             m = cr.match
-            results.append(ExternalMatchResult(
-                external_id=f"{m.source}:{m.name}",
-                source=m.source,
-                name=m.name,
-                object_type=m.object_type,
-                ra=m.ra,
-                dec=m.dec,
-                magnitude=m.magnitude,
-                separation_arcsec=cr.separation_arcsec,
-                confidence=cr.confidence,
-                extra_data=m.extra_data,
-            ))
+            results.append(
+                ExternalMatchResult(
+                    external_id=f"{m.source}:{m.name}",
+                    source=m.source,
+                    name=m.name,
+                    object_type=m.object_type,
+                    ra=m.ra,
+                    dec=m.dec,
+                    magnitude=m.magnitude,
+                    separation_arcsec=cr.separation_arcsec,
+                    confidence=cr.confidence,
+                    extra_data=m.extra_data,
+                )
+            )
 
         return results
 
-    async def match_pois_batch(
-        self, pois: list[POI]
-    ) -> dict[str, list[ExternalMatchResult]]:
+    async def match_pois_batch(self, pois: list[POI]) -> dict[str, list[ExternalMatchResult]]:
         """Match multiple POIs against external catalogs.
 
         Returns dict mapping source_id to match results.

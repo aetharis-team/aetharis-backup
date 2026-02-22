@@ -37,9 +37,7 @@ router = APIRouter(prefix="/formulas", tags=["formulas"])
 # -- Helpers ------------------------------------------------------------------
 
 
-async def _get_formula_or_404(
-    key: str, db: AsyncSession
-) -> tuple[Formula, FormulaRepository]:
+async def _get_formula_or_404(key: str, db: AsyncSession) -> tuple[Formula, FormulaRepository]:
     repo = FormulaRepository(db)
     formula = await repo.get_by_key(key)
     if formula is None:
@@ -165,8 +163,15 @@ async def update_formula(
 
     update_kwargs: dict[str, Any] = {}
     for field_name in (
-        "expression", "parameters", "latex", "name", "description",
-        "category", "validity_range_min", "validity_range_max", "source",
+        "expression",
+        "parameters",
+        "latex",
+        "name",
+        "description",
+        "category",
+        "validity_range_min",
+        "validity_range_max",
+        "source",
     ):
         val = getattr(body, field_name)
         if val is not None:

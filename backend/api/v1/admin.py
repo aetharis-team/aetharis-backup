@@ -122,7 +122,10 @@ async def update_user_role(
 
     logger.info(
         "AUDIT: action=role_change admin=%s target=%s old=%s new=%s",
-        admin.email, user_id, old_role, body.role,
+        admin.email,
+        user_id,
+        old_role,
+        body.role,
     )
 
     return UserResponse.model_validate(user, from_attributes=True)
@@ -158,9 +161,7 @@ async def get_pipeline_status(
     scheduler = getattr(request.app.state, "scheduler", None)
     if scheduler is None:
         return []
-    return [
-        PipelineJobStatusResponse(**info) for info in scheduler.get_jobs_info()
-    ]
+    return [PipelineJobStatusResponse(**info) for info in scheduler.get_jobs_info()]
 
 
 @router.get("/pipeline/history", response_model=PipelineHistoryResponse)
@@ -278,9 +279,7 @@ async def pending_deletions(
     db: AsyncSession = Depends(get_db),
 ) -> PendingDeletionsResponse:
     """List users with pending deletion requests."""
-    result = await db.execute(
-        select(User).where(User.deletion_requested_at.isnot(None))
-    )
+    result = await db.execute(select(User).where(User.deletion_requested_at.isnot(None)))
     users = result.scalars().all()
     return PendingDeletionsResponse(
         users=[UserResponse.model_validate(u, from_attributes=True) for u in users],

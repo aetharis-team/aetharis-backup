@@ -23,9 +23,7 @@ class TestDiscoveryRulesTable:
     @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
-            tables = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_table_names()
-            )
+            tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_discovery_rules" in tables
 
     @pytest.mark.anyio
@@ -37,9 +35,17 @@ class TestDiscoveryRulesTable:
                 }
             )
         expected = {
-            "id", "user_id", "name", "description", "conditions",
-            "priority", "enabled", "is_preset", "tags",
-            "created_at", "updated_at",
+            "id",
+            "user_id",
+            "name",
+            "description",
+            "conditions",
+            "priority",
+            "enabled",
+            "is_preset",
+            "tags",
+            "created_at",
+            "updated_at",
         }
         assert expected.issubset(cols)
 
@@ -79,24 +85,32 @@ class TestPOIsTable:
     @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
-            tables = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_table_names()
-            )
+            tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_pois" in tables
 
     @pytest.mark.anyio
     async def test_columns(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
-                lambda sync_conn: {
-                    c["name"] for c in inspect(sync_conn).get_columns("de_pois")
-                }
+                lambda sync_conn: {c["name"] for c in inspect(sync_conn).get_columns("de_pois")}
             )
         expected = {
-            "id", "user_id", "source_id", "rule_id", "rule_name",
-            "status", "score", "ra", "dec", "source_data",
-            "anomalies", "interpretation", "notes", "region",
-            "created_at", "updated_at",
+            "id",
+            "user_id",
+            "source_id",
+            "rule_id",
+            "rule_name",
+            "status",
+            "score",
+            "ra",
+            "dec",
+            "source_data",
+            "anomalies",
+            "interpretation",
+            "notes",
+            "region",
+            "created_at",
+            "updated_at",
         }
         assert expected.issubset(cols)
 
@@ -130,9 +144,7 @@ class TestExternalPOIsTable:
     @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
-            tables = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_table_names()
-            )
+            tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_external_pois" in tables
 
     @pytest.mark.anyio
@@ -144,10 +156,21 @@ class TestExternalPOIsTable:
                 }
             )
         expected = {
-            "id", "user_id", "external_id", "source", "object_type",
-            "ra", "dec", "name", "aliases", "properties",
-            "magnitude", "variability_type", "discovery_date",
-            "created_at", "updated_at",
+            "id",
+            "user_id",
+            "external_id",
+            "source",
+            "object_type",
+            "ra",
+            "dec",
+            "name",
+            "aliases",
+            "properties",
+            "magnitude",
+            "variability_type",
+            "discovery_date",
+            "created_at",
+            "updated_at",
         }
         assert expected.issubset(cols)
 
@@ -158,9 +181,7 @@ class TestPOIExternalMatchesTable:
     @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
-            tables = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_table_names()
-            )
+            tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_poi_external_matches" in tables
 
     @pytest.mark.anyio
@@ -168,13 +189,16 @@ class TestPOIExternalMatchesTable:
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
                 lambda sync_conn: {
-                    c["name"]
-                    for c in inspect(sync_conn).get_columns("de_poi_external_matches")
+                    c["name"] for c in inspect(sync_conn).get_columns("de_poi_external_matches")
                 }
             )
         expected = {
-            "id", "poi_id", "external_poi_id",
-            "separation_arcsec", "confidence", "created_at",
+            "id",
+            "poi_id",
+            "external_poi_id",
+            "separation_arcsec",
+            "confidence",
+            "created_at",
         }
         assert expected.issubset(cols)
 

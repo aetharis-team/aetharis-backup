@@ -58,39 +58,41 @@ def generate_czml(
         safe_type = html_escape(str(obj_type))
         safe_country = html_escape(str(sat.get("country", "N/A")))
 
-        czml.append({
-            "id": f"sat_{sat['norad_id']}",
-            "name": safe_name,
-            "description": (
-                f"<p><b>NORAD ID:</b> {safe_norad}</p>"
-                f"<p><b>Type:</b> {safe_type}</p>"
-                f"<p><b>Country:</b> {safe_country}</p>"
-            ),
-            "point": {
-                "pixelSize": 6,
-                "color": {"rgba": color},
-                "outlineColor": {"rgba": [255, 255, 255, 200]},
-                "outlineWidth": 1,
-            },
-            "position": {
-                "interpolationAlgorithm": "LAGRANGE",
-                "interpolationDegree": 5,
-                "referenceFrame": "FIXED",
-                "epoch": _fmt(now),
-                "cartographicDegrees": sat.get("trajectory", []),
-            },
-            "path": {
-                "show": [{"boolean": True}],
-                "width": 1,
-                "material": {
-                    "solidColor": {
-                        "color": {"rgba": [color[0], color[1], color[2], 100]},
-                    },
+        czml.append(
+            {
+                "id": f"sat_{sat['norad_id']}",
+                "name": safe_name,
+                "description": (
+                    f"<p><b>NORAD ID:</b> {safe_norad}</p>"
+                    f"<p><b>Type:</b> {safe_type}</p>"
+                    f"<p><b>Country:</b> {safe_country}</p>"
+                ),
+                "point": {
+                    "pixelSize": 6,
+                    "color": {"rgba": color},
+                    "outlineColor": {"rgba": [255, 255, 255, 200]},
+                    "outlineWidth": 1,
                 },
-                "resolution": 120,
-                "leadTime": 3600,
-                "trailTime": 3600,
-            },
-        })
+                "position": {
+                    "interpolationAlgorithm": "LAGRANGE",
+                    "interpolationDegree": 5,
+                    "referenceFrame": "FIXED",
+                    "epoch": _fmt(now),
+                    "cartographicDegrees": sat.get("trajectory", []),
+                },
+                "path": {
+                    "show": [{"boolean": True}],
+                    "width": 1,
+                    "material": {
+                        "solidColor": {
+                            "color": {"rgba": [color[0], color[1], color[2], 100]},
+                        },
+                    },
+                    "resolution": 120,
+                    "leadTime": 3600,
+                    "trailTime": 3600,
+                },
+            }
+        )
 
     return czml

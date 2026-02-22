@@ -179,6 +179,4 @@ class DataSourceHealthChecker:
         return None
 
     async def _set_cached(self, source: str, status: HealthStatus) -> None:
-        await self._cache.set(
-            HEALTH_CACHE_SOURCE, source, status.to_dict(), ttl=HEALTH_CACHE_TTL
-        )
+        await self._cache.set(HEALTH_CACHE_SOURCE, source, status.to_dict(), ttl=HEALTH_CACHE_TTL)

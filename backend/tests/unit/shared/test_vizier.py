@@ -93,12 +93,24 @@ class TestCacheHitMiss:
 class TestQueryGaia:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_gaia_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "Source": [123], "RA_ICRS": [180.0], "DE_ICRS": [45.0],
-            "Plx": [1.2], "e_Plx": [0.1], "pmRA": [-3.5], "pmDE": [2.1],
-            "Gmag": [14.5], "BPmag": [15.0], "RPmag": [13.8], "BP-RP": [1.2],
-            "RV": [10.0], "Teff": [5800], "logg": [4.4],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "Source": [123],
+                "RA_ICRS": [180.0],
+                "DE_ICRS": [45.0],
+                "Plx": [1.2],
+                "e_Plx": [0.1],
+                "pmRA": [-3.5],
+                "pmDE": [2.1],
+                "Gmag": [14.5],
+                "BPmag": [15.0],
+                "RPmag": [13.8],
+                "BP-RP": [1.2],
+                "RV": [10.0],
+                "Teff": [5800],
+                "logg": [4.4],
+            }
+        )
         result = await vizier.query_gaia(180.0, 45.0, 0.1, 100)
         assert "source_id" in result.columns
         assert "ra" in result.columns
@@ -114,11 +126,19 @@ class TestQueryGaia:
 class TestQuery2mass:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_2mass_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "RAJ2000": [180.0], "DEJ2000": [45.0],
-            "Jmag": [13.5], "e_Jmag": [0.03], "Hmag": [12.8], "e_Hmag": [0.03],
-            "Kmag": [12.5], "e_Kmag": [0.03], "2MASS": ["J12000000+4500000"],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "RAJ2000": [180.0],
+                "DEJ2000": [45.0],
+                "Jmag": [13.5],
+                "e_Jmag": [0.03],
+                "Hmag": [12.8],
+                "e_Hmag": [0.03],
+                "Kmag": [12.5],
+                "e_Kmag": [0.03],
+                "2MASS": ["J12000000+4500000"],
+            }
+        )
         result = await vizier.query_2mass(180.0, 45.0)
         assert "j_mag" in result.columns
         assert "tmass_id" in result.columns
@@ -128,12 +148,23 @@ class TestQuery2mass:
 class TestQuerySdss:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_sdss_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "RA_ICRS": [180.0], "DE_ICRS": [45.0],
-            "umag": [18.0], "gmag": [17.0], "rmag": [16.5], "imag": [16.0], "zmag": [15.8],
-            "e_umag": [0.05], "e_gmag": [0.03], "e_rmag": [0.02],
-            "e_imag": [0.02], "e_zmag": [0.03], "objID": [1237648720693755904],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "RA_ICRS": [180.0],
+                "DE_ICRS": [45.0],
+                "umag": [18.0],
+                "gmag": [17.0],
+                "rmag": [16.5],
+                "imag": [16.0],
+                "zmag": [15.8],
+                "e_umag": [0.05],
+                "e_gmag": [0.03],
+                "e_rmag": [0.02],
+                "e_imag": [0.02],
+                "e_zmag": [0.03],
+                "objID": [1237648720693755904],
+            }
+        )
         result = await vizier.query_sdss(180.0, 45.0)
         assert "sdss_g" in result.columns
         assert result.iloc[0]["catalog"] == "sdss"
@@ -142,12 +173,24 @@ class TestQuerySdss:
 class TestQueryAllwise:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_allwise_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "AllWISE": ["J120000.00+450000.0"], "RAJ2000": [180.0], "DEJ2000": [45.0],
-            "W1mag": [12.0], "e_W1mag": [0.02], "W2mag": [11.8], "e_W2mag": [0.02],
-            "W3mag": [11.5], "e_W3mag": [0.05], "W4mag": [9.0], "e_W4mag": [0.1],
-            "Jmag": [13.5], "Hmag": [12.8], "Kmag": [12.5],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "AllWISE": ["J120000.00+450000.0"],
+                "RAJ2000": [180.0],
+                "DEJ2000": [45.0],
+                "W1mag": [12.0],
+                "e_W1mag": [0.02],
+                "W2mag": [11.8],
+                "e_W2mag": [0.02],
+                "W3mag": [11.5],
+                "e_W3mag": [0.05],
+                "W4mag": [9.0],
+                "e_W4mag": [0.1],
+                "Jmag": [13.5],
+                "Hmag": [12.8],
+                "Kmag": [12.5],
+            }
+        )
         result = await vizier.query_allwise(180.0, 45.0)
         assert "allwise_id" in result.columns
         assert "w1_mag" in result.columns
@@ -157,12 +200,23 @@ class TestQueryAllwise:
 class TestQueryPanstarrs:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_panstarrs_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "objID": [12345], "RAJ2000": [180.0], "DEJ2000": [45.0],
-            "gmag": [17.0], "e_gmag": [0.01], "rmag": [16.5], "e_rmag": [0.01],
-            "imag": [16.0], "e_imag": [0.01], "zmag": [15.8], "e_zmag": [0.02],
-            "ymag": [15.5], "e_ymag": [0.02],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "objID": [12345],
+                "RAJ2000": [180.0],
+                "DEJ2000": [45.0],
+                "gmag": [17.0],
+                "e_gmag": [0.01],
+                "rmag": [16.5],
+                "e_rmag": [0.01],
+                "imag": [16.0],
+                "e_imag": [0.01],
+                "zmag": [15.8],
+                "e_zmag": [0.02],
+                "ymag": [15.5],
+                "e_ymag": [0.02],
+            }
+        )
         result = await vizier.query_panstarrs(180.0, 45.0)
         assert "ps1_id" in result.columns
         assert result.iloc[0]["catalog"] == "panstarrs"
@@ -171,10 +225,17 @@ class TestQueryPanstarrs:
 class TestQueryGalex:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_galex_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "objID": [67890], "RAJ2000": [180.0], "DEJ2000": [45.0],
-            "FUVmag": [20.0], "e_FUVmag": [0.1], "NUVmag": [19.5], "e_NUVmag": [0.08],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "objID": [67890],
+                "RAJ2000": [180.0],
+                "DEJ2000": [45.0],
+                "FUVmag": [20.0],
+                "e_FUVmag": [0.1],
+                "NUVmag": [19.5],
+                "e_NUVmag": [0.08],
+            }
+        )
         result = await vizier.query_galex(180.0, 45.0)
         assert "fuv_mag" in result.columns
         assert result.iloc[0]["catalog"] == "galex"
@@ -183,12 +244,23 @@ class TestQueryGalex:
 class TestQueryApass:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_apass_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "recno": [1], "RAJ2000": [180.0], "DEJ2000": [45.0],
-            "Bmag": [15.0], "e_Bmag": [0.02], "Vmag": [14.5], "e_Vmag": [0.02],
-            "g'mag": [14.8], "e_g'mag": [0.02], "r'mag": [14.3], "e_r'mag": [0.02],
-            "i'mag": [14.0], "e_i'mag": [0.02],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "recno": [1],
+                "RAJ2000": [180.0],
+                "DEJ2000": [45.0],
+                "Bmag": [15.0],
+                "e_Bmag": [0.02],
+                "Vmag": [14.5],
+                "e_Vmag": [0.02],
+                "g'mag": [14.8],
+                "e_g'mag": [0.02],
+                "r'mag": [14.3],
+                "e_r'mag": [0.02],
+                "i'mag": [14.0],
+                "e_i'mag": [0.02],
+            }
+        )
         result = await vizier.query_apass(180.0, 45.0)
         assert "apass_b" in result.columns
         assert result.iloc[0]["catalog"] == "apass"
@@ -197,12 +269,22 @@ class TestQueryApass:
 class TestQueryHipparcos:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_hipparcos_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "HIP": [12345], "RAhms": ["12 00 00.0"], "DEdms": ["+45 00 00"],
-            "RArad": [np.radians(180.0)], "DErad": [np.radians(45.0)],
-            "Vmag": [7.5], "Plx": [10.0], "e_Plx": [0.5],
-            "pmRA": [-3.5], "pmDE": [2.1], "B-V": [0.65], "SpType": ["G2V"],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "HIP": [12345],
+                "RAhms": ["12 00 00.0"],
+                "DEdms": ["+45 00 00"],
+                "RArad": [np.radians(180.0)],
+                "DErad": [np.radians(45.0)],
+                "Vmag": [7.5],
+                "Plx": [10.0],
+                "e_Plx": [0.5],
+                "pmRA": [-3.5],
+                "pmDE": [2.1],
+                "B-V": [0.65],
+                "SpType": ["G2V"],
+            }
+        )
         result = await vizier.query_hipparcos(180.0, 45.0)
         assert "hip_id" in result.columns
         assert abs(result.iloc[0]["ra"] - 180.0) < 0.01
@@ -212,10 +294,18 @@ class TestQueryHipparcos:
 class TestQueryRosat:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_rosat_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "1RXS": ["1RXS J120000.0+450000"], "RAJ2000": [180.0], "DEJ2000": [45.0],
-            "Count": [0.15], "e_Count": [0.03], "HR1": [0.5], "HR2": [-0.1], "Extent": [0],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "1RXS": ["1RXS J120000.0+450000"],
+                "RAJ2000": [180.0],
+                "DEJ2000": [45.0],
+                "Count": [0.15],
+                "e_Count": [0.03],
+                "HR1": [0.5],
+                "HR2": [-0.1],
+                "Extent": [0],
+            }
+        )
         result = await vizier.query_rosat(180.0, 45.0)
         assert "rosat_id" in result.columns
         assert "xray_count" in result.columns
@@ -227,16 +317,17 @@ class TestQueryRosat:
 
 class TestStaleCacheFallback:
     @patch("backend.shared.data_sources.vizier.Vizier")
-    async def test_vizier_error_returns_stale(
-        self, mock_vizier_cls, vizier: VizierSource
-    ) -> None:
+    async def test_vizier_error_returns_stale(self, mock_vizier_cls, vizier: VizierSource) -> None:
         # Pre-populate cache
         await vizier._cache.set(
-            "vizier", "gaia:180.0:45.0:0.1:1000",
-            [{"ra": 180.0, "dec": 45.0, "source_id": "stale"}], ttl=1,
+            "vizier",
+            "gaia:180.0:45.0:0.1:1000",
+            [{"ra": 180.0, "dec": 45.0, "source_id": "stale"}],
+            ttl=1,
         )
         # Expire it logically
         import json
+
         raw_key = "aetharis:vizier:gaia:180.0:45.0:0.1:1000"
         raw = await vizier._cache._redis.get(raw_key)
         payload = json.loads(raw)
@@ -261,26 +352,48 @@ class TestQueryCatalog:
         assert result.empty
 
     @patch("backend.shared.data_sources.vizier.Vizier")
-    async def test_routes_to_correct_function(
-        self, mock_vizier_cls, vizier: VizierSource
-    ) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "Source": [1], "RA_ICRS": [180.0], "DE_ICRS": [45.0],
-            "Plx": [1.0], "e_Plx": [0.1], "pmRA": [0.0], "pmDE": [0.0],
-            "Gmag": [14.0], "BPmag": [14.5], "RPmag": [13.5], "BP-RP": [1.0],
-            "RV": [0.0], "Teff": [5500], "logg": [4.4],
-        })
+    async def test_routes_to_correct_function(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "Source": [1],
+                "RA_ICRS": [180.0],
+                "DE_ICRS": [45.0],
+                "Plx": [1.0],
+                "e_Plx": [0.1],
+                "pmRA": [0.0],
+                "pmDE": [0.0],
+                "Gmag": [14.0],
+                "BPmag": [14.5],
+                "RPmag": [13.5],
+                "BP-RP": [1.0],
+                "RV": [0.0],
+                "Teff": [5500],
+                "logg": [4.4],
+            }
+        )
         result = await vizier.query_catalog("gaia", 180.0, 45.0)
         assert not result.empty
 
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_case_insensitive(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result({
-            "Source": [1], "RA_ICRS": [180.0], "DE_ICRS": [45.0],
-            "Plx": [1.0], "e_Plx": [0.1], "pmRA": [0.0], "pmDE": [0.0],
-            "Gmag": [14.0], "BPmag": [14.5], "RPmag": [13.5], "BP-RP": [1.0],
-            "RV": [0.0], "Teff": [5500], "logg": [4.4],
-        })
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "Source": [1],
+                "RA_ICRS": [180.0],
+                "DE_ICRS": [45.0],
+                "Plx": [1.0],
+                "e_Plx": [0.1],
+                "pmRA": [0.0],
+                "pmDE": [0.0],
+                "Gmag": [14.0],
+                "BPmag": [14.5],
+                "RPmag": [13.5],
+                "BP-RP": [1.0],
+                "RV": [0.0],
+                "Teff": [5500],
+                "logg": [4.4],
+            }
+        )
         result = await vizier.query_catalog("GAIA", 180.0, 45.0)
         assert not result.empty
 
@@ -318,9 +431,13 @@ class TestCrossmatchMatching:
     @pytest.fixture
     def close_pair(self):
         df1 = pd.DataFrame({"ra": [10.0, 20.0], "dec": [45.0, 45.0], "source_id": ["a", "b"]})
-        df2 = pd.DataFrame({
-            "ra": [10.00005, 20.00005], "dec": [45.00005, 45.00005], "j_mag": [14.0, 15.0],
-        })
+        df2 = pd.DataFrame(
+            {
+                "ra": [10.00005, 20.00005],
+                "dec": [45.00005, 45.00005],
+                "j_mag": [14.0, 15.0],
+            }
+        )
         return df1, df2
 
     @pytest.fixture
@@ -354,10 +471,14 @@ class TestCrossmatchMatching:
 
     def test_string_columns_preserved(self, close_pair):
         df1, _ = close_pair
-        df2 = pd.DataFrame({
-            "ra": [10.00005, 20.00005], "dec": [45.00005, 45.00005],
-            "j_mag": [14.0, 15.0], "tmass_id": ["05350404-0528206", "05350391-0528087"],
-        })
+        df2 = pd.DataFrame(
+            {
+                "ra": [10.00005, 20.00005],
+                "dec": [45.00005, 45.00005],
+                "j_mag": [14.0, 15.0],
+                "tmass_id": ["05350404-0528206", "05350391-0528087"],
+            }
+        )
         result = crossmatch_catalogs(df1, df2, max_sep_arcsec=2.0)
         assert "tmass_id" in result.columns
         assert result["tmass_id"].notna().all()

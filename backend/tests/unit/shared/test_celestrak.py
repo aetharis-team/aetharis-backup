@@ -127,10 +127,13 @@ class TestParseTleText:
         assert result[0].norad_id == 25544
 
     def test_multiple_satellites(self):
-        double = TLE_TEXT + f"""NOAA 15
+        double = (
+            TLE_TEXT
+            + f"""NOAA 15
 {TLE_LINE1}
 {TLE_LINE2}
 """
+        )
         result = parse_tle_text(double)
         assert len(result) == 2
 
@@ -155,8 +158,11 @@ class TestFetchTle:
     async def test_cache_hit(self, cache):
         sat_data = [
             Satellite(
-                name="ISS", norad_id=25544, intl_designator="1998-067A",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="ISS",
+                norad_id=25544,
+                intl_designator="1998-067A",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ).to_dict()
         ]
         await cache.set("celestrak", "stations", sat_data, ttl=3600)
@@ -189,8 +195,11 @@ class TestFetchTle:
         # Pre-populate and expire
         sat_data = [
             Satellite(
-                name="ISS", norad_id=25544, intl_designator="1998-067A",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="ISS",
+                norad_id=25544,
+                intl_designator="1998-067A",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ).to_dict()
         ]
         await cache.set("celestrak", "stations", sat_data, ttl=1)
@@ -215,8 +224,11 @@ class TestFetchTle:
     async def test_force_refresh(self, mock_req, cache):
         old_data = [
             Satellite(
-                name="OLD", norad_id=1, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="OLD",
+                norad_id=1,
+                intl_designator="",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ).to_dict()
         ]
         await cache.set("celestrak", "stations", old_data, ttl=3600)
@@ -241,8 +253,11 @@ class TestFetchTle:
     async def test_limit(self, cache):
         sat_data = [
             Satellite(
-                name=f"SAT{i}", norad_id=i, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name=f"SAT{i}",
+                norad_id=i,
+                intl_designator="",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ).to_dict()
             for i in range(1, 11)
         ]
@@ -258,12 +273,18 @@ class TestFetchIss:
     async def test_found(self, cache):
         sat_data = [
             Satellite(
-                name="ISS (ZARYA)", norad_id=25544, intl_designator="1998-067A",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="ISS (ZARYA)",
+                norad_id=25544,
+                intl_designator="1998-067A",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ).to_dict(),
             Satellite(
-                name="TIANGONG", norad_id=48274, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="TIANGONG",
+                norad_id=48274,
+                intl_designator="",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ).to_dict(),
         ]
         await cache.set("celestrak", "stations", sat_data, ttl=3600)
@@ -285,19 +306,31 @@ class TestFetchAllCategories:
     async def test_multiple_categories(self, cache):
         # Pre-populate two categories
         await cache.set(
-            "celestrak", "stations",
-            [Satellite(
-                name="ISS", norad_id=25544, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
-            ).to_dict()],
+            "celestrak",
+            "stations",
+            [
+                Satellite(
+                    name="ISS",
+                    norad_id=25544,
+                    intl_designator="",
+                    tle_line1=TLE_LINE1,
+                    tle_line2=TLE_LINE2,
+                ).to_dict()
+            ],
             ttl=3600,
         )
         await cache.set(
-            "celestrak", "weather",
-            [Satellite(
-                name="NOAA 15", norad_id=25338, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
-            ).to_dict()],
+            "celestrak",
+            "weather",
+            [
+                Satellite(
+                    name="NOAA 15",
+                    norad_id=25338,
+                    intl_designator="",
+                    tle_line1=TLE_LINE1,
+                    tle_line2=TLE_LINE2,
+                ).to_dict()
+            ],
             ttl=3600,
         )
 
@@ -308,8 +341,11 @@ class TestFetchAllCategories:
         # Same NORAD ID in two categories
         sat_data = [
             Satellite(
-                name="ISS", norad_id=25544, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="ISS",
+                norad_id=25544,
+                intl_designator="",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ).to_dict()
         ]
         await cache.set("celestrak", "stations", sat_data, ttl=3600)
@@ -331,12 +367,18 @@ class TestUtilities:
     def test_norad_lookup(self):
         sats = [
             Satellite(
-                name="ISS", norad_id=25544, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="ISS",
+                norad_id=25544,
+                intl_designator="",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ),
             Satellite(
-                name="OTHER", norad_id=99999, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="OTHER",
+                norad_id=99999,
+                intl_designator="",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ),
         ]
         found = get_satellite_by_norad(25544, sats)
@@ -347,8 +389,11 @@ class TestUtilities:
     def test_to_dataframe(self):
         sats = [
             Satellite(
-                name="ISS", norad_id=25544, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="ISS",
+                norad_id=25544,
+                intl_designator="",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
             ),
         ]
         df = satellites_to_dataframe(sats)
@@ -384,8 +429,11 @@ class TestReconstructSatellites:
     def test_valid(self):
         data = [
             Satellite(
-                name="ISS", norad_id=25544, intl_designator="",
-                tle_line1=TLE_LINE1, tle_line2=TLE_LINE2,
+                name="ISS",
+                norad_id=25544,
+                intl_designator="",
+                tle_line1=TLE_LINE1,
+                tle_line2=TLE_LINE2,
                 epoch=datetime(2024, 2, 14),
             ).to_dict()
         ]

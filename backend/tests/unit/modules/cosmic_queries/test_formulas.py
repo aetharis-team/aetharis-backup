@@ -1,6 +1,5 @@
 """Tests for formula definitions -- coefficients, validity, completeness."""
 
-
 from backend.modules.cosmic_queries.formulas import FORMULAS, FormulaDefinition
 
 

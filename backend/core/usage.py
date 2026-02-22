@@ -92,7 +92,9 @@ class UsageTracker:
         except Exception:
             # Rollback daily since monthly failed
             await self._redis.decr(daily_key)
-            logger.warning("Redis error on monthly quota for %s/%s, failing closed", user_id, module)
+            logger.warning(
+                "Redis error on monthly quota for %s/%s, failing closed", user_id, module
+            )
             return False
 
         if quota.monthly_requests >= 0 and monthly_count > quota.monthly_requests:

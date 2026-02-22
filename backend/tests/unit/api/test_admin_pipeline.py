@@ -111,7 +111,11 @@ class TestPipelineStatus:
         assert resp.json() == []
 
     async def test_admin_200_with_scheduler(
-        self, admin_pipeline_app: FastAPI, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
+        self,
+        admin_pipeline_app: FastAPI,
+        pipeline_client: AsyncClient,
+        admin_pipe_headers,
+        admin_user_pipe,
     ):
         mock_scheduler = MagicMock()
         mock_scheduler.get_jobs_info.return_value = [
@@ -283,16 +287,25 @@ class TestHealthSources:
         mock_checker = AsyncMock()
         mock_checker.check_all.return_value = [
             MagicMock(
-                source="spacetrack", healthy=True, latency_ms=42.0,
-                last_checked=datetime.now(UTC), error=None,
+                source="spacetrack",
+                healthy=True,
+                latency_ms=42.0,
+                last_checked=datetime.now(UTC),
+                error=None,
             ),
             MagicMock(
-                source="celestrak", healthy=True, latency_ms=30.0,
-                last_checked=datetime.now(UTC), error=None,
+                source="celestrak",
+                healthy=True,
+                latency_ms=30.0,
+                last_checked=datetime.now(UTC),
+                error=None,
             ),
             MagicMock(
-                source="vizier", healthy=False, latency_ms=None,
-                last_checked=datetime.now(UTC), error="timeout",
+                source="vizier",
+                healthy=False,
+                latency_ms=None,
+                last_checked=datetime.now(UTC),
+                error="timeout",
             ),
         ]
         mock_checker_cls.return_value = mock_checker
@@ -322,9 +335,7 @@ class TestCacheStats:
     async def test_admin_200(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
     ):
-        resp = await pipeline_client.get(
-            f"{MODULE_PREFIX}/cache/stats", headers=admin_pipe_headers
-        )
+        resp = await pipeline_client.get(f"{MODULE_PREFIX}/cache/stats", headers=admin_pipe_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert "hits" in data

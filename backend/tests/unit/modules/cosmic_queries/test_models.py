@@ -28,9 +28,7 @@ class TestQueryHistoryCRUD:
         await test_session.commit()
         await test_session.refresh(entry)
 
-        result = await test_session.execute(
-            select(QueryHistory).where(QueryHistory.id == entry.id)
-        )
+        result = await test_session.execute(select(QueryHistory).where(QueryHistory.id == entry.id))
         row = result.scalar_one()
         assert row.catalog_name == "gaia"
         assert row.result_count == 42
@@ -88,14 +86,16 @@ class TestQueryHistoryCRUD:
         uid1, uid2 = uuid.uuid4(), uuid.uuid4()
         for uid, count in [(uid1, 3), (uid2, 1)]:
             for i in range(count):
-                test_session.add(QueryHistory(
-                    user_id=uid,
-                    catalog_type="single",
-                    catalog_name="gaia",
-                    query_params={},
-                    result_count=i,
-                    display_label=f"q{i}",
-                ))
+                test_session.add(
+                    QueryHistory(
+                        user_id=uid,
+                        catalog_type="single",
+                        catalog_name="gaia",
+                        query_params={},
+                        result_count=i,
+                        display_label=f"q{i}",
+                    )
+                )
         await test_session.commit()
 
         result = await test_session.execute(
@@ -107,14 +107,16 @@ class TestQueryHistoryCRUD:
     async def test_filter_by_catalog(self, test_session: AsyncSession):
         uid = uuid.uuid4()
         for cat in ["gaia", "gaia", "sdss"]:
-            test_session.add(QueryHistory(
-                user_id=uid,
-                catalog_type="single",
-                catalog_name=cat,
-                query_params={},
-                result_count=0,
-                display_label=f"{cat} q",
-            ))
+            test_session.add(
+                QueryHistory(
+                    user_id=uid,
+                    catalog_type="single",
+                    catalog_name=cat,
+                    query_params={},
+                    result_count=0,
+                    display_label=f"{cat} q",
+                )
+            )
         await test_session.commit()
 
         result = await test_session.execute(
@@ -172,16 +174,28 @@ class TestQueryHistoryCRUD:
     @pytest.mark.anyio
     async def test_filter_by_archived(self, test_session: AsyncSession):
         uid = uuid.uuid4()
-        test_session.add(QueryHistory(
-            user_id=uid, catalog_type="single", catalog_name="gaia",
-            query_params={}, result_count=0, display_label="active",
-            is_archived=False,
-        ))
-        test_session.add(QueryHistory(
-            user_id=uid, catalog_type="single", catalog_name="gaia",
-            query_params={}, result_count=0, display_label="archived",
-            is_archived=True,
-        ))
+        test_session.add(
+            QueryHistory(
+                user_id=uid,
+                catalog_type="single",
+                catalog_name="gaia",
+                query_params={},
+                result_count=0,
+                display_label="active",
+                is_archived=False,
+            )
+        )
+        test_session.add(
+            QueryHistory(
+                user_id=uid,
+                catalog_type="single",
+                catalog_name="gaia",
+                query_params={},
+                result_count=0,
+                display_label="archived",
+                is_archived=True,
+            )
+        )
         await test_session.commit()
 
         result = await test_session.execute(
@@ -210,9 +224,7 @@ class TestQueryHistoryCRUD:
         await test_session.delete(entry)
         await test_session.commit()
 
-        result = await test_session.execute(
-            select(QueryHistory).where(QueryHistory.id == entry.id)
-        )
+        result = await test_session.execute(select(QueryHistory).where(QueryHistory.id == entry.id))
         assert result.scalar_one_or_none() is None
 
 
@@ -231,9 +243,7 @@ class TestSavedQueryCRUD:
         await test_session.commit()
         await test_session.refresh(sq)
 
-        result = await test_session.execute(
-            select(SavedQuery).where(SavedQuery.id == sq.id)
-        )
+        result = await test_session.execute(select(SavedQuery).where(SavedQuery.id == sq.id))
         row = result.scalar_one()
         assert row.name == "bright_stars"
         assert row.description == "Stars brighter than mag 6"
@@ -253,9 +263,7 @@ class TestSavedQueryCRUD:
     @pytest.mark.anyio
     async def test_same_name_different_users(self, test_session: AsyncSession):
         for _ in range(2):
-            test_session.add(SavedQuery(
-                user_id=uuid.uuid4(), name="shared_name", query_params={}
-            ))
+            test_session.add(SavedQuery(user_id=uuid.uuid4(), name="shared_name", query_params={}))
         await test_session.commit()
 
         result = await test_session.execute(

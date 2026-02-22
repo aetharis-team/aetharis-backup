@@ -40,9 +40,7 @@ def _make_simbad_table(rows: list[dict], columns: list[str] | None = None):
         columns = list(rows[0].keys()) if rows else []
     mock_table.columns = columns
     mock_table.__len__ = lambda _self: len(rows)
-    mock_table.__iter__ = lambda _self: iter(
-        [_make_row(r, columns) for r in rows]
-    )
+    mock_table.__iter__ = lambda _self: iter([_make_row(r, columns) for r in rows])
     mock_table.__getitem__ = lambda _self, idx: _make_row(rows[idx], columns)
     return mock_table
 
@@ -68,9 +66,7 @@ class TestSourceName:
 
 class TestQueryRegion:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_query_region_returns_matches(
-        self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    async def test_query_region_returns_matches(self, mock_simbad_cls, simbad: SimbadCatalogSource):
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_region.return_value = _make_simbad_table(
@@ -176,11 +172,21 @@ class TestSearchByName:
 class TestSimbadCache:
     async def test_cache_hit(self, simbad: SimbadCatalogSource):
         cached_data = [
-            {"name": "Cached", "ra": 1.0, "dec": 2.0, "magnitude": 10.0,
-             "object_type": "Star", "source": "simbad", "extra_data": None},
+            {
+                "name": "Cached",
+                "ra": 1.0,
+                "dec": 2.0,
+                "magnitude": 10.0,
+                "object_type": "Star",
+                "source": "simbad",
+                "extra_data": None,
+            },
         ]
         await simbad._cache.set(
-            CACHE_SOURCE, "region:1.0:2.0:0.05:100", cached_data, ttl=3600,
+            CACHE_SOURCE,
+            "region:1.0:2.0:0.05:100",
+            cached_data,
+            ttl=3600,
         )
 
         with patch("backend.shared.external_catalogs.simbad.SimbadQuery") as mock_cls:
@@ -191,14 +197,22 @@ class TestSimbadCache:
         mock_cls.assert_not_called()
 
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_stale_fallback_on_error(
-        self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    async def test_stale_fallback_on_error(self, mock_simbad_cls, simbad: SimbadCatalogSource):
         # Pre-populate and expire
         await simbad._cache.set(
-            CACHE_SOURCE, "region:1.0:2.0:0.05:100",
-            [{"name": "Stale", "ra": 1.0, "dec": 2.0, "magnitude": None,
-              "object_type": "Star", "source": "simbad", "extra_data": None}],
+            CACHE_SOURCE,
+            "region:1.0:2.0:0.05:100",
+            [
+                {
+                    "name": "Stale",
+                    "ra": 1.0,
+                    "dec": 2.0,
+                    "magnitude": None,
+                    "object_type": "Star",
+                    "source": "simbad",
+                    "extra_data": None,
+                }
+            ],
             ttl=1,
         )
         raw_key = "aetharis:simbad:region:1.0:2.0:0.05:100"

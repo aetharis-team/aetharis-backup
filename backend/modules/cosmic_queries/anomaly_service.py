@@ -218,14 +218,16 @@ class AnomalyService:
             sid = safe_source_id(row)
             dist = float(dist_vals.loc[idx])
             sigma = float(sigma_vals.loc[idx])
-            anomalies.append(Anomaly(
-                source_id=sid,
-                anomaly_type=AnomalyType.ASTROMETRIC,
-                severity=get_severity(sigma),
-                sigma=sigma,
-                description=f"Large positional offset: {dist:.2f} arcsec ({sigma:.1f}sigma)",
-                details={"dist_arcsec": round(dist, 2)},
-            ))
+            anomalies.append(
+                Anomaly(
+                    source_id=sid,
+                    anomaly_type=AnomalyType.ASTROMETRIC,
+                    severity=get_severity(sigma),
+                    sigma=sigma,
+                    description=f"Large positional offset: {dist:.2f} arcsec ({sigma:.1f}sigma)",
+                    details={"dist_arcsec": round(dist, 2)},
+                )
+            )
 
         return anomalies
 
@@ -254,27 +256,31 @@ class AnomalyService:
             if bp_rp < bp_rp_min:
                 sigma = abs(bp_rp - bp_rp_min) / 0.3
                 if sigma > sigma_threshold:
-                    anomalies.append(Anomaly(
-                        source_id=sid,
-                        anomaly_type=AnomalyType.COLOR,
-                        severity=get_severity(sigma),
-                        sigma=sigma,
-                        description=f"Extreme blue color: BP-RP={bp_rp:.2f} ({sigma:.1f}sigma)",
-                        details={"bp_rp": round(bp_rp, 3)},
-                    ))
+                    anomalies.append(
+                        Anomaly(
+                            source_id=sid,
+                            anomaly_type=AnomalyType.COLOR,
+                            severity=get_severity(sigma),
+                            sigma=sigma,
+                            description=f"Extreme blue color: BP-RP={bp_rp:.2f} ({sigma:.1f}sigma)",
+                            details={"bp_rp": round(bp_rp, 3)},
+                        )
+                    )
 
             # Extreme red
             elif bp_rp > bp_rp_max:
                 sigma = abs(bp_rp - bp_rp_max) / 0.5
                 if sigma > sigma_threshold:
-                    anomalies.append(Anomaly(
-                        source_id=sid,
-                        anomaly_type=AnomalyType.COLOR,
-                        severity=get_severity(sigma),
-                        sigma=sigma,
-                        description=f"Extreme red color: BP-RP={bp_rp:.2f} ({sigma:.1f}sigma)",
-                        details={"bp_rp": round(bp_rp, 3)},
-                    ))
+                    anomalies.append(
+                        Anomaly(
+                            source_id=sid,
+                            anomaly_type=AnomalyType.COLOR,
+                            severity=get_severity(sigma),
+                            sigma=sigma,
+                            description=f"Extreme red color: BP-RP={bp_rp:.2f} ({sigma:.1f}sigma)",
+                            details={"bp_rp": round(bp_rp, 3)},
+                        )
+                    )
 
         return anomalies
 
@@ -293,28 +299,32 @@ class AnomalyService:
             if g_mag < 16:
                 k_mag = _safe_float(row.get("k_mag"))
                 if k_mag is None:
-                    anomalies.append(Anomaly(
-                        source_id=sid,
-                        anomaly_type=AnomalyType.MISSING,
-                        severity="medium",
-                        sigma=3.0,
-                        description=f"Bright source (G={g_mag:.1f}) missing 2MASS counterpart",
-                        details={"g_mag": round(g_mag, 1)},
-                    ))
+                    anomalies.append(
+                        Anomaly(
+                            source_id=sid,
+                            anomaly_type=AnomalyType.MISSING,
+                            severity="medium",
+                            sigma=3.0,
+                            description=f"Bright source (G={g_mag:.1f}) missing 2MASS counterpart",
+                            details={"g_mag": round(g_mag, 1)},
+                        )
+                    )
 
             # G < 18 should have SDSS (in SDSS footprint)
             if g_mag < 18:
                 sdss_g = _safe_float(row.get("sdss_g"))
                 has_sdss_col = "sdss_g" in row.index if hasattr(row, "index") else "sdss_g" in row
                 if sdss_g is None and has_sdss_col:
-                    anomalies.append(Anomaly(
-                        source_id=sid,
-                        anomaly_type=AnomalyType.MISSING,
-                        severity="low",
-                        sigma=2.0,
-                        description=f"Source (G={g_mag:.1f}) missing SDSS counterpart",
-                        details={"g_mag": round(g_mag, 1)},
-                    ))
+                    anomalies.append(
+                        Anomaly(
+                            source_id=sid,
+                            anomaly_type=AnomalyType.MISSING,
+                            severity="low",
+                            sigma=2.0,
+                            description=f"Source (G={g_mag:.1f}) missing SDSS counterpart",
+                            details={"g_mag": round(g_mag, 1)},
+                        )
+                    )
 
         return anomalies
 
@@ -377,11 +387,13 @@ class AnomalyService:
                 "score": round(score, 1),
                 "anomalies": [a.to_dict() for a in anoms],
             }
-            top_list.append({
-                "source_id": sid,
-                "score": round(score, 1),
-                "anomalies": [a.to_dict() for a in anoms],
-            })
+            top_list.append(
+                {
+                    "source_id": sid,
+                    "score": round(score, 1),
+                    "anomalies": [a.to_dict() for a in anoms],
+                }
+            )
 
         top_list.sort(key=lambda x: x["score"], reverse=True)
         top_anomalies = top_list[:20]

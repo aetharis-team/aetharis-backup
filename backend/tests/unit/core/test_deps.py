@@ -40,21 +40,15 @@ class TestGetCurrentUser:
         self, test_session: AsyncSession, test_user: User
     ) -> None:
         token = create_access_token(test_user.email, SECRET)
-        user = await get_current_user(
-            token=token, api_key=None, db=test_session, secret_key=SECRET
-        )
+        user = await get_current_user(token=token, api_key=None, db=test_session, secret_key=SECRET)
         assert user.email == test_user.email
 
     async def test_get_current_user_expired_jwt(
         self, test_session: AsyncSession, test_user: User
     ) -> None:
-        token = create_access_token(
-            test_user.email, SECRET, expires_delta=timedelta(seconds=-1)
-        )
+        token = create_access_token(test_user.email, SECRET, expires_delta=timedelta(seconds=-1))
         with pytest.raises(HTTPException) as exc_info:
-            await get_current_user(
-                token=token, api_key=None, db=test_session, secret_key=SECRET
-            )
+            await get_current_user(token=token, api_key=None, db=test_session, secret_key=SECRET)
         assert exc_info.value.status_code == 401
 
     async def test_get_current_user_invalid_jwt(self, test_session: AsyncSession) -> None:
@@ -66,9 +60,7 @@ class TestGetCurrentUser:
 
     async def test_get_current_user_missing_token(self, test_session: AsyncSession) -> None:
         with pytest.raises(HTTPException) as exc_info:
-            await get_current_user(
-                token=None, api_key=None, db=test_session, secret_key=SECRET
-            )
+            await get_current_user(token=None, api_key=None, db=test_session, secret_key=SECRET)
         assert exc_info.value.status_code == 401
 
     async def test_get_current_user_inactive_user(self, test_session: AsyncSession) -> None:
@@ -81,9 +73,7 @@ class TestGetCurrentUser:
         await test_session.commit()
         token = create_access_token("inactive@example.com", SECRET)
         with pytest.raises(HTTPException) as exc_info:
-            await get_current_user(
-                token=token, api_key=None, db=test_session, secret_key=SECRET
-            )
+            await get_current_user(token=token, api_key=None, db=test_session, secret_key=SECRET)
         assert exc_info.value.status_code == 403
 
     async def test_get_current_user_api_key(self, test_session: AsyncSession) -> None:
@@ -95,14 +85,10 @@ class TestGetCurrentUser:
         await test_session.commit()
         await test_session.refresh(user)
         key = generate_api_key()
-        api_key_obj = ApiKey(
-            user_id=user.id, key_hash=hash_api_key(key), name="test"
-        )
+        api_key_obj = ApiKey(user_id=user.id, key_hash=hash_api_key(key), name="test")
         test_session.add(api_key_obj)
         await test_session.commit()
-        result = await get_current_user(
-            token=None, api_key=key, db=test_session, secret_key=SECRET
-        )
+        result = await get_current_user(token=None, api_key=key, db=test_session, secret_key=SECRET)
         assert result.email == "apiuser@example.com"
 
 

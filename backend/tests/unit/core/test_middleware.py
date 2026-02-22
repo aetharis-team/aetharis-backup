@@ -256,6 +256,7 @@ class TestHSTSHeader:
         monkeypatch.setenv("SECRET_KEY", "prod-secret-not-default-value-long-enough")
         monkeypatch.setenv("COOKIE_SECURE", "true")
         from backend.core.config import get_settings
+
         get_settings.cache_clear()
         try:
             client = TestClient(_make_test_app())

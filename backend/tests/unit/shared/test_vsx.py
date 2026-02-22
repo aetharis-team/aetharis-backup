@@ -39,9 +39,7 @@ def _make_vizier_table(rows: list[dict], columns: list[str] | None = None):
     mock_table = MagicMock()
     mock_table.columns = columns
     mock_table.__len__ = lambda _self: len(rows)
-    mock_table.__iter__ = lambda _self: iter(
-        [_make_row(r) for r in rows]
-    )
+    mock_table.__iter__ = lambda _self: iter([_make_row(r) for r in rows])
     return [mock_table]
 
 
@@ -64,9 +62,7 @@ class TestSourceName:
 
 class TestQueryRegion:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_query_region_returns_matches(
-        self, mock_vizier_cls, vsx: VSXCatalogSource
-    ):
+    async def test_query_region_returns_matches(self, mock_vizier_cls, vsx: VSXCatalogSource):
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
                 {
@@ -101,9 +97,7 @@ class TestQueryRegion:
         assert results == []
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_query_region_magnitude_from_min(
-        self, mock_vizier_cls, vsx: VSXCatalogSource
-    ):
+    async def test_query_region_magnitude_from_min(self, mock_vizier_cls, vsx: VSXCatalogSource):
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
                 {
@@ -162,9 +156,7 @@ class TestSearchByName:
 
 class TestVSXErrors:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_error_returns_empty_list(
-        self, mock_vizier_cls, vsx: VSXCatalogSource
-    ):
+    async def test_error_returns_empty_list(self, mock_vizier_cls, vsx: VSXCatalogSource):
         mock_vizier_cls.return_value.query_region.side_effect = Exception("network")
 
         results = await vsx.query_region(180.0, 45.0)

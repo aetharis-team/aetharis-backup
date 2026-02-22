@@ -56,9 +56,7 @@ class FormulaVersion(Base):
     """Snapshot of a formula at a specific version."""
 
     __tablename__ = "shared_formula_versions"
-    __table_args__ = (
-        UniqueConstraint("formula_id", "version", name="uq_formula_version"),
-    )
+    __table_args__ = (UniqueConstraint("formula_id", "version", name="uq_formula_version"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     formula_id: Mapped[uuid.UUID] = mapped_column(
@@ -83,9 +81,7 @@ class UserFormulaOverride(Base):
     """Per-user parameter overrides for a formula."""
 
     __tablename__ = "shared_user_formula_overrides"
-    __table_args__ = (
-        UniqueConstraint("user_id", "formula_key", name="uq_user_formula_override"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "formula_key", name="uq_user_formula_override"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(

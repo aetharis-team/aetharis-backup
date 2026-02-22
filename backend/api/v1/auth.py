@@ -82,9 +82,7 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
     return user
 
 
-@router.post(
-    "/login", response_model=LoginResponse, dependencies=[Depends(_login_rate_limit)]
-)
+@router.post("/login", response_model=LoginResponse, dependencies=[Depends(_login_rate_limit)])
 async def login(
     body: LoginRequest, response: Response, db: AsyncSession = Depends(get_db)
 ) -> LoginResponse:
@@ -93,9 +91,7 @@ async def login(
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
     if not user or not user.is_active or not verify_password(body.password, user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     refresh_token = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, refresh_token)
     return LoginResponse(
@@ -127,9 +123,7 @@ async def refresh(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
         ) from None
     if payload.get("type") != "refresh":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
 
     # Check JTI blacklist (token revocation)
     old_jti = payload.get("jti")

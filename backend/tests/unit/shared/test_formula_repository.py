@@ -121,22 +121,16 @@ class TestCreate:
         assert f.is_system is False
 
     async def test_module_extraction(self, repo: FormulaRepository) -> None:
-        f = await repo.create_formula(
-            key="launch_risk.debris", name="D", expression="1"
-        )
+        f = await repo.create_formula(key="launch_risk.debris", name="D", expression="1")
         assert f.module == "launch_risk"
 
     async def test_module_extraction_no_dot(self, repo: FormulaRepository) -> None:
         f = await repo.create_formula(key="standalone", name="S", expression="1")
         assert f.module == "standalone"
 
-    async def test_duplicate_key(
-        self, repo: FormulaRepository, sample_formula: Formula
-    ) -> None:
+    async def test_duplicate_key(self, repo: FormulaRepository, sample_formula: Formula) -> None:
         with pytest.raises(IntegrityError):
-            await repo.create_formula(
-                key="test.sample", name="Dup", expression="dup"
-            )
+            await repo.create_formula(key="test.sample", name="Dup", expression="dup")
 
 
 # ---------------------------------------------------------------------------
@@ -174,9 +168,7 @@ class TestUpdate:
         await repo.update_formula(sample_formula, expression="x + 2")
         assert sample_formula.updated_at is not None
 
-    async def test_partial_update(
-        self, repo: FormulaRepository, sample_formula: Formula
-    ) -> None:
+    async def test_partial_update(self, repo: FormulaRepository, sample_formula: Formula) -> None:
         original_expr = sample_formula.expression
         await repo.update_formula(sample_formula, name="Updated Name")
         assert sample_formula.name == "Updated Name"
@@ -199,9 +191,7 @@ class TestDelete:
     """Delete operations."""
 
     async def test_delete_non_system(self, repo: FormulaRepository) -> None:
-        f = await repo.create_formula(
-            key="del.me", name="Del", expression="1", is_system=False
-        )
+        f = await repo.create_formula(key="del.me", name="Del", expression="1", is_system=False)
         fid = f.id
         await repo.delete_formula(f)
         assert await repo.get_by_id(fid) is None
@@ -338,7 +328,9 @@ async def test_user(test_session: AsyncSession) -> User:
     from backend.core.models import User, UserRole
     from backend.core.security import hash_password
 
-    user = User(email="formula_user@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+    user = User(
+        email="formula_user@test.com", hashed_password=hash_password("p"), role=UserRole.USER
+    )
     test_session.add(user)
     await test_session.flush()
     return user
@@ -349,7 +341,9 @@ async def test_user_2(test_session: AsyncSession) -> User:
     from backend.core.models import User, UserRole
     from backend.core.security import hash_password
 
-    user = User(email="formula_user2@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+    user = User(
+        email="formula_user2@test.com", hashed_password=hash_password("p"), role=UserRole.USER
+    )
     test_session.add(user)
     await test_session.flush()
     return user
@@ -363,19 +357,13 @@ async def test_user_2(test_session: AsyncSession) -> User:
 class TestUserOverrides:
     """User formula override CRUD."""
 
-    async def test_upsert_creates_new(
-        self, repo: FormulaRepository, test_user: User
-    ) -> None:
-        override = await repo.upsert_user_override(
-            test_user.id, "test.formula", {"k": 5000}
-        )
+    async def test_upsert_creates_new(self, repo: FormulaRepository, test_user: User) -> None:
+        override = await repo.upsert_user_override(test_user.id, "test.formula", {"k": 5000})
         assert override.user_id == test_user.id
         assert override.formula_key == "test.formula"
         assert override.parameters == {"k": 5000}
 
-    async def test_upsert_updates_existing(
-        self, repo: FormulaRepository, test_user: User
-    ) -> None:
+    async def test_upsert_updates_existing(self, repo: FormulaRepository, test_user: User) -> None:
         await repo.upsert_user_override(test_user.id, "test.formula", {"k": 5000})
         updated = await repo.upsert_user_override(test_user.id, "test.formula", {"k": 9999})
         assert updated.parameters == {"k": 9999}
@@ -384,9 +372,7 @@ class TestUserOverrides:
         overrides = await repo.get_user_overrides(test_user.id)
         assert len(overrides) == 1
 
-    async def test_get_user_override(
-        self, repo: FormulaRepository, test_user: User
-    ) -> None:
+    async def test_get_user_override(self, repo: FormulaRepository, test_user: User) -> None:
         await repo.upsert_user_override(test_user.id, "test.formula", {"k": 5000})
         found = await repo.get_user_override(test_user.id, "test.formula")
         assert found is not None
@@ -398,9 +384,7 @@ class TestUserOverrides:
         found = await repo.get_user_override(test_user.id, "nonexistent")
         assert found is None
 
-    async def test_get_user_overrides_all(
-        self, repo: FormulaRepository, test_user: User
-    ) -> None:
+    async def test_get_user_overrides_all(self, repo: FormulaRepository, test_user: User) -> None:
         await repo.upsert_user_override(test_user.id, "test.a", {"x": 1})
         await repo.upsert_user_override(test_user.id, "test.b", {"y": 2})
         overrides = await repo.get_user_overrides(test_user.id)
@@ -408,15 +392,11 @@ class TestUserOverrides:
         keys = {o.formula_key for o in overrides}
         assert keys == {"test.a", "test.b"}
 
-    async def test_get_user_overrides_empty(
-        self, repo: FormulaRepository, test_user: User
-    ) -> None:
+    async def test_get_user_overrides_empty(self, repo: FormulaRepository, test_user: User) -> None:
         overrides = await repo.get_user_overrides(test_user.id)
         assert overrides == []
 
-    async def test_delete_user_override(
-        self, repo: FormulaRepository, test_user: User
-    ) -> None:
+    async def test_delete_user_override(self, repo: FormulaRepository, test_user: User) -> None:
         await repo.upsert_user_override(test_user.id, "test.formula", {"k": 5000})
         deleted = await repo.delete_user_override(test_user.id, "test.formula")
         assert deleted is True

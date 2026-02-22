@@ -47,14 +47,16 @@ def _poi_to_response(poi: Any) -> POIResponse:
     if hasattr(poi, "external_matches") and poi.external_matches:
         for m in poi.external_matches:
             ep = m.external_poi
-            ext_matches.append(ExternalMatchResponse(
-                external_id=ep.external_id,
-                source=ep.source,
-                name=ep.name,
-                object_type=ep.object_type,
-                separation_arcsec=m.separation_arcsec,
-                confidence=m.confidence,
-            ))
+            ext_matches.append(
+                ExternalMatchResponse(
+                    external_id=ep.external_id,
+                    source=ep.source,
+                    name=ep.name,
+                    object_type=ep.object_type,
+                    separation_arcsec=m.separation_arcsec,
+                    confidence=m.confidence,
+                )
+            )
     return POIResponse(
         id=poi.id,
         source_id=poi.source_id,
@@ -194,6 +196,7 @@ async def scan_region(
 
     # Convert to anomalies_by_source format
     import pandas as pd
+
     anomalies_by_source: dict[str, list[dict[str, Any]]] = {}
     for sid, info in source_anomalies.items():
         anomalies_by_source[sid] = info.get("anomalies", [])
@@ -252,7 +255,11 @@ async def _ensure_rule_in_db(
 
     presets = get_preset_rules()
     preset = next((p for p in presets if p.id == preset_id), None)
-    conditions = [{"field": c.field, "operator": c.operator, "value": c.value} for c in preset.conditions] if preset else []
+    conditions = (
+        [{"field": c.field, "operator": c.operator, "value": c.value} for c in preset.conditions]
+        if preset
+        else []
+    )
 
     return await poi_svc.save_rule(
         name=rule_name,
@@ -278,8 +285,11 @@ async def list_pois(
     """List POIs with optional filtering."""
     svc = POIService(db)
     pois = await svc.list_pois(
-        user_id=user.id, status=status, min_score=min_score,
-        limit=limit, offset=offset,
+        user_id=user.id,
+        status=status,
+        min_score=min_score,
+        limit=limit,
+        offset=offset,
     )
     total = await svc.count_pois(user_id=user.id, status=status, min_score=min_score)
     return POIListResponse(

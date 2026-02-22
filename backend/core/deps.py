@@ -92,9 +92,7 @@ async def get_current_user(
         ) from None
 
     if payload.get("type") != "access":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
 
     email: str | None = payload.get("sub")
     if not email:
@@ -123,9 +121,7 @@ async def _resolve_api_key(key: str, db: AsyncSession) -> User:
     )
     api_key_row = result.scalar_one_or_none()
     if api_key_row:
-        user_result = await db.execute(
-            select(User).where(User.id == api_key_row.user_id)
-        )
+        user_result = await db.execute(select(User).where(User.id == api_key_row.user_id))
         user = user_result.scalar_one_or_none()
         if user and user.is_active:
             return user
@@ -155,9 +151,7 @@ async def get_current_user_allow_inactive(
         ) from None
 
     if payload.get("type") != "access":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
 
     email: str | None = payload.get("sub")
     if not email:

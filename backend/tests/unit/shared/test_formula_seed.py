@@ -50,7 +50,9 @@ class TestSeedStructure:
     def test_required_fields(self) -> None:
         required = {"key", "name", "expression", "module", "is_system"}
         for f in SEED_FORMULAS:
-            assert required.issubset(f.keys()), f"Missing fields in {f['key']}: {required - f.keys()}"
+            assert required.issubset(f.keys()), (
+                f"Missing fields in {f['key']}: {required - f.keys()}"
+            )
 
     def test_modules_coverage(self) -> None:
         modules = {f["module"] for f in SEED_FORMULAS}
@@ -220,7 +222,9 @@ class TestSeedCoefficients:
         assert _param_default("discovery_engine.poi_score_components", "sigma_max") == 30
         assert _param_default("discovery_engine.poi_score_components", "rarity_max") == 20
         assert _param_default("discovery_engine.poi_score_components", "freshness_max") == 10
-        assert _param_default("discovery_engine.poi_score_components", "freshness_decay_hours") == 24
+        assert (
+            _param_default("discovery_engine.poi_score_components", "freshness_decay_hours") == 24
+        )
 
 
 # ---------------------------------------------------------------------------

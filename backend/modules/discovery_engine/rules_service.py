@@ -126,15 +126,18 @@ def get_preset_rules(formulas: FormulaProvider | None = None) -> list[DiscoveryR
             description="Find nearby white dwarf candidates based on parallax and blue colors",
             conditions=[
                 RuleCondition(
-                    field="parallax", operator=">",
+                    field="parallax",
+                    operator=">",
                     value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "parallax_min", 20),
                 ),
                 RuleCondition(
-                    field="bp_rp", operator="<",
+                    field="bp_rp",
+                    operator="<",
                     value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "bp_rp_max", 0.5),
                 ),
                 RuleCondition(
-                    field="phot_g_mean_mag", operator=">",
+                    field="phot_g_mean_mag",
+                    operator=">",
                     value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "g_mag_min", 10),
                 ),
             ],
@@ -148,7 +151,8 @@ def get_preset_rules(formulas: FormulaProvider | None = None) -> list[DiscoveryR
             description="Find extremely red objects (cool stars, dusty sources, distant galaxies)",
             conditions=[
                 RuleCondition(
-                    field="bp_rp", operator=">",
+                    field="bp_rp",
+                    operator=">",
                     value=_fc(formulas, "discovery_engine.red_outliers", "bp_rp_min", 4.5),
                 ),
             ],
@@ -162,8 +166,11 @@ def get_preset_rules(formulas: FormulaProvider | None = None) -> list[DiscoveryR
             description="Sources with significant photometric discordances between catalogs",
             conditions=[
                 RuleCondition(
-                    field="_photometric_sigma", operator=">",
-                    value=_fc(formulas, "discovery_engine.photometric_mismatch", "sigma_threshold", 5),
+                    field="_photometric_sigma",
+                    operator=">",
+                    value=_fc(
+                        formulas, "discovery_engine.photometric_mismatch", "sigma_threshold", 5
+                    ),
                 ),
             ],
             priority=RulePriority.HIGH,
@@ -176,7 +183,8 @@ def get_preset_rules(formulas: FormulaProvider | None = None) -> list[DiscoveryR
             description="Bright Gaia sources without expected 2MASS counterpart",
             conditions=[
                 RuleCondition(
-                    field="phot_g_mean_mag", operator="<",
+                    field="phot_g_mean_mag",
+                    operator="<",
                     value=_fc(formulas, "discovery_engine.missing_crossmatch", "g_mag_max", 14),
                 ),
                 RuleCondition(field="j_mag", operator="is_null", value=None),
@@ -191,7 +199,8 @@ def get_preset_rules(formulas: FormulaProvider | None = None) -> list[DiscoveryR
             description="Stars with high proper motion (fast-moving, likely nearby)",
             conditions=[
                 RuleCondition(
-                    field="_pm_total", operator=">",
+                    field="_pm_total",
+                    operator=">",
                     value=_fc(formulas, "discovery_engine.high_proper_motion", "pm_total_min", 200),
                 ),
             ],
@@ -342,9 +351,7 @@ class RulesService:
 
         return enriched
 
-    def _evaluate_rule(
-        self, rule: DiscoveryRule, source: dict[str, Any]
-    ) -> tuple[bool, float]:
+    def _evaluate_rule(self, rule: DiscoveryRule, source: dict[str, Any]) -> tuple[bool, float]:
         """Evaluate a rule (AND logic on all conditions). Returns (matched, max_sigma)."""
         max_sigma = 0.0
 
@@ -368,11 +375,17 @@ class RulesService:
         actual = source.get(field_key)
 
         if operator == "is_null":
-            is_null = actual is None or actual == "" or (isinstance(actual, float) and math.isnan(actual))
+            is_null = (
+                actual is None or actual == "" or (isinstance(actual, float) and math.isnan(actual))
+            )
             return (is_null, 3.0 if is_null else 0.0)
 
         if operator == "not_null":
-            is_not_null = actual is not None and actual != "" and not (isinstance(actual, float) and math.isnan(actual))
+            is_not_null = (
+                actual is not None
+                and actual != ""
+                and not (isinstance(actual, float) and math.isnan(actual))
+            )
             return (is_not_null, 2.5 if is_not_null else 0.0)
 
         actual_val = _safe_float(actual)
@@ -381,7 +394,11 @@ class RulesService:
 
         result = False
         sigma = 0.0
-        exp_f = float(expected) if isinstance(expected, (int, float)) and not isinstance(expected, bool) else 0.0
+        exp_f = (
+            float(expected)
+            if isinstance(expected, (int, float)) and not isinstance(expected, bool)
+            else 0.0
+        )
 
         if operator == ">":
             result = actual_val > exp_f
@@ -401,7 +418,9 @@ class RulesService:
                 sigma = (exp_f - actual_val) / max(abs(exp_f) * 0.1, 1)
         elif operator == "==":
             if isinstance(expected, bool):
-                result = bool(actual_val) == expected if actual_val is not None else actual == expected
+                result = (
+                    bool(actual_val) == expected if actual_val is not None else actual == expected
+                )
             else:
                 result = abs(actual_val - exp_f) < 0.001
             sigma = 3.0 if result else 0.0
