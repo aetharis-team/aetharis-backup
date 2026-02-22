@@ -1,5 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
 import ErrorBoundary from "./ErrorBoundary";
 
 function ThrowingChild({ shouldThrow }: { shouldThrow: boolean }) {
@@ -9,13 +11,17 @@ function ThrowingChild({ shouldThrow }: { shouldThrow: boolean }) {
   return <div>Child content</div>;
 }
 
+function wrap(ui: React.ReactElement) {
+  return render(<I18nextProvider i18n={testI18n}>{ui}</I18nextProvider>);
+}
+
 describe("ErrorBoundary", () => {
   beforeEach(() => {
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   it("renders children normally when no error", () => {
-    render(
+    wrap(
       <ErrorBoundary>
         <ThrowingChild shouldThrow={false} />
       </ErrorBoundary>,
@@ -24,7 +30,7 @@ describe("ErrorBoundary", () => {
   });
 
   it("renders fallback UI when child throws", () => {
-    render(
+    wrap(
       <ErrorBoundary>
         <ThrowingChild shouldThrow={true} />
       </ErrorBoundary>,
@@ -33,7 +39,7 @@ describe("ErrorBoundary", () => {
   });
 
   it("displays error message in fallback", () => {
-    render(
+    wrap(
       <ErrorBoundary>
         <ThrowingChild shouldThrow={true} />
       </ErrorBoundary>,
@@ -42,7 +48,7 @@ describe("ErrorBoundary", () => {
   });
 
   it("shows reload button in fallback", () => {
-    render(
+    wrap(
       <ErrorBoundary>
         <ThrowingChild shouldThrow={true} />
       </ErrorBoundary>,

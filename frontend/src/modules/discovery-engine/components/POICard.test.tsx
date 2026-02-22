@@ -30,7 +30,7 @@ describe("POICard", () => {
     );
     expect(screen.getByText(/85\.5/)).toBeInTheDocument();
     expect(screen.getByText(/High Proper Motion/)).toBeInTheDocument();
-    expect(screen.getAllByText("new").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText("New").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/83\.6331/)).toBeInTheDocument();
   });
 

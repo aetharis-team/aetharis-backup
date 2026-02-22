@@ -19,8 +19,8 @@ describe("AnomalyCard", () => {
       </I18nextProvider>
     );
     expect(screen.getByText("4.56")).toBeInTheDocument();
-    expect(screen.getByText("photometric")).toBeInTheDocument();
-    expect(screen.getByText("high")).toBeInTheDocument();
+    expect(screen.getByText("Photometric")).toBeInTheDocument();
+    expect(screen.getByText("High")).toBeInTheDocument();
   });
 
   it("disables interpret button when LLM is unavailable", () => {
