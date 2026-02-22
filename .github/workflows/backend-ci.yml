@@ -6,12 +6,14 @@ on:
     paths:
       - "backend/**"
       - "pyproject.toml"
+      - "requirements-ci.txt"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: [main]
     paths:
       - "backend/**"
       - "pyproject.toml"
+      - "requirements-ci.txt"
       - ".github/workflows/backend-ci.yml"
 
 jobs:
@@ -51,7 +53,7 @@ jobs:
           cache: pip
 
       - name: Install dependencies
-        run: pip install -e ".[dev]"
+        run: pip install -r requirements-ci.txt -e ".[dev]"
 
       - name: Ruff lint
         run: ruff check backend/

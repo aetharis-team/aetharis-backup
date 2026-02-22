@@ -57,7 +57,7 @@ describe("RuleCard", () => {
         <RuleCard rule={customRule} onToggle={vi.fn()} onDelete={onDelete} />
       </I18nextProvider>
     );
-    await user.click(screen.getByRole("button", { name: /delete/i }));
+    await user.click(screen.getByRole("button", { name: /remove/i }));
     expect(onDelete).toHaveBeenCalledWith("r1");
   });
 
