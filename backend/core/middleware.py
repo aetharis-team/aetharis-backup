@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from jwt.exceptions import PyJWTError
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
 from backend.core.base_module import ModuleTier
@@ -17,8 +18,6 @@ from backend.core.config import get_settings
 from backend.core.correlation import correlation_id_var
 from backend.core.quotas import resolve_module_from_path
 from backend.core.security import decode_token
-
-from jwt.exceptions import PyJWTError
 
 if TYPE_CHECKING:
     from backend.core.module_registry import ModuleRegistry

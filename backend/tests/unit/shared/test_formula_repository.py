@@ -334,7 +334,7 @@ class TestUpsert:
 
 
 @pytest.fixture
-async def test_user(test_session: AsyncSession) -> "User":
+async def test_user(test_session: AsyncSession) -> User:
     from backend.core.models import User, UserRole
     from backend.core.security import hash_password
 
@@ -345,7 +345,7 @@ async def test_user(test_session: AsyncSession) -> "User":
 
 
 @pytest.fixture
-async def test_user_2(test_session: AsyncSession) -> "User":
+async def test_user_2(test_session: AsyncSession) -> User:
     from backend.core.models import User, UserRole
     from backend.core.security import hash_password
 
@@ -364,7 +364,7 @@ class TestUserOverrides:
     """User formula override CRUD."""
 
     async def test_upsert_creates_new(
-        self, repo: FormulaRepository, test_user: "User"
+        self, repo: FormulaRepository, test_user: User
     ) -> None:
         override = await repo.upsert_user_override(
             test_user.id, "test.formula", {"k": 5000}
@@ -374,7 +374,7 @@ class TestUserOverrides:
         assert override.parameters == {"k": 5000}
 
     async def test_upsert_updates_existing(
-        self, repo: FormulaRepository, test_user: "User"
+        self, repo: FormulaRepository, test_user: User
     ) -> None:
         await repo.upsert_user_override(test_user.id, "test.formula", {"k": 5000})
         updated = await repo.upsert_user_override(test_user.id, "test.formula", {"k": 9999})
@@ -385,7 +385,7 @@ class TestUserOverrides:
         assert len(overrides) == 1
 
     async def test_get_user_override(
-        self, repo: FormulaRepository, test_user: "User"
+        self, repo: FormulaRepository, test_user: User
     ) -> None:
         await repo.upsert_user_override(test_user.id, "test.formula", {"k": 5000})
         found = await repo.get_user_override(test_user.id, "test.formula")
@@ -393,13 +393,13 @@ class TestUserOverrides:
         assert found.parameters == {"k": 5000}
 
     async def test_get_user_override_not_found(
-        self, repo: FormulaRepository, test_user: "User"
+        self, repo: FormulaRepository, test_user: User
     ) -> None:
         found = await repo.get_user_override(test_user.id, "nonexistent")
         assert found is None
 
     async def test_get_user_overrides_all(
-        self, repo: FormulaRepository, test_user: "User"
+        self, repo: FormulaRepository, test_user: User
     ) -> None:
         await repo.upsert_user_override(test_user.id, "test.a", {"x": 1})
         await repo.upsert_user_override(test_user.id, "test.b", {"y": 2})
@@ -409,13 +409,13 @@ class TestUserOverrides:
         assert keys == {"test.a", "test.b"}
 
     async def test_get_user_overrides_empty(
-        self, repo: FormulaRepository, test_user: "User"
+        self, repo: FormulaRepository, test_user: User
     ) -> None:
         overrides = await repo.get_user_overrides(test_user.id)
         assert overrides == []
 
     async def test_delete_user_override(
-        self, repo: FormulaRepository, test_user: "User"
+        self, repo: FormulaRepository, test_user: User
     ) -> None:
         await repo.upsert_user_override(test_user.id, "test.formula", {"k": 5000})
         deleted = await repo.delete_user_override(test_user.id, "test.formula")
@@ -425,13 +425,13 @@ class TestUserOverrides:
         assert found is None
 
     async def test_delete_nonexistent_returns_false(
-        self, repo: FormulaRepository, test_user: "User"
+        self, repo: FormulaRepository, test_user: User
     ) -> None:
         deleted = await repo.delete_user_override(test_user.id, "nonexistent")
         assert deleted is False
 
     async def test_isolation_between_users(
-        self, repo: FormulaRepository, test_user: "User", test_user_2: "User"
+        self, repo: FormulaRepository, test_user: User, test_user_2: User
     ) -> None:
         await repo.upsert_user_override(test_user.id, "test.shared", {"k": 100})
         await repo.upsert_user_override(test_user_2.id, "test.shared", {"k": 200})

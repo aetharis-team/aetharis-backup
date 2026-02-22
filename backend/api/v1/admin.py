@@ -211,7 +211,7 @@ async def trigger_pipeline(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Pipeline job not found",
-        )
+        ) from None
     return PipelineRunResponse.model_validate(run, from_attributes=True)
 
 
@@ -303,6 +303,6 @@ async def admin_purge_user(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
-        )
+        ) from None
     logger.info("AUDIT: action=user_purge admin=%s target=%s", admin.email, user_id)
     return {"message": f"User {user_id} purged"}

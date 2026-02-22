@@ -89,7 +89,7 @@ async def get_current_user(
     except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        )
+        ) from None
 
     if payload.get("type") != "access":
         raise HTTPException(
@@ -152,7 +152,7 @@ async def get_current_user_allow_inactive(
     except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        )
+        ) from None
 
     if payload.get("type") != "access":
         raise HTTPException(

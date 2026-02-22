@@ -16,7 +16,6 @@ from backend.core.cookies import (
     set_refresh_cookie,
 )
 from backend.core.deps import get_cache, get_current_user, get_current_user_allow_inactive, get_db
-from backend.shared.cache import RedisCache
 from backend.core.middleware import RateLimitDep
 from backend.core.models import User
 from backend.core.schemas import (
@@ -32,6 +31,7 @@ from backend.core.security import (
     hash_password,
     verify_password,
 )
+from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +125,7 @@ async def refresh(
     except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
-        )
+        ) from None
     if payload.get("type") != "refresh":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
@@ -133,11 +133,10 @@ async def refresh(
 
     # Check JTI blacklist (token revocation)
     old_jti = payload.get("jti")
-    if old_jti:
-        if await cache._redis.get(f"{_JTI_BLACKLIST_PREFIX}{old_jti}"):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
-            )
+    if old_jti and await cache._redis.get(f"{_JTI_BLACKLIST_PREFIX}{old_jti}"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
+        )
 
     email = payload.get("sub")
     if not email:

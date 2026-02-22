@@ -142,7 +142,7 @@ allowed-confusables = ["\u03c3"]
 [tool.ruff.lint.per-file-ignores]
 "backend/api/**/*.py" = ["ARG001"]
 "backend/modules/**/router.py" = ["ARG001"]
-"backend/tests/**/*.py" = ["ARG001", "ARG002"]
+"backend/tests/**/*.py" = ["ARG001", "ARG002", "TCH002"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["backend"]
