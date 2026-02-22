@@ -75,15 +75,19 @@ async def synthesize_results(
         )
 
     if "parallax_range" in data_summary:
-        context_parts.append(f"- Plage de parallaxe : {html_escape(str(data_summary['parallax_range']))}")
+        context_parts.append(
+            f"- Plage de parallaxe : {html_escape(str(data_summary['parallax_range']))}"
+        )
 
     if anomalies:
-        context_parts.extend([
-            "\nAnalyse des anomalies :",
-            f"- Sources avec anomalies : {anomalies.get('sources_with_anomalies', 0)} ({anomalies.get('anomaly_rate', 0):.1f}%)",
-            f"- Par type : {anomalies.get('by_type', {})}",
-            f"- Par severite : {anomalies.get('by_severity', {})}",
-        ])
+        context_parts.extend(
+            [
+                "\nAnalyse des anomalies :",
+                f"- Sources avec anomalies : {anomalies.get('sources_with_anomalies', 0)} ({anomalies.get('anomaly_rate', 0):.1f}%)",
+                f"- Par type : {anomalies.get('by_type', {})}",
+                f"- Par severite : {anomalies.get('by_severity', {})}",
+            ]
+        )
 
         if anomalies.get("top_anomalies"):
             context_parts.append("\nTop 3 anomalies :")
@@ -91,9 +95,7 @@ async def synthesize_results(
                 context_parts.append(
                     f"  {i}. Source {anom['source_id']} (score: {anom['score']:.0f})",
                 )
-                context_parts.extend([
-                    f"     - {a['description']}" for a in anom["anomalies"][:2]
-                ])
+                context_parts.extend([f"     - {a['description']}" for a in anom["anomalies"][:2]])
 
     context = "\n".join(context_parts)
 
@@ -133,8 +135,7 @@ async def interpret_anomaly(client: LLMClient, anomaly: dict[str, Any]) -> str:
 
     if details:
         detail_str = ", ".join(
-            f"{html_escape(str(k))}={html_escape(str(v))}"
-            for k, v in list(details.items())[:20]
+            f"{html_escape(str(k))}={html_escape(str(v))}" for k, v in list(details.items())[:20]
         )
         prompt_parts.append(f"Donnees: {detail_str}")
 

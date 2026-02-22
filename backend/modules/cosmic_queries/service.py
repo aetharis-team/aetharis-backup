@@ -86,9 +86,7 @@ class CatalogService:
                 "message": f"Unknown catalog: {catalog_name}",
             }
 
-        df = await self._vizier.query_catalog(
-            catalog_name.lower(), ra, dec, radius, limit
-        )
+        df = await self._vizier.query_catalog(catalog_name.lower(), ra, dec, radius, limit)
 
         if df.empty:
             return {
@@ -121,9 +119,7 @@ class CatalogService:
         limit: int = 500,
         offset: int = 0,
     ) -> dict[str, Any]:
-        results = await self._vizier.query_multiple_catalogs(
-            catalogs, ra, dec, radius, limit
-        )
+        results = await self._vizier.query_multiple_catalogs(catalogs, ra, dec, radius, limit)
 
         all_records: list[dict[str, Any]] = []
         for _cat_name, df in results.items():

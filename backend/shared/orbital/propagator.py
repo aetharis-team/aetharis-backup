@@ -37,13 +37,20 @@ async def propagate_orbit(
 
     loop = asyncio.get_running_loop()
     return await loop.run_in_executor(
-        None, _propagate_sync, tle_line1, tle_line2, hours_ahead, step_minutes,
+        None,
+        _propagate_sync,
+        tle_line1,
+        tle_line2,
+        hours_ahead,
+        step_minutes,
     )
 
 
 def _propagate_sync(
-    tle_line1: str, tle_line2: str,
-    hours_ahead: int, step_minutes: int,
+    tle_line1: str,
+    tle_line2: str,
+    hours_ahead: int,
+    step_minutes: int,
 ) -> list[dict[str, Any]]:
     sat = Satrec.twoline2rv(tle_line1, tle_line2, WGS84)
 
@@ -64,13 +71,15 @@ def _propagate_sync(
         lat, lon, alt_km = _teme_to_geodetic(r, current)
         velocity_km_s = math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2)
 
-        results.append({
-            "time": current.isoformat(),
-            "lat": round(lat, 4),
-            "lon": round(lon, 4),
-            "alt_km": round(alt_km, 2),
-            "velocity_km_s": round(velocity_km_s, 2),
-        })
+        results.append(
+            {
+                "time": current.isoformat(),
+                "lat": round(lat, 4),
+                "lon": round(lon, 4),
+                "alt_km": round(alt_km, 2),
+                "velocity_km_s": round(velocity_km_s, 2),
+            }
+        )
 
         current += timedelta(minutes=step_minutes)
 
@@ -100,13 +109,20 @@ async def check_visibility(
     return await loop.run_in_executor(
         None,
         _check_visibility_sync,
-        tle_line1, tle_line2, observer_lat, observer_lon, observer_alt_m,
+        tle_line1,
+        tle_line2,
+        observer_lat,
+        observer_lon,
+        observer_alt_m,
     )
 
 
 def _check_visibility_sync(
-    tle_line1: str, tle_line2: str,
-    observer_lat: float, observer_lon: float, observer_alt_m: float,
+    tle_line1: str,
+    tle_line2: str,
+    observer_lat: float,
+    observer_lon: float,
+    observer_alt_m: float,
 ) -> dict[str, Any]:
     if observer_alt_m < 0:
         observer_alt_m = 0
@@ -135,9 +151,9 @@ def _check_visibility_sync(
     # Topocentric: vector from observer to satellite in ITRS
     sat_xyz = itrs_coord.cartesian.xyz.to(u.m).value
     obs_xyz = obs_loc.geocentric
-    obs_xyz_m = np.array([obs_xyz[0].to(u.m).value,
-                          obs_xyz[1].to(u.m).value,
-                          obs_xyz[2].to(u.m).value])
+    obs_xyz_m = np.array(
+        [obs_xyz[0].to(u.m).value, obs_xyz[1].to(u.m).value, obs_xyz[2].to(u.m).value]
+    )
     diff = sat_xyz - obs_xyz_m
 
     # Distance
@@ -189,13 +205,17 @@ def _teme_to_geodetic(
     """Convert TEME position to geodetic (lat, lon, alt_km)."""
     t = Time(dt)
     teme_cart = CartesianRepresentation(
-        r_teme_km[0] * u.km, r_teme_km[1] * u.km, r_teme_km[2] * u.km,
+        r_teme_km[0] * u.km,
+        r_teme_km[1] * u.km,
+        r_teme_km[2] * u.km,
     )
     teme_coord = TEME(teme_cart, obstime=t)
     itrs_coord = teme_coord.transform_to(ITRS(obstime=t))
 
     loc = EarthLocation.from_geocentric(
-        itrs_coord.cartesian.x, itrs_coord.cartesian.y, itrs_coord.cartesian.z,
+        itrs_coord.cartesian.x,
+        itrs_coord.cartesian.y,
+        itrs_coord.cartesian.z,
     )
 
     lat = float(loc.lat.deg)

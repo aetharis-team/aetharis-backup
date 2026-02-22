@@ -86,7 +86,10 @@ async def check_visibility(
     """Check satellite visibility from an observer location."""
     svc = _build_service(db, cache)
     return await svc.check_satellite_visibility(
-        norad_id, body.observer_lat, body.observer_lon, body.observer_alt,
+        norad_id,
+        body.observer_lat,
+        body.observer_lon,
+        body.observer_alt,
     )
 
 

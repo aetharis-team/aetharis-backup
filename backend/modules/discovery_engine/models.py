@@ -26,9 +26,7 @@ class DiscoveryRule(Base):
 
     __tablename__ = "de_discovery_rules"
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_de_rule_user_name"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_de_rule_user_name"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID | None] = mapped_column(

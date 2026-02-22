@@ -26,9 +26,9 @@ def get_altitude_from_tle(tle_line2: str) -> float | None:
             return None
 
         period_seconds = (MINUTES_PER_DAY / mean_motion) * 60.0
-        semi_major_axis_km: float = (
-            period_seconds**2 * EARTH_MU / (4.0 * math.pi**2)
-        ) ** (1.0 / 3.0)
+        semi_major_axis_km: float = (period_seconds**2 * EARTH_MU / (4.0 * math.pi**2)) ** (
+            1.0 / 3.0
+        )
 
         return semi_major_axis_km - EARTH_RADIUS_KM
 
@@ -74,9 +74,7 @@ def get_orbit_info(tle_line1: str, tle_line2: str) -> dict[str, Any]:  # noqa: A
 
         period = MINUTES_PER_DAY / mean_motion
 
-        semi_major_axis_km = (
-            (period * 60.0 / (2.0 * math.pi)) ** 2 * EARTH_MU
-        ) ** (1.0 / 3.0)
+        semi_major_axis_km = ((period * 60.0 / (2.0 * math.pi)) ** 2 * EARTH_MU) ** (1.0 / 3.0)
         altitude_km = semi_major_axis_km - EARTH_RADIUS_KM
 
         if altitude_km < 2000:

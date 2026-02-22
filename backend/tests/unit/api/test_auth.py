@@ -34,9 +34,7 @@ class TestRegister:
         resp = await test_client.post("/api/v1/auth/register", json=payload)
         assert resp.status_code == 201
 
-    async def test_register_duplicate_email_no_info_leak(
-        self, test_client: AsyncClient
-    ) -> None:
+    async def test_register_duplicate_email_no_info_leak(self, test_client: AsyncClient) -> None:
         """SEC-3: response for duplicate email must not reveal the email exists."""
         payload = {"email": "leak@example.com", "password": "securepass123", "consent": True}
         resp1 = await test_client.post("/api/v1/auth/register", json=payload)
@@ -63,9 +61,7 @@ class TestRegister:
 class TestLogin:
     """POST /api/v1/auth/login -- SEC-1: refresh in cookie, access in body."""
 
-    async def test_login_success_200(
-        self, test_client: AsyncClient, test_user: User
-    ) -> None:
+    async def test_login_success_200(self, test_client: AsyncClient, test_user: User) -> None:
         resp = await test_client.post(
             "/api/v1/auth/login",
             json={"email": "testuser@example.com", "password": "testpass123"},
@@ -167,9 +163,7 @@ class TestRefresh:
         assert "access_token" in data
         assert "refresh_token" not in data
 
-    async def test_refresh_without_cookie_returns_401(
-        self, test_client: AsyncClient
-    ) -> None:
+    async def test_refresh_without_cookie_returns_401(self, test_client: AsyncClient) -> None:
         """SEC-1: refresh without cookie must return 401."""
         resp = await test_client.post("/api/v1/auth/refresh")
         assert resp.status_code == 401
@@ -215,9 +209,7 @@ class TestLogout:
 class TestMe:
     """GET /api/v1/auth/me"""
 
-    async def test_me_authenticated_200(
-        self, test_client: AsyncClient, test_user: User
-    ) -> None:
+    async def test_me_authenticated_200(self, test_client: AsyncClient, test_user: User) -> None:
         token = create_access_token(test_user.email, SECRET)
         resp = await test_client.get(
             "/api/v1/auth/me",

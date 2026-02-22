@@ -66,7 +66,8 @@ def install_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AetharisError)
     async def aetharis_error_handler(
-        request: Request, exc: AetharisError,
+        request: Request,
+        exc: AetharisError,
     ) -> JSONResponse:
         return JSONResponse(
             status_code=exc.status_code,
@@ -75,7 +76,8 @@ def install_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def generic_error_handler(
-        request: Request, exc: Exception,
+        request: Request,
+        exc: Exception,
     ) -> JSONResponse:
         logger.exception("Unhandled exception: %s", exc)
         return JSONResponse(

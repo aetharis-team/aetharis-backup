@@ -134,17 +134,13 @@ class TestStaleCache:
         await fake_redis.set(raw_key, json.dumps(payload))
         # Factory fails -- should fall back to stale
         factory = AsyncMock(side_effect=ValueError("network down"))
-        result = await cache.get_or_set(
-            "vizier", "star_42", factory, ttl=60, allow_stale=True
-        )
+        result = await cache.get_or_set("vizier", "star_42", factory, ttl=60, allow_stale=True)
         assert result == {"mag": 12.5}
 
     async def test_get_or_set_no_stale_raises(self, cache: RedisCache) -> None:
         factory = AsyncMock(side_effect=ValueError("network down"))
         with pytest.raises(ValueError, match="network down"):
-            await cache.get_or_set(
-                "vizier", "star_42", factory, ttl=60, allow_stale=True
-            )
+            await cache.get_or_set("vizier", "star_42", factory, ttl=60, allow_stale=True)
 
 
 class TestKeyPrefixing:

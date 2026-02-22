@@ -10,8 +10,12 @@ from backend.shared.external_catalogs.matcher import CatalogMatcher, CrossMatchR
 
 def _match(name: str, ra: float, dec: float, source: str = "simbad") -> ExternalMatch:
     return ExternalMatch(
-        name=name, ra=ra, dec=dec, magnitude=10.0,
-        object_type="Star", source=source,
+        name=name,
+        ra=ra,
+        dec=dec,
+        magnitude=10.0,
+        object_type="Star",
+        source=source,
     )
 
 
@@ -25,8 +29,11 @@ class FakeSource(ExternalCatalogSource):
         return self._name
 
     async def query_region(
-        self, ra: float, dec: float,
-        radius_deg: float = 0.05, limit: int = 100,
+        self,
+        ra: float,
+        dec: float,
+        radius_deg: float = 0.05,
+        limit: int = 100,
     ) -> list[ExternalMatch]:
         return self._results
 
@@ -97,10 +104,13 @@ class TestMatchPosition:
         assert results[0].separation_arcsec <= results[1].separation_arcsec
 
     async def test_sorted_by_separation(self):
-        source = FakeSource("test", [
-            _match("Far", 180.001, 45.0),
-            _match("Close", 180.0001, 45.0),
-        ])
+        source = FakeSource(
+            "test",
+            [
+                _match("Far", 180.001, 45.0),
+                _match("Close", 180.0001, 45.0),
+            ],
+        )
         matcher = CatalogMatcher(sources=[source])
         results = await matcher.match_position(180.0, 45.0)
         assert results[0].match.name == "Close"

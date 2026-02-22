@@ -55,8 +55,13 @@ class TestPOICrud:
     @pytest.mark.anyio
     async def test_get_poi(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
-            user_id=user_id, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=0,
+            dec=0,
+            source_data={},
         )
         fetched = await svc.get_poi(poi.id)
         assert fetched is not None
@@ -69,8 +74,13 @@ class TestPOICrud:
     @pytest.mark.anyio
     async def test_update_status(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
-            user_id=user_id, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=0,
+            dec=0,
+            source_data={},
         )
         result = await svc.update_poi_status(poi.id, "reviewed", notes="OK")
         assert result is True
@@ -88,8 +98,13 @@ class TestPOICrud:
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         poi = await svc.create_poi(
-            user_id=user_id, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=0,
+            dec=0,
+            source_data={},
         )
         result = await svc.update_poi_interpretation(poi.id, "Likely white dwarf")
         assert result is True
@@ -103,8 +118,13 @@ class TestPOICrud:
     @pytest.mark.anyio
     async def test_delete_poi(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
-            user_id=user_id, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=0,
+            dec=0,
+            source_data={},
         )
         assert await svc.delete_poi(poi.id) is True
         assert await svc.get_poi(poi.id) is None
@@ -123,8 +143,14 @@ class TestBatchCreation:
     @pytest.mark.anyio
     async def test_batch_create(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         data = [
-            {"source_id": f"s{i}", "rule_id": db_rule.id, "rule_name": "r",
-             "ra": i * 10.0, "dec": i * 5.0, "source_data": {}}
+            {
+                "source_id": f"s{i}",
+                "rule_id": db_rule.id,
+                "rule_name": "r",
+                "ra": i * 10.0,
+                "dec": i * 5.0,
+                "source_data": {},
+            }
             for i in range(3)
         ]
         count = await svc.create_pois_batch(data, user_id=user_id)
@@ -135,8 +161,14 @@ class TestBatchCreation:
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         data = [
-            {"source_id": "dup", "rule_id": db_rule.id, "rule_name": "r",
-             "ra": 10.0, "dec": 20.0, "source_data": {}},
+            {
+                "source_id": "dup",
+                "rule_id": db_rule.id,
+                "rule_name": "r",
+                "ra": 10.0,
+                "dec": 20.0,
+                "source_data": {},
+            },
         ]
         count1 = await svc.create_pois_batch(data, user_id=user_id)
         assert count1 == 1
@@ -154,8 +186,14 @@ class TestListAndFilter:
     async def test_list_pois(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         for i in range(3):
             await svc.create_poi(
-                user_id=user_id, source_id=f"s{i}", rule_id=db_rule.id,
-                rule_name="r", score=float(i * 30), ra=0, dec=0, source_data={},
+                user_id=user_id,
+                source_id=f"s{i}",
+                rule_id=db_rule.id,
+                rule_name="r",
+                score=float(i * 30),
+                ra=0,
+                dec=0,
+                source_data={},
             )
         pois = await svc.list_pois(user_id=user_id)
         assert len(pois) == 3
@@ -167,13 +205,23 @@ class TestListAndFilter:
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         poi = await svc.create_poi(
-            user_id=user_id, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=0,
+            dec=0,
+            source_data={},
         )
         await svc.update_poi_status(poi.id, "reviewed")
         await svc.create_poi(
-            user_id=user_id, source_id="s2", rule_id=db_rule.id,
-            rule_name="r", ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="s2",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=0,
+            dec=0,
+            source_data={},
         )
         reviewed = await svc.list_pois(user_id=user_id, status="reviewed")
         assert len(reviewed) == 1
@@ -183,12 +231,24 @@ class TestListAndFilter:
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         await svc.create_poi(
-            user_id=user_id, source_id="lo", rule_id=db_rule.id,
-            rule_name="r", score=20, ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="lo",
+            rule_id=db_rule.id,
+            rule_name="r",
+            score=20,
+            ra=0,
+            dec=0,
+            source_data={},
         )
         await svc.create_poi(
-            user_id=user_id, source_id="hi", rule_id=db_rule.id,
-            rule_name="r", score=80, ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="hi",
+            rule_id=db_rule.id,
+            rule_name="r",
+            score=80,
+            ra=0,
+            dec=0,
+            source_data={},
         )
         pois = await svc.list_pois(user_id=user_id, min_score=50)
         assert len(pois) == 1
@@ -200,8 +260,13 @@ class TestListAndFilter:
     ):
         for i in range(5):
             await svc.create_poi(
-                user_id=user_id, source_id=f"s{i}", rule_id=db_rule.id,
-                rule_name="r", ra=0, dec=0, source_data={},
+                user_id=user_id,
+                source_id=f"s{i}",
+                rule_id=db_rule.id,
+                rule_name="r",
+                ra=0,
+                dec=0,
+                source_data={},
             )
         page1 = await svc.list_pois(user_id=user_id, limit=2, offset=0)
         page2 = await svc.list_pois(user_id=user_id, limit=2, offset=2)
@@ -209,14 +274,17 @@ class TestListAndFilter:
         assert len(page2) == 2
 
     @pytest.mark.anyio
-    async def test_list_other_user_isolated(
-        self, svc: POIService, db_rule: DiscoveryRule
-    ):
+    async def test_list_other_user_isolated(self, svc: POIService, db_rule: DiscoveryRule):
         user1 = uuid.uuid4()
         user2 = uuid.uuid4()
         await svc.create_poi(
-            user_id=user1, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", ra=0, dec=0, source_data={},
+            user_id=user1,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=0,
+            dec=0,
+            source_data={},
         )
         pois = await svc.list_pois(user_id=user2)
         assert len(pois) == 0
@@ -239,12 +307,24 @@ class TestStats:
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         await svc.create_poi(
-            user_id=user_id, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", score=60, ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            score=60,
+            ra=0,
+            dec=0,
+            source_data={},
         )
         poi2 = await svc.create_poi(
-            user_id=user_id, source_id="s2", rule_id=db_rule.id,
-            rule_name="r", score=80, ra=0, dec=0, source_data={},
+            user_id=user_id,
+            source_id="s2",
+            rule_id=db_rule.id,
+            rule_name="r",
+            score=80,
+            ra=0,
+            dec=0,
+            source_data={},
         )
         await svc.update_poi_status(poi2.id, "reviewed")
 
@@ -264,9 +344,11 @@ class TestRulesDB:
     @pytest.mark.anyio
     async def test_save_rule(self, svc: POIService, user_id: uuid.UUID):
         rule = await svc.save_rule(
-            user_id=user_id, name="custom_1",
+            user_id=user_id,
+            name="custom_1",
             conditions=[{"field": "bp_rp", "operator": ">", "value": 4.5}],
-            priority="high", tags=["test"],
+            priority="high",
+            tags=["test"],
         )
         assert rule.id is not None
         assert rule.name == "custom_1"
@@ -274,7 +356,10 @@ class TestRulesDB:
     @pytest.mark.anyio
     async def test_get_rule(self, svc: POIService, user_id: uuid.UUID):
         rule = await svc.save_rule(
-            user_id=user_id, name="r1", conditions=[], priority="medium",
+            user_id=user_id,
+            name="r1",
+            conditions=[],
+            priority="medium",
         )
         fetched = await svc.get_rule(rule.id)
         assert fetched is not None
@@ -335,9 +420,14 @@ class TestExternalPOI:
     @pytest.mark.anyio
     async def test_create_external_poi(self, svc: POIService, user_id: uuid.UUID):
         epoi = await svc.create_external_poi(
-            user_id=user_id, external_id="SIMBAD:HD 123",
-            source="simbad", ra=120.0, dec=-30.0, name="HD 123",
-            object_type="Star", magnitude=8.5,
+            user_id=user_id,
+            external_id="SIMBAD:HD 123",
+            source="simbad",
+            ra=120.0,
+            dec=-30.0,
+            name="HD 123",
+            object_type="Star",
+            magnitude=8.5,
         )
         assert epoi.id is not None
         assert epoi.external_id == "SIMBAD:HD 123"
@@ -345,8 +435,13 @@ class TestExternalPOI:
     @pytest.mark.anyio
     async def test_batch_create_external(self, svc: POIService, user_id: uuid.UUID):
         data = [
-            {"external_id": f"SIMBAD:X{i}", "source": "simbad",
-             "ra": 10.0 + i, "dec": 20.0, "name": f"X{i}"}
+            {
+                "external_id": f"SIMBAD:X{i}",
+                "source": "simbad",
+                "ra": 10.0 + i,
+                "dec": 20.0,
+                "name": f"X{i}",
+            }
             for i in range(3)
         ]
         count = await svc.create_external_pois_batch(data, user_id=user_id)
@@ -355,12 +450,20 @@ class TestExternalPOI:
     @pytest.mark.anyio
     async def test_find_nearby(self, svc: POIService, user_id: uuid.UUID):
         await svc.create_external_poi(
-            user_id=user_id, external_id="NEAR", source="simbad",
-            ra=10.0, dec=20.0, name="Near",
+            user_id=user_id,
+            external_id="NEAR",
+            source="simbad",
+            ra=10.0,
+            dec=20.0,
+            name="Near",
         )
         await svc.create_external_poi(
-            user_id=user_id, external_id="FAR", source="simbad",
-            ra=100.0, dec=80.0, name="Far",
+            user_id=user_id,
+            external_id="FAR",
+            source="simbad",
+            ra=100.0,
+            dec=80.0,
+            name="Far",
         )
         nearby = await svc.find_nearby_external(
             user_id=user_id, ra=10.01, dec=20.01, radius_deg=0.1
@@ -369,20 +472,29 @@ class TestExternalPOI:
         assert nearby[0].external_id == "NEAR"
 
     @pytest.mark.anyio
-    async def test_link_match(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    async def test_link_match(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
-            user_id=user_id, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", ra=10.0, dec=20.0, source_data={},
+            user_id=user_id,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=10.0,
+            dec=20.0,
+            source_data={},
         )
         epoi = await svc.create_external_poi(
-            user_id=user_id, external_id="SIMBAD:M1", source="simbad",
-            ra=10.0, dec=20.0, name="M1",
+            user_id=user_id,
+            external_id="SIMBAD:M1",
+            source="simbad",
+            ra=10.0,
+            dec=20.0,
+            name="M1",
         )
         match = await svc.link_match(
-            poi_id=poi.id, external_poi_id=epoi.id,
-            separation_arcsec=1.5, confidence=0.95,
+            poi_id=poi.id,
+            external_poi_id=epoi.id,
+            separation_arcsec=1.5,
+            confidence=0.95,
         )
         assert match.separation_arcsec == 1.5
 
@@ -391,16 +503,27 @@ class TestExternalPOI:
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         poi = await svc.create_poi(
-            user_id=user_id, source_id="s1", rule_id=db_rule.id,
-            rule_name="r", ra=10.0, dec=20.0, source_data={},
+            user_id=user_id,
+            source_id="s1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=10.0,
+            dec=20.0,
+            source_data={},
         )
         epoi = await svc.create_external_poi(
-            user_id=user_id, external_id="SIMBAD:M2", source="simbad",
-            ra=10.0, dec=20.0, name="M2",
+            user_id=user_id,
+            external_id="SIMBAD:M2",
+            source="simbad",
+            ra=10.0,
+            dec=20.0,
+            name="M2",
         )
         await svc.link_match(
-            poi_id=poi.id, external_poi_id=epoi.id,
-            separation_arcsec=2.0, confidence=0.9,
+            poi_id=poi.id,
+            external_poi_id=epoi.id,
+            separation_arcsec=2.0,
+            confidence=0.9,
         )
         matches = await svc.get_matches_for_poi(poi.id)
         assert len(matches) == 1

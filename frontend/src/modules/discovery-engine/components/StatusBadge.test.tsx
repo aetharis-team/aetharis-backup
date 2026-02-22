@@ -11,7 +11,7 @@ describe("StatusBadge", () => {
         <StatusBadge status="new" />
       </I18nextProvider>
     );
-    expect(screen.getByText("new")).toBeInTheDocument();
+    expect(screen.getByText("New")).toBeInTheDocument();
   });
 
   it("applies signal color for new status", () => {
@@ -20,7 +20,7 @@ describe("StatusBadge", () => {
         <StatusBadge status="new" />
       </I18nextProvider>
     );
-    expect(screen.getByText("new")).toHaveClass("text-signal");
+    expect(screen.getByText("New")).toHaveClass("text-signal");
   });
 
   it("applies emission color for reviewed status", () => {
@@ -29,7 +29,7 @@ describe("StatusBadge", () => {
         <StatusBadge status="reviewed" />
       </I18nextProvider>
     );
-    expect(screen.getByText("reviewed")).toHaveClass("text-emission");
+    expect(screen.getByText("Reviewed")).toHaveClass("text-emission");
   });
 
   it("applies frost color for archived status", () => {
@@ -38,7 +38,7 @@ describe("StatusBadge", () => {
         <StatusBadge status="archived" />
       </I18nextProvider>
     );
-    expect(screen.getByText("archived")).toHaveClass("text-frost");
+    expect(screen.getByText("Archived")).toHaveClass("text-frost");
   });
 
   it("applies flare color for false_positive status", () => {
@@ -47,6 +47,6 @@ describe("StatusBadge", () => {
         <StatusBadge status="false_positive" />
       </I18nextProvider>
     );
-    expect(screen.getByText("false_positive")).toHaveClass("text-flare");
+    expect(screen.getByText("False Positive")).toHaveClass("text-flare");
   });
 });

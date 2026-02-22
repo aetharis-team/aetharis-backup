@@ -87,7 +87,9 @@ class TestFormulaModel:
         test_session.add(f)
         await test_session.flush()
 
-        result = await test_session.execute(select(Formula).where(Formula.key == "launch_risk.debris"))
+        result = await test_session.execute(
+            select(Formula).where(Formula.key == "launch_risk.debris")
+        )
         loaded = result.scalar_one()
         assert loaded.name == "Debris density"
         assert loaded.parameters["k"]["default"] == 2500
@@ -309,9 +311,7 @@ class TestUserFormulaOverrideModel:
         test_session.add(user)
         await test_session.flush()
 
-        override = UserFormulaOverride(
-            user_id=user.id, formula_key="test.def", parameters={}
-        )
+        override = UserFormulaOverride(user_id=user.id, formula_key="test.def", parameters={})
         test_session.add(override)
         await test_session.flush()
 

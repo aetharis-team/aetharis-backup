@@ -81,13 +81,15 @@ class TestPhotometricAnomalies:
         # Set Gaia G very different from expected
         gaia_g = expected_g + 2.0  # 2 mag off
 
-        df = pd.DataFrame({
-            "source_id": ["s1"],
-            "phot_g_mean_mag": [gaia_g],
-            "bp_rp": [bp_rp],
-            "sdss_g": [sdss_g],
-            "sdss_r": [sdss_r],
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": ["s1"],
+                "phot_g_mean_mag": [gaia_g],
+                "bp_rp": [bp_rp],
+                "sdss_g": [sdss_g],
+                "sdss_r": [sdss_r],
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_photometric_anomalies(df, sigma_threshold=3.0)
         assert len(anomalies) >= 1
@@ -100,12 +102,14 @@ class TestPhotometricAnomalies:
         k_mag = 8.0
         # actual G-K = 4.0, expected ~ 2.78, delta ~ 1.22, sigma ~ 1.22/0.0855 ~ 14.3
 
-        df = pd.DataFrame({
-            "source_id": ["s1"],
-            "phot_g_mean_mag": [gaia_g],
-            "bp_rp": [bp_rp],
-            "k_mag": [k_mag],
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": ["s1"],
+                "phot_g_mean_mag": [gaia_g],
+                "bp_rp": [bp_rp],
+                "k_mag": [k_mag],
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_photometric_anomalies(df, sigma_threshold=3.0)
         assert len(anomalies) >= 1
@@ -124,14 +128,16 @@ class TestAstrometricAnomalies:
     def test_astrometric_vectorized(self):
         """Large positional discrepancy should be detected."""
         n = 10
-        df = pd.DataFrame({
-            "source_id": [f"s{i}" for i in range(n)],
-            "ra": [10.0] * n,
-            "dec": [41.0] * n,
-            "pmra": [0.0] * n,
-            "pmdec": [0.0] * n,
-            "xmatch_dist_arcsec": [0.1] * 8 + [5.0, 8.0],  # 2 outliers
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": [f"s{i}" for i in range(n)],
+                "ra": [10.0] * n,
+                "dec": [41.0] * n,
+                "pmra": [0.0] * n,
+                "pmdec": [0.0] * n,
+                "xmatch_dist_arcsec": [0.1] * 8 + [5.0, 8.0],  # 2 outliers
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_astrometric_anomalies(df, sigma_threshold=3.0)
         assert len(anomalies) >= 1
@@ -149,41 +155,52 @@ class TestAstrometricAnomalies:
 class TestColorAnomalies:
     def test_extreme_blue(self):
         """BP-RP < -0.5 should be flagged."""
-        df = pd.DataFrame({
-            "source_id": ["blue_star"],
-            "bp_rp": [-1.5],
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": ["blue_star"],
+                "bp_rp": [-1.5],
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_color_anomalies(df, sigma_threshold=1.0)
         assert len(anomalies) == 1
-        assert "blue" in anomalies[0].description.lower() or "color" in anomalies[0].description.lower()
+        assert (
+            "blue" in anomalies[0].description.lower()
+            or "color" in anomalies[0].description.lower()
+        )
 
     def test_extreme_red(self):
         """BP-RP > 5.0 should be flagged."""
-        df = pd.DataFrame({
-            "source_id": ["red_star"],
-            "bp_rp": [6.0],
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": ["red_star"],
+                "bp_rp": [6.0],
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_color_anomalies(df, sigma_threshold=1.0)
         assert len(anomalies) == 1
 
     def test_normal_color(self):
         """BP-RP in [0, 3] is normal, should not be flagged."""
-        df = pd.DataFrame({
-            "source_id": ["normal"],
-            "bp_rp": [1.5],
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": ["normal"],
+                "bp_rp": [1.5],
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_color_anomalies(df, sigma_threshold=3.0)
         assert len(anomalies) == 0
 
     def test_inf_bp_rp_skipped(self):
         """Infinite BP-RP values should be skipped (BUG-10)."""
-        df = pd.DataFrame({
-            "source_id": ["inf_star"],
-            "bp_rp": [float("inf")],
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": ["inf_star"],
+                "bp_rp": [float("inf")],
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_color_anomalies(df, sigma_threshold=3.0)
         assert len(anomalies) == 0
@@ -195,11 +212,13 @@ class TestColorAnomalies:
 class TestMissingCrossmatch:
     def test_bright_missing_2mass(self):
         """G < 16 without 2MASS should be flagged."""
-        df = pd.DataFrame({
-            "source_id": ["bright"],
-            "phot_g_mean_mag": [14.0],
-            "k_mag": [float("nan")],
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": ["bright"],
+                "phot_g_mean_mag": [14.0],
+                "k_mag": [float("nan")],
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_missing_crossmatch(df)
         assert len(anomalies) >= 1
@@ -207,10 +226,12 @@ class TestMissingCrossmatch:
 
     def test_faint_no_flag(self):
         """G > 18 without SDSS should NOT be flagged."""
-        df = pd.DataFrame({
-            "source_id": ["faint"],
-            "phot_g_mean_mag": [19.0],
-        })
+        df = pd.DataFrame(
+            {
+                "source_id": ["faint"],
+                "phot_g_mean_mag": [19.0],
+            }
+        )
         svc = AnomalyService()
         anomalies = svc.detect_missing_crossmatch(df)
         assert len(anomalies) == 0
@@ -263,11 +284,13 @@ class TestAnalyzeFullPipeline:
     def test_top_anomalies_sorted_by_score(self):
         data = []
         for i in range(5):
-            data.append({
-                "source_id": f"s{i}",
-                "phot_g_mean_mag": 12.0,
-                "bp_rp": -3.0 - i,  # increasingly extreme
-            })
+            data.append(
+                {
+                    "source_id": f"s{i}",
+                    "phot_g_mean_mag": 12.0,
+                    "bp_rp": -3.0 - i,  # increasingly extreme
+                }
+            )
         svc = AnomalyService()
         result = svc.analyze_crossmatch_data(data, sigma_threshold=1.0)
         if result["top_anomalies"]:

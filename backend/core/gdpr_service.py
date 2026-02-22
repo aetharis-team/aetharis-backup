@@ -43,9 +43,7 @@ class GDPRService:
         }
 
         api_keys = await self._query_rows(db, ApiKey, user_id, ["id", "name", "created_at"])
-        settings = await self._query_rows(
-            db, UserSettings, user_id, ["id", "enabled_modules"]
-        )
+        settings = await self._query_rows(db, UserSettings, user_id, ["id", "enabled_modules"])
         query_history = await self._query_rows(
             db,
             QueryHistory,

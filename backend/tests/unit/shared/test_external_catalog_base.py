@@ -76,8 +76,12 @@ class TestExternalMatch:
 
     def test_to_dict_none_extra(self):
         m = ExternalMatch(
-            name="Test", ra=0.0, dec=0.0, magnitude=None,
-            object_type="Star", source="simbad",
+            name="Test",
+            ra=0.0,
+            dec=0.0,
+            magnitude=None,
+            object_type="Star",
+            source="simbad",
         )
         d = m.to_dict()
         assert d["extra_data"] is None
@@ -107,8 +111,11 @@ class TestExternalCatalogSourceABC:
                 return "test"
 
             async def query_region(
-                self, ra: float, dec: float,
-                radius_deg: float = 0.05, limit: int = 100,
+                self,
+                ra: float,
+                dec: float,
+                radius_deg: float = 0.05,
+                limit: int = 100,
             ) -> list[ExternalMatch]:
                 return []
 

@@ -25,8 +25,12 @@ def _make_poi(source_id="s1", ra=180.0, dec=45.0):
 def _make_cross_result(name="HD 123", source="simbad", sep=1.5, conf=0.95):
     """Create a CrossMatchResult."""
     match = ExternalMatch(
-        name=name, ra=180.0, dec=45.0, magnitude=8.5,
-        object_type="Star", source=source,
+        name=name,
+        ra=180.0,
+        dec=45.0,
+        magnitude=8.5,
+        object_type="Star",
+        source=source,
     )
     return CrossMatchResult(match=match, separation_arcsec=sep, confidence=conf)
 
@@ -37,10 +41,12 @@ class TestMatchPOI:
     @pytest.mark.anyio
     async def test_match_poi_success(self):
         matcher = AsyncMock()
-        matcher.match_position = AsyncMock(return_value=[
-            _make_cross_result("HD 123", "simbad", 1.5, 0.95),
-            _make_cross_result("V* AB Aur", "vsx", 3.0, 0.70),
-        ])
+        matcher.match_position = AsyncMock(
+            return_value=[
+                _make_cross_result("HD 123", "simbad", 1.5, 0.95),
+                _make_cross_result("V* AB Aur", "vsx", 3.0, 0.70),
+            ]
+        )
         svc = MagicMock()
 
         dm = DiscoveryMatcher(matcher, svc)
@@ -77,9 +83,11 @@ class TestMatchPOI:
     @pytest.mark.anyio
     async def test_match_poi_external_id_format(self):
         matcher = AsyncMock()
-        matcher.match_position = AsyncMock(return_value=[
-            _make_cross_result("RR Lyr", "vsx", 2.0, 0.80),
-        ])
+        matcher.match_position = AsyncMock(
+            return_value=[
+                _make_cross_result("RR Lyr", "vsx", 2.0, 0.80),
+            ]
+        )
         svc = MagicMock()
 
         dm = DiscoveryMatcher(matcher, svc)
@@ -90,12 +98,18 @@ class TestMatchPOI:
     async def test_match_poi_preserves_coordinates(self):
         matcher = AsyncMock()
         match = ExternalMatch(
-            name="Test", ra=180.5, dec=45.5, magnitude=None,
-            object_type="Galaxy", source="simbad",
+            name="Test",
+            ra=180.5,
+            dec=45.5,
+            magnitude=None,
+            object_type="Galaxy",
+            source="simbad",
         )
-        matcher.match_position = AsyncMock(return_value=[
-            CrossMatchResult(match=match, separation_arcsec=5.0, confidence=0.70),
-        ])
+        matcher.match_position = AsyncMock(
+            return_value=[
+                CrossMatchResult(match=match, separation_arcsec=5.0, confidence=0.70),
+            ]
+        )
         svc = MagicMock()
 
         dm = DiscoveryMatcher(matcher, svc)

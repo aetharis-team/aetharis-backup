@@ -32,11 +32,11 @@ logger = logging.getLogger(__name__)
 class _RiskFactors:
     """Breakdown of risk factors (each 0-max_points)."""
 
-    debris_density: float = 0.0      # 0-25
+    debris_density: float = 0.0  # 0-25
     collision_probability: float = 0.0  # 0-30
     conjunction_events: float = 0.0  # 0-20
     orbital_congestion: float = 0.0  # 0-15
-    temporal: float = 0.0            # 0-10
+    temporal: float = 0.0  # 0-10
 
     @property
     def total(self) -> float:
@@ -82,9 +82,7 @@ class RiskService:
     # -- Risk level -----------------------------------------------------------
 
     @staticmethod
-    def get_risk_level(
-        score: float, formulas: FormulaProvider | None = None
-    ) -> str:
+    def get_risk_level(score: float, formulas: FormulaProvider | None = None) -> str:
         """Determine risk level from score."""
         k = "launch_risk.risk_level_thresholds"
         low = _fc(formulas, k, "low", 20)
@@ -156,9 +154,7 @@ class RiskService:
         """Generate simplified launch ascent trajectory points."""
         lat = launch_site.get("lat", 0)
         lon = launch_site.get("lon", 0)
-        target_alt = (
-            target_orbit.get("alt_min", 400) + target_orbit.get("alt_max", 450)
-        ) / 2
+        target_alt = (target_orbit.get("alt_min", 400) + target_orbit.get("alt_max", 450)) / 2
         inc = target_orbit.get("typical_inc", 51.6)
 
         # Launch azimuth from inclination geometry
@@ -192,13 +188,15 @@ class RiskService:
                     (downrange / 111) * math.sin(math.radians(launch_azimuth)) / cos_lat_local
                 )
 
-            trajectory.append({
-                "phase": "ascent",
-                "time_seconds": int(t * 600),
-                "lat": lat + delta_lat,
-                "lon": lon + delta_lon,
-                "alt_km": alt,
-            })
+            trajectory.append(
+                {
+                    "phase": "ascent",
+                    "time_seconds": int(t * 600),
+                    "lat": lat + delta_lat,
+                    "lon": lon + delta_lon,
+                    "alt_km": alt,
+                }
+            )
 
         return trajectory
 
@@ -216,7 +214,8 @@ class RiskService:
             return 0.001, []
 
         valid = [
-            obj for obj in space_objects
+            obj
+            for obj in space_objects
             if obj.get("lat") is not None
             and obj.get("lon") is not None
             and obj.get("alt_km") is not None
@@ -241,15 +240,17 @@ class RiskService:
             for idx in close_idx:
                 dist_km = _safe_float(distances[idx])
                 risk_level = "critical" if dist_km < 1 else "high" if dist_km < 5 else "moderate"
-                close_approaches.append({
-                    "object_name": valid[idx].get("name", "Unknown"),
-                    "object_type": valid[idx].get("object_type", "Unknown"),
-                    "norad_id": valid[idx].get("norad_id", 0),
-                    "distance_km": round(dist_km, 2),
-                    "object_alt_km": round(_safe_float(valid[idx].get("alt_km")), 0),
-                    "trajectory_alt_km": round(_safe_float(pt["alt_km"]), 0),
-                    "risk_level": risk_level,
-                })
+                close_approaches.append(
+                    {
+                        "object_name": valid[idx].get("name", "Unknown"),
+                        "object_type": valid[idx].get("object_type", "Unknown"),
+                        "norad_id": valid[idx].get("norad_id", 0),
+                        "distance_km": round(dist_km, 2),
+                        "object_alt_km": round(_safe_float(valid[idx].get("alt_km")), 0),
+                        "trajectory_alt_km": round(_safe_float(pt["alt_km"]), 0),
+                        "risk_level": risk_level,
+                    }
+                )
 
         # Deduplicate by NORAD ID (keep closest)
         close_approaches.sort(key=lambda x: x["distance_km"])
@@ -348,9 +349,7 @@ class RiskService:
             )
 
         if risk_factors.collision_probability > coll_t:
-            recommendations.append(
-                "Recommend detailed conjunction assessment with 18 SDS data"
-            )
+            recommendations.append("Recommend detailed conjunction assessment with 18 SDS data")
 
         debris_count = density_analysis.get("debris_count", 0)
         if debris_count > count_t:
@@ -364,13 +363,9 @@ class RiskService:
         high_t = _fc(formulas, rlk, "high", 60)
 
         if overall_score < low_t:
-            recommendations.append(
-                "Launch conditions nominal - proceed with standard protocols"
-            )
+            recommendations.append("Launch conditions nominal - proceed with standard protocols")
         elif overall_score < med_t:
-            recommendations.append(
-                "Elevated awareness recommended - monitor conjunction warnings"
-            )
+            recommendations.append("Elevated awareness recommended - monitor conjunction warnings")
         elif overall_score < high_t:
             recommendations.append("Consider launch window optimization to reduce risk")
         else:
@@ -392,9 +387,7 @@ class RiskService:
         """Generate suggested launch windows over 72h."""
         from datetime import timedelta
 
-        base_dt = datetime.now(UTC).replace(
-            hour=base_hour, minute=0, second=0, microsecond=0
-        )
+        base_dt = datetime.now(UTC).replace(hour=base_hour, minute=0, second=0, microsecond=0)
         num_windows = hours_ahead // interval_hours
         windows: list[dict[str, Any]] = []
 
@@ -406,9 +399,9 @@ class RiskService:
             hour_factor = 1.1 if 6 <= window_hour <= 18 else 0.9
             day_factor = 1.0 + (day_offset * 0.02)
             variation = 0.15 * math.sin(i * 0.5)
-            window_risk = max(0, min(
-                overall_risk * hour_factor * day_factor * (1 + variation), 100
-            ))
+            window_risk = max(
+                0, min(overall_risk * hour_factor * day_factor * (1 + variation), 100)
+            )
 
             if window_risk < overall_risk * 0.85:
                 rec = "optimal"
@@ -419,18 +412,26 @@ class RiskService:
             else:
                 rec = "elevated"
 
-            label = "Today" if day_offset == 0 else "Tomorrow" if day_offset == 1 else f"Day {day_offset + 1}"
+            label = (
+                "Today"
+                if day_offset == 0
+                else "Tomorrow"
+                if day_offset == 1
+                else f"Day {day_offset + 1}"
+            )
 
-            windows.append({
-                "window_datetime": window_dt.isoformat(),
-                "window_hour_utc": window_hour,
-                "day_offset": day_offset,
-                "day_label": label,
-                "hours_from_now": i * interval_hours,
-                "risk_score": round(window_risk, 1),
-                "risk_level": RiskService.get_risk_level(window_risk),
-                "recommendation": rec,
-            })
+            windows.append(
+                {
+                    "window_datetime": window_dt.isoformat(),
+                    "window_hour_utc": window_hour,
+                    "day_offset": day_offset,
+                    "day_label": label,
+                    "hours_from_now": i * interval_hours,
+                    "risk_score": round(window_risk, 1),
+                    "risk_level": RiskService.get_risk_level(window_risk),
+                    "recommendation": rec,
+                }
+            )
 
         windows.sort(key=lambda x: x["risk_score"])
         for i, window in enumerate(windows):
@@ -453,9 +454,7 @@ class RiskService:
         alt_min = target_orbit.get("alt_min", 350)
         alt_max = target_orbit.get("alt_max", 450)
 
-        density_analysis = RiskService.calculate_orbital_density(
-            space_objects, alt_min, alt_max
-        )
+        density_analysis = RiskService.calculate_orbital_density(space_objects, alt_min, alt_max)
 
         threshold = _fc(formulas, "launch_risk.conjunction_threshold_km", "threshold", 20.0)
         collision_prob, close_approaches = RiskService.calculate_collision_probability(
@@ -464,7 +463,10 @@ class RiskService:
 
         launch_hour = launch_datetime.hour if launch_datetime else 12
         risk_factors = RiskService.calculate_risk_factors(
-            density_analysis, collision_prob, close_approaches, launch_hour,
+            density_analysis,
+            collision_prob,
+            close_approaches,
+            launch_hour,
             formulas=formulas,
         )
 
@@ -479,7 +481,10 @@ class RiskService:
         success_probability = max(min(success_probability, 100.0), 0.0)
 
         recommendations = RiskService.generate_recommendations(
-            risk_factors, density_analysis, close_approaches, overall_risk,
+            risk_factors,
+            density_analysis,
+            close_approaches,
+            overall_risk,
             formulas=formulas,
         )
 

@@ -25,9 +25,7 @@ class SavedView(Base):
 
     __tablename__ = "g3d_saved_views"
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_g3d_saved_view_user_name"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_g3d_saved_view_user_name"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(

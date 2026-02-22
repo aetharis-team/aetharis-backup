@@ -197,15 +197,25 @@ class TestBatchPOICreate:
     def test_score_range_0_100(self):
         with pytest.raises(ValidationError):
             BatchPOIItem(
-                source_id="x", ra=0, dec=0, rule_id="r",
-                rule_name="r", score=101, source_data={},
+                source_id="x",
+                ra=0,
+                dec=0,
+                rule_id="r",
+                rule_name="r",
+                score=101,
+                source_data={},
             )
 
     def test_score_negative_rejected(self):
         with pytest.raises(ValidationError):
             BatchPOIItem(
-                source_id="x", ra=0, dec=0, rule_id="r",
-                rule_name="r", score=-1, source_data={},
+                source_id="x",
+                ra=0,
+                dec=0,
+                rule_id="r",
+                rule_name="r",
+                score=-1,
+                source_data={},
             )
 
 
@@ -214,17 +224,29 @@ class TestResponseSchemas:
 
     def test_discovery_rule_response(self):
         r = DiscoveryRuleResponse(
-            id=uuid.uuid4(), name="test", conditions=[],
-            priority="high", enabled=True, is_preset=False,
-            tags=[], created_at=datetime.now(UTC),
+            id=uuid.uuid4(),
+            name="test",
+            conditions=[],
+            priority="high",
+            enabled=True,
+            is_preset=False,
+            tags=[],
+            created_at=datetime.now(UTC),
         )
         assert r.is_preset is False
 
     def test_poi_response(self):
         p = POIResponse(
-            id=uuid.uuid4(), source_id="s1", rule_id=uuid.uuid4(),
-            rule_name="r1", status="new", score=50.0,
-            ra=10.0, dec=20.0, source_data={}, anomalies=[],
+            id=uuid.uuid4(),
+            source_id="s1",
+            rule_id=uuid.uuid4(),
+            rule_name="r1",
+            status="new",
+            score=50.0,
+            ra=10.0,
+            dec=20.0,
+            source_data={},
+            anomalies=[],
             created_at=datetime.now(UTC),
         )
         assert p.external_matches == []
@@ -239,15 +261,20 @@ class TestResponseSchemas:
 
     def test_stats_response(self):
         r = POIStatsResponse(
-            total=42, by_status={"new": 30}, avg_score=65.0,
+            total=42,
+            by_status={"new": 30},
+            avg_score=65.0,
             rules={"preset_count": 6, "custom_count": 0},
         )
         assert r.total == 42
 
     def test_external_match_response(self):
         r = ExternalMatchResponse(
-            external_id="SIMBAD:HD123", source="simbad",
-            name="HD 123", separation_arcsec=1.5, confidence=0.95,
+            external_id="SIMBAD:HD123",
+            source="simbad",
+            name="HD 123",
+            separation_arcsec=1.5,
+            confidence=0.95,
         )
         assert r.confidence == 0.95
 

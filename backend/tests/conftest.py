@@ -44,7 +44,9 @@ async def test_session(test_engine: AsyncEngine) -> AsyncGenerator[AsyncSession,
 
 
 @pytest.fixture
-async def test_app(test_engine: AsyncEngine, fake_redis: FakeRedis) -> AsyncGenerator[FastAPI, None]:
+async def test_app(
+    test_engine: AsyncEngine, fake_redis: FakeRedis
+) -> AsyncGenerator[FastAPI, None]:
     """FastAPI app with DB and cache dependencies overridden for testing."""
     from backend.core.deps import get_cache, get_db
     from backend.main import create_app

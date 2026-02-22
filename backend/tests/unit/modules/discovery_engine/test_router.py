@@ -21,26 +21,31 @@ MODULE_PREFIX = "/api/v1/modules/discovery-engine"
 class TestModuleManifest:
     def test_manifest_name(self):
         from backend.modules.discovery_engine import DiscoveryEngineModule
+
         m = DiscoveryEngineModule()
         assert m.manifest.name == "discovery_engine"
 
     def test_manifest_display_name(self):
         from backend.modules.discovery_engine import DiscoveryEngineModule
+
         m = DiscoveryEngineModule()
         assert m.manifest.display_name == "Discovery Engine"
 
     def test_manifest_tier(self):
         from backend.modules.discovery_engine import DiscoveryEngineModule
+
         m = DiscoveryEngineModule()
         assert m.manifest.tier == ModuleTier.FREE
 
     def test_manifest_version(self):
         from backend.modules.discovery_engine import DiscoveryEngineModule
+
         m = DiscoveryEngineModule()
         assert m.manifest.version == "0.9.0"
 
     def test_prefix(self):
         from backend.modules.discovery_engine import DiscoveryEngineModule
+
         m = DiscoveryEngineModule()
         assert m.prefix == "/discovery-engine"
 
@@ -57,6 +62,7 @@ class TestModuleRegistration:
 
     def test_registered_in_main(self):
         from backend.main import registry
+
         assert registry.get("discovery_engine") is not None
 
 
@@ -91,9 +97,7 @@ class TestAuthRequired:
 
     @pytest.mark.anyio
     async def test_delete_poi_no_auth_401(self, de_client: AsyncClient):
-        resp = await de_client.delete(
-            f"{MODULE_PREFIX}/pois/00000000-0000-0000-0000-000000000001"
-        )
+        resp = await de_client.delete(f"{MODULE_PREFIX}/pois/00000000-0000-0000-0000-000000000001")
         assert resp.status_code == 401
 
 
@@ -317,10 +321,9 @@ class TestScanEndpoint:
             "backend.shared.data_sources.vizier.VizierSource",
         ) as MockVizier:
             instance = AsyncMock()
-            instance.resolve_object_name = AsyncMock(
-                return_value={"ra": 10.0, "dec": 41.0}
-            )
+            instance.resolve_object_name = AsyncMock(return_value={"ra": 10.0, "dec": 41.0})
             import pandas as pd
+
             instance.query_catalog = AsyncMock(return_value=pd.DataFrame())
             MockVizier.return_value = instance
 

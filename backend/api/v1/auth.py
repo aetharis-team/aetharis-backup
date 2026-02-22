@@ -16,7 +16,6 @@ from backend.core.cookies import (
     set_refresh_cookie,
 )
 from backend.core.deps import get_cache, get_current_user, get_current_user_allow_inactive, get_db
-from backend.shared.cache import RedisCache
 from backend.core.middleware import RateLimitDep
 from backend.core.models import User
 from backend.core.schemas import (
@@ -32,6 +31,7 @@ from backend.core.security import (
     hash_password,
     verify_password,
 )
+from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
 
@@ -82,9 +82,7 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
     return user
 
 
-@router.post(
-    "/login", response_model=LoginResponse, dependencies=[Depends(_login_rate_limit)]
-)
+@router.post("/login", response_model=LoginResponse, dependencies=[Depends(_login_rate_limit)])
 async def login(
     body: LoginRequest, response: Response, db: AsyncSession = Depends(get_db)
 ) -> LoginResponse:
@@ -93,9 +91,7 @@ async def login(
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
     if not user or not user.is_active or not verify_password(body.password, user.hashed_password):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     refresh_token = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, refresh_token)
     return LoginResponse(
@@ -125,19 +121,16 @@ async def refresh(
     except PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
-        )
+        ) from None
     if payload.get("type") != "refresh":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
 
     # Check JTI blacklist (token revocation)
     old_jti = payload.get("jti")
-    if old_jti:
-        if await cache._redis.get(f"{_JTI_BLACKLIST_PREFIX}{old_jti}"):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
-            )
+    if old_jti and await cache._redis.get(f"{_JTI_BLACKLIST_PREFIX}{old_jti}"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
+        )
 
     email = payload.get("sub")
     if not email:

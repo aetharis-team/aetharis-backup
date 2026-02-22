@@ -129,15 +129,17 @@ class TestChatCompletion:
         mock_client.llm.model.return_value = mock_model
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
-        await llm.chat_completion([
-            {"role": "system", "content": "You are helpful"},
-            {"role": "user", "content": "hello"},
-        ])
+        await llm.chat_completion(
+            [
+                {"role": "system", "content": "You are helpful"},
+                {"role": "user", "content": "hello"},
+            ]
+        )
         # Verify respond was called with a Chat object and config
         mock_model.respond.assert_called_once()
         args = mock_model.respond.call_args
         chat_arg = args[0][0]
-        assert hasattr(chat_arg, 'add_user_message')  # It's a lms.Chat
+        assert hasattr(chat_arg, "add_user_message")  # It's a lms.Chat
 
     async def test_builds_chat_without_system_prompt(self):
         mock_client = AsyncMock()
@@ -358,7 +360,7 @@ class TestExtractJson:
 
     def test_json_in_mixed_content_fallback(self):
         content = (
-            'Let me analyze this.\n\n'
+            "Let me analyze this.\n\n"
             '{"intent": "search_object", "object_name": "M31", "catalogs": ["gaia"]}'
         )
         result = extract_json(content)

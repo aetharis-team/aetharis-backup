@@ -23,9 +23,7 @@ class TestRiskAssessmentsTable:
     @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
-            tables = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_table_names()
-            )
+            tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "lr_risk_assessments" in tables
 
     @pytest.mark.anyio
@@ -37,11 +35,21 @@ class TestRiskAssessmentsTable:
                 }
             )
         expected = {
-            "id", "user_id", "launch_site", "target_orbit",
-            "launch_datetime", "overall_score", "risk_level",
-            "success_probability", "collision_probability",
-            "conjunction_events", "risk_factors", "high_risk_objects",
-            "recommendations", "optimal_windows", "density_analysis",
+            "id",
+            "user_id",
+            "launch_site",
+            "target_orbit",
+            "launch_datetime",
+            "overall_score",
+            "risk_level",
+            "success_probability",
+            "collision_probability",
+            "conjunction_events",
+            "risk_factors",
+            "high_risk_objects",
+            "recommendations",
+            "optimal_windows",
+            "density_analysis",
             "created_at",
         }
         assert expected.issubset(cols)
@@ -166,9 +174,5 @@ class TestForeignKeys:
         from backend.modules.launch_risk.models import RiskAssessment
 
         table = RiskAssessment.__table__
-        user_fk = next(
-            fk
-            for fk in table.foreign_keys
-            if fk.column.table.name == "users"
-        )
+        user_fk = next(fk for fk in table.foreign_keys if fk.column.table.name == "users")
         assert user_fk.ondelete == "CASCADE"

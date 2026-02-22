@@ -44,7 +44,9 @@ class TestNaturalLanguageToAdql:
     async def test_with_coordinates_context(self):
         llm = _make_llm(response="```sql\nSELECT * FROM gaia\n```")
         result = await natural_language_to_adql(
-            llm, "find stars", context={"ra": 180, "dec": 45, "radius": 0.5},
+            llm,
+            "find stars",
+            context={"ra": 180, "dec": 45, "radius": 0.5},
         )
         assert result is not None
 
@@ -52,11 +54,15 @@ class TestNaturalLanguageToAdql:
         llm = _make_llm()
         with pytest.raises(ValueError, match="RA must be between"):
             await natural_language_to_adql(
-                llm, "find stars", context={"ra": 400, "dec": 0},
+                llm,
+                "find stars",
+                context={"ra": 400, "dec": 0},
             )
         with pytest.raises(ValueError, match="Dec must be between"):
             await natural_language_to_adql(
-                llm, "find stars", context={"ra": 0, "dec": -100},
+                llm,
+                "find stars",
+                context={"ra": 0, "dec": -100},
             )
 
     async def test_unavailable_returns_none(self):
@@ -81,14 +87,19 @@ class TestSynthesizeResults:
             ],
         }
         result = await synthesize_results(
-            llm, "query", {"total_sources": 100}, anomalies=anomalies,
+            llm,
+            "query",
+            {"total_sources": 100},
+            anomalies=anomalies,
         )
         assert result == "Synthese des resultats"
 
     async def test_without_anomalies(self):
         llm = _make_llm(response="Summary")
         result = await synthesize_results(
-            llm, "query", {"total_sources": 50, "magnitude_range": "10-18"},
+            llm,
+            "query",
+            {"total_sources": 50, "magnitude_range": "10-18"},
         )
         assert result == "Summary"
 

@@ -47,6 +47,7 @@ def _build_service(db: AsyncSession, cache: RedisCache) -> CatalogService:
     try:
         from backend.core.config import get_settings
         from backend.shared.llm.client import create_llm_client
+
         settings = get_settings()
         llm = create_llm_client(settings)
     except Exception:
@@ -147,11 +148,18 @@ async def crossmatch(
 ) -> QueryResponse:
     svc = _build_service(db, cache)
     result = await svc.crossmatch(
-        ra=ra, dec=dec, radius=radius, limit=limit, offset=offset,
+        ra=ra,
+        dec=dec,
+        radius=radius,
+        limit=limit,
+        offset=offset,
         max_sep_arcsec=max_sep_arcsec,
-        include_2mass=include_2mass, include_sdss=include_sdss,
-        include_allwise=include_allwise, include_panstarrs=include_panstarrs,
-        include_galex=include_galex, include_apass=include_apass,
+        include_2mass=include_2mass,
+        include_sdss=include_sdss,
+        include_allwise=include_allwise,
+        include_panstarrs=include_panstarrs,
+        include_galex=include_galex,
+        include_apass=include_apass,
         include_hipparcos=include_hipparcos,
     )
     return QueryResponse(**result)

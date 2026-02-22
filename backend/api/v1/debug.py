@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import logging
+from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from backend.core.config import get_settings
 from backend.core.deps import get_current_user
-from backend.core.models import User
+
+if TYPE_CHECKING:
+    from backend.core.models import User
 
 router = APIRouter(prefix="/debug", tags=["debug"])
 

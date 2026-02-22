@@ -117,9 +117,7 @@ class TestSavedQueryUpdate:
 
 class TestResponseSchemas:
     def test_query_response(self):
-        qr = QueryResponse(
-            success=True, count=10, data=[{"ra": 1}], catalog="gaia"
-        )
+        qr = QueryResponse(success=True, count=10, data=[{"ra": 1}], catalog="gaia")
         assert qr.count == 10
         assert qr.message is None
 
@@ -146,9 +144,7 @@ class TestResponseSchemas:
         assert ar.anomaly_rate == 5.0
 
     def test_interpret_anomaly_response(self):
-        iar = InterpretAnomalyResponse(
-            success=True, interpretation="Possible variable star"
-        )
+        iar = InterpretAnomalyResponse(success=True, interpretation="Possible variable star")
         assert iar.success is True
 
     def test_llm_status_response(self):

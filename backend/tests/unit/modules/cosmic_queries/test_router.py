@@ -31,6 +31,7 @@ def cq_app(test_engine: AsyncEngine) -> FastAPI:
     app = FastAPI()
 
     from backend.core.exceptions import install_exception_handlers
+
     install_exception_handlers(app)
 
     fresh_registry.mount_routes(app)
@@ -75,21 +76,25 @@ def cq_auth_headers(test_user) -> dict[str, str]:
 class TestModuleManifest:
     def test_manifest_name(self):
         from backend.modules.cosmic_queries import CosmicQueriesModule
+
         m = CosmicQueriesModule()
         assert m.manifest.name == "cosmic_queries"
 
     def test_manifest_tier(self):
         from backend.modules.cosmic_queries import CosmicQueriesModule
+
         m = CosmicQueriesModule()
         assert m.manifest.tier == ModuleTier.FREE
 
     def test_manifest_version(self):
         from backend.modules.cosmic_queries import CosmicQueriesModule
+
         m = CosmicQueriesModule()
         assert m.manifest.version
 
     def test_prefix(self):
         from backend.modules.cosmic_queries import CosmicQueriesModule
+
         m = CosmicQueriesModule()
         assert m.prefix == "/cosmic-queries"
 
@@ -145,7 +150,9 @@ class TestCatalogEndpoints:
     @pytest.mark.anyio
     async def test_resolve_object(self, cq_client: AsyncClient, cq_auth_headers):
         with patch.object(
-            __import__("backend.shared.data_sources.vizier", fromlist=["VizierSource"]).VizierSource,
+            __import__(
+                "backend.shared.data_sources.vizier", fromlist=["VizierSource"]
+            ).VizierSource,
             "resolve_object_name",
             new_callable=AsyncMock,
             return_value=None,
@@ -290,24 +297,40 @@ class TestHistoryEndpoints:
 
     @pytest.mark.anyio
     async def test_get_history_excludes_archived(
-        self, cq_client: AsyncClient, cq_auth_headers,
-        test_user, test_session: AsyncSession,
+        self,
+        cq_client: AsyncClient,
+        cq_auth_headers,
+        test_user,
+        test_session: AsyncSession,
     ):
         # Insert active + archived entries directly in DB
-        test_session.add(QueryHistory(
-            user_id=test_user.id, catalog_type="single", catalog_name="gaia",
-            query_params={}, result_count=1, display_label="active",
-            is_archived=False,
-        ))
-        test_session.add(QueryHistory(
-            user_id=test_user.id, catalog_type="single", catalog_name="gaia",
-            query_params={}, result_count=2, display_label="archived",
-            is_archived=True,
-        ))
+        test_session.add(
+            QueryHistory(
+                user_id=test_user.id,
+                catalog_type="single",
+                catalog_name="gaia",
+                query_params={},
+                result_count=1,
+                display_label="active",
+                is_archived=False,
+            )
+        )
+        test_session.add(
+            QueryHistory(
+                user_id=test_user.id,
+                catalog_type="single",
+                catalog_name="gaia",
+                query_params={},
+                result_count=2,
+                display_label="archived",
+                is_archived=True,
+            )
+        )
         await test_session.commit()
 
         resp = await cq_client.get(
-            f"{MODULE_PREFIX}/history", headers=cq_auth_headers,
+            f"{MODULE_PREFIX}/history",
+            headers=cq_auth_headers,
         )
         assert resp.status_code == 200
         data = resp.json()
@@ -316,12 +339,19 @@ class TestHistoryEndpoints:
 
     @pytest.mark.anyio
     async def test_toggle_favorite_excludes_archived(
-        self, cq_client: AsyncClient, cq_auth_headers,
-        test_user, test_session: AsyncSession,
+        self,
+        cq_client: AsyncClient,
+        cq_auth_headers,
+        test_user,
+        test_session: AsyncSession,
     ):
         entry = QueryHistory(
-            user_id=test_user.id, catalog_type="single", catalog_name="gaia",
-            query_params={}, result_count=1, display_label="archived",
+            user_id=test_user.id,
+            catalog_type="single",
+            catalog_name="gaia",
+            query_params={},
+            result_count=1,
+            display_label="archived",
             is_archived=True,
         )
         test_session.add(entry)

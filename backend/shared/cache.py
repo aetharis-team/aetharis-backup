@@ -31,9 +31,7 @@ class RedisCache:
     def _make_key(self, source: str, key: str) -> str:
         return f"{self._prefix}:{source}:{key}"
 
-    async def get(
-        self, source: str, key: str, *, allow_stale: bool = False
-    ) -> Any | None:
+    async def get(self, source: str, key: str, *, allow_stale: bool = False) -> Any | None:
         """Return cached value, or ``None`` if missing / logically expired.
 
         When *allow_stale* is ``True``, a logically-expired but
@@ -55,9 +53,7 @@ class RedisCache:
         self._hits += 1
         return value
 
-    async def set(
-        self, source: str, key: str, value: Any, *, ttl: int
-    ) -> None:
+    async def set(self, source: str, key: str, value: Any, *, ttl: int) -> None:
         """Store *value* with a logical TTL (seconds).
 
         The Redis TTL is 2x to support stale reads.

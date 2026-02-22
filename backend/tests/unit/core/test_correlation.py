@@ -37,8 +37,13 @@ class TestCorrelationIdFilter:
         try:
             filt = CorrelationIdFilter()
             record = logging.LogRecord(
-                name="test", level=logging.INFO, pathname="", lineno=0,
-                msg="hello", args=(), exc_info=None,
+                name="test",
+                level=logging.INFO,
+                pathname="",
+                lineno=0,
+                msg="hello",
+                args=(),
+                exc_info=None,
             )
             filt.filter(record)
             assert record.correlation_id == "req-456"  # type: ignore[attr-defined]
@@ -50,8 +55,13 @@ class TestCorrelationIdFilter:
         try:
             filt = CorrelationIdFilter()
             record = logging.LogRecord(
-                name="test", level=logging.INFO, pathname="", lineno=0,
-                msg="msg", args=(), exc_info=None,
+                name="test",
+                level=logging.INFO,
+                pathname="",
+                lineno=0,
+                msg="msg",
+                args=(),
+                exc_info=None,
             )
             filt.filter(record)
             assert record.correlation_id is None  # type: ignore[attr-defined]
@@ -62,7 +72,12 @@ class TestCorrelationIdFilter:
         """Filter should never suppress records, only enrich them."""
         filt = CorrelationIdFilter()
         record = logging.LogRecord(
-            name="test", level=logging.INFO, pathname="", lineno=0,
-            msg="msg", args=(), exc_info=None,
+            name="test",
+            level=logging.INFO,
+            pathname="",
+            lineno=0,
+            msg="msg",
+            args=(),
+            exc_info=None,
         )
         assert filt.filter(record) is True

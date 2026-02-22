@@ -51,9 +51,7 @@ class SavedQuery(Base):
 
     __tablename__ = "cq_saved_queries"
 
-    __table_args__ = (
-        UniqueConstraint("user_id", "name", name="uq_saved_query_user_name"),
-    )
+    __table_args__ = (UniqueConstraint("user_id", "name", name="uq_saved_query_user_name"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(

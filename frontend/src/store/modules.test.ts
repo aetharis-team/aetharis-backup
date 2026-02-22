@@ -47,12 +47,16 @@ describe("Module Store", () => {
 
   it("toggleModule allows premium modules when role=premium", () => {
     useModuleStore.getState().syncFromUser("premium");
+    // syncFromUser auto-enables premium modules; toggle once to disable, once to re-enable
+    useModuleStore.getState().toggleModule("launch_risk");
     useModuleStore.getState().toggleModule("launch_risk");
     expect(useModuleStore.getState().enabledModules).toContain("launch_risk");
   });
 
   it("toggleModule allows premium modules when role=admin", () => {
     useModuleStore.getState().syncFromUser("admin");
+    // syncFromUser auto-enables premium modules; toggle once to disable, once to re-enable
+    useModuleStore.getState().toggleModule("launch_risk");
     useModuleStore.getState().toggleModule("launch_risk");
     expect(useModuleStore.getState().enabledModules).toContain("launch_risk");
   });

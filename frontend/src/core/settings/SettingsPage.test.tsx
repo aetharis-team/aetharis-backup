@@ -103,7 +103,7 @@ describe("SettingsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByText("Delete my account", { selector: "button" }));
-    expect(screen.getByTestId("delete-modal")).toBeInTheDocument();
+    expect(screen.getByTestId("modal-backdrop")).toBeInTheDocument();
     expect(screen.getByText("Confirm account deletion")).toBeInTheDocument();
   });
 
@@ -111,7 +111,7 @@ describe("SettingsPage", () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByText("Delete my account", { selector: "button" }));
-    const confirmBtn = screen.getByText("Delete my account", { selector: "[data-testid='delete-modal'] button" });
+    const confirmBtn = screen.getByText("Delete my account", { selector: "[data-testid='modal-content'] button" });
     expect(confirmBtn).toBeDisabled();
   });
 
@@ -121,7 +121,7 @@ describe("SettingsPage", () => {
     await user.click(screen.getByText("Delete my account", { selector: "button" }));
     const input = screen.getByPlaceholderText("Type DELETE");
     await user.type(input, "DELETE");
-    const confirmBtn = screen.getByText("Delete my account", { selector: "[data-testid='delete-modal'] button" });
+    const confirmBtn = screen.getByText("Delete my account", { selector: "[data-testid='modal-content'] button" });
     expect(confirmBtn).not.toBeDisabled();
   });
 
@@ -131,18 +131,21 @@ describe("SettingsPage", () => {
     await user.click(screen.getByText("Delete my account", { selector: "button" }));
     const input = screen.getByPlaceholderText("Type DELETE");
     await user.type(input, "DELETE");
-    const confirmBtn = screen.getByText("Delete my account", { selector: "[data-testid='delete-modal'] button" });
+    const confirmBtn = screen.getByText("Delete my account", { selector: "[data-testid='modal-content'] button" });
     await user.click(confirmBtn);
     expect(mockDeleteMutate).toHaveBeenCalled();
   });
 
   it("closes modal on cancel", async () => {
+    const { waitFor } = await import("@testing-library/react");
     const user = userEvent.setup();
     renderPage();
     await user.click(screen.getByText("Delete my account", { selector: "button" }));
-    expect(screen.getByTestId("delete-modal")).toBeInTheDocument();
+    expect(screen.getByTestId("modal-backdrop")).toBeInTheDocument();
     await user.click(screen.getByText("Cancel"));
-    expect(screen.queryByTestId("delete-modal")).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId("modal-backdrop")).not.toBeInTheDocument();
+    });
   });
 
   it("shows pending deletion state when deletion_requested_at is set", () => {

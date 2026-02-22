@@ -181,9 +181,7 @@ class SpaceTrackClient:
                 )
                 await asyncio.sleep(delay)
 
-        raise RuntimeError(
-            f"SpaceTrack request failed after {self._MAX_RETRIES + 1} attempts"
-        )
+        raise RuntimeError(f"SpaceTrack request failed after {self._MAX_RETRIES + 1} attempts")
 
     async def fetch_tle_by_type(
         self,
@@ -194,9 +192,7 @@ class SpaceTrackClient:
         if not await self._ensure_auth():
             return []
 
-        epoch_date = (
-            datetime.now(UTC) - timedelta(days=epoch_days)
-        ).strftime("%Y-%m-%d")
+        epoch_date = (datetime.now(UTC) - timedelta(days=epoch_days)).strftime("%Y-%m-%d")
 
         query_url = (
             f"{self.BASE_URL}/basicspacedata/query/class/gp/"
@@ -251,9 +247,7 @@ class SpaceTrackClient:
             stale = await self._cache.get(CACHE_SOURCE, cache_key, allow_stale=True)
             return _reconstruct_objects(stale) if stale else []
 
-        epoch_date = (
-            datetime.now(UTC) - timedelta(days=epoch_days)
-        ).strftime("%Y-%m-%d")
+        epoch_date = (datetime.now(UTC) - timedelta(days=epoch_days)).strftime("%Y-%m-%d")
 
         query_url = (
             f"{self.BASE_URL}/basicspacedata/query/class/gp/"
@@ -267,7 +261,8 @@ class SpaceTrackClient:
             objects = self._parse_gp_response(resp.json())
 
             await self._cache.set(
-                CACHE_SOURCE, cache_key,
+                CACHE_SOURCE,
+                cache_key,
                 [o.to_dict() for o in objects],
                 ttl=DEFAULT_CACHE_TTL,
             )
@@ -296,9 +291,7 @@ class SpaceTrackClient:
             batch = valid_ids[i : i + self._MAX_IDS_PER_REQUEST]
             ids_str = ",".join(str(nid) for nid in batch)
             query_url = (
-                f"{self.BASE_URL}/basicspacedata/query/class/gp/"
-                f"NORAD_CAT_ID/{ids_str}/"
-                f"format/json"
+                f"{self.BASE_URL}/basicspacedata/query/class/gp/NORAD_CAT_ID/{ids_str}/format/json"
             )
             try:
                 resp = await self._request(query_url, timeout=30.0)

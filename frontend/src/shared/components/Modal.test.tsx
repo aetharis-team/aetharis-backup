@@ -28,7 +28,7 @@ describe("Modal", () => {
         Content
       </Modal>,
     );
-    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(screen.getByTestId("modal-content"), { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

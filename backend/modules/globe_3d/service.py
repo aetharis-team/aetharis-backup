@@ -83,11 +83,13 @@ class Globe3DService:
 
         if not satellites:
             return CZMLResponse(
-                czml=[{
-                    "id": "document",
-                    "name": "Satellites",
-                    "version": "1.0",
-                }],
+                czml=[
+                    {
+                        "id": "document",
+                        "name": "Satellites",
+                        "version": "1.0",
+                    }
+                ],
                 object_count=0,
             )
 
@@ -120,7 +122,9 @@ class Globe3DService:
             except Exception as exc:
                 logger.warning(
                     "Failed to propagate orbit for %s (NORAD %d): %s",
-                    sat.name, sat.norad_id, exc,
+                    sat.name,
+                    sat.norad_id,
+                    exc,
                 )
 
         czml_packets = generate_czml(sat_dicts, hours_ahead=hours_ahead_ceil)
@@ -178,8 +182,11 @@ class Globe3DService:
 
         sat = satellites[0]
         result = await check_visibility(
-            sat.tle_line1, sat.tle_line2,
-            observer_lat, observer_lon, observer_alt,
+            sat.tle_line1,
+            sat.tle_line2,
+            observer_lat,
+            observer_lon,
+            observer_alt,
         )
 
         return VisibilityResponse(
@@ -288,9 +295,7 @@ class Globe3DService:
 
     # -- CRUD tracked_objects -------------------------------------------------
 
-    async def track_object(
-        self, user_id: uuid.UUID, data: TrackedObjectCreate
-    ) -> TrackedObject:
+    async def track_object(self, user_id: uuid.UUID, data: TrackedObjectCreate) -> TrackedObject:
         """Start tracking a satellite."""
         # Check for duplicate
         result = await self._db.execute(

@@ -93,9 +93,7 @@ class FormulaEngine:
     def validate_expression(self, expression: str) -> list[str]:
         """Dry-run pour verifier la syntaxe. Retourne les erreurs."""
         if len(expression) > MAX_EXPRESSION_LENGTH:
-            return [
-                f"Expression too long ({len(expression)} > {MAX_EXPRESSION_LENGTH})"
-            ]
+            return [f"Expression too long ({len(expression)} > {MAX_EXPRESSION_LENGTH})"]
         interp = Interpreter(minimal=True)
         interp(expression)
         if interp.error:

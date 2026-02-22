@@ -162,9 +162,7 @@ class FormulaRepository:
 
     # -- Versioning -----------------------------------------------------------
 
-    async def get_versions(
-        self, formula_id: uuid.UUID, *, limit: int = 20
-    ) -> list[FormulaVersion]:
+    async def get_versions(self, formula_id: uuid.UUID, *, limit: int = 20) -> list[FormulaVersion]:
         result = await self._db.execute(
             select(FormulaVersion)
             .where(FormulaVersion.formula_id == formula_id)
@@ -173,9 +171,7 @@ class FormulaRepository:
         )
         return list(result.scalars().all())
 
-    async def get_version(
-        self, formula_id: uuid.UUID, version: int
-    ) -> FormulaVersion | None:
+    async def get_version(self, formula_id: uuid.UUID, version: int) -> FormulaVersion | None:
         result = await self._db.execute(
             select(FormulaVersion).where(
                 FormulaVersion.formula_id == formula_id,

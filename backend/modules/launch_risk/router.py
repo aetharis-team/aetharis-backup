@@ -55,10 +55,7 @@ async def list_sites(
     user: User = Depends(get_current_user),
 ) -> LaunchSitesResponse:
     """List all 10 launch sites."""
-    sites = [
-        LaunchSiteSchema(name=name, **data)
-        for name, data in LAUNCH_SITES.items()
-    ]
+    sites = [LaunchSiteSchema(name=name, **data) for name, data in LAUNCH_SITES.items()]
     return LaunchSitesResponse(sites=sites, count=len(sites))
 
 
@@ -82,10 +79,7 @@ async def list_orbits(
     user: User = Depends(get_current_user),
 ) -> TargetOrbitsResponse:
     """List all 6 target orbit regimes."""
-    orbits = [
-        TargetOrbitSchema(name=name, **data)
-        for name, data in TARGET_ORBITS.items()
-    ]
+    orbits = [TargetOrbitSchema(name=name, **data) for name, data in TARGET_ORBITS.items()]
     return TargetOrbitsResponse(orbits=orbits, count=len(orbits))
 
 
@@ -340,7 +334,9 @@ async def assess_risk(
 
 
 def _get_satellite_position(
-    tle1: str, tle2: str, dt: datetime,
+    tle1: str,
+    tle2: str,
+    dt: datetime,
 ) -> tuple[float, float, float] | None:
     """Propagate TLE to get (lat, lon, alt_km) at a given time via SGP4."""
     try:

@@ -49,8 +49,13 @@ class TestSeedFallback:
         provider = FormulaProvider(db=None)
         await provider.load("cosmic_queries")
         # Should have 5 formulas loaded
-        assert provider.get_coefficient("cosmic_queries.gaia_2mass_photometric", "c0", None) == -0.0981
-        assert provider.get_coefficient("cosmic_queries.anomaly_score_weights", "photometric", None) == 30
+        assert (
+            provider.get_coefficient("cosmic_queries.gaia_2mass_photometric", "c0", None) == -0.0981
+        )
+        assert (
+            provider.get_coefficient("cosmic_queries.anomaly_score_weights", "photometric", None)
+            == 30
+        )
 
     async def test_load_discovery_engine(self) -> None:
         provider = FormulaProvider(db=None)
@@ -181,7 +186,11 @@ class TestAnomalyServiceIntegration:
         svc = AnomalyService(formulas=provider)
 
         data = [
-            {"source_id": "S1", "phot_g_mean_mag": 15.0, "bp_rp": 3.5},  # well outside range -> sigma=5.0
+            {
+                "source_id": "S1",
+                "phot_g_mean_mag": 15.0,
+                "bp_rp": 3.5,
+            },  # well outside range -> sigma=5.0
         ]
         result = svc.analyze_crossmatch_data(
             data, detect_photometric=False, detect_astrometric=False, detect_missing=False
@@ -225,7 +234,9 @@ class TestRiskServiceIntegration:
         collision_prob = 0.01
         close_approaches = [{"norad_id": 1, "distance_km": 3}] * 3
 
-        r_default = RiskService.calculate_risk_factors(density, collision_prob, close_approaches, 12)
+        r_default = RiskService.calculate_risk_factors(
+            density, collision_prob, close_approaches, 12
+        )
         r_custom = RiskService.calculate_risk_factors(
             density, collision_prob, close_approaches, 12, formulas=provider
         )
@@ -286,9 +297,7 @@ class TestUserOverrideFallback:
         from backend.shared.formula_repository import FormulaRepository
 
         repo = FormulaRepository(test_session)
-        await repo.upsert_user_override(
-            user.id, "launch_risk.debris_density_scale", {"k": 9999}
-        )
+        await repo.upsert_user_override(user.id, "launch_risk.debris_density_scale", {"k": 9999})
         await test_session.flush()
 
         provider = FormulaProvider(db=test_session)
@@ -346,9 +355,7 @@ class TestUserOverrideFallback:
         provider = FormulaProvider(db=None)
         await provider.load("launch_risk")
 
-        val = await provider.get_coefficient_for_user(
-            _uuid.uuid4(), "nonexistent.key", "param", 42
-        )
+        val = await provider.get_coefficient_for_user(_uuid.uuid4(), "nonexistent.key", "param", 42)
         assert val == 42
 
     async def test_partial_override(self, test_session: AsyncSession) -> None:
@@ -359,7 +366,9 @@ class TestUserOverrideFallback:
 
         await seed_formulas(test_session)
 
-        user = User(email="partial@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        user = User(
+            email="partial@test.com", hashed_password=hash_password("p"), role=UserRole.USER
+        )
         test_session.add(user)
         await test_session.flush()
 
@@ -367,9 +376,7 @@ class TestUserOverrideFallback:
 
         repo = FormulaRepository(test_session)
         # Only override 'k', not 'max_score'
-        await repo.upsert_user_override(
-            user.id, "launch_risk.debris_density_scale", {"k": 4000}
-        )
+        await repo.upsert_user_override(user.id, "launch_risk.debris_density_scale", {"k": 4000})
         await test_session.flush()
 
         provider = FormulaProvider(db=test_session)

@@ -23,9 +23,7 @@ class TestQueryHistoryTable:
     @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
-            tables = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_table_names()
-            )
+            tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "cq_query_history" in tables
 
     @pytest.mark.anyio
@@ -37,9 +35,16 @@ class TestQueryHistoryTable:
                 }
             )
         expected = {
-            "id", "user_id", "catalog_type", "catalog_name",
-            "query_params", "result_count", "result_summary",
-            "display_label", "is_favorite", "created_at",
+            "id",
+            "user_id",
+            "catalog_type",
+            "catalog_name",
+            "query_params",
+            "result_count",
+            "result_summary",
+            "display_label",
+            "is_favorite",
+            "created_at",
         }
         assert expected.issubset(cols)
 
@@ -67,9 +72,7 @@ class TestSavedQueriesTable:
     @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
-            tables = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_table_names()
-            )
+            tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "cq_saved_queries" in tables
 
     @pytest.mark.anyio
@@ -81,8 +84,13 @@ class TestSavedQueriesTable:
                 }
             )
         expected = {
-            "id", "user_id", "name", "description",
-            "query_params", "created_at", "updated_at",
+            "id",
+            "user_id",
+            "name",
+            "description",
+            "query_params",
+            "created_at",
+            "updated_at",
         }
         assert expected.issubset(cols)
 
@@ -119,9 +127,7 @@ class TestForeignKeys:
     async def test_query_history_fk_user(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_foreign_keys(
-                    "cq_query_history"
-                )
+                lambda sync_conn: inspect(sync_conn).get_foreign_keys("cq_query_history")
             )
         user_fks = [fk for fk in fks if fk["referred_table"] == "users"]
         assert len(user_fks) == 1
@@ -131,9 +137,7 @@ class TestForeignKeys:
     async def test_saved_queries_fk_user(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
-                lambda sync_conn: inspect(sync_conn).get_foreign_keys(
-                    "cq_saved_queries"
-                )
+                lambda sync_conn: inspect(sync_conn).get_foreign_keys("cq_saved_queries")
             )
         user_fks = [fk for fk in fks if fk["referred_table"] == "users"]
         assert len(user_fks) == 1

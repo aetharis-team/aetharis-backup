@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from fastapi import FastAPI
 
     from backend.shared.formula_models import Formula
+
     pass
 
 pytestmark = pytest.mark.anyio
@@ -179,9 +180,7 @@ class TestGetFormula:
         assert data["key"] == "test.api_formula"
         assert data["expression"] == "x + y"
 
-    async def test_404_unknown_key(
-        self, formulas_client: AsyncClient, user_headers: dict
-    ) -> None:
+    async def test_404_unknown_key(self, formulas_client: AsyncClient, user_headers: dict) -> None:
         resp = await formulas_client.get(
             "/api/v1/formulas/by-key/nonexistent.key", headers=user_headers
         )
@@ -474,9 +473,7 @@ class TestUserOverrides:
         assert resp.status_code == 200
         assert resp.json()["parameters"] == {"x": 42}
 
-    async def test_get_override_404(
-        self, formulas_client: AsyncClient, user_headers: dict
-    ) -> None:
+    async def test_get_override_404(self, formulas_client: AsyncClient, user_headers: dict) -> None:
         resp = await formulas_client.get(
             "/api/v1/formulas/by-key/nonexistent/my-override",
             headers=user_headers,
@@ -505,9 +502,7 @@ class TestUserOverrides:
         assert resp.json()["parameters"] == {"x": 999}
 
         # Only one override should exist
-        list_resp = await formulas_client.get(
-            "/api/v1/formulas/my-overrides", headers=user_headers
-        )
+        list_resp = await formulas_client.get("/api/v1/formulas/my-overrides", headers=user_headers)
         assert len(list_resp.json()) == 1
 
     async def test_delete_override(

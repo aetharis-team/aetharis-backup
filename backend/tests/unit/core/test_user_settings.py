@@ -11,9 +11,7 @@ from backend.core.models import User, UserSettings
 class TestUserSettingsModel:
     """UserSettings ORM model."""
 
-    async def test_create_user_settings(
-        self, test_session: AsyncSession, test_user: User
-    ) -> None:
+    async def test_create_user_settings(self, test_session: AsyncSession, test_user: User) -> None:
         settings = UserSettings(user_id=test_user.id)
         test_session.add(settings)
         await test_session.commit()
@@ -57,9 +55,7 @@ class TestUserSettingsModel:
         with pytest.raises(IntegrityError):
             await test_session.commit()
 
-    async def test_toggle_module_on(
-        self, test_session: AsyncSession, test_user: User
-    ) -> None:
+    async def test_toggle_module_on(self, test_session: AsyncSession, test_user: User) -> None:
         settings = UserSettings(
             user_id=test_user.id,
             enabled_modules=["cosmic_queries"],
@@ -71,18 +67,14 @@ class TestUserSettingsModel:
         await test_session.refresh(settings)
         assert "launch_risk" in settings.enabled_modules
 
-    async def test_toggle_module_off(
-        self, test_session: AsyncSession, test_user: User
-    ) -> None:
+    async def test_toggle_module_off(self, test_session: AsyncSession, test_user: User) -> None:
         settings = UserSettings(
             user_id=test_user.id,
             enabled_modules=["cosmic_queries", "discovery_engine"],
         )
         test_session.add(settings)
         await test_session.commit()
-        settings.enabled_modules = [
-            m for m in settings.enabled_modules if m != "discovery_engine"
-        ]
+        settings.enabled_modules = [m for m in settings.enabled_modules if m != "discovery_engine"]
         await test_session.commit()
         await test_session.refresh(settings)
         assert "discovery_engine" not in settings.enabled_modules

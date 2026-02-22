@@ -40,11 +40,13 @@ class CatalogMatcher:
                 sep_deg = _angular_separation(ra, dec, m.ra, m.dec)
                 sep_arcsec = sep_deg * 3600.0
                 if sep_arcsec <= max_sep_arcsec:
-                    results.append(CrossMatchResult(
-                        match=m,
-                        separation_arcsec=sep_arcsec,
-                        confidence=_compute_confidence(sep_arcsec),
-                    ))
+                    results.append(
+                        CrossMatchResult(
+                            match=m,
+                            separation_arcsec=sep_arcsec,
+                            confidence=_compute_confidence(sep_arcsec),
+                        )
+                    )
 
         results.sort(key=lambda r: r.separation_arcsec)
         return results

@@ -149,17 +149,13 @@ class TestCalculateCollisionProbability:
     """Collision probability calculation."""
 
     def test_empty_objects(self):
-        prob, approaches = RiskService.calculate_collision_probability(
-            _site(), _orbit(), []
-        )
+        prob, approaches = RiskService.calculate_collision_probability(_site(), _orbit(), [])
         assert prob == 0.001
         assert approaches == []
 
     def test_invalid_positions_filtered(self):
         objects = [{"name": "BAD", "lat": None, "lon": None, "alt_km": None}]
-        prob, _approaches = RiskService.calculate_collision_probability(
-            _site(), _orbit(), objects
-        )
+        prob, _approaches = RiskService.calculate_collision_probability(_site(), _orbit(), objects)
         assert prob == 0.001
 
     def test_close_object_detected(self):
@@ -252,6 +248,7 @@ class TestGenerateRecommendations:
 
     def _make_factors(self, **kw):
         from backend.modules.launch_risk.service import _RiskFactors
+
         return _RiskFactors(**kw)
 
     def test_low_risk_nominal(self):
@@ -354,8 +351,7 @@ class TestAssessLaunchRisk:
         orbit = _orbit()
         dt = datetime(2026, 3, 15, 14, 0, tzinfo=UTC)
         objects = [
-            _space_object(norad_id=i, lat=29 + i * 0.1, lon=-80, alt_km=400)
-            for i in range(10)
+            _space_object(norad_id=i, lat=29 + i * 0.1, lon=-80, alt_km=400) for i in range(10)
         ]
         result = RiskService.assess_launch_risk(site, orbit, dt, objects)
         assert result["overall_risk_score"] >= 0

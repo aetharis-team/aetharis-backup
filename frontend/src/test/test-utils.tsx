@@ -23,10 +23,12 @@ testI18n.use(initReactI18next).init({
       common: {
         nav: { admin: "Admin", settings: "Settings", logout: "Logout" },
         tier: { free: "Free", premium: "Premium", admin: "Admin" },
-        actions: { save: "Save", cancel: "Cancel", delete: "Delete", confirm: "Confirm", download: "Download", close: "Close", ok: "OK" },
-        errors: { generic: "An error occurred" },
+        actions: { save: "Save", cancel: "Cancel", delete: "Delete", confirm: "Confirm", download: "Download", close: "Close", ok: "OK", load: "Load", reset: "Reset", reload: "Reload" },
+        errors: { generic: "An error occurred", network: "Network error", unauthorized: "Session expired, please sign in again" },
         cookie: { message: "This site uses essential cookies only (authentication). No tracking cookies are used.", accept: "OK, understood" },
         language: { en: "English", fr: "French" },
+        errorBoundary: { title: "Something went wrong", reload: "Reload", retry: "Try again" },
+        formulas: { loading: "Loading formulas...", error: "Error loading formulas", empty: "No formulas for this module.", resetToGlobal: "Reset to global", result: "Result" },
         pagination: { previous: "Previous", next: "Next", pageOf: "Page {{page}} of {{totalPages}}" },
       },
       auth: {

@@ -153,15 +153,13 @@ async def _request_with_retry(
                 resp.raise_for_status()
                 return resp
             logger.warning(
-                f"Celestrak returned {resp.status_code}, "
-                f"retrying ({attempt + 1}/{_MAX_RETRIES})"
+                f"Celestrak returned {resp.status_code}, retrying ({attempt + 1}/{_MAX_RETRIES})"
             )
         except (httpx.ConnectError, httpx.TimeoutException) as e:
             if attempt == _MAX_RETRIES:
                 raise
             logger.warning(
-                f"Celestrak request failed: {e}, "
-                f"retrying ({attempt + 1}/{_MAX_RETRIES})"
+                f"Celestrak request failed: {e}, retrying ({attempt + 1}/{_MAX_RETRIES})"
             )
         await asyncio.sleep(_RETRY_DELAY * (attempt + 1))
 
@@ -187,11 +185,7 @@ def _parse_gp_json(data: list[dict[str, Any]]) -> list[Satellite]:
                 continue
 
             epoch_str = entry.get("EPOCH", "")
-            epoch = (
-                datetime.fromisoformat(epoch_str.replace("Z", "+00:00"))
-                if epoch_str
-                else None
-            )
+            epoch = datetime.fromisoformat(epoch_str.replace("Z", "+00:00")) if epoch_str else None
 
             satellites.append(
                 Satellite(
