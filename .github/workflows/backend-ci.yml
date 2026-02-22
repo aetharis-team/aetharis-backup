@@ -69,5 +69,4 @@ jobs:
         env:
           DATABASE_URL: postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis_test
           REDIS_URL: redis://localhost:6379/0
-          SECRET_KEY: test-secret-key
         run: pytest backend/tests/ -x --tb=short -q --cov=backend --cov-report=term-missing --cov-fail-under=80
