@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from backend.core.base_module import BaseModule, ModuleManifest, ModuleTier
+from backend.core.base_module import BaseModule
 
 
 class ModuleRegistry:
@@ -22,13 +22,6 @@ class ModuleRegistry:
     def get(self, name: str) -> BaseModule | None:
         """Get a module by name, or None if not found."""
         return self._modules.get(name)
-
-    def list_modules(self, *, tier: ModuleTier | None = None) -> list[ModuleManifest]:
-        """List all module manifests, optionally filtered by tier."""
-        manifests = [m.manifest for m in self._modules.values()]
-        if tier is not None:
-            manifests = [m for m in manifests if m.tier == tier]
-        return manifests
 
     def mount_routes(self, app: FastAPI, *, prefix: str = "/api/v1/modules") -> None:
         """Mount all registered module routers on the app."""

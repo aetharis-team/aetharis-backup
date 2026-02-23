@@ -9,7 +9,6 @@ from pydantic import ValidationError
 from backend.core.schemas import (
     LoginRequest,
     RegisterRequest,
-    TokenResponse,
     UserResponse,
 )
 
@@ -38,16 +37,6 @@ class TestLoginRequest:
         req = LoginRequest(email="user@example.com", password="mypassword")
         assert req.email == "user@example.com"
         assert req.password == "mypassword"
-
-
-class TestTokenResponse:
-    """Token response output."""
-
-    def test_token_response_fields(self) -> None:
-        resp = TokenResponse(access_token="acc", refresh_token="ref")
-        assert resp.access_token == "acc"
-        assert resp.refresh_token == "ref"
-        assert resp.token_type == "bearer"
 
 
 class TestUserResponse:

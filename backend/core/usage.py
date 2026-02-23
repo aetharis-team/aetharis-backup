@@ -103,22 +103,3 @@ class UsageTracker:
             return False
 
         return True
-
-    async def check_quota(self, user_id: str, module: str, role: str) -> bool:
-        """Check if user is within quota limits (read-only). Returns True if allowed."""
-        quota = get_quota(role, module)
-        if quota is None:
-            return False
-
-        if quota.daily_requests == -1 and quota.monthly_requests == -1:
-            return True
-
-        try:
-            usage = await self.get_usage(user_id, module)
-        except Exception:
-            logger.warning("Redis error checking quota for %s/%s, failing closed", user_id, module)
-            return False
-
-        if quota.daily_requests >= 0 and usage["daily"] > quota.daily_requests:
-            return False
-        return not (quota.monthly_requests >= 0 and usage["monthly"] > quota.monthly_requests)

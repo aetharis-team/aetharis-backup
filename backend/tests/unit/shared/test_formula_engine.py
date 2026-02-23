@@ -8,11 +8,9 @@ import pytest
 
 from backend.shared.formula_engine import (
     MAX_EXPRESSION_LENGTH,
-    EnrichedFormulaDefinition,
     FormulaDefinition,
     FormulaEngine,
     FormulaEvaluationError,
-    ParameterSpec,
 )
 
 # ---------------------------------------------------------------------------
@@ -51,89 +49,6 @@ class TestFormulaDefinition:
         assert fd.coefficients == {}
         assert fd.validity_range is None
         assert fd.source == ""
-
-
-# ---------------------------------------------------------------------------
-# ParameterSpec
-# ---------------------------------------------------------------------------
-
-
-class TestParameterSpec:
-    """ParameterSpec metadata."""
-
-    def test_creation_all_fields(self) -> None:
-        ps = ParameterSpec(default=1.0, min=0.0, max=10.0, step=0.1, unit="km", color="#ff0000")
-        assert ps.default == 1.0
-        assert ps.min == 0.0
-        assert ps.max == 10.0
-        assert ps.step == 0.1
-        assert ps.unit == "km"
-        assert ps.color == "#ff0000"
-
-    def test_defaults(self) -> None:
-        ps = ParameterSpec(default=5)
-        assert ps.min is None
-        assert ps.max is None
-        assert ps.step is None
-        assert ps.unit == ""
-        assert ps.color == ""
-
-    def test_frozen(self) -> None:
-        ps = ParameterSpec(default=1.0)
-        with pytest.raises(AttributeError):
-            ps.default = 2.0  # type: ignore[misc]
-
-
-# ---------------------------------------------------------------------------
-# EnrichedFormulaDefinition
-# ---------------------------------------------------------------------------
-
-
-class TestEnrichedFormulaDefinition:
-    """EnrichedFormulaDefinition with parameters, latex, category."""
-
-    @pytest.fixture
-    def enriched(self) -> EnrichedFormulaDefinition:
-        return EnrichedFormulaDefinition(
-            key="orbit.velocity",
-            name="Orbital Velocity",
-            description="Vis-viva equation",
-            expression="sqrt(mu * (2/r - 1/a))",
-            parameters={
-                "mu": ParameterSpec(default=398600.4418, unit="km3/s2"),
-                "r": ParameterSpec(default=6778.0, min=6378.0, unit="km"),
-                "a": ParameterSpec(default=6778.0, min=6378.0, unit="km"),
-            },
-            latex=r"v = \sqrt{\mu \left(\frac{2}{r} - \frac{1}{a}\right)}",
-            category="orbital_mechanics",
-        )
-
-    def test_creation(self, enriched: EnrichedFormulaDefinition) -> None:
-        assert enriched.key == "orbit.velocity"
-        assert len(enriched.parameters) == 3
-        assert enriched.latex != ""
-        assert enriched.category == "orbital_mechanics"
-
-    def test_module_property_with_dot(self, enriched: EnrichedFormulaDefinition) -> None:
-        assert enriched.module == "orbit"
-
-    def test_module_property_without_dot(self) -> None:
-        efd = EnrichedFormulaDefinition(
-            key="simple",
-            name="n",
-            description="d",
-            expression="1",
-            parameters={},
-        )
-        assert efd.module == ""
-
-    def test_defaults_dict(self, enriched: EnrichedFormulaDefinition) -> None:
-        d = enriched.defaults_dict()
-        assert d == {
-            "mu": 398600.4418,
-            "r": 6778.0,
-            "a": 6778.0,
-        }
 
 
 # ---------------------------------------------------------------------------
@@ -263,60 +178,3 @@ class TestFormulaEngineValidate:
         assert "too long" in errors[0].lower()
 
 
-# ---------------------------------------------------------------------------
-# FormulaEngine.evaluate_formula
-# ---------------------------------------------------------------------------
-
-
-class TestFormulaEngineEvaluateFormula:
-    """FormulaEngine.evaluate_formula : enriched formula evaluation."""
-
-    @pytest.fixture
-    def engine(self) -> FormulaEngine:
-        return FormulaEngine()
-
-    @pytest.fixture
-    def formula(self) -> EnrichedFormulaDefinition:
-        return EnrichedFormulaDefinition(
-            key="test.linear",
-            name="Linear",
-            description="Simple linear formula",
-            expression="a * x + b",
-            parameters={
-                "a": ParameterSpec(default=2),
-                "b": ParameterSpec(default=3),
-            },
-        )
-
-    def test_defaults_only(self, engine: FormulaEngine, formula: EnrichedFormulaDefinition) -> None:
-        # a=2, b=3, need x as extra_var
-        result = engine.evaluate_formula(formula, extra_vars={"x": 5})
-        assert result == 13  # 2*5 + 3
-
-    def test_with_overrides(
-        self, engine: FormulaEngine, formula: EnrichedFormulaDefinition
-    ) -> None:
-        result = engine.evaluate_formula(formula, overrides={"a": 10}, extra_vars={"x": 1})
-        assert result == 13  # 10*1 + 3
-
-    def test_with_extra_vars(
-        self, engine: FormulaEngine, formula: EnrichedFormulaDefinition
-    ) -> None:
-        result = engine.evaluate_formula(formula, extra_vars={"x": 0})
-        assert result == 3  # 2*0 + 3
-
-    def test_overrides_and_extra_vars_combined(
-        self, engine: FormulaEngine, formula: EnrichedFormulaDefinition
-    ) -> None:
-        result = engine.evaluate_formula(formula, overrides={"a": 4, "b": 1}, extra_vars={"x": 2})
-        assert result == 9  # 4*2 + 1
-
-    def test_extra_vars_override_if_conflict(
-        self, engine: FormulaEngine, formula: EnrichedFormulaDefinition
-    ) -> None:
-        # extra_vars ecrase overrides si meme cle
-        result = engine.evaluate_formula(
-            formula, overrides={"a": 10, "x": 100}, extra_vars={"x": 1}
-        )
-        # merged: a=10, b=3, x=1 (extra_vars wins over overrides for x)
-        assert result == 13  # 10*1 + 3
