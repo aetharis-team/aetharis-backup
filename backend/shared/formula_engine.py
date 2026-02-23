@@ -27,43 +27,6 @@ class FormulaDefinition:
     source: str = ""
 
 
-# -- Nouveaux types pour Phase 4 --
-
-
-@dataclass(frozen=True)
-class ParameterSpec:
-    """Metadata d'un parametre de formule."""
-
-    default: float | int | list
-    min: float | int | None = None
-    max: float | int | None = None
-    step: float | int | None = None
-    unit: str = ""
-    color: str = ""
-
-
-@dataclass(frozen=True)
-class EnrichedFormulaDefinition:
-    """Formule enrichie avec parametres, LaTeX, categorie."""
-
-    key: str
-    name: str
-    description: str
-    expression: str
-    parameters: dict[str, ParameterSpec]
-    latex: str = ""
-    category: str = ""
-    validity_range: tuple[float, float] | None = None
-    source: str = ""
-
-    @property
-    def module(self) -> str:
-        return self.key.split(".")[0] if "." in self.key else ""
-
-    def defaults_dict(self) -> dict[str, float | int | list]:
-        return {k: v.default for k, v in self.parameters.items()}
-
-
 MAX_EXPRESSION_LENGTH = 500
 
 
@@ -100,17 +63,3 @@ class FormulaEngine:
             return [err.get_error()[1] for err in interp.error]
         return []
 
-    def evaluate_formula(
-        self,
-        formula: EnrichedFormulaDefinition,
-        *,
-        overrides: dict[str, Any] | None = None,
-        extra_vars: dict[str, Any] | None = None,
-    ) -> float | Any:
-        """Evalue une formule enrichie avec defaults + overrides + extra vars."""
-        merged = formula.defaults_dict()
-        if overrides:
-            merged.update(overrides)
-        if extra_vars:
-            merged.update(extra_vars)
-        return self.evaluate(formula.expression, merged)

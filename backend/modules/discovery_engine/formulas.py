@@ -4,7 +4,7 @@ Placeholder for Phase 4 formula_engine DB migration. Currently defines
 formulas as dataclasses with coefficients and validity ranges.
 """
 
-from backend.modules.cosmic_queries.formulas import FormulaDefinition
+from backend.shared.formula_engine import FormulaDefinition
 
 FORMULAS: list[FormulaDefinition] = [
     FormulaDefinition(

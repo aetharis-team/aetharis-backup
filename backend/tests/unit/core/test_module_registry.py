@@ -51,31 +51,6 @@ class TestRegistration:
         assert registry.get("nonexistent") is None
 
 
-class TestListing:
-    """Module listing and filtering."""
-
-    def test_list_all_modules(self) -> None:
-        registry = ModuleRegistry()
-        registry.register(_make_module("mod_a"))
-        registry.register(_make_module("mod_b"))
-        manifests = registry.list_modules()
-        assert len(manifests) == 2
-        names = {m.name for m in manifests}
-        assert names == {"mod_a", "mod_b"}
-
-    def test_list_by_tier(self) -> None:
-        registry = ModuleRegistry()
-        registry.register(_make_module("free_mod", ModuleTier.FREE))
-        registry.register(_make_module("premium_mod", ModuleTier.PREMIUM))
-        free = registry.list_modules(tier=ModuleTier.FREE)
-        assert len(free) == 1
-        assert free[0].name == "free_mod"
-
-    def test_list_empty_registry(self) -> None:
-        registry = ModuleRegistry()
-        assert registry.list_modules() == []
-
-
 class TestMountRoutes:
     """Route mounting on FastAPI app."""
 

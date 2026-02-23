@@ -81,54 +81,6 @@ class TestGetUsage:
         assert usage["monthly"] == 1
 
 
-class TestCheckQuota:
-    """UsageTracker.check_quota validates against tier limits."""
-
-    @pytest.mark.asyncio
-    async def test_within_limits(self, tracker: UsageTracker) -> None:
-        result = await tracker.check_quota("user123", "cosmic_queries", "user")
-        assert result is True
-
-    @pytest.mark.asyncio
-    async def test_daily_exceeded(self, tracker: UsageTracker, mock_redis: AsyncMock) -> None:
-        # Simulate 51 daily requests for user tier (limit=50)
-        from datetime import UTC, datetime
-
-        today = datetime.now(UTC).strftime("%Y-%m-%d")
-        daily_key = f"aetharis:usage:user123:cosmic_queries:{today}"
-        mock_redis._store[daily_key] = 51
-
-        result = await tracker.check_quota("user123", "cosmic_queries", "user")
-        assert result is False
-
-    @pytest.mark.asyncio
-    async def test_monthly_exceeded(self, tracker: UsageTracker, mock_redis: AsyncMock) -> None:
-        from datetime import UTC, datetime
-
-        month = datetime.now(UTC).strftime("%Y-%m")
-        monthly_key = f"aetharis:usage:user123:cosmic_queries:{month}"
-        mock_redis._store[monthly_key] = 501
-
-        result = await tracker.check_quota("user123", "cosmic_queries", "user")
-        assert result is False
-
-    @pytest.mark.asyncio
-    async def test_admin_always_true(self, tracker: UsageTracker, mock_redis: AsyncMock) -> None:
-        from datetime import UTC, datetime
-
-        today = datetime.now(UTC).strftime("%Y-%m-%d")
-        daily_key = f"aetharis:usage:user123:cosmic_queries:{today}"
-        mock_redis._store[daily_key] = 999999
-
-        result = await tracker.check_quota("user123", "cosmic_queries", "admin")
-        assert result is True
-
-    @pytest.mark.asyncio
-    async def test_unknown_module(self, tracker: UsageTracker) -> None:
-        result = await tracker.check_quota("user123", "nonexistent", "user")
-        assert result is False
-
-
 class TestTTL:
     """Redis keys get appropriate TTL values."""
 
@@ -151,15 +103,6 @@ class TestTTL:
 
 class TestFailClosed:
     """UsageTracker fails closed if Redis is down (SEC: deny access)."""
-
-    @pytest.mark.asyncio
-    async def test_check_quota_redis_down_fails_closed(self, mock_redis: AsyncMock) -> None:
-        mock_redis.get = AsyncMock(side_effect=ConnectionError("Redis down"))
-        tracker = UsageTracker(mock_redis)
-        with patch("backend.core.usage.logger") as mock_logger:
-            result = await tracker.check_quota("user123", "cosmic_queries", "user")
-            assert result is False
-            mock_logger.warning.assert_called_once()
 
     @pytest.mark.asyncio
     async def test_increment_redis_down(self, mock_redis: AsyncMock) -> None:

@@ -30,14 +30,6 @@ class LoginRequest(BaseModel):
     password: str
 
 
-class TokenResponse(BaseModel):
-    """JWT token pair response (legacy -- used by tests with both tokens)."""
-
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-
-
 class LoginResponse(BaseModel):
     """SEC-1: login response with access token only (refresh in httpOnly cookie)."""
 
@@ -60,19 +52,3 @@ class UserResponse(BaseModel):
     deletion_requested_at: datetime | None = None
 
 
-class ApiKeyCreate(BaseModel):
-    """API key creation input."""
-
-    name: str
-
-
-class ApiKeyResponse(BaseModel):
-    """API key data (no secret)."""
-
-    model_config = {"from_attributes": True}
-
-    id: uuid.UUID
-    name: str
-    key_prefix: str
-    created_at: datetime
-    expires_at: datetime | None = None
