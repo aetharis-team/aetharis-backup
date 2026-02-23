@@ -51,7 +51,7 @@ async def purge_deleted_users(db: AsyncSession, redis: RedisCache | None = None)
     )
     users = result.scalars().all()
     gdpr = GDPRService()
-    redis_conn = redis.redis if redis else None
+    redis_conn = redis._redis if redis else None
     count = 0
     for user in users:
         try:
@@ -190,7 +190,7 @@ class PipelineScheduler:
             source = VizierSource(cache=self._cache)
             for catalog_key in CATALOGS:
                 try:
-                    results = await source.query_catalog(catalog_key, ra=0.0, dec=0.0, radius=0.01)
+                    results = await source.query_catalog(catalog_key, ra=0.0, dec=0.0, radius_deg=0.01)
                     total += len(results)
                 except Exception as exc:
                     logger.warning("VizieR catalog %s refresh failed: %s", catalog_key, exc)

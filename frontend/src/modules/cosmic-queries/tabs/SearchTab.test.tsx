@@ -52,7 +52,7 @@ describe("SearchTab", () => {
   });
 
   it("renders coordinate inputs and search button", () => {
-    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    render(<SearchTab onSearchResults={vi.fn()} onCrossmatchResults={vi.fn()} />, { wrapper: createWrapper() });
     expect(screen.getByLabelText(/RA/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Dec/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Radius/)).toBeInTheDocument();
@@ -60,24 +60,24 @@ describe("SearchTab", () => {
   });
 
   it("renders name resolver input", () => {
-    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    render(<SearchTab onSearchResults={vi.fn()} onCrossmatchResults={vi.fn()} />, { wrapper: createWrapper() });
     expect(screen.getByLabelText(/object name/i)).toBeInTheDocument();
   });
 
   it("disables search button until coordinates are modified", () => {
-    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    render(<SearchTab onSearchResults={vi.fn()} onCrossmatchResults={vi.fn()} />, { wrapper: createWrapper() });
     expect(screen.getByRole("button", { name: /^search$/i })).toBeDisabled();
   });
 
   it("shows catalog selector in search mode", () => {
-    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    render(<SearchTab onSearchResults={vi.fn()} onCrossmatchResults={vi.fn()} />, { wrapper: createWrapper() });
     expect(screen.getByText("Catalogs")).toBeInTheDocument();
     expect(screen.getByText("Gaia DR3")).toBeInTheDocument();
   });
 
   it("switches to crossmatch mode and shows options", async () => {
     const user = userEvent.setup();
-    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    render(<SearchTab onSearchResults={vi.fn()} onCrossmatchResults={vi.fn()} />, { wrapper: createWrapper() });
     await user.click(screen.getByRole("button", { name: /cross-match/i }));
     expect(screen.getByLabelText(/max separation/i)).toBeInTheDocument();
     expect(screen.getByText("2MASS")).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe("SearchTab", () => {
       isError: true,
       error: new Error("Network error"),
     });
-    render(<SearchTab onResults={vi.fn()} />, { wrapper: createWrapper() });
+    render(<SearchTab onSearchResults={vi.fn()} onCrossmatchResults={vi.fn()} />, { wrapper: createWrapper() });
     expect(screen.getByRole("alert")).toHaveTextContent(/network error/i);
   });
 });

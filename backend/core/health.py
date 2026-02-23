@@ -33,7 +33,7 @@ class HealthService:
         try:
             r = aioredis.from_url(redis_url)
             await r.ping()
-            await r.aclose()
+            await r.close()
             return True
         except Exception:
             logger.warning("Health check: Redis unreachable")
