@@ -77,7 +77,7 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/aetharis/aetharis"
+Homepage = "https://github.com/aetharis-team/aetharis"
 
 [tool.setuptools.packages.find]
 where = ["."]
