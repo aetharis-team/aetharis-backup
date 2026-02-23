@@ -30,7 +30,7 @@ describe("CesiumGlobe", () => {
     vi.mocked(OpenStreetMapImageryProvider).mockClear();
 
     // Call the replaced fromWorldImagery
-    ImageryLayer.fromWorldImagery();
+    ImageryLayer.fromWorldImagery({} as never);
 
     // Verify it creates an OSM provider as fallback
     expect(OpenStreetMapImageryProvider).toHaveBeenCalledWith({

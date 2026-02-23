@@ -2,6 +2,7 @@ import { useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "@/shared/components";
 import { useAladinViewer } from "../hooks/useAladinViewer";
+import type { AladinSource } from "aladin-lite";
 import type { AladinSourceData, SourceAnomalyInfo, SurveyId, AnomalySeverity } from "../types";
 
 const MAX_SOURCES = 500;
@@ -56,9 +57,10 @@ export default function AladinViewer({
     const aladin = aladinRef.current;
     if (status !== "ready" || !aladin) return;
 
-    const handleObjectClicked = (object: { data?: { source_id?: string } }) => {
-      if (object?.data?.source_id) {
-        onSourceClick(String(object.data.source_id));
+    const handleObjectClicked = (object: AladinSource | null) => {
+      const sourceId = object?.data?.source_id;
+      if (sourceId) {
+        onSourceClick(String(sourceId));
       } else {
         onSourceClick(null);
       }
@@ -75,8 +77,8 @@ export default function AladinViewer({
     }
 
     return () => {
-      aladin.off?.("objectClicked", handleObjectClicked);
-      aladin.off?.("positionChanged", handlePositionChanged);
+      aladin.off("objectClicked", handleObjectClicked);
+      aladin.off("positionChanged", handlePositionChanged);
     };
   }, [status, aladinRef, onSourceClick, onPositionChange]);
 

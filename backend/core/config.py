@@ -1,6 +1,7 @@
 """Centralized configuration using Pydantic Settings v2."""
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic import computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,7 +25,7 @@ class Settings(BaseSettings):
     secret_key: str = "dev-secret-change-in-production"
     refresh_token_expire_days: int = 7
     cookie_secure: bool = False  # True in production (behind TLS)
-    cookie_samesite: str = "lax"
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
 
     # Database
     database_url: str = "postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis"

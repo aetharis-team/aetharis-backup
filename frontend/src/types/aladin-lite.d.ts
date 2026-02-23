@@ -67,6 +67,11 @@ declare module "aladin-lite" {
     on(event: "positionChanged", callback: (position: { ra: number; dec: number }) => void): void;
     on(event: "zoomChanged", callback: () => void): void;
     on(event: string, callback: (...args: unknown[]) => void): void;
+    off(event: "objectClicked", callback: (object: AladinSource | null, xy: { x: number; y: number }) => void): void;
+    off(event: "objectHovered", callback: (object: AladinSource | null, xy: { x: number; y: number }) => void): void;
+    off(event: "positionChanged", callback: (position: { ra: number; dec: number }) => void): void;
+    off(event: "zoomChanged", callback: () => void): void;
+    off(event: string, callback: (...args: unknown[]) => void): void;
   }
 
   export interface AladinStatic {

@@ -150,7 +150,7 @@ class GDPRService:
     async def _query_rows(
         self,
         db: AsyncSession,
-        model: type,
+        model: Any,
         user_id: uuid.UUID,
         fields: list[str],
     ) -> list[dict[str, Any]]:

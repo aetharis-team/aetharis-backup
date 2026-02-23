@@ -25,7 +25,7 @@ const MONITOR_PATTERN = /^Monitor (\d+) tracked objects with close approach pote
 function translateRec(rec: string, t: TFunction): string {
   const monitorMatch = rec.match(MONITOR_PATTERN);
   if (monitorMatch) {
-    return t("launchRisk.recommendations.monitorObjects", { count: monitorMatch[1] });
+    return t("launchRisk.recommendations.monitorObjects", { count: Number(monitorMatch[1]) });
   }
   const key = REC_MAP[rec];
   if (key) {
