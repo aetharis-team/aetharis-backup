@@ -67,9 +67,9 @@ python3 -m mypy backend/                                 # Types
 
 ## Source de reference
 
-`../App-RefactorV3/` -- lecture seule, code a migrer
+`~/Documents/Partage-Projets-SyncThing/Projets_Pro/[ACTIF]Act_In_Space/App-RefactorV3/` -- lecture seule, code a migrer
 
 ## Documentation
 
-- `../Aetharis-Vault/` -- Vault Obsidian unique, ADRs + guide + diagrammes D2
-- `../Aetharis-Vault/Guide/07-debugging.md` -- Guide complet de debugging
+- `~/Documents/Partage-Projets-SyncThing/Projets_Pro/[ACTIF]Act_In_Space/Aetharis-Vault/` -- Vault Obsidian, ADRs + guide + diagrammes D2
+- `~/Documents/Partage-Projets-SyncThing/Projets_Pro/[ACTIF]Act_In_Space/Aetharis-Vault/Guide/07-debugging.md` -- Guide complet de debugging
