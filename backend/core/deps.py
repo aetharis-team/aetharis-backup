@@ -34,7 +34,7 @@ def _get_engine() -> AsyncEngine:
         from backend.core.database import create_async_engine_from_url
 
         settings = get_settings()
-        _engine_instance = create_async_engine_from_url(settings.database_url)
+        _engine_instance = create_async_engine_from_url(settings.database_url, echo=settings.debug)
     return _engine_instance
 
 
