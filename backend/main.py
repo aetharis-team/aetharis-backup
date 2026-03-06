@@ -44,7 +44,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     logger = logging.getLogger(__name__)
     settings = get_settings()
 
-    engine = create_async_engine_from_url(settings.database_url)
+    engine = create_async_engine_from_url(settings.database_url, echo=settings.debug)
     session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
     # Seed formulas on startup
