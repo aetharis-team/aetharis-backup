@@ -50,7 +50,7 @@ export default function ResultsTab({ result }: ResultsTabProps) {
         <div className="rounded-lg border border-caution/30 bg-caution/10 p-4">
           <ul className="space-y-1">
             {result.data_warnings.map((w, i) => (
-              <li key={i} className="text-sm text-caution">[WARN] {w}</li>
+              <li key={`${i}-${w}`} className="text-sm text-caution">[WARN] {w}</li>
             ))}
           </ul>
         </div>
@@ -76,8 +76,8 @@ export default function ResultsTab({ result }: ResultsTabProps) {
         <div className="rounded-lg border border-graphite bg-obsidian p-4">
           <h3 className="mb-3 text-sm font-medium text-text-secondary">{t("launchRisk.results.recommendations")}</h3>
           <ul className="space-y-2">
-            {result.recommendations.map((rec, i) => (
-              <li key={i} className="flex gap-2 text-sm text-text-primary">
+            {result.recommendations.map((rec) => (
+              <li key={rec} className="flex gap-2 text-sm text-text-primary">
                 <span className="text-text-tertiary">-</span>
                 {translateRec(rec, t)}
               </li>

@@ -95,7 +95,9 @@ async def login(
     refresh_token = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, refresh_token)
     return LoginResponse(
-        access_token=create_access_token(user.email, settings.secret_key, role=user.role),
+        access_token=create_access_token(
+            user.email, settings.secret_key, role=user.role, user_id=str(user.id)
+        ),
     )
 
 
@@ -127,7 +129,7 @@ async def refresh(
 
     # Check JTI blacklist (token revocation)
     old_jti = payload.get("jti")
-    if old_jti and await cache._redis.get(f"{_JTI_BLACKLIST_PREFIX}{old_jti}"):
+    if old_jti and await cache.raw_get(f"{_JTI_BLACKLIST_PREFIX}{old_jti}"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Token has been revoked"
         )
@@ -146,12 +148,14 @@ async def refresh(
 
     # Blacklist old JTI before issuing new token
     if old_jti:
-        await cache._redis.setex(f"{_JTI_BLACKLIST_PREFIX}{old_jti}", _JTI_BLACKLIST_TTL, "1")
+        await cache.raw_setex(f"{_JTI_BLACKLIST_PREFIX}{old_jti}", _JTI_BLACKLIST_TTL, "1")
 
     new_refresh = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, new_refresh)
     return LoginResponse(
-        access_token=create_access_token(user.email, settings.secret_key, role=user.role),
+        access_token=create_access_token(
+            user.email, settings.secret_key, role=user.role, user_id=str(user.id)
+        ),
     )
 
 
@@ -159,8 +163,21 @@ async def refresh(
 async def logout(
     response: Response,
     _current_user: User = Depends(get_current_user),
+    cache: RedisCache = Depends(get_cache),
+    aetharis_refresh: str | None = Cookie(None),
 ) -> None:
-    """Clear the refresh cookie (logout)."""
+    """Clear the refresh cookie and blacklist its JTI."""
+    if aetharis_refresh:
+        settings = get_settings()
+        try:
+            payload = decode_token(aetharis_refresh, settings.secret_key)
+            jti = payload.get("jti")
+            if jti:
+                await cache.raw_setex(
+                    f"{_JTI_BLACKLIST_PREFIX}{jti}", _JTI_BLACKLIST_TTL, "1"
+                )
+        except PyJWTError:
+            pass
     clear_refresh_cookie(response)
 
 
@@ -172,13 +189,13 @@ async def me(current_user: User = Depends(get_current_user)) -> User:
 
 # -- RGPD endpoints -----------------------------------------------------------
 
-from backend.api.v1.auth_schemas import DeletionResponse, ProfileUpdateRequest  # noqa: E402
+from backend.api.v1.auth_schemas import DeletionResponse, GDPRExportResponse, ProfileUpdateRequest  # noqa: E402
 from backend.core.gdpr_service import GDPRService  # noqa: E402
 
 _gdpr = GDPRService()
 
 
-@router.get("/export")
+@router.get("/export", response_model=GDPRExportResponse)
 async def export_data(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

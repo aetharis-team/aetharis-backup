@@ -61,6 +61,7 @@ class TargetOrbitSchema(BaseModel):
     typical_inc: float
     description: str
     use_cases: list[str]
+    requires_equatorial: bool = False
 
 
 # -- Response schemas ---------------------------------------------------------
@@ -110,3 +111,30 @@ class DataSourcesStatusResponse(BaseModel):
 
     celestrak: dict[str, Any]
     spacetrack: dict[str, Any]
+
+
+class TLECategoriesResponse(BaseModel):
+    """Available TLE categories from Celestrak."""
+
+    categories: dict[str, str]
+
+
+class TLEDataResponse(BaseModel):
+    """TLE satellite data for a category."""
+
+    category: str
+    count: int
+    satellites: list[dict[str, Any]]
+
+
+class SpaceTrackStatusResponse(BaseModel):
+    """SpaceTrack API availability status."""
+
+    available: bool
+
+
+class SpaceTrackObjectsResponse(BaseModel):
+    """Tracked space objects from SpaceTrack."""
+
+    count: int
+    objects: list[dict[str, Any]]

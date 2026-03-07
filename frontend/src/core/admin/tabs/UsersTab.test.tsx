@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import UsersTab from "./UsersTab";
-import * as api from "../api";
+import { useUsers } from "../api";
 
 const mockMutate = vi.fn();
 
@@ -62,7 +62,7 @@ describe("UsersTab", () => {
   });
 
   it("renders empty state", () => {
-    vi.mocked(api.useUsers).mockReturnValue({
+    vi.mocked(useUsers).mockReturnValue({
       data: { users: [], total: 0 },
       isLoading: false,
     } as unknown as ReturnType<typeof api.useUsers>);

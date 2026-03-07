@@ -17,6 +17,37 @@ _DAILY_TTL = 2 * 86400  # 2 days
 _MONTHLY_TTL = 35 * 86400  # 35 days
 _PREFIX = "aetharis:usage"
 
+# Lua script for atomic quota check + increment.
+# Returns 1 if allowed, 0 if quota exceeded.
+# All incr/decr happen inside a single Redis EVAL (atomic, no race window).
+_CHECK_AND_INCREMENT_LUA = """
+local daily_key = KEYS[1]
+local monthly_key = KEYS[2]
+local daily_limit = tonumber(ARGV[1])
+local monthly_limit = tonumber(ARGV[2])
+local daily_ttl = tonumber(ARGV[3])
+local monthly_ttl = tonumber(ARGV[4])
+
+local daily_count = redis.call('INCR', daily_key)
+redis.call('EXPIRE', daily_key, daily_ttl)
+
+if daily_limit >= 0 and daily_count > daily_limit then
+    redis.call('DECR', daily_key)
+    return 0
+end
+
+local monthly_count = redis.call('INCR', monthly_key)
+redis.call('EXPIRE', monthly_key, monthly_ttl)
+
+if monthly_limit >= 0 and monthly_count > monthly_limit then
+    redis.call('DECR', monthly_key)
+    redis.call('DECR', daily_key)
+    return 0
+end
+
+return 1
+"""
+
 
 class UsageTracker:
     """Track per-user, per-module API usage with Redis counters."""
@@ -60,7 +91,11 @@ class UsageTracker:
         }
 
     async def check_and_increment(self, user_id: str, module: str, role: str) -> bool:
-        """Atomically check quota and increment if allowed. Returns True if allowed."""
+        """Atomically check quota and increment if allowed. Returns True if allowed.
+
+        Uses a Redis Lua script to ensure the incr-check-rollback sequence is atomic,
+        preventing race conditions under concurrent requests.
+        """
         quota = get_quota(role, module)
         if quota is None:
             return False
@@ -74,32 +109,19 @@ class UsageTracker:
         monthly_key = self._monthly_key(user_id, module)
 
         try:
-            # Increment daily counter
-            daily_count = await self._redis.incr(daily_key)
-            await self._redis.expire(daily_key, _DAILY_TTL)
+            # Redis EVAL executes Lua atomically -- no race window between
+            # incr and check, and decr rollbacks cannot fail independently.
+            result = await self._redis.eval(  # type: ignore[union-attr]
+                _CHECK_AND_INCREMENT_LUA,
+                2,
+                daily_key,
+                monthly_key,
+                quota.daily_requests,
+                quota.monthly_requests,
+                _DAILY_TTL,
+                _MONTHLY_TTL,
+            )
+            return bool(result)
         except Exception:
             logger.warning("Redis error checking quota for %s/%s, failing closed", user_id, module)
             return False
-
-        if quota.daily_requests >= 0 and daily_count > quota.daily_requests:
-            await self._redis.decr(daily_key)
-            return False
-
-        try:
-            # Increment monthly counter
-            monthly_count = await self._redis.incr(monthly_key)
-            await self._redis.expire(monthly_key, _MONTHLY_TTL)
-        except Exception:
-            # Rollback daily since monthly failed
-            await self._redis.decr(daily_key)
-            logger.warning(
-                "Redis error on monthly quota for %s/%s, failing closed", user_id, module
-            )
-            return False
-
-        if quota.monthly_requests >= 0 and monthly_count > quota.monthly_requests:
-            await self._redis.decr(monthly_key)
-            await self._redis.decr(daily_key)
-            return False
-
-        return True

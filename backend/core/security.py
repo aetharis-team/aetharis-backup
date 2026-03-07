@@ -31,12 +31,15 @@ def create_access_token(
     *,
     expires_delta: timedelta | None = None,
     role: str | None = None,
+    user_id: str | None = None,
 ) -> str:
     """Create a JWT access token."""
     expire = datetime.now(UTC) + (expires_delta or DEFAULT_ACCESS_EXPIRE)
     payload: dict[str, object] = {"sub": subject, "exp": expire, "type": "access"}
     if role is not None:
         payload["role"] = role
+    if user_id is not None:
+        payload["user_id"] = user_id
     return jwt.encode(payload, secret_key, algorithm=ALGORITHM)
 
 

@@ -178,6 +178,20 @@ class TestJsonSerialization:
         assert await cache.get("test", "null") is None
 
 
+class TestRawAccess:
+    """F-170: raw_get/raw_setex bypass envelope and prefix."""
+
+    async def test_regression_F170_raw_setex_and_get(self, cache: RedisCache) -> None:
+        """raw_setex stores plain value, raw_get retrieves it without envelope."""
+        await cache.raw_setex("jti:blacklist:abc123", 300, "1")
+        result = await cache.raw_get("jti:blacklist:abc123")
+        assert result == b"1"
+
+    async def test_raw_get_missing_returns_none(self, cache: RedisCache) -> None:
+        result = await cache.raw_get("nonexistent:key")
+        assert result is None
+
+
 class TestStats:
     """Cache statistics: hits, misses, sets."""
 

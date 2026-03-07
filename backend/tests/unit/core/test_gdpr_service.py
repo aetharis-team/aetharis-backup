@@ -185,6 +185,35 @@ class TestGDPRServiceDeletion:
         assert len(keys) == 0
         await redis.aclose()
 
+    async def test_regression_F169_purge_cleans_email_based_redis_keys(
+        self, gdpr: GDPRService, test_session: AsyncSession
+    ) -> None:
+        """F-169: purge must clean legacy email-based keys, not just UUID-based."""
+        user = User(
+            email="legacy@example.com",
+            hashed_password="hash",
+            consented_at=datetime.now(UTC),
+        )
+        test_session.add(user)
+        await test_session.commit()
+        await test_session.refresh(user)
+
+        await gdpr.request_deletion(user.id, test_session)
+
+        redis = FakeRedis()
+        # UUID-based keys (new format after F-143)
+        await redis.set(f"aetharis:usage:{user.id}:cosmic_queries:2026-03-01", "3")
+        # Email-based keys (legacy format before F-143)
+        await redis.set(f"aetharis:usage:{user.email}:cosmic_queries:2026-02-15", "5")
+        await redis.set(f"aetharis:usage:{user.email}:launch_risk:2026-02", "10")
+
+        await gdpr.purge_user(user.id, test_session, redis)
+        uuid_keys = [k async for k in redis.scan_iter(match=f"aetharis:usage:{user.id}:*")]
+        email_keys = [k async for k in redis.scan_iter(match=f"aetharis:usage:{user.email}:*")]
+        assert len(uuid_keys) == 0
+        assert len(email_keys) == 0
+        await redis.aclose()
+
     async def test_purge_user_not_found(
         self, gdpr: GDPRService, test_session: AsyncSession
     ) -> None:

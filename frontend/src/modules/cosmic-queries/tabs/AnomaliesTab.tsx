@@ -100,7 +100,7 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
           <p className="text-sm font-medium text-text-secondary">{t("cosmicQueries.anomalies.topAnomalies")}</p>
           {result.top_anomalies.map((anomaly, i) => (
             <AnomalyCard
-              key={i}
+              key={String(anomaly.source_id ?? i)}
               anomaly={anomaly}
               interpretation={interpretations[i]}
               isInterpreting={interpretMutation.isPending}
