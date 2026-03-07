@@ -7,6 +7,7 @@ import uuid
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy.exc import IntegrityError
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError, ServiceUnavailableError
@@ -16,6 +17,7 @@ from backend.modules.discovery_engine.rules_service import (
     get_preset_rules,
 )
 from backend.modules.discovery_engine.schemas import (
+    BatchCreateResponse,
     BatchPOICreate,
     DiscoveryRuleCreate,
     DiscoveryRuleResponse,
@@ -27,6 +29,8 @@ from backend.modules.discovery_engine.schemas import (
     ScanRequest,
     ScanResponse,
     StatusUpdateRequest,
+    StatusUpdateResponse,
+    ToggleResponse,
 )
 from backend.shared.formula_provider import FormulaProvider
 
@@ -110,7 +114,7 @@ async def create_rule(
     return DiscoveryRuleResponse.model_validate(rule, from_attributes=True)
 
 
-@router.post("/rules/{rule_id}/toggle")
+@router.post("/rules/{rule_id}/toggle", response_model=ToggleResponse)
 async def toggle_rule(
     rule_id: uuid.UUID,
     user: User = Depends(get_current_user),
@@ -226,8 +230,10 @@ async def scan_region(
                 region=body.target,
             )
             created_pois.append(poi)
-        except Exception:
+        except IntegrityError:
             logger.debug("Skipping duplicate POI %s", pr.source_id)
+        except Exception:
+            logger.error("Failed to create POI %s: %s", pr.source_id, pr, exc_info=True)
 
     return ScanResponse(
         success=True,
@@ -255,17 +261,17 @@ async def _ensure_rule_in_db(
 
     presets = get_preset_rules()
     preset = next((p for p in presets if p.id == preset_id), None)
-    conditions = (
-        [{"field": c.field, "operator": c.operator, "value": c.value} for c in preset.conditions]
-        if preset
-        else []
-    )
+    if preset is None:
+        raise NotFoundError(f"Preset {preset_id} not found")
+    conditions = [
+        {"field": c.field, "operator": c.operator, "value": c.value} for c in preset.conditions
+    ]
 
     return await poi_svc.save_rule(
         name=rule_name,
         conditions=conditions,
-        priority=preset.priority.value if preset else "medium",
-        tags=preset.tags if preset else [],
+        priority=preset.priority.value,
+        tags=preset.tags,
         is_preset=True,
     )
 
@@ -312,7 +318,7 @@ async def get_poi(
     return _poi_to_response(poi)
 
 
-@router.post("/pois/batch")
+@router.post("/pois/batch", response_model=BatchCreateResponse)
 async def batch_create_pois(
     body: BatchPOICreate,
     user: User = Depends(get_current_user),
@@ -346,12 +352,13 @@ async def batch_create_pois(
             )
             created += 1
         except Exception:
+            logger.error("Failed to create POI %s: %s", item.source_id, item, exc_info=True)
             failed += 1
 
     return {"success": True, "created": created, "failed": failed}
 
 
-@router.post("/pois/{poi_id}/status")
+@router.post("/pois/{poi_id}/status", response_model=StatusUpdateResponse)
 async def update_poi_status(
     poi_id: uuid.UUID,
     body: StatusUpdateRequest,

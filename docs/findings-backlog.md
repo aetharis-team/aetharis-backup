@@ -1,14 +1,14 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-19 (pipeline-9)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-07 (pipeline-10)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
+| F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
+| F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 |
 | F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
 | F-117 | HAUT | dep | ESLint 9.39.2 CVE chain (minimatch+ajv ReDoS) | frontend/package.json | - | 2026-02-19 |
 | F-118 | HAUT | dep | jsdom 25->28 (3 majors en retard) | frontend/package.json | - | 2026-02-19 |
-| F-130 | BAS | endpoint | 5 routes POST sans response_model | backend/api+modules | - | 2026-02-19 |
-| F-131 | BAS | frontend | 5 .map() avec index comme key | frontend/src/modules/ | - | 2026-02-19 |
 | F-132 | BAS | dep | 8 updates mineures frontend | frontend/package.json | - | 2026-02-19 |
 | F-133 | BAS | dep | Updates patch/minor backend | requirements.txt | - | 2026-02-19 |
 | F-101 | BAS | audit | Dead code : TokenResponse legacy | backend/core/schemas.py | #87 | 2026-02-19 |
@@ -28,6 +28,16 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| F-134 | [CRITIQUE] Race condition purge_user / cancel_deletion | Guard deletion_requested_at is None + test | - | 2026-03-07 |
+| F-135 | [HAUT] Division by zero rms=0 via formula override | Guard if rms == 0: return None (2 sites) | - | 2026-03-07 |
+| F-100 | [MOYEN] Collision prob sentinel 0.001 [REGRESSION] | Restore 1e-8 + update tests | - | 2026-03-07 |
+| F-136 | [MOYEN] Empty conditions rule match-all | raise NotFoundError si preset absent | - | 2026-03-07 |
+| F-137 | [MOYEN] batch_create_pois swallow exceptions | logger.error avec exc_info | - | 2026-03-07 |
+| F-138 | [MOYEN] scan_region catch-all debug | except IntegrityError specifique | - | 2026-03-07 |
+| F-141 | [BAS] SpaceTrack URL hardcoded | URL dans Settings, lue dans __init__ | - | 2026-03-07 |
+| F-142 | [BAS] Celestrak URL hardcoded | URL dans Settings, lue a l'appel | - | 2026-03-07 |
+| F-130 | [BAS] 5 POST routes sans response_model | response_model Pydantic sur 5 routes | - | 2026-03-07 |
+| F-131 | [BAS] index as React key RuleForm | _id UUID stable + strip avant submit | - | 2026-03-07 |
 | F-001 | Blind `Exception` assertion dans test_config | Remplace par `ValueError` | - | 2026-02-15 |
 | F-002 | Import `uuid` inutilise | Supprime import | - | 2026-02-15 |
 | F-003 | Variable de boucle `i` non utilisee | Renomme en `_` | - | 2026-02-15 |
@@ -77,7 +87,7 @@
 | F-097 | [MOYEN] CORS defaut inclut localhost:3000 | Retire localhost:3000, garde :5173 seul | - | 2026-02-18 |
 | F-098 | [MOYEN] RA wrap-around manquant find_nearby_external | Ajout or_() pour RA < 0 et RA > 360 | - | 2026-02-18 |
 | F-099 | [MOYEN] Midnight wrap facteur temporel | Branche t_start > t_end avec or logic | - | 2026-02-18 |
-| F-100 | [MOYEN] Collision prob defaut 0.001 trop eleve | Change en 1e-8 (sous seuil NASA) | - | 2026-02-18 |
+| F-100 | [MOYEN] Collision prob defaut 0.001 trop eleve | Change en 1e-8 (sous seuil NASA) -- [REGRESSION 2026-03-07] rouvert | - | 2026-02-18 |
 | F-114 | [HAUT] vsx.py retourne [] au lieu de None | return None au lieu de return [] | - | 2026-02-19 |
 | F-115 | [HAUT] rules_service.py mauvaise cle dict anomaly | anom.get("anomaly_type") | - | 2026-02-19 |
 | F-116 | [HAUT] CZML triples -> quads (time offset manquant) | Ajout time_offset dans cartographic array | - | 2026-02-19 |

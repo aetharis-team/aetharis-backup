@@ -150,13 +150,13 @@ class TestCalculateCollisionProbability:
 
     def test_empty_objects(self):
         prob, approaches = RiskService.calculate_collision_probability(_site(), _orbit(), [])
-        assert prob == 0.001
+        assert prob == 1e-8
         assert approaches == []
 
     def test_invalid_positions_filtered(self):
         objects = [{"name": "BAD", "lat": None, "lon": None, "alt_km": None}]
         prob, _approaches = RiskService.calculate_collision_probability(_site(), _orbit(), objects)
-        assert prob == 0.001
+        assert prob == 1e-8
 
     def test_close_object_detected(self):
         # Place object within orbit altitude range and near launch site

@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-CELESTRAK_BASE_URL = "https://celestrak.org/NORAD/elements/gp.php"
+CELESTRAK_BASE_URL: str = "https://celestrak.org/NORAD/elements/gp.php"  # fallback, overridden by Settings
 CACHE_SOURCE = "celestrak"
 DEFAULT_CACHE_TTL = 21600  # 6h in seconds
 
@@ -263,7 +263,10 @@ async def fetch_tle(
             logger.warning(f"Unknown TLE category: {category!r}")
             return []
 
-        url = f"{CELESTRAK_BASE_URL}?GROUP={group}&FORMAT=json"
+        from backend.core.config import get_settings
+
+        base_url = get_settings().celestrak_base_url
+        url = f"{base_url}?GROUP={group}&FORMAT=json"
 
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:

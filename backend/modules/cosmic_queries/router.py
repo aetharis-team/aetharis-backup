@@ -17,6 +17,7 @@ from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
     AnomalyResponse,
     CatalogsResponse,
+    FavoriteResponse,
     InterpretAnomalyRequest,
     InterpretAnomalyResponse,
     LLMStatusResponse,
@@ -234,7 +235,7 @@ async def get_history(
     return [QueryHistoryResponse.model_validate(e, from_attributes=True) for e in entries]
 
 
-@router.post("/history/{entry_id}/favorite")
+@router.post("/history/{entry_id}/favorite", response_model=FavoriteResponse)
 async def toggle_favorite(
     entry_id: uuid.UUID,
     user: User = Depends(get_current_user),

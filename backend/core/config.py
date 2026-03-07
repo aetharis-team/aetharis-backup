@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     # External APIs
     spacetrack_user: str | None = None
     spacetrack_password: str | None = None
+    spacetrack_base_url: str = "https://www.space-track.org"
+    celestrak_base_url: str = "https://celestrak.org/NORAD/elements/gp.php"
     external_api_timeout: int = 120
 
     # Rate limiting

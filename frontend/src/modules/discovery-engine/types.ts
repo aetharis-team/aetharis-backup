@@ -7,6 +7,7 @@ export type TabId = "scan" | "pois" | "rules" | "stats" | "options";
 // -- Request types -----------------------------------------------------------
 
 export interface RuleCondition {
+  _id?: string;
   field: string;
   operator: string;
   value?: number | number[] | boolean | null;

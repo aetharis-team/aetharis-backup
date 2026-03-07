@@ -156,3 +156,7 @@ class SavedQueryResponse(BaseModel):
     query_params: dict[str, Any]
     created_at: datetime
     updated_at: datetime | None = None
+
+
+class FavoriteResponse(BaseModel):
+    is_favorite: bool

@@ -129,6 +129,9 @@ class GDPRService:
         if not user:
             msg = "User not found"
             raise ValueError(msg)
+        if user.deletion_requested_at is None:
+            msg = "User cancelled deletion"
+            raise ValueError(msg)
 
         await db.delete(user)
         await db.commit()

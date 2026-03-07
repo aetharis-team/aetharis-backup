@@ -79,9 +79,6 @@ def validate_tle_line(line: str) -> bool:
 class SpaceTrackClient:
     """Async Space-Track.org API client."""
 
-    BASE_URL = "https://www.space-track.org"
-    LOGIN_URL = f"{BASE_URL}/ajaxauth/login"
-
     _RETRYABLE_STATUS = (502, 503, 504)
     _MAX_RETRIES = 2
     _RETRY_DELAY = 1.0
@@ -97,6 +94,8 @@ class SpaceTrackClient:
         self._cache = cache
         self.username = username or settings.spacetrack_user
         self.password = password or settings.spacetrack_password
+        self.BASE_URL = settings.spacetrack_base_url
+        self.LOGIN_URL = f"{self.BASE_URL}/ajaxauth/login"
         self._client: httpx.AsyncClient | None = None
         self._authenticated = False
 

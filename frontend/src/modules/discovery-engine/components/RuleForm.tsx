@@ -8,17 +8,17 @@ interface RuleFormProps {
   isLoading?: boolean;
 }
 
-const EMPTY_CONDITION: RuleCondition = { field: "", operator: ">", value: undefined };
+const EMPTY_CONDITION = (): RuleCondition => ({ _id: crypto.randomUUID(), field: "", operator: ">", value: undefined });
 
 export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
   const { t } = useTranslation("modules");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<RulePriority>("medium");
-  const [conditions, setConditions] = useState<RuleCondition[]>([{ ...EMPTY_CONDITION }]);
+  const [conditions, setConditions] = useState<RuleCondition[]>([EMPTY_CONDITION()]);
 
   const handleAddCondition = useCallback(() => {
-    setConditions((prev) => [...prev, { ...EMPTY_CONDITION }]);
+    setConditions((prev) => [...prev, EMPTY_CONDITION()]);
   }, []);
 
   const handleRemoveCondition = useCallback((index: number) => {
@@ -48,7 +48,7 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
       onSubmit({
         name: name.trim(),
         description: description.trim() || undefined,
-        conditions: conditions.filter((c) => c.field.trim()),
+        conditions: conditions.filter((c) => c.field.trim()).map(({ _id, ...rest }) => rest),
         priority,
         tags: [],
       });
@@ -98,7 +98,7 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
       <div className="space-y-2">
         <p className="text-xs text-text-secondary">{t("discoveryEngine.rules.conditions")}</p>
         {conditions.map((cond, i) => (
-          <div key={i} className="flex items-center gap-2">
+          <div key={cond._id} className="flex items-center gap-2">
             <input
               type="text"
               value={cond.field}
