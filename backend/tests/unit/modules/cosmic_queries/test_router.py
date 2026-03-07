@@ -173,6 +173,22 @@ class TestCatalogEndpoints:
         assert resp.status_code == 200
 
     @pytest.mark.anyio
+    async def test_query_catalog_saves_history(self, cq_client: AsyncClient, cq_auth_headers):
+        """CQ-4 regression: queries must save to history."""
+        await cq_client.get(
+            f"{MODULE_PREFIX}/query/gaia?ra=10&dec=41",
+            headers=cq_auth_headers,
+        )
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/history",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        history = resp.json()
+        assert len(history) >= 1
+        assert history[0]["catalog_type"] == "single"
+
+    @pytest.mark.anyio
     async def test_query_invalid_catalog(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/query/invalid_xyz?ra=10&dec=41",

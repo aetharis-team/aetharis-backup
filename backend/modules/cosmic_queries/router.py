@@ -103,6 +103,17 @@ async def query_multi(
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
+    try:
+        await svc.save_query_history(
+            user_id=user.id,
+            catalog_type="multi",
+            catalog_name=",".join(catalogs),
+            query_params={"ra": ra, "dec": dec, "radius": radius, "limit": limit, "catalogs": catalogs},
+            result_count=result.get("count", 0),
+            display_label=f"Multi ({','.join(catalogs)}) @ RA={ra:.2f} Dec={dec:.2f}",
+        )
+    except Exception:
+        logger.warning("Failed to save query history", exc_info=True)
     return QueryResponse(**result)
 
 
@@ -122,6 +133,17 @@ async def query_catalog(
     result = await svc.query_catalog(
         catalog_name, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
+    try:
+        await svc.save_query_history(
+            user_id=user.id,
+            catalog_type="single",
+            catalog_name=catalog_name,
+            query_params={"ra": ra, "dec": dec, "radius": radius, "limit": limit},
+            result_count=result.get("count", 0),
+            display_label=f"{catalog_name} @ RA={ra:.2f} Dec={dec:.2f}",
+        )
+    except Exception:
+        logger.warning("Failed to save query history", exc_info=True)
     return QueryResponse(**result)
 
 
@@ -163,6 +185,17 @@ async def crossmatch(
         include_apass=include_apass,
         include_hipparcos=include_hipparcos,
     )
+    try:
+        await svc.save_query_history(
+            user_id=user.id,
+            catalog_type="crossmatch",
+            catalog_name="gaia+crossmatch",
+            query_params={"ra": ra, "dec": dec, "radius": radius, "limit": limit, "max_sep_arcsec": max_sep_arcsec},
+            result_count=result.get("count", 0),
+            display_label=f"Crossmatch @ RA={ra:.2f} Dec={dec:.2f}",
+        )
+    except Exception:
+        logger.warning("Failed to save query history", exc_info=True)
     return QueryResponse(**result)
 
 
