@@ -160,6 +160,8 @@ class AnomalyService:
         c2 = self._coeff(k, "c2", -0.1548)
         c3 = self._coeff(k, "c3", 0.0064)
         rms = self._coeff(k, "rms", 0.0745)
+        if rms == 0:
+            return None
         expected_g = sdss_g + c0 + c1 * bp_rp + c2 * bp_rp**2 + c3 * bp_rp**3
         delta_mag = abs(gaia_g - expected_g)
         sigma = delta_mag / rms
@@ -183,6 +185,8 @@ class AnomalyService:
         c1 = self._coeff(k, "c1", 2.089)
         c2 = self._coeff(k, "c2", -0.1579)
         rms = self._coeff(k, "rms", 0.0855)
+        if rms == 0:
+            return None
         g_k = gaia_g - k_mag
         expected_g_k = c0 + c1 * bp_rp + c2 * bp_rp**2
         delta = abs(g_k - expected_g_k)

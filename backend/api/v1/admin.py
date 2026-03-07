@@ -38,6 +38,10 @@ class RoleUpdateRequest(BaseModel):
     role: str
 
 
+class MessageResponse(BaseModel):
+    message: str
+
+
 class UserListResponse(BaseModel):
     users: list[UserResponse]
     total: int
@@ -286,7 +290,7 @@ async def pending_deletions(
     )
 
 
-@router.post("/gdpr/purge/{user_id}")
+@router.post("/gdpr/purge/{user_id}", response_model=MessageResponse)
 async def admin_purge_user(
     user_id: uuid.UUID,
     admin: User = Depends(_require_admin),

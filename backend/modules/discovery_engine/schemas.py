@@ -185,5 +185,19 @@ class ExternalMatchResponse(BaseModel):
     confidence: float
 
 
+class ToggleResponse(BaseModel):
+    enabled: bool
+
+
+class BatchCreateResponse(BaseModel):
+    success: bool
+    created: int
+    failed: int
+
+
+class StatusUpdateResponse(BaseModel):
+    success: bool
+
+
 # Rebuild forward reference
 POIResponse.model_rebuild()

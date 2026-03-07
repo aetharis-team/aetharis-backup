@@ -152,9 +152,17 @@ class TestGDPRServiceDeletion:
         self, gdpr: GDPRService, user_with_data: User, test_session: AsyncSession
     ) -> None:
         uid = user_with_data.id
+        await gdpr.request_deletion(uid, test_session)
         await gdpr.purge_user(uid, test_session)
         deleted = await test_session.get(User, uid)
         assert deleted is None
+
+    async def test_purge_rejects_cancelled_deletion(
+        self, gdpr: GDPRService, user_with_data: User, test_session: AsyncSession
+    ) -> None:
+        uid = user_with_data.id
+        with pytest.raises(ValueError, match="User cancelled deletion"):
+            await gdpr.purge_user(uid, test_session)
 
     async def test_purge_cleans_redis(self, gdpr: GDPRService, test_session: AsyncSession) -> None:
         user = User(
@@ -165,6 +173,8 @@ class TestGDPRServiceDeletion:
         test_session.add(user)
         await test_session.commit()
         await test_session.refresh(user)
+
+        await gdpr.request_deletion(user.id, test_session)
 
         redis = FakeRedis()
         await redis.set(f"aetharis:usage:{user.id}:cosmic_queries:2026-02-15", "5")

@@ -1,9 +1,19 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-02-19 (pipeline-9)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-07 (pipeline-10)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
+| F-134 | CRITIQUE | correctness | Race condition purge_user / cancel_deletion GDPR | backend/core/gdpr_service.py | - | 2026-03-07 |
+| F-135 | HAUT | correctness | Division by zero rms=0 via formula override | backend/modules/cosmic_queries/anomaly_service.py | - | 2026-03-07 |
+| F-136 | MOYEN | correctness | Empty conditions rule match-all (POI flood) | backend/modules/discovery_engine/router.py | - | 2026-03-07 |
+| F-137 | MOYEN | correctness | batch_create_pois swallow exceptions silently | backend/modules/discovery_engine/router.py | - | 2026-03-07 |
+| F-138 | MOYEN | correctness | scan_region catch-all debug level | backend/modules/discovery_engine/router.py | - | 2026-03-07 |
+| F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
+| F-100 | MOYEN | correctness | [REGRESSION] sentinel 0.001 au lieu de 1e-8 | backend/modules/launch_risk/service.py | - | 2026-03-07 |
+| F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 |
+| F-141 | BAS | endpoint | SpaceTrack URL hardcoded | backend/shared/data_sources/spacetrack.py | - | 2026-03-07 |
+| F-142 | BAS | endpoint | Celestrak URL hardcoded | backend/shared/data_sources/celestrak.py | - | 2026-03-07 |
 | F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
 | F-117 | HAUT | dep | ESLint 9.39.2 CVE chain (minimatch+ajv ReDoS) | frontend/package.json | - | 2026-02-19 |
 | F-118 | HAUT | dep | jsdom 25->28 (3 majors en retard) | frontend/package.json | - | 2026-02-19 |
@@ -77,7 +87,7 @@
 | F-097 | [MOYEN] CORS defaut inclut localhost:3000 | Retire localhost:3000, garde :5173 seul | - | 2026-02-18 |
 | F-098 | [MOYEN] RA wrap-around manquant find_nearby_external | Ajout or_() pour RA < 0 et RA > 360 | - | 2026-02-18 |
 | F-099 | [MOYEN] Midnight wrap facteur temporel | Branche t_start > t_end avec or logic | - | 2026-02-18 |
-| F-100 | [MOYEN] Collision prob defaut 0.001 trop eleve | Change en 1e-8 (sous seuil NASA) | - | 2026-02-18 |
+| F-100 | [MOYEN] Collision prob defaut 0.001 trop eleve | Change en 1e-8 (sous seuil NASA) -- [REGRESSION 2026-03-07] rouvert | - | 2026-02-18 |
 | F-114 | [HAUT] vsx.py retourne [] au lieu de None | return None au lieu de return [] | - | 2026-02-19 |
 | F-115 | [HAUT] rules_service.py mauvaise cle dict anomaly | anom.get("anomaly_type") | - | 2026-02-19 |
 | F-116 | [HAUT] CZML triples -> quads (time offset manquant) | Ajout time_offset dans cartographic array | - | 2026-02-19 |

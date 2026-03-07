@@ -211,7 +211,7 @@ class RiskService:
     ) -> tuple[float, list[dict[str, Any]]]:
         """Calculate collision probability during launch ascent (vectorized)."""
         if not space_objects:
-            return 0.001, []
+            return 1e-8, []
 
         valid = [
             obj
@@ -221,7 +221,7 @@ class RiskService:
             and obj.get("alt_km") is not None
         ]
         if not valid:
-            return 0.001, []
+            return 1e-8, []
 
         obj_lats = np.array([o["lat"] for o in valid])
         obj_lons = np.array([o["lon"] for o in valid])
