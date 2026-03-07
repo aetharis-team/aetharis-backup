@@ -70,6 +70,14 @@ class RedisCache:
         )
         self._sets += 1
 
+    async def raw_get(self, key: str) -> bytes | None:
+        """Get raw value by full key (no prefix, no envelope)."""
+        return await self._redis.get(key)
+
+    async def raw_setex(self, key: str, ttl: int, value: str) -> None:
+        """Set raw value with TTL (no prefix, no envelope)."""
+        await self._redis.setex(key, ttl, value)
+
     async def delete(self, source: str, key: str) -> None:
         """Remove a single key."""
         await self._redis.delete(self._make_key(source, key))

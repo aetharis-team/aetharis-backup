@@ -1,12 +1,13 @@
 """Tests for backend.api.v1.auth -- TDD: written before implementation."""
 
+from fakeredis.aioredis import FakeRedis
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
 from backend.core.cookies import REFRESH_COOKIE_NAME
 from backend.core.models import User
-from backend.core.security import create_access_token, create_refresh_token
+from backend.core.security import create_access_token, create_refresh_token, decode_token
 
 SECRET = get_settings().secret_key
 
@@ -204,6 +205,30 @@ class TestLogout:
         """Logout requires a valid access token."""
         resp = await test_client.post("/api/v1/auth/logout")
         assert resp.status_code == 401
+
+    async def test_regression_F168_logout_blacklists_refresh_jti(
+        self, test_client: AsyncClient, test_user: User, fake_redis: FakeRedis
+    ) -> None:
+        """F-168: logout must blacklist the refresh token JTI so it cannot be reused."""
+        refresh = create_refresh_token(test_user.email, SECRET)
+        access = create_access_token(test_user.email, SECRET)
+        resp = await test_client.post(
+            "/api/v1/auth/logout",
+            headers={"Authorization": f"Bearer {access}"},
+            cookies={REFRESH_COOKIE_NAME: refresh},
+        )
+        assert resp.status_code == 204
+        # Verify the JTI was blacklisted in Redis
+        payload = decode_token(refresh, SECRET)
+        jti = payload["jti"]
+        blacklisted = await fake_redis.get(f"jti:blacklist:{jti}")
+        assert blacklisted is not None
+        # Verify the blacklisted token is rejected on refresh
+        resp2 = await test_client.post(
+            "/api/v1/auth/refresh",
+            cookies={REFRESH_COOKIE_NAME: refresh},
+        )
+        assert resp2.status_code == 401
 
 
 class TestMe:

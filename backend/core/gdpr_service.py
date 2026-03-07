@@ -133,20 +133,26 @@ class GDPRService:
             msg = "User cancelled deletion"
             raise ValueError(msg)
 
+        user_email = user.email
         await db.delete(user)
         await db.commit()
 
         if redis:
-            await self._cleanup_redis(user_id, redis)
+            await self._cleanup_redis(user_id, redis, email=user_email)
 
         logger.info("Purged user %s", user_id)
 
-    async def _cleanup_redis(self, user_id: uuid.UUID, redis: Redis) -> None:
-        """Remove usage tracking keys for user."""
-        pattern = f"aetharis:usage:{user_id}:*"
+    async def _cleanup_redis(
+        self, user_id: uuid.UUID, redis: Redis, *, email: str | None = None
+    ) -> None:
+        """Remove usage tracking keys for user (by UUID and legacy email)."""
+        patterns = [f"aetharis:usage:{user_id}:*"]
+        if email:
+            patterns.append(f"aetharis:usage:{email}:*")
         keys: list[bytes] = []
-        async for key in redis.scan_iter(match=pattern):
-            keys.append(key)
+        for pattern in patterns:
+            async for key in redis.scan_iter(match=pattern):
+                keys.append(key)
         if keys:
             await redis.delete(*keys)
 
