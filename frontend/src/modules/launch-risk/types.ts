@@ -65,10 +65,11 @@ export interface DensityAnalysis {
   debris_count: number;
   satellite_count: number;
   rocket_body_count: number;
-  altitude_band: string;
-  shell_volume_km3: number;
+  altitude_band?: string;
+  shell_volume_km3?: number;
   density_per_1000km3: number;
   risk_level: string;
+  data_available?: boolean;
 }
 
 // -- Response types ----------------------------------------------------------

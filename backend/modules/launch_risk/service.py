@@ -111,6 +111,7 @@ class RiskService:
                 "rocket_body_count": 0,
                 "density_per_1000km3": 0,
                 "risk_level": "unknown",
+                "data_available": False,
             }
 
         debris_count = sum(1 for o in objects if o.get("object_type") == "DEBRIS")
@@ -141,6 +142,7 @@ class RiskService:
             "shell_volume_km3": round(volume, 0),
             "density_per_1000km3": round(density, 6),
             "risk_level": risk_level,
+            "data_available": True,
         }
 
     # -- Trajectory -----------------------------------------------------------

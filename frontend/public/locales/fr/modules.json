@@ -213,7 +213,8 @@
       "rocketBodies": "Corps de fusee",
       "altitudeBand": "Bande d'altitude :",
       "density": "Densite :",
-      "unit": "obj/1000 km3"
+      "unit": "obj/1000 km3",
+      "unavailable": "Donnees de densite orbitale indisponibles. La source TLE est peut-etre hors ligne."
     },
     "windows": {
       "empty": "Aucune fenetre de lancement disponible. Lancez une evaluation d'abord.",

@@ -213,7 +213,8 @@
       "rocketBodies": "Rocket Bodies",
       "altitudeBand": "Altitude band:",
       "density": "Density:",
-      "unit": "obj/1000 km3"
+      "unit": "obj/1000 km3",
+      "unavailable": "Orbital density data unavailable. TLE source may be offline."
     },
     "windows": {
       "empty": "No launch windows available. Run an assessment first.",

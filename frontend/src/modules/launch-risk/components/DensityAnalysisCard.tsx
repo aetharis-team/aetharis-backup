@@ -16,6 +16,18 @@ const levelVariant: Record<string, "success" | "warning" | "info" | "danger"> = 
 export default function DensityAnalysisCard({ density }: DensityAnalysisCardProps) {
   const { t } = useTranslation("modules");
 
+  if (density.data_available === false) {
+    return (
+      <Card>
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-sm font-medium text-text-secondary">{t("launchRisk.density.title")}</h3>
+          <Badge variant="warning" size="sm">N/A</Badge>
+        </div>
+        <p className="text-sm text-text-tertiary">{t("launchRisk.density.unavailable")}</p>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <div className="mb-4 flex items-center justify-between">
