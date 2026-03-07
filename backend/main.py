@@ -92,7 +92,12 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    install_middleware(app, registry=registry)
+    import redis.asyncio as aioredis
+
+    from backend.core.usage import UsageTracker
+
+    usage_tracker = UsageTracker(aioredis.from_url(settings.redis_url))
+    install_middleware(app, registry=registry, usage_tracker=usage_tracker)
     install_exception_handlers(app)
 
     app.include_router(auth_router, prefix="/api/v1")

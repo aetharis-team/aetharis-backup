@@ -1,9 +1,10 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-07 (pipeline-10)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-07 (pipeline-11)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
+| F-159 | INFO | frontend | console.debug en DEV guard (acceptable) | frontend/src/shared/utils/apiInterceptor.ts | - | 2026-03-07 |
 | F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
 | F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 |
 | F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
@@ -28,6 +29,40 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| CQ-2 | [HAUT] Taux anomalie 200% (double multiplication) | Remove * 100 in AnomaliesTab (backend already returns %) | #30 | 2026-03-07 |
+| CQ-4 | [HAUT] Historique vide apres recherche | Add save_query_history() calls in 3 query endpoints | #31 | 2026-03-07 |
+| LR-3 | [HAUT] Densite orbitale tout a zero | data_available flag + unavailable UI state + router warning | #33 | 2026-03-07 |
+| LR-1 | [BAS] Notation scientifique brute pour proba collision | round(...,8) backend + "< 0.001%" frontend format | #36 | 2026-03-07 |
+| LR-4 | [BAS] Labels fenetres contradictoires | Remove contradictory risk_level badge, keep recommendation | #38 | 2026-03-07 |
+| DE-2 | [BAS] Stats/regles inconsistants (0 vs 2 predefinies) | Add total + enabled fields to stats rules dict | #39 | 2026-03-07 |
+| ADM-2 | [BAS] Usage tracking tout a zero | Wire UsageTracker to TierEnforcementMiddleware in create_app | #40 | 2026-03-07 |
+| F-143 | [HAUT] Usage tracking key mismatch email vs UUID | user_id claim JWT + UUID keys middleware | - | 2026-03-07 |
+| F-144 | [HAUT] check_satellite_visibility SGP4 error guard | Guard error dict in propagation result | - | 2026-03-07 |
+| F-155 | [HAUT] rollup path traversal (GHSA-mw96-cpmx-2vgc) | npm audit fix rollup 4.59.0 | - | 2026-03-07 |
+| F-167 | [HAUT] Redis decr rollback non protege | Atomic Lua script replaces incr-check-rollback | - | 2026-03-07 |
+| F-145 | [MOYEN] check_and_increment non atomique race condition | Atomic Lua script replaces incr-check-rollback | - | 2026-03-07 |
+| F-146 | [MOYEN] Scheduler commit masque exception originale | try/except around error-status commit | - | 2026-03-07 |
+| F-147 | [MOYEN] scan_region POI IntegrityError sans rollback | db.rollback() after IntegrityError | - | 2026-03-07 |
+| F-156 | [MOYEN] DOMPurify XSS bypass (GHSA-v2wj-7wpq-c8vv) | npm audit fix dompurify 3.3.2 | - | 2026-03-07 |
+| F-157 | [MOYEN] pip CVE-2025-8869 symlink extraction | pip upgrade 26.0.1 | - | 2026-03-07 |
+| F-158 | [MOYEN] pip CVE-2026-1703 path traversal wheels | pip upgrade 26.0.1 | - | 2026-03-07 |
+| F-160 | [MOYEN] eslint-disable exhaustive-deps Aladin | useRef captures replace eslint-disable | - | 2026-03-07 |
+| F-168 | [MOYEN] Logout sans JTI blacklist refresh token | Logout blacklists JTI in Redis + test | - | 2026-03-07 |
+| F-169 | [MOYEN] GDPR purge email/UUID mismatch Art.17 | _cleanup_redis accepts email param, scans both patterns | - | 2026-03-07 |
+| F-148 | [BAS] GET /auth/export sans response_model | Added response_model to route | - | 2026-03-07 |
+| F-149 | [BAS] GET /sites/{name} sans response_model | Added response_model to route | - | 2026-03-07 |
+| F-150 | [BAS] GET /orbits/{name} sans response_model | Added response_model to route | - | 2026-03-07 |
+| F-151 | [BAS] GET /tle/categories sans response_model | Added response_model to route | - | 2026-03-07 |
+| F-152 | [BAS] GET /tle/{category} sans response_model | Added response_model to route | - | 2026-03-07 |
+| F-153 | [BAS] GET /spacetrack/status sans response_model | Added response_model to route | - | 2026-03-07 |
+| F-154 | [BAS] GET /spacetrack/objects sans response_model | Added response_model to route | - | 2026-03-07 |
+| F-161 | [BAS] Index i comme React key AnomaliesTab | Stable key anomaly.id or type-idx | - | 2026-03-07 |
+| F-162 | [BAS] Index i comme React key RuleCard | Stable key condition-field-op-idx | - | 2026-03-07 |
+| F-163 | [BAS] Index i comme React key WindowsTab | Stable key window.id or name-idx | - | 2026-03-07 |
+| F-164 | [BAS] Index i comme React key ResultsTab warnings | Stable key warning-msg-idx | - | 2026-03-07 |
+| F-165 | [BAS] Index i comme React key ResultsTab recommendations | Stable key rec-msg-idx | - | 2026-03-07 |
+| F-166 | [BAS] import * dans test UsersTab | Named imports | - | 2026-03-07 |
+| F-170 | [BAS] Acces cache._redis prive | raw_get/raw_setex public methods on RedisCache | - | 2026-03-07 |
 | F-134 | [CRITIQUE] Race condition purge_user / cancel_deletion | Guard deletion_requested_at is None + test | - | 2026-03-07 |
 | F-135 | [HAUT] Division by zero rms=0 via formula override | Guard if rms == 0: return None (2 sites) | - | 2026-03-07 |
 | F-100 | [MOYEN] Collision prob sentinel 0.001 [REGRESSION] | Restore 1e-8 + update tests | - | 2026-03-07 |

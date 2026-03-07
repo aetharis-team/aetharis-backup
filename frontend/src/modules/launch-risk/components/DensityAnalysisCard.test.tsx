@@ -39,6 +39,25 @@ describe("DensityAnalysisCard", () => {
     expect(screen.getByText(/0\.5000/)).toBeInTheDocument();
   });
 
+  it("shows unavailable state when data_available is false (LR-3 regression)", () => {
+    const unavailableDensity: DensityAnalysis = {
+      total_objects: 0,
+      debris_count: 0,
+      satellite_count: 0,
+      rocket_body_count: 0,
+      density_per_1000km3: 0,
+      risk_level: "unknown",
+      data_available: false,
+    };
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <DensityAnalysisCard density={unavailableDensity} />
+      </I18nextProvider>
+    );
+    expect(screen.getByText("N/A")).toBeInTheDocument();
+    expect(screen.queryByText("0")).not.toBeInTheDocument();
+  });
+
   it("renders risk level badge", () => {
     render(
       <I18nextProvider i18n={testI18n}>

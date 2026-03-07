@@ -643,6 +643,7 @@ class TestDebugRouterConditional:
                 log_level="INFO",
                 cors_origins=["http://localhost:5173"],
                 scheduler_enabled=False,
+                redis_url="redis://localhost:6379/0",
             )
             from backend.main import create_app
 
@@ -659,6 +660,7 @@ class TestDebugRouterConditional:
                 log_level="INFO",
                 cors_origins=["https://aetharis.app"],
                 scheduler_enabled=False,
+                redis_url="redis://localhost:6379/0",
             )
             from backend.main import create_app
 

@@ -55,6 +55,27 @@ describe("AnomaliesTab", () => {
     );
   });
 
+  it("displays anomaly rate without double multiplication (CQ-2 regression)", async () => {
+    // Backend returns anomaly_rate already as percentage (e.g. 2.0 = 2%)
+    const mockResult = {
+      total_sources: 500,
+      sources_with_anomalies: 10,
+      total_anomalies: 15,
+      anomaly_rate: 2.0,
+      top_anomalies: [],
+      source_anomalies: {},
+    };
+    mockDetectMutation.mutate = vi.fn((_req, opts) => {
+      opts?.onSuccess?.(mockResult);
+    });
+    const user = userEvent.setup();
+    render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("button", { name: /detect anomalies/i }));
+    // Must show "2.0%" not "200.0%"
+    expect(screen.getByText("2.0%")).toBeInTheDocument();
+    expect(screen.queryByText("200.0%")).not.toBeInTheDocument();
+  });
+
   it("shows loading spinner when detecting", () => {
     mockDetectMutation.isPending = true;
     render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });

@@ -277,6 +277,8 @@ async def assess_risk(
     data_warnings: list[str] = []
     try:
         satellites = await fetch_tle(cache, category="active", limit=200)
+        if not satellites:
+            data_warnings.append("TLE data unavailable: no satellite data returned from Celestrak")
         f_alt_min = orbit_details["alt_min"]
         f_alt_max = orbit_details["alt_max"]
 
