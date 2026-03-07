@@ -88,7 +88,7 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
           <div className="rounded border border-graphite bg-slate p-3">
             <p className="text-xs text-text-tertiary">{t("cosmicQueries.anomalies.anomalyRate")}</p>
             <p className="font-data text-lg text-text-primary">
-              {(result.anomaly_rate * 100).toFixed(1)}%
+              {result.anomaly_rate.toFixed(1)}%
             </p>
           </div>
         </div>
