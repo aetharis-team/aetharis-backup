@@ -13,13 +13,6 @@ const recVariant: Record<string, "success" | "info" | "warning" | "danger"> = {
   elevated: "danger",
 };
 
-const levelVariant: Record<string, "success" | "warning" | "info" | "danger"> = {
-  Low: "success",
-  Medium: "warning",
-  High: "info",
-  Critical: "danger",
-};
-
 function formatHour(hour: number): string {
   return `${String(hour).padStart(2, "0")}:00 UTC`;
 }
@@ -74,13 +67,10 @@ export default function WindowsTab({ windows }: WindowsTabProps) {
                     <span className="font-data text-sm text-text-secondary">
                       {t("launchRisk.windows.score")}: {w.risk_score.toFixed(1)}
                     </span>
-                    <Badge variant={levelVariant[w.risk_level] ?? "info"} size="sm">
-                      {t(`launchRisk.levels.${w.risk_level}`)}
+                    <Badge variant={recVariant[w.recommendation] ?? "info"} size="sm">
+                      {t(`launchRisk.windows.rec_${w.recommendation}`)}
                     </Badge>
                   </div>
-                  <Badge variant={recVariant[w.recommendation] ?? "info"} size="sm">
-                    {t(`launchRisk.windows.rec_${w.recommendation}`)}
-                  </Badge>
                 </div>
               </Card>
             ))}
