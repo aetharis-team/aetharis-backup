@@ -57,8 +57,8 @@ export default function WindowsTab({ windows }: WindowsTabProps) {
         <div key={dayLabel} className="space-y-3">
           <h3 className="text-sm font-medium text-text-secondary">{translateDayLabel(dayLabel, t)}</h3>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {dayWindows.map((w, i) => (
-              <Card key={i} spectralColor={w.is_best ? "#3fb950" : undefined}>
+            {dayWindows.map((w) => (
+              <Card key={w.window_datetime} spectralColor={w.is_best ? "#3fb950" : undefined}>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-data text-lg text-text-primary">

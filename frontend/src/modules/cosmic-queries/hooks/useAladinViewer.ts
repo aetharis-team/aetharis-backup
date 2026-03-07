@@ -44,7 +44,13 @@ export function useAladinViewer({
   const [status, setStatus] = useState<AladinStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 
-  // Init Aladin when container is available
+  // Capture initial values via refs so the init effect is not reactive to prop changes
+  const initRaRef = useRef(ra);
+  const initDecRef = useRef(dec);
+  const initFovRef = useRef(fov);
+  const initSurveyRef = useRef(survey);
+
+  // Init Aladin once when container is available
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -59,9 +65,9 @@ export function useAladinViewer({
         if (cancelled || !containerRef.current) return;
 
         const instance = A.aladin(containerRef.current, {
-          target: `${ra} ${dec}`,
-          fov,
-          survey,
+          target: `${initRaRef.current} ${initDecRef.current}`,
+          fov: initFovRef.current,
+          survey: initSurveyRef.current,
           showReticle: true,
           showContextMenu: false,
           showZoomControl: false,
@@ -90,8 +96,6 @@ export function useAladinViewer({
       }
       aladinRef.current = null;
     };
-    // Only init once -- survey/position changes handled by separate effects
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [containerRef]);
 
   // Sync survey changes

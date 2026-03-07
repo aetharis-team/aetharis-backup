@@ -45,8 +45,8 @@ export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
             <p className="text-xs text-text-secondary">{rule.description}</p>
           )}
           <div className="space-y-1">
-            {rule.conditions.map((cond, i) => (
-              <p key={i} className="font-data text-xs text-text-tertiary">
+            {rule.conditions.map((cond) => (
+              <p key={`${String(cond.field)}:${String(cond.operator)}:${String(cond.value ?? "")}`} className="font-data text-xs text-text-tertiary">
                 {String(cond.field)} {String(cond.operator)} {cond.value != null ? String(cond.value) : ""}
               </p>
             ))}
