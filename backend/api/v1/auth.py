@@ -189,13 +189,13 @@ async def me(current_user: User = Depends(get_current_user)) -> User:
 
 # -- RGPD endpoints -----------------------------------------------------------
 
-from backend.api.v1.auth_schemas import DeletionResponse, ProfileUpdateRequest  # noqa: E402
+from backend.api.v1.auth_schemas import DeletionResponse, GDPRExportResponse, ProfileUpdateRequest  # noqa: E402
 from backend.core.gdpr_service import GDPRService  # noqa: E402
 
 _gdpr = GDPRService()
 
 
-@router.get("/export")
+@router.get("/export", response_model=GDPRExportResponse)
 async def export_data(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

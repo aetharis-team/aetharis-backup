@@ -216,3 +216,118 @@ class TestHighRiskObjectSchema:
             risk_level="Low",
         )
         assert obj.object_type is None
+
+
+class TestNewResponseSchemas:
+    """Tests for TLE and SpaceTrack response schemas (F-151..F-154)."""
+
+    def test_tle_categories_response(self):
+        from backend.modules.launch_risk.schemas import TLECategoriesResponse
+
+        resp = TLECategoriesResponse(categories={"active": "Satellites actifs"})
+        assert resp.categories["active"] == "Satellites actifs"
+
+    def test_tle_data_response(self):
+        from backend.modules.launch_risk.schemas import TLEDataResponse
+
+        resp = TLEDataResponse(
+            category="active",
+            count=1,
+            satellites=[{"name": "ISS", "norad_id": 25544}],
+        )
+        assert resp.category == "active"
+        assert resp.count == 1
+        assert len(resp.satellites) == 1
+
+    def test_spacetrack_status_response(self):
+        from backend.modules.launch_risk.schemas import SpaceTrackStatusResponse
+
+        resp = SpaceTrackStatusResponse(available=False)
+        assert resp.available is False
+
+    def test_spacetrack_objects_response(self):
+        from backend.modules.launch_risk.schemas import SpaceTrackObjectsResponse
+
+        resp = SpaceTrackObjectsResponse(
+            count=1,
+            objects=[{"name": "OBJ", "norad_id": 12345}],
+        )
+        assert resp.count == 1
+        assert len(resp.objects) == 1
+
+    def test_target_orbit_schema_requires_equatorial_default(self):
+        orbit = TargetOrbitSchema(
+            name="LEO (400km)",
+            alt_min=350,
+            alt_max=450,
+            typical_inc=51.6,
+            description="Low Earth Orbit",
+            use_cases=["ISS resupply"],
+        )
+        assert orbit.requires_equatorial is False
+
+    def test_target_orbit_schema_requires_equatorial_geo(self):
+        orbit = TargetOrbitSchema(
+            name="GEO",
+            alt_min=35700,
+            alt_max=35900,
+            typical_inc=0.0,
+            description="Geostationary Orbit",
+            use_cases=["Broadcasting"],
+            requires_equatorial=True,
+        )
+        assert orbit.requires_equatorial is True
+
+
+class TestRegressionResponseModels:
+    """F-149..F-154: All dict-returning endpoints must have a response_model."""
+
+    def _get_route(self, router, path_fragment):
+        from fastapi.routing import APIRoute
+
+        return next(
+            (r for r in router.routes if isinstance(r, APIRoute) and path_fragment in r.path),
+            None,
+        )
+
+    def test_regression_F149_sites_detail_has_response_model(self):
+        from backend.modules.launch_risk.router import router
+
+        route = self._get_route(router, "/sites/{name}")
+        assert route is not None
+        assert route.response_model is not None
+
+    def test_regression_F150_orbits_detail_has_response_model(self):
+        from backend.modules.launch_risk.router import router
+
+        route = self._get_route(router, "/orbits/{name}")
+        assert route is not None
+        assert route.response_model is not None
+
+    def test_regression_F151_tle_categories_has_response_model(self):
+        from backend.modules.launch_risk.router import router
+
+        route = self._get_route(router, "/tle/categories")
+        assert route is not None
+        assert route.response_model is not None
+
+    def test_regression_F152_tle_category_has_response_model(self):
+        from backend.modules.launch_risk.router import router
+
+        route = self._get_route(router, "/tle/{category}")
+        assert route is not None
+        assert route.response_model is not None
+
+    def test_regression_F153_spacetrack_status_has_response_model(self):
+        from backend.modules.launch_risk.router import router
+
+        route = self._get_route(router, "/spacetrack/status")
+        assert route is not None
+        assert route.response_model is not None
+
+    def test_regression_F154_spacetrack_objects_has_response_model(self):
+        from backend.modules.launch_risk.router import router
+
+        route = self._get_route(router, "/spacetrack/objects")
+        assert route is not None
+        assert route.response_model is not None

@@ -26,8 +26,12 @@ from backend.modules.launch_risk.schemas import (
     RiskAssessmentRequest,
     RiskAssessmentResponse,
     RiskFactorsSchema,
+    SpaceTrackObjectsResponse,
+    SpaceTrackStatusResponse,
     TargetOrbitSchema,
     TargetOrbitsResponse,
+    TLECategoriesResponse,
+    TLEDataResponse,
 )
 from backend.modules.launch_risk.service import RiskService
 from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
@@ -59,7 +63,7 @@ async def list_sites(
     return LaunchSitesResponse(sites=sites, count=len(sites))
 
 
-@router.get("/sites/{name}")
+@router.get("/sites/{name}", response_model=LaunchSiteSchema)
 async def get_site(
     name: str,
     user: User = Depends(get_current_user),
@@ -83,7 +87,7 @@ async def list_orbits(
     return TargetOrbitsResponse(orbits=orbits, count=len(orbits))
 
 
-@router.get("/orbits/{name}")
+@router.get("/orbits/{name}", response_model=TargetOrbitSchema)
 async def get_orbit(
     name: str,
     user: User = Depends(get_current_user),
@@ -98,7 +102,7 @@ async def get_orbit(
 # -- TLE data -----------------------------------------------------------------
 
 
-@router.get("/tle/categories")
+@router.get("/tle/categories", response_model=TLECategoriesResponse)
 async def tle_categories(
     user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
@@ -106,7 +110,7 @@ async def tle_categories(
     return {"categories": TLE_CATEGORIES}
 
 
-@router.get("/tle/{category}")
+@router.get("/tle/{category}", response_model=TLEDataResponse)
 async def tle_by_category(
     category: str,
     limit: int = Query(100, ge=1, le=500),
@@ -132,7 +136,7 @@ async def tle_by_category(
 # -- SpaceTrack ---------------------------------------------------------------
 
 
-@router.get("/spacetrack/status")
+@router.get("/spacetrack/status", response_model=SpaceTrackStatusResponse)
 async def spacetrack_status(
     user: User = Depends(get_current_user),
     cache: RedisCache = Depends(get_cache),
@@ -146,7 +150,7 @@ async def spacetrack_status(
         return {"available": False}
 
 
-@router.get("/spacetrack/objects")
+@router.get("/spacetrack/objects", response_model=SpaceTrackObjectsResponse)
 async def spacetrack_objects(
     limit: int = Query(200, ge=1, le=1000),
     user: User = Depends(get_current_user),

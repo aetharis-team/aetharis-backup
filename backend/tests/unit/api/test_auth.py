@@ -248,3 +248,19 @@ class TestMe:
     async def test_me_unauthenticated_401(self, test_client: AsyncClient) -> None:
         resp = await test_client.get("/api/v1/auth/me")
         assert resp.status_code == 401
+
+
+class TestRegressionResponseModels:
+    """F-148: /auth/export must have a response_model (schema contract)."""
+
+    def test_regression_F148_export_has_response_model(self) -> None:
+        from fastapi.routing import APIRoute
+
+        from backend.api.v1.auth import router
+
+        route = next(
+            (r for r in router.routes if isinstance(r, APIRoute) and r.path == "/auth/export"),
+            None,
+        )
+        assert route is not None
+        assert route.response_model is not None
