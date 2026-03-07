@@ -498,7 +498,7 @@ class RiskService:
             "overall_risk_score": round(overall_risk, 1),
             "risk_level": risk_level,
             "success_probability": round(success_probability, 1),
-            "collision_probability": round(collision_prob, 4),
+            "collision_probability": round(collision_prob, 8),
             "conjunction_events": len(close_approaches),
             "risk_factors": risk_factors.to_dict(),
             "high_risk_objects": close_approaches[:10],

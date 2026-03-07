@@ -49,7 +49,9 @@ export default function RiskScoreDisplay({
         </div>
         <div>
           <p className="font-data text-lg text-text-primary">
-            {collisionProbability.toExponential(2)}
+            {collisionProbability < 0.001
+              ? "< 0.001%"
+              : `${collisionProbability.toFixed(collisionProbability < 1 ? 3 : 1)}%`}
           </p>
           <p className="text-xs text-text-secondary">{t("launchRisk.results.collisionProbability")}</p>
         </div>

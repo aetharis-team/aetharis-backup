@@ -35,7 +35,7 @@ describe("RiskScoreDisplay", () => {
     expect(screen.getByText("Success Probability")).toBeInTheDocument();
   });
 
-  it("renders collision probability in scientific notation", () => {
+  it("formats collision probability readably (LR-1 regression)", () => {
     render(
       <I18nextProvider i18n={testI18n}>
         <RiskScoreDisplay
@@ -46,7 +46,21 @@ describe("RiskScoreDisplay", () => {
         />
       </I18nextProvider>
     );
-    expect(screen.getByText("4.20e-3")).toBeInTheDocument();
+    expect(screen.getByText("0.004%")).toBeInTheDocument();
     expect(screen.getByText("Critical")).toBeInTheDocument();
+  });
+
+  it("shows < 0.001% for negligible collision probability", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RiskScoreDisplay
+          overallScore={10.0}
+          riskLevel="Low"
+          successProbability={98.0}
+          collisionProbability={1e-8}
+        />
+      </I18nextProvider>
+    );
+    expect(screen.getByText("< 0.001%")).toBeInTheDocument();
   });
 });
