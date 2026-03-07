@@ -444,9 +444,15 @@ async def get_stats(
     preset_count = sum(1 for r in db_rules if r.is_preset)
     custom_count = sum(1 for r in db_rules if not r.is_preset)
 
+    enabled_count = sum(1 for r in db_rules if r.enabled)
     return POIStatsResponse(
         total=stats["total"],
         by_status=stats["by_status"],
         avg_score=stats["avg_score"],
-        rules={"preset_count": preset_count, "custom_count": custom_count},
+        rules={
+            "total": preset_count + custom_count,
+            "enabled": enabled_count,
+            "preset_count": preset_count,
+            "custom_count": custom_count,
+        },
     )
