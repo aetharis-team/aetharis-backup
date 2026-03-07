@@ -13,12 +13,12 @@
 | /register | Register | - | 2026-02-16 | 0 | 2026-02-16 |
 | /privacy | Privacy | - | 2026-02-16 | 1 | 2026-02-16 |
 | /terms | Terms | - | 2026-02-16 | 1 | 2026-02-16 |
-| /modules/cosmic-queries | Cosmic Queries | - | 2026-02-16 | 0 | 2026-02-16 |
-| /modules/discovery-engine | Discovery Engine | - | 2026-02-16 | 0 | 2026-02-16 |
-| /modules/launch-risk | Launch Risk | - | 2026-02-16 | 0 | 2026-02-16 |
+| /modules/cosmic-queries | Cosmic Queries | - | 2026-02-16 | 2 (CQ-2,CQ-4) | 2026-03-07 |
+| /modules/discovery-engine | Discovery Engine | - | 2026-02-16 | 1 (DE-2) | 2026-03-07 |
+| /modules/launch-risk | Launch Risk | - | 2026-02-16 | 3 (LR-1,LR-3,LR-4) | 2026-03-07 |
 | /modules/globe-3d | Globe 3D | - | 2026-02-16 | 0 | 2026-02-16 |
 | /settings | Settings | - | 2026-02-16 | 0 | 2026-02-16 |
-| /admin | Admin | - | 2026-02-16 | 0 | 2026-02-16 |
+| /admin | Admin | - | 2026-02-16 | 1 (ADM-2) | 2026-03-07 |
 
 ## Backend Endpoints -- Auth (9)
 | Route | Method | Tested | Bugs | Last Test |
@@ -38,7 +38,7 @@
 |-------|--------|--------|------|-----------|
 | /api/v1/admin/users | GET | - | 0 | - |
 | /api/v1/admin/users/{user_id}/role | PATCH | - | 0 | - |
-| /api/v1/admin/usage/{user_id} | GET | - | 0 | - |
+| /api/v1/admin/usage/{user_id} | GET | - | 1 (ADM-2) | 2026-03-07 |
 | /api/v1/admin/pipeline/status | GET | - | 0 | - |
 | /api/v1/admin/pipeline/history | GET | - | 0 | - |
 | /api/v1/admin/pipeline/trigger/{job_id} | POST | - | 1 (F-096) | 2026-02-18 |
@@ -67,9 +67,9 @@
 |-------|--------|--------|------|-----------|
 | /api/v1/modules/cosmic-queries/catalogs | GET | - | 0 | - |
 | /api/v1/modules/cosmic-queries/resolve/{name} | GET | - | 0 | - |
-| /api/v1/modules/cosmic-queries/query/multi | GET | - | 0 | - |
-| /api/v1/modules/cosmic-queries/query/{catalog_name} | GET | - | 0 | - |
-| /api/v1/modules/cosmic-queries/crossmatch | GET | - | 0 | - |
+| /api/v1/modules/cosmic-queries/query/multi | GET | - | 1 (CQ-4) | 2026-03-07 |
+| /api/v1/modules/cosmic-queries/query/{catalog_name} | GET | - | 1 (CQ-4) | 2026-03-07 |
+| /api/v1/modules/cosmic-queries/crossmatch | GET | - | 1 (CQ-4) | 2026-03-07 |
 | /api/v1/modules/cosmic-queries/anomalies | POST | - | 0 | - |
 | /api/v1/modules/cosmic-queries/anomalies/interpret | POST | - | 0 | - |
 | /api/v1/modules/cosmic-queries/llm/status | GET | - | 0 | - |
@@ -93,7 +93,7 @@
 | /api/v1/modules/discovery-engine/pois/{poi_id}/status | POST | - | 0 | - |
 | /api/v1/modules/discovery-engine/pois/{poi_id}/interpret | POST | - | 0 | - |
 | /api/v1/modules/discovery-engine/pois/{poi_id} | DELETE | - | 0 | - |
-| /api/v1/modules/discovery-engine/stats | GET | - | 0 | - |
+| /api/v1/modules/discovery-engine/stats | GET | - | 1 (DE-2) | 2026-03-07 |
 
 ## Backend Endpoints -- Globe 3D (14)
 | Route | Method | Tested | Bugs | Last Test |
@@ -126,7 +126,7 @@
 | /api/v1/modules/launch-risk/spacetrack/objects | GET | - | 0 | - |
 | /api/v1/modules/launch-risk/orbital-data | GET | - | 0 | - |
 | /api/v1/modules/launch-risk/data-sources/status | GET | - | 0 | - |
-| /api/v1/modules/launch-risk/assess | POST | - | 2 (F-099,F-100) | 2026-02-18 |
+| /api/v1/modules/launch-risk/assess | POST | - | 5 (F-099,F-100,LR-1,LR-3,LR-4) | 2026-03-07 |
 
 ## Backend Endpoints -- Health (2)
 | Route | Method | Tested | Bugs | Last Test |
