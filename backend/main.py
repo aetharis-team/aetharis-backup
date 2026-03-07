@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncGenerator  # noqa: TC003 - needed at runtime
 from contextlib import asynccontextmanager
 
+import lmstudio as lms
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - needed at runtime by FastAPI
@@ -58,6 +59,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     except Exception:
         logger.warning("Formula seeding failed (DB may not be ready)")
 
+    # LLM client (singleton WebSocket connection)
+    if settings.use_local_llm:
+        lms_client = lms.AsyncClient(api_host=settings.llm_local_url)
+        await lms_client.__aenter__()
+        app.state.lms_client = lms_client
+        logger.info("LLM client connected to %s", settings.llm_local_url)
+    else:
+        app.state.lms_client = None
+
     if settings.scheduler_enabled:
         import redis.asyncio as aioredis
 
@@ -75,6 +85,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         scheduler.start()
         app.state.scheduler = scheduler
     yield
+    if hasattr(app.state, "lms_client") and app.state.lms_client:
+        await app.state.lms_client.aclose()
     if hasattr(app.state, "scheduler"):
         app.state.scheduler.stop()
     await engine.dispose()

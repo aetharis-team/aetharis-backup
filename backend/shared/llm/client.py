@@ -9,6 +9,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 import lmstudio as lms
+from fastapi import Request  # noqa: TC002 - needed at runtime by FastAPI
 from lmstudio import LMStudioClientError, LMStudioTimeoutError
 
 if TYPE_CHECKING:
@@ -143,6 +144,11 @@ class LLMClient:
             "provider": self._provider or "lmstudio",
             "model": self._model,
         }
+
+
+def get_lms_client(request: Request) -> lms.AsyncClient | None:
+    """FastAPI dependency: retrieve the singleton LMS client from app state."""
+    return getattr(request.app.state, "lms_client", None)
 
 
 def create_llm_client(
