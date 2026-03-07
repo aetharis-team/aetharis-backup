@@ -164,11 +164,14 @@ class PipelineScheduler:
             run.finished_at = datetime.now(UTC)
             await session.commit()
         except Exception as exc:
+            logger.error("TLE refresh failed: %s", exc)
             run.status = PipelineStatus.FAILED
             run.error_message = str(exc)
             run.finished_at = datetime.now(UTC)
-            await session.commit()
-            logger.error("TLE refresh failed: %s", exc)
+            try:
+                await session.commit()
+            except Exception:
+                logger.warning("Failed to record TLE error status in DB")
         finally:
             await session.close()
 
@@ -201,11 +204,14 @@ class PipelineScheduler:
             await session.commit()
             logger.info("VizieR refresh completed: %d records", total)
         except Exception as exc:
+            logger.error("VizieR refresh failed: %s", exc)
             run.status = PipelineStatus.FAILED
             run.error_message = str(exc)
             run.finished_at = datetime.now(UTC)
-            await session.commit()
-            logger.error("VizieR refresh failed: %s", exc)
+            try:
+                await session.commit()
+            except Exception:
+                logger.warning("Failed to record VizieR error status in DB")
         finally:
             await session.close()
 

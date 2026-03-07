@@ -101,6 +101,70 @@ class TestTTL:
         assert len(monthly_ttl) >= 1
 
 
+class TestCheckAndIncrement:
+    """UsageTracker.check_and_increment uses atomic Lua script."""
+
+    @pytest.mark.asyncio
+    async def test_regression_F145_F167_atomic_quota_check(
+        self, mock_redis: AsyncMock
+    ) -> None:
+        """check_and_increment uses Redis EVAL (Lua) for atomicity.
+
+        Verifies that:
+        - F-145: incr-check-rollback is atomic (no race window)
+        - F-167: decr rollbacks cannot fail independently (inside Lua)
+        """
+        mock_redis.eval = AsyncMock(return_value=1)
+        tracker = UsageTracker(mock_redis)
+        with patch("backend.core.usage.get_quota") as mock_quota:
+            mock_quota.return_value = type("Q", (), {"daily_requests": 100, "monthly_requests": 1000})()
+            result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "user")
+        assert result is True
+        mock_redis.eval.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_check_and_increment_denied(self, mock_redis: AsyncMock) -> None:
+        """Lua script returns 0 when quota exceeded."""
+        mock_redis.eval = AsyncMock(return_value=0)
+        tracker = UsageTracker(mock_redis)
+        with patch("backend.core.usage.get_quota") as mock_quota:
+            mock_quota.return_value = type("Q", (), {"daily_requests": 5, "monthly_requests": 100})()
+            result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "user")
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_check_and_increment_redis_down(self, mock_redis: AsyncMock) -> None:
+        """Redis failure during eval fails closed (deny access)."""
+        mock_redis.eval = AsyncMock(side_effect=ConnectionError("Redis down"))
+        tracker = UsageTracker(mock_redis)
+        with (
+            patch("backend.core.usage.get_quota") as mock_quota,
+            patch("backend.core.usage.logger") as mock_logger,
+        ):
+            mock_quota.return_value = type("Q", (), {"daily_requests": 100, "monthly_requests": 1000})()
+            result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "user")
+        assert result is False
+        mock_logger.warning.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_check_and_increment_no_quota(self, mock_redis: AsyncMock) -> None:
+        """No quota defined returns False."""
+        tracker = UsageTracker(mock_redis)
+        with patch("backend.core.usage.get_quota", return_value=None):
+            result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "unknown")
+        assert result is False
+
+    @pytest.mark.asyncio
+    async def test_check_and_increment_unlimited(self, mock_redis: AsyncMock) -> None:
+        """Unlimited quota (-1) skips Lua and increments directly."""
+        tracker = UsageTracker(mock_redis)
+        with patch("backend.core.usage.get_quota") as mock_quota:
+            mock_quota.return_value = type("Q", (), {"daily_requests": -1, "monthly_requests": -1})()
+            result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "admin")
+        assert result is True
+        mock_redis.incr.assert_called()
+
+
 class TestFailClosed:
     """UsageTracker fails closed if Redis is down (SEC: deny access)."""
 

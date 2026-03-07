@@ -144,7 +144,7 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
             return self._json_response(500, {"detail": "Internal server error"})
 
         role: str = payload.get("role", "user")
-        user_id: str = payload.get("sub", "")
+        user_id: str = payload.get("user_id") or payload.get("sub", "")
 
         # Check module tier
         module = self._registry.get(module_name)

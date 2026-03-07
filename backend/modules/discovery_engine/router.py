@@ -231,6 +231,7 @@ async def scan_region(
             )
             created_pois.append(poi)
         except IntegrityError:
+            await db.rollback()
             logger.debug("Skipping duplicate POI %s", pr.source_id)
         except Exception:
             logger.error("Failed to create POI %s: %s", pr.source_id, pr, exc_info=True)

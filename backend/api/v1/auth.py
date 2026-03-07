@@ -95,7 +95,9 @@ async def login(
     refresh_token = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, refresh_token)
     return LoginResponse(
-        access_token=create_access_token(user.email, settings.secret_key, role=user.role),
+        access_token=create_access_token(
+            user.email, settings.secret_key, role=user.role, user_id=str(user.id)
+        ),
     )
 
 
@@ -151,7 +153,9 @@ async def refresh(
     new_refresh = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, new_refresh)
     return LoginResponse(
-        access_token=create_access_token(user.email, settings.secret_key, role=user.role),
+        access_token=create_access_token(
+            user.email, settings.secret_key, role=user.role, user_id=str(user.id)
+        ),
     )
 
 

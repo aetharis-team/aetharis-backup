@@ -232,3 +232,51 @@ class TestRunJobNow:
             run = await scheduler.run_job_now(JOB_REFRESH_VIZIER, triggered_by="admin:y")
             assert isinstance(run, PipelineRun)
             assert run.source == "vizier"
+
+
+class TestRegressionF146:
+    """F-146: commit in except block must not mask original exception."""
+
+    async def test_tle_refresh_survives_db_failure_in_except(
+        self, cache: RedisCache, settings: Settings
+    ) -> None:
+        """If DB commit fails in the except block, the original error
+        must still be logged and the method must not raise."""
+        mock_session = AsyncMock()
+        # First commit (insert run) succeeds, second (update status) raises
+        commit_count = 0
+
+        async def _commit_side_effect() -> None:
+            nonlocal commit_count
+            commit_count += 1
+            if commit_count == 1:
+                return None  # initial insert OK
+            raise Exception("simulated DB down")
+
+        mock_session.commit = AsyncMock(side_effect=_commit_side_effect)
+        mock_session.add = MagicMock()
+        mock_session.close = AsyncMock()
+
+        scheduler = PipelineScheduler(
+            cache=cache,
+            db_session_factory=lambda: mock_session,
+            settings=settings,
+        )
+
+        with (
+            patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
+            patch(
+                "backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock
+            ) as mock_cel,
+        ):
+            mock_client = AsyncMock()
+            mock_client.fetch_all_objects.side_effect = Exception("SpaceTrack auth failure")
+            mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+            mock_cel.side_effect = Exception("Celestrak down")
+
+            # Should not raise even though both data sources AND the error commit fail
+            run = await scheduler.refresh_tle()
+
+        assert run.status == PipelineStatus.FAILED
+        mock_session.close.assert_called_once()

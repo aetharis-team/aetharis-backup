@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select, update
 
-from backend.core.exceptions import ConflictError, NotFoundError
+from backend.core.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
 from backend.modules.globe_3d.models import SavedView, TrackedObject
 from backend.modules.globe_3d.schemas import (
     CZMLResponse,
@@ -188,6 +188,9 @@ class Globe3DService:
             observer_lon,
             observer_alt,
         )
+
+        if "error" in result:
+            raise ServiceUnavailableError(f"SGP4 propagation failed: {result['error']}")
 
         return VisibilityResponse(
             norad_id=norad_id,

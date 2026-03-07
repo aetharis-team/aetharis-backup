@@ -244,6 +244,34 @@ class TestCheckVisibility:
         assert resp.is_visible is True
         assert resp.altitude_deg == 45.2
 
+    @pytest.mark.anyio
+    async def test_regression_F144_sgp4_error_raises_service_unavailable(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """F-144: check_satellite_visibility must handle SGP4 error dict
+        instead of crashing with KeyError."""
+        from backend.core.exceptions import ServiceUnavailableError
+
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.check_visibility",
+                new_callable=AsyncMock,
+                return_value={"error": "SGP4 error code 6"},
+            ),
+            pytest.raises(ServiceUnavailableError, match="SGP4 propagation failed"),
+        ):
+            await svc.check_satellite_visibility(
+                25544, observer_lat=48.86, observer_lon=2.35
+            )
+
 
 class TestGetOrbitalInfo:
     @pytest.mark.anyio

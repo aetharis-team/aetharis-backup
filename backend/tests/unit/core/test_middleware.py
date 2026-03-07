@@ -513,6 +513,22 @@ class TestTierEnforcementDetails:
         )
         tracker.check_and_increment.assert_called_once()
 
+    def test_regression_F143_usage_tracks_by_user_id_not_email(self) -> None:
+        """F-143: middleware must use user_id claim (UUID) for usage tracking,
+        not sub (email). Admin dashboard and GDPR purge look up by UUID."""
+        tracker = _make_mock_usage_tracker()
+        client = TestClient(_make_tier_app(usage_tracker=tracker))
+        user_uuid = "550e8400-e29b-41d4-a716-446655440000"
+        token = create_access_token(
+            "user@example.com", SECRET, role="user", user_id=user_uuid
+        )
+        client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        call_args = tracker.check_and_increment.call_args
+        assert call_args[0][0] == user_uuid
+
     def test_usage_not_incremented_on_403(self) -> None:
         tracker = _make_mock_usage_tracker()
         client = TestClient(_make_tier_app(usage_tracker=tracker))
