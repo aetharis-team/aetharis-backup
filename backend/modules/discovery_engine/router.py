@@ -33,8 +33,10 @@ from backend.modules.discovery_engine.schemas import (
     ToggleResponse,
 )
 from backend.shared.formula_provider import FormulaProvider
+from backend.shared.llm.client import get_lms_client
 
 if TYPE_CHECKING:
+    import lmstudio as lms
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.core.models import User
@@ -381,6 +383,7 @@ async def interpret_poi(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
+    lms_client: lms.AsyncClient | None = Depends(get_lms_client),
 ) -> InterpretResponse:
     """Generate LLM interpretation for a POI."""
     svc = POIService(db)
@@ -394,7 +397,7 @@ async def interpret_poi(
         from backend.shared.llm.client import create_llm_client
 
         settings = get_settings()
-        llm = create_llm_client(settings)
+        llm = create_llm_client(settings, lms_client=lms_client)
         if not llm or not llm.is_available:
             return InterpretResponse(success=False, error="LLM service unavailable")
 

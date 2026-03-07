@@ -30,8 +30,10 @@ from backend.modules.cosmic_queries.schemas import (
 from backend.modules.cosmic_queries.service import CatalogService
 from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.formula_provider import FormulaProvider
+from backend.shared.llm.client import get_lms_client
 
 if TYPE_CHECKING:
+    import lmstudio as lms
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.core.models import User
@@ -42,7 +44,11 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-def _build_service(db: AsyncSession, cache: RedisCache) -> CatalogService:
+def _build_service(
+    db: AsyncSession,
+    cache: RedisCache,
+    lms_client: lms.AsyncClient | None = None,
+) -> CatalogService:
     """Build a CatalogService with real dependencies."""
     vizier = VizierSource(cache=cache)
     try:
@@ -50,7 +56,7 @@ def _build_service(db: AsyncSession, cache: RedisCache) -> CatalogService:
         from backend.shared.llm.client import create_llm_client
 
         settings = get_settings()
-        llm = create_llm_client(settings)
+        llm = create_llm_client(settings, lms_client=lms_client)
     except Exception:
         llm = None
     return CatalogService(vizier=vizier, cache=cache, db=db, llm=llm)
@@ -228,8 +234,9 @@ async def interpret_anomaly(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
+    lms_client: lms.AsyncClient | None = Depends(get_lms_client),
 ) -> InterpretAnomalyResponse:
-    svc = _build_service(db, cache)
+    svc = _build_service(db, cache, lms_client=lms_client)
     result = await svc.interpret_anomaly(req.anomaly)
     return InterpretAnomalyResponse(**result)
 
@@ -242,8 +249,9 @@ async def llm_status(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
+    lms_client: lms.AsyncClient | None = Depends(get_lms_client),
 ) -> LLMStatusResponse:
-    svc = _build_service(db, cache)
+    svc = _build_service(db, cache, lms_client=lms_client)
     status = await svc.get_llm_status()
     return LLMStatusResponse(**status)
 

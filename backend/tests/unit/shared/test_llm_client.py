@@ -13,7 +13,27 @@ from backend.shared.llm.client import (
     extract_code_block,
     extract_json,
     extract_response_content,
+    get_lms_client,
 )
+
+# -- Dependency ----------------------------------------------------------------
+
+
+class TestGetLmsClient:
+    """Test get_lms_client FastAPI dependency."""
+
+    def test_returns_client_from_app_state(self):
+        mock_client = MagicMock()
+        request = MagicMock()
+        request.app.state.lms_client = mock_client
+        assert get_lms_client(request) is mock_client
+
+    def test_returns_none_when_no_state(self):
+        request = MagicMock(spec=["app"])
+        request.app = MagicMock(spec=["state"])
+        request.app.state = MagicMock(spec=[])
+        assert get_lms_client(request) is None
+
 
 # -- Factory -------------------------------------------------------------------
 
