@@ -69,8 +69,19 @@ class DataSourceHealthChecker:
         if cached is not None:
             return cached
 
-        start = time.monotonic()
         settings = get_settings()
+        if not settings.spacetrack_user or not settings.spacetrack_password:
+            result = HealthStatus(
+                source="spacetrack",
+                healthy=False,
+                latency_ms=None,
+                last_checked=datetime.now(UTC),
+                error="non_configure",
+            )
+            await self._set_cached("spacetrack", result)
+            return result
+
+        start = time.monotonic()
         try:
             async with httpx.AsyncClient(timeout=CHECK_TIMEOUT) as client:
                 resp = await client.post(

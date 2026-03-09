@@ -74,13 +74,16 @@ class TestCheckSpaceTrack:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
 
-        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
-            mock_client = AsyncMock()
-            mock_client.post.return_value = mock_resp
-            mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
+            mock_settings.return_value.spacetrack_user = "user@example.com"
+            mock_settings.return_value.spacetrack_password = "secret"
+            with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+                mock_client = AsyncMock()
+                mock_client.post.return_value = mock_resp
+                mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+                mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 
-            result = await checker.check_spacetrack()
+                result = await checker.check_spacetrack()
 
         assert result.source == "spacetrack"
         assert result.healthy is True
@@ -88,16 +91,48 @@ class TestCheckSpaceTrack:
         assert result.error is None
 
     async def test_timeout(self, checker: DataSourceHealthChecker) -> None:
-        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
-            mock_client = AsyncMock()
-            mock_client.post.side_effect = httpx.TimeoutException("timed out")
-            mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
+            mock_settings.return_value.spacetrack_user = "user@example.com"
+            mock_settings.return_value.spacetrack_password = "secret"
+            with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+                mock_client = AsyncMock()
+                mock_client.post.side_effect = httpx.TimeoutException("timed out")
+                mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+                mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 
-            result = await checker.check_spacetrack()
+                result = await checker.check_spacetrack()
 
         assert result.healthy is False
         assert "timed out" in result.error
+
+    async def test_regression_issue34_empty_credentials_no_http_request(
+        self, checker: DataSourceHealthChecker
+    ) -> None:
+        with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
+            mock_settings.return_value.spacetrack_user = ""
+            mock_settings.return_value.spacetrack_password = ""
+            with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+                result = await checker.check_spacetrack()
+                mock_cls.assert_not_called()
+
+        assert result.source == "spacetrack"
+        assert result.healthy is False
+        assert result.error == "non_configure"
+        assert result.latency_ms is None
+
+    async def test_regression_issue34_none_credentials_no_http_request(
+        self, checker: DataSourceHealthChecker
+    ) -> None:
+        with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
+            mock_settings.return_value.spacetrack_user = None
+            mock_settings.return_value.spacetrack_password = None
+            with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+                result = await checker.check_spacetrack()
+                mock_cls.assert_not_called()
+
+        assert result.source == "spacetrack"
+        assert result.healthy is False
+        assert result.error == "non_configure"
 
     async def test_cache_hit(self, checker: DataSourceHealthChecker) -> None:
         # First call: populates cache
@@ -223,15 +258,18 @@ class TestCheckAll:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
 
-        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
-            mock_client = AsyncMock()
-            mock_client.post.return_value = mock_resp
-            mock_client.head.return_value = mock_resp
-            mock_client.get.return_value = mock_resp
-            mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
+            mock_settings.return_value.spacetrack_user = "user@example.com"
+            mock_settings.return_value.spacetrack_password = "secret"
+            with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+                mock_client = AsyncMock()
+                mock_client.post.return_value = mock_resp
+                mock_client.head.return_value = mock_resp
+                mock_client.get.return_value = mock_resp
+                mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+                mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 
-            await checker.check_all()
+                await checker.check_all()
 
         # Second call: all from cache (no patch needed)
         results = await checker.check_all()
