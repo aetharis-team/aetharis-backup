@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import uuid
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from backend.core.base_module import ModuleTier
 
@@ -350,3 +352,46 @@ class TestStatsEndpoint:
         assert data["total"] == 0
         assert data["avg_score"] == 0.0
         assert "rules" in data
+
+
+# -- Regression: ISSUE-19-B --------------------------------------------------
+
+
+class TestRegressionIssue19B:
+    """_ensure_rule_in_db must recover from IntegrityError (race condition)."""
+
+    @pytest.mark.anyio
+    async def test_regression_issue19b_ensure_rule_integrity_error_recovers(self):
+        """When save_rule raises IntegrityError (concurrent insert), _ensure_rule_in_db
+        must rollback and re-select the existing row instead of propagating the error."""
+        from backend.modules.discovery_engine.models import DiscoveryRule as RuleModel
+        from backend.modules.discovery_engine.poi_service import POIService
+        from backend.modules.discovery_engine.router import _ensure_rule_in_db
+        from backend.modules.discovery_engine.rules_service import get_preset_rules
+
+        preset = get_preset_rules()[0]
+        existing_rule = MagicMock(spec=RuleModel)
+        existing_rule.id = uuid.uuid4()
+        existing_rule.name = preset.name
+
+        # First SELECT returns None (race: not yet inserted at check time),
+        # then after rollback the re-SELECT returns the existing rule.
+        execute_results = [
+            MagicMock(**{"scalar_one_or_none.return_value": None}),
+            MagicMock(**{"scalar_one.return_value": existing_rule}),
+        ]
+
+        mock_session = AsyncMock()
+        mock_session.execute = AsyncMock(side_effect=execute_results)
+        mock_session.rollback = AsyncMock()
+
+        poi_svc = POIService(mock_session)
+        poi_svc.save_rule = AsyncMock(
+            side_effect=IntegrityError("INSERT", {}, Exception("duplicate key"))
+        )
+
+        result = await _ensure_rule_in_db(poi_svc, preset.id, preset.name, uuid.uuid4())
+
+        assert result is existing_rule
+        mock_session.rollback.assert_awaited_once()
+        assert mock_session.execute.await_count == 2
