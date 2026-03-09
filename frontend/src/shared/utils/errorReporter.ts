@@ -3,8 +3,9 @@
  * In development, sends them to the backend debug endpoint.
  */
 
+import { apiClient } from "@/api/client";
+
 const isDev = import.meta.env.DEV;
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api/v1";
 
 interface ClientError {
   message: string;
@@ -25,13 +26,9 @@ function reportError(error: ClientError): void {
     error.stack ? `\n${error.stack}` : "",
   );
 
-  // In dev, send to backend
+  // In dev, send to backend via apiClient (auth interceptor injects Bearer token)
   if (isDev) {
-    fetch(`${API_BASE}/debug/client-errors`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(error),
-    }).catch(() => {
+    apiClient.post("/debug/client-errors", error).catch(() => {
       // Silently ignore -- we don't want error reporting to cause more errors
     });
   }
