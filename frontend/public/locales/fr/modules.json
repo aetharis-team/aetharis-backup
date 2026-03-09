@@ -32,6 +32,7 @@
       "topAnomalies": "Principales anomalies",
       "noAnomalies": "Aucune anomalie detectee.",
       "interpret": "Interpreter",
+      "interpretUnavailable": "Interpretation IA non configuree",
       "source": "Source :",
       "types": {
         "photometric": "Photometrique",

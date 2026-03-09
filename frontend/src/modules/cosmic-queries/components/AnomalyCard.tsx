@@ -68,6 +68,7 @@ export default function AnomalyCard({
           onClick={onInterpret}
           isLoading={isInterpreting}
           disabled={!llmAvailable || isInterpreting}
+          title={!llmAvailable ? t("cosmicQueries.anomalies.interpretUnavailable") : undefined}
         >
           {t("cosmicQueries.anomalies.interpret")}
         </Button>

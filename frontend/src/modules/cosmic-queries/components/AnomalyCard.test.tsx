@@ -32,6 +32,26 @@ describe("AnomalyCard", () => {
     expect(screen.getByRole("button", { name: /interpret/i })).toBeDisabled();
   });
 
+  it("shows tooltip on interpret button when LLM is unavailable (regression ISSUE-35-A)", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <AnomalyCard anomaly={mockAnomaly} llmAvailable={false} onInterpret={vi.fn()} />
+      </I18nextProvider>
+    );
+    const btn = screen.getByRole("button", { name: /interpret/i });
+    expect(btn).toHaveAttribute("title", "AI interpretation not configured");
+  });
+
+  it("does not show unavailable tooltip when LLM is available", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <AnomalyCard anomaly={mockAnomaly} llmAvailable={true} onInterpret={vi.fn()} />
+      </I18nextProvider>
+    );
+    const btn = screen.getByRole("button", { name: /interpret/i });
+    expect(btn).not.toHaveAttribute("title");
+  });
+
   it("shows interpretation text when available", () => {
     render(
       <I18nextProvider i18n={testI18n}>
