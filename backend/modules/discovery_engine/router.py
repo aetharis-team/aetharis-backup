@@ -270,13 +270,20 @@ async def _ensure_rule_in_db(
         {"field": c.field, "operator": c.operator, "value": c.value} for c in preset.conditions
     ]
 
-    return await poi_svc.save_rule(
-        name=rule_name,
-        conditions=conditions,
-        priority=preset.priority.value,
-        tags=preset.tags,
-        is_preset=True,
-    )
+    try:
+        return await poi_svc.save_rule(
+            name=rule_name,
+            conditions=conditions,
+            priority=preset.priority.value,
+            tags=preset.tags,
+            is_preset=True,
+        )
+    except IntegrityError:
+        await poi_svc._session.rollback()
+        result = await poi_svc._session.execute(
+            select(RuleModel).where(RuleModel.name == rule_name).limit(1)
+        )
+        return result.scalar_one()
 
 
 # -- POIs --------------------------------------------------------------------
