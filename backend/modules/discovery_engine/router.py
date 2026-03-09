@@ -6,7 +6,7 @@ import logging
 import uuid
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.deps import get_cache, get_current_user, get_db
@@ -197,7 +197,10 @@ async def scan_region(
 
     # Detect anomalies
     anomaly_svc = AnomalyService(formulas=provider)
-    anomaly_result = anomaly_svc.analyze_crossmatch_data(data)
+    try:
+        anomaly_result = anomaly_svc.analyze_crossmatch_data(data)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Invalid scan data: {exc}") from exc
     source_anomalies = anomaly_result.get("source_anomalies", {})
 
     # Convert to anomalies_by_source format
@@ -217,7 +220,11 @@ async def scan_region(
     created_pois = []
     for pr in poi_results:
         # Find or create rule in DB for FK reference
-        db_rule = await _ensure_rule_in_db(poi_svc, pr.rule_id, pr.rule_name, user.id)
+        try:
+            db_rule = await _ensure_rule_in_db(poi_svc, pr.rule_id, pr.rule_name, user.id)
+        except Exception as exc:
+            logger.error("Failed to ensure rule %s in DB: %s", pr.rule_id, exc, exc_info=True)
+            raise HTTPException(status_code=500, detail="Failed to persist discovery rule") from exc
         try:
             poi = await poi_svc.create_poi(
                 user_id=user.id,

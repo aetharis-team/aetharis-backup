@@ -337,6 +337,90 @@ class TestScanEndpoint:
             assert data["success"] is True
             assert data["sources_scanned"] == 0
 
+    @pytest.mark.anyio
+    async def test_regression_issue25_a_analyze_crossmatch_raises_422(
+        self, de_client: AsyncClient, de_auth_headers
+    ):
+        """ISSUE-25-A: analyze_crossmatch_data ValueError must return 422, not 500."""
+        import pandas as pd
+
+        with (
+            patch("backend.shared.data_sources.vizier.VizierSource") as MockVizier,
+            patch(
+                "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
+                side_effect=ValueError("malformed data"),
+            ),
+        ):
+            instance = AsyncMock()
+            instance.resolve_object_name = AsyncMock(return_value={"ra": 83.8, "dec": -5.4})
+            instance.query_catalog = AsyncMock(
+                return_value=pd.DataFrame([{"source_id": "1", "ra": 83.8, "dec": -5.4}])
+            )
+            MockVizier.return_value = instance
+
+            resp = await de_client.post(
+                f"{MODULE_PREFIX}/scan",
+                json={"target": "Orion"},
+                headers=de_auth_headers,
+            )
+            assert resp.status_code == 422
+            assert "Invalid scan data" in resp.json()["detail"]
+
+    @pytest.mark.anyio
+    async def test_regression_issue25_a_ensure_rule_raises_500_with_message(
+        self, de_client: AsyncClient, de_auth_headers
+    ):
+        """ISSUE-25-A: _ensure_rule_in_db failure must return 500 with clear message, not bare 500."""
+        import pandas as pd
+
+        with (
+            patch("backend.shared.data_sources.vizier.VizierSource") as MockVizier,
+            patch(
+                "backend.modules.discovery_engine.router._ensure_rule_in_db",
+                side_effect=RuntimeError("db connection lost"),
+            ),
+            patch(
+                "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
+                return_value={
+                    "source_anomalies": {},
+                    "total_anomalies": 0,
+                },
+            ),
+            patch(
+                "backend.modules.discovery_engine.rules_service.RulesService.evaluate_dataframe",
+                return_value=[
+                    type(
+                        "POIResult",
+                        (),
+                        {
+                            "rule_id": "preset_wd",
+                            "rule_name": "White Dwarf Hunt",
+                            "source_id": "src_1",
+                            "score": 60.0,
+                            "ra": 83.8,
+                            "dec": -5.4,
+                            "source_data": {},
+                            "anomalies": [],
+                        },
+                    )()
+                ],
+            ),
+        ):
+            instance = AsyncMock()
+            instance.resolve_object_name = AsyncMock(return_value={"ra": 83.8, "dec": -5.4})
+            instance.query_catalog = AsyncMock(
+                return_value=pd.DataFrame([{"source_id": "src_1", "ra": 83.8, "dec": -5.4}])
+            )
+            MockVizier.return_value = instance
+
+            resp = await de_client.post(
+                f"{MODULE_PREFIX}/scan",
+                json={"target": "Orion"},
+                headers=de_auth_headers,
+            )
+            assert resp.status_code == 500
+            assert "Failed to persist discovery rule" in resp.json()["detail"]
+
 
 # -- Stats endpoint ----------------------------------------------------------
 
