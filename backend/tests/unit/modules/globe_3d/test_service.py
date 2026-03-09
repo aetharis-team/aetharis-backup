@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from backend.core.exceptions import ConflictError, NotFoundError
 from backend.modules.globe_3d.service import Globe3DService
@@ -519,3 +520,136 @@ class TestTrackedObjectsCRUD:
             resp = await svc.get_tracked_czml(test_user.id)
 
         assert resp.object_count >= 1
+
+
+# -- Regression: ISSUE-24-A race condition -----------------------------------
+
+
+class TestRegressionISSUE24A:
+    """ISSUE-24-A: IntegrityError on concurrent insert handled gracefully."""
+
+    @pytest.mark.anyio
+    async def test_create_view_integrity_error_raises_conflict(
+        self, cache: RedisCache, test_user: User
+    ):
+        """If a concurrent insert causes IntegrityError on create_view,
+        the service re-SELECTs and raises ConflictError (not IntegrityError)."""
+        from unittest.mock import AsyncMock as _AsyncMock
+        from unittest.mock import MagicMock as _MagicMock
+
+        from backend.modules.globe_3d.models import SavedView
+        from backend.modules.globe_3d.schemas import SavedViewCreate
+
+        mock_db = _AsyncMock()
+        # First execute (duplicate check) returns nothing, second (re-SELECT) returns existing
+        existing_view = _MagicMock(spec=SavedView)
+        existing_view.name = "Race"
+
+        mock_result_empty = _MagicMock()
+        mock_result_empty.scalar_one_or_none.return_value = None
+
+        mock_result_existing = _MagicMock()
+        mock_result_existing.scalar_one_or_none.return_value = existing_view
+
+        mock_db.execute = _AsyncMock(
+            side_effect=[mock_result_empty, mock_result_existing]
+        )
+        mock_db.add = _MagicMock()
+        mock_db.commit = _AsyncMock(
+            side_effect=IntegrityError(None, None, Exception("unique violation"))
+        )
+        mock_db.rollback = _AsyncMock()
+
+        svc = Globe3DService(db=mock_db, cache=cache)
+        with pytest.raises(ConflictError):
+            await svc.create_view(
+                test_user.id, SavedViewCreate(name="Race", camera_position=_camera())
+            )
+
+        mock_db.rollback.assert_called_once()
+
+    @pytest.mark.anyio
+    async def test_track_object_integrity_error_raises_conflict(
+        self, cache: RedisCache, test_user: User
+    ):
+        """If a concurrent insert causes IntegrityError on track_object,
+        the service re-SELECTs and raises ConflictError (not IntegrityError)."""
+        from unittest.mock import AsyncMock as _AsyncMock
+        from unittest.mock import MagicMock as _MagicMock
+
+        from backend.modules.globe_3d.models import TrackedObject
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        mock_db = _AsyncMock()
+        existing_obj = _MagicMock(spec=TrackedObject)
+        existing_obj.norad_id = 99001
+
+        mock_result_empty = _MagicMock()
+        mock_result_empty.scalar_one_or_none.return_value = None
+
+        mock_result_existing = _MagicMock()
+        mock_result_existing.scalar_one_or_none.return_value = existing_obj
+
+        mock_db.execute = _AsyncMock(
+            side_effect=[mock_result_empty, mock_result_existing]
+        )
+        mock_db.add = _MagicMock()
+        mock_db.commit = _AsyncMock(
+            side_effect=IntegrityError(None, None, Exception("unique violation"))
+        )
+        mock_db.rollback = _AsyncMock()
+
+        svc = Globe3DService(db=mock_db, cache=cache)
+        with pytest.raises(ConflictError):
+            await svc.track_object(
+                test_user.id, TrackedObjectCreate(norad_id=99001)
+            )
+
+        mock_db.rollback.assert_called_once()
+
+
+# -- Regression: ISSUE-24-C pagination list_views / list_tracked -------------
+
+
+class TestRegressionISSUE24C:
+    """ISSUE-24-C: list_views and list_tracked accept limit/offset params."""
+
+    @pytest.mark.anyio
+    async def test_regression_ISSUE24C_list_views_pagination(
+        self, test_session: AsyncSession, cache: RedisCache, test_user: User
+    ):
+        """list_views must respect limit/offset parameters."""
+        from backend.modules.globe_3d.schemas import SavedViewCreate
+
+        svc = Globe3DService(db=test_session, cache=cache)
+        for i in range(5):
+            await svc.create_view(
+                test_user.id, SavedViewCreate(name=f"View{i}", camera_position=_camera())
+            )
+
+        page1 = await svc.list_views(test_user.id, limit=2, offset=0)
+        page2 = await svc.list_views(test_user.id, limit=2, offset=2)
+        all_views = await svc.list_views(test_user.id, limit=100, offset=0)
+
+        assert len(page1) == 2
+        assert len(page2) == 2
+        assert len(all_views) == 5
+
+    @pytest.mark.anyio
+    async def test_regression_ISSUE24C_list_tracked_pagination(
+        self, test_session: AsyncSession, cache: RedisCache, test_user: User
+    ):
+        """list_tracked must respect limit/offset parameters."""
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        svc = Globe3DService(db=test_session, cache=cache)
+        for norad_id in [10001, 10002, 10003, 10004, 10005]:
+            await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=norad_id))
+
+        page1 = await svc.list_tracked(test_user.id, limit=2, offset=0)
+        page2 = await svc.list_tracked(test_user.id, limit=2, offset=2)
+        all_tracked = await svc.list_tracked(test_user.id, limit=100, offset=0)
+
+        assert len(page1) == 2
+        assert len(page2) == 2
+        assert len(all_tracked) == 5

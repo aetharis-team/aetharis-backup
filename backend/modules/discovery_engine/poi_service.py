@@ -246,7 +246,12 @@ class POIService:
         return result.scalar_one_or_none()
 
     async def list_rules(
-        self, *, user_id: uuid_mod.UUID | None = None, include_disabled: bool = True
+        self,
+        *,
+        user_id: uuid_mod.UUID | None = None,
+        include_disabled: bool = True,
+        limit: int = 100,
+        offset: int = 0,
     ) -> list[DiscoveryRule]:
         """List rules, optionally filtered by user and enabled state."""
         query = select(DiscoveryRule)
@@ -256,7 +261,7 @@ class POIService:
             )
         if not include_disabled:
             query = query.where(DiscoveryRule.enabled.is_(True))
-        query = query.order_by(DiscoveryRule.created_at.desc())
+        query = query.order_by(DiscoveryRule.created_at.desc()).limit(limit).offset(offset)
         result = await self._session.execute(query)
         return list(result.scalars().all())
 

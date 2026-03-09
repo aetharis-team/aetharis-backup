@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select, update
+from sqlalchemy.exc import IntegrityError
 
 from backend.core.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
 from backend.modules.globe_3d.models import SavedView, TrackedObject
@@ -238,16 +239,31 @@ class Globe3DService:
             filters=data.filters,
         )
         self._db.add(view)
-        await self._db.commit()
-        await self._db.refresh(view)
+        try:
+            await self._db.commit()
+            await self._db.refresh(view)
+        except IntegrityError:
+            await self._db.rollback()
+            result = await self._db.execute(
+                select(SavedView).where(
+                    SavedView.user_id == user_id,
+                    SavedView.name == data.name,
+                )
+            )
+            existing = result.scalar_one_or_none()
+            if existing:
+                raise ConflictError(f"View '{data.name}' already exists") from None
+            raise
         return view
 
-    async def list_views(self, user_id: uuid.UUID) -> list[SavedView]:
+    async def list_views(self, user_id: uuid.UUID, limit: int = 100, offset: int = 0) -> list[SavedView]:
         """List all saved views for a user."""
         result = await self._db.execute(
             select(SavedView)
             .where(SavedView.user_id == user_id)
             .order_by(SavedView.created_at.desc())
+            .limit(limit)
+            .offset(offset)
         )
         return list(result.scalars().all())
 
@@ -319,16 +335,31 @@ class Globe3DService:
             is_favorite=data.is_favorite,
         )
         self._db.add(obj)
-        await self._db.commit()
-        await self._db.refresh(obj)
+        try:
+            await self._db.commit()
+            await self._db.refresh(obj)
+        except IntegrityError:
+            await self._db.rollback()
+            result = await self._db.execute(
+                select(TrackedObject).where(
+                    TrackedObject.user_id == user_id,
+                    TrackedObject.norad_id == data.norad_id,
+                )
+            )
+            existing = result.scalar_one_or_none()
+            if existing:
+                raise ConflictError(f"Already tracking NORAD ID {data.norad_id}") from None
+            raise
         return obj
 
-    async def list_tracked(self, user_id: uuid.UUID) -> list[TrackedObject]:
+    async def list_tracked(self, user_id: uuid.UUID, limit: int = 100, offset: int = 0) -> list[TrackedObject]:
         """List all tracked objects for a user."""
         result = await self._db.execute(
             select(TrackedObject)
             .where(TrackedObject.user_id == user_id)
             .order_by(TrackedObject.created_at.desc())
+            .limit(limit)
+            .offset(offset)
         )
         return list(result.scalars().all())
 

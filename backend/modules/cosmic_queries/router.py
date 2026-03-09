@@ -261,6 +261,8 @@ async def llm_status(
 
 @router.get("/history", response_model=list[QueryHistoryResponse])
 async def get_history(
+    limit: int = Query(default=100, le=500),
+    offset: int = Query(default=0, ge=0),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[QueryHistoryResponse]:
@@ -271,6 +273,8 @@ async def get_history(
             QueryHistory.is_archived == False,  # noqa: E712
         )
         .order_by(QueryHistory.created_at.desc())
+        .limit(limit)
+        .offset(offset)
     )
     entries = result.scalars().all()
     return [QueryHistoryResponse.model_validate(e, from_attributes=True) for e in entries]

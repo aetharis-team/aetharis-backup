@@ -255,7 +255,8 @@ class TestRegressionF146:
 
         mock_session.commit = AsyncMock(side_effect=_commit_side_effect)
         mock_session.add = MagicMock()
-        mock_session.close = AsyncMock()
+        mock_session.__aenter__ = AsyncMock(return_value=mock_session)
+        mock_session.__aexit__ = AsyncMock(return_value=False)
 
         scheduler = PipelineScheduler(
             cache=cache,
@@ -279,4 +280,4 @@ class TestRegressionF146:
             run = await scheduler.refresh_tle()
 
         assert run.status == PipelineStatus.FAILED
-        mock_session.close.assert_called_once()
+        mock_session.__aexit__.assert_called_once()
