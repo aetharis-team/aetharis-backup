@@ -15,7 +15,12 @@ interface RequestMeta {
 
 const REQUEST_META = new WeakMap<InternalAxiosRequestConfig, RequestMeta>();
 
+let setupDone = false;
+
 export function initApiInterceptor(): void {
+  if (setupDone) return;
+  setupDone = true;
+
   // Request interceptor: record start time + propagate correlation ID
   apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
     REQUEST_META.set(config, { startTime: performance.now() });
