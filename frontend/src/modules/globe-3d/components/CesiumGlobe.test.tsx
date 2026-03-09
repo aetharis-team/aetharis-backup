@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
@@ -23,16 +23,28 @@ vi.mock("cesium/Build/Cesium/Widgets/widgets.css", () => ({}));
 import CesiumGlobe from "./CesiumGlobe";
 import { ImageryLayer, OpenStreetMapImageryProvider } from "cesium";
 
-describe("CesiumGlobe", () => {
+// Helper: make jsdom report WebGL as available for tests that need the viewer to render.
+function mockWebGLAvailable() {
+  const original = HTMLCanvasElement.prototype.getContext;
+  beforeEach(() => {
+    HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+      if (contextId === "webgl" || contextId === "experimental-webgl") {
+        return {} as WebGLRenderingContext;
+      }
+      return original.call(this, contextId as never);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  afterEach(() => {
+    HTMLCanvasElement.prototype.getContext = original;
+  });
+}
+
+describe("CesiumGlobe -- WebGL available", () => {
+  mockWebGLAvailable();
+
   it("overrides fromWorldImagery when no Cesium token", () => {
-    // Module-level code in CesiumGlobe.tsx replaces fromWorldImagery
-    // because VITE_CESIUM_ION_TOKEN is undefined in test env
     vi.mocked(OpenStreetMapImageryProvider).mockClear();
-
-    // Call the replaced fromWorldImagery
     ImageryLayer.fromWorldImagery({} as never);
-
-    // Verify it creates an OSM provider as fallback
     expect(OpenStreetMapImageryProvider).toHaveBeenCalledWith({
       url: "https://tile.openstreetmap.org/",
     });
@@ -74,5 +86,30 @@ describe("CesiumGlobe", () => {
       </I18nextProvider>,
     );
     expect(screen.queryByTestId("czml-datasource")).not.toBeInTheDocument();
+  });
+});
+
+describe("CesiumGlobe -- WebGL unavailable (regression ISSUE-26-A)", () => {
+  // jsdom returns null for getContext("webgl") by default, so no mock needed.
+
+  it("renders fallback message instead of viewer when WebGL is unavailable", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe />
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId("cesium-container")).toBeInTheDocument();
+    expect(screen.getByTestId("cesium-webgl-error")).toBeInTheDocument();
+    expect(screen.queryByTestId("cesium-viewer")).not.toBeInTheDocument();
+  });
+
+  it("does not attempt to render viewer when WebGL is unavailable", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe />
+      </I18nextProvider>,
+    );
+    // Viewer must never be mounted -- prevents infinite reconstruction loop
+    expect(screen.queryByTestId("cesium-viewer")).not.toBeInTheDocument();
   });
 });

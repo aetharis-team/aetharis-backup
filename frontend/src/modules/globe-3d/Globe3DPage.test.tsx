@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -32,6 +32,20 @@ vi.mock("@/api/client", () => ({
     delete: vi.fn().mockResolvedValue({ data: null }),
   },
 }));
+
+// Mock WebGL as available so CesiumGlobe renders the viewer (not the fallback)
+const originalGetContext = HTMLCanvasElement.prototype.getContext;
+beforeEach(() => {
+  HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+    if (contextId === "webgl" || contextId === "experimental-webgl") {
+      return {} as WebGLRenderingContext;
+    }
+    return originalGetContext.call(this, contextId as never);
+  } as typeof HTMLCanvasElement.prototype.getContext;
+});
+afterEach(() => {
+  HTMLCanvasElement.prototype.getContext = originalGetContext;
+});
 
 function createWrapper() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });

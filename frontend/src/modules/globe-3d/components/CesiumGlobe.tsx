@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect } from "react";
+import { useRef, useCallback, useEffect, useState } from "react";
 import { Viewer, CzmlDataSource } from "resium";
 import type { Viewer as CesiumViewer } from "cesium";
 import {
@@ -10,6 +10,17 @@ import {
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import type { CameraPosition } from "../types";
+
+function isWebGLAvailable(): boolean {
+  try {
+    const canvas = document.createElement("canvas");
+    return !!(
+      canvas.getContext("webgl") || canvas.getContext("experimental-webgl")
+    );
+  } catch {
+    return false;
+  }
+}
 
 const CESIUM_TOKEN = import.meta.env.VITE_CESIUM_ION_TOKEN as string | undefined;
 
@@ -43,6 +54,7 @@ export default function CesiumGlobe({
   onCameraChange,
   onEntitySelect,
 }: CesiumGlobeProps) {
+  const [webglError, setWebglError] = useState<boolean>(() => !isWebGLAvailable());
   const viewerRef = useRef<CesiumViewerRef>(null);
 
   const handleCameraMoveEnd = useCallback(() => {
@@ -57,8 +69,14 @@ export default function CesiumGlobe({
   }, [onCameraChange]);
 
   useEffect(() => {
+    if (webglError) return;
     const viewer = viewerRef.current?.cesiumElement;
     if (!viewer) return;
+
+    if (viewer.isDestroyed()) {
+      setWebglError(true);
+      return;
+    }
 
     viewer.camera.moveEnd.addEventListener(handleCameraMoveEnd);
 
@@ -77,7 +95,7 @@ export default function CesiumGlobe({
       viewer.camera.moveEnd.removeEventListener(handleCameraMoveEnd);
       viewer.selectedEntityChanged.removeEventListener(handleEntitySelect as never);
     };
-  }, [handleCameraMoveEnd, onEntitySelect]);
+  }, [handleCameraMoveEnd, onEntitySelect, webglError]);
 
   const defaultPosition = cameraPosition
     ? Cartesian3.fromDegrees(
@@ -86,6 +104,17 @@ export default function CesiumGlobe({
         cameraPosition.height,
       )
     : undefined;
+
+  if (webglError) {
+    return (
+      <div data-testid="cesium-container" className="h-full w-full flex items-center justify-center bg-surface-secondary">
+        <div data-testid="cesium-webgl-error" className="text-center space-y-2 p-6">
+          <p className="text-text-primary font-medium">3D globe unavailable</p>
+          <p className="text-text-secondary text-sm">WebGL is not supported or disabled in this browser.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="cesium-container" className="h-full w-full">
