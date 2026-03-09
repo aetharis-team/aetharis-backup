@@ -54,7 +54,7 @@ class DiscoveryRule(Base):
         DateTime(timezone=True), default=None, nullable=True
     )
 
-    pois: Mapped[list["POI"]] = relationship(back_populates="rule", lazy="selectin")
+    pois: Mapped[list["POI"]] = relationship(back_populates="rule", lazy="select")
 
 
 class POI(Base):
@@ -73,7 +73,7 @@ class POI(Base):
     )
     source_id: Mapped[str] = mapped_column(String(100), nullable=False)
     rule_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey("de_discovery_rules.id"), nullable=False
+        Uuid, ForeignKey("de_discovery_rules.id", ondelete="CASCADE"), nullable=False
     )
     rule_name: Mapped[str] = mapped_column(String(100), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="new", nullable=False)
@@ -92,7 +92,7 @@ class POI(Base):
         DateTime(timezone=True), default=None, nullable=True
     )
 
-    rule: Mapped[DiscoveryRule] = relationship(back_populates="pois", lazy="selectin")
+    rule: Mapped[DiscoveryRule] = relationship(back_populates="pois", lazy="select")
     external_matches: Mapped[list["POIExternalMatch"]] = relationship(
         back_populates="poi", cascade="all, delete-orphan", lazy="selectin"
     )
