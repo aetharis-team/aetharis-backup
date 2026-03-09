@@ -53,9 +53,9 @@ export default function RulesTab() {
 
       {/* Presets */}
       <div className="space-y-3">
-        <h4 className="text-xs font-medium uppercase tracking-wider text-text-tertiary">{t("discoveryEngine.rules.presets")}</h4>
+        <h4 className="text-xs font-medium uppercase tracking-wider text-text-secondary">{t("discoveryEngine.rules.presets")}</h4>
         {presets.length === 0 && (
-          <p className="text-xs text-text-tertiary">{t("discoveryEngine.rules.noPresets")}</p>
+          <p className="text-xs text-text-secondary">{t("discoveryEngine.rules.noPresets")}</p>
         )}
         {presets.map((rule: RuleResponse) => (
           <RuleCard key={rule.id} rule={rule} onToggle={handleToggle} onDelete={handleDelete} />
@@ -64,9 +64,9 @@ export default function RulesTab() {
 
       {/* Custom */}
       <div className="space-y-3">
-        <h4 className="text-xs font-medium uppercase tracking-wider text-text-tertiary">{t("discoveryEngine.rules.custom")}</h4>
+        <h4 className="text-xs font-medium uppercase tracking-wider text-text-secondary">{t("discoveryEngine.rules.custom")}</h4>
         {custom.length === 0 && (
-          <p className="text-xs text-text-tertiary">{t("discoveryEngine.rules.noCustom")}</p>
+          <p className="text-xs text-text-secondary">{t("discoveryEngine.rules.noCustom")}</p>
         )}
         {custom.map((rule: RuleResponse) => (
           <RuleCard key={rule.id} rule={rule} onToggle={handleToggle} onDelete={handleDelete} />
