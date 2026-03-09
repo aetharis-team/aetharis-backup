@@ -163,3 +163,32 @@ class TestUserResponseRGPD:
         assert resp.consented_at is not None
         assert resp.newsletter_opt_in is False
         assert resp.deletion_requested_at is None
+
+
+class TestRegressionIssue17:
+    """Anti-regression tests for ISSUE-17-A/B/C."""
+
+    async def test_regression_ISSUE17A_consented_at_nullable_in_db(
+        self, session: AsyncSession
+    ) -> None:
+        """ISSUE-17-A: User without consented_at must be storable (pre-007 migration users)."""
+        user = User(email="nocon@example.com", hashed_password="hash")
+        session.add(user)
+        await session.commit()
+        await session.refresh(user)
+        assert user.consented_at is None
+
+    async def test_regression_ISSUE17A_consented_at_orm_type_is_optional(self) -> None:
+        """ISSUE-17-A: ORM column type must be Optional[datetime], not datetime."""
+        col = User.__table__.c["consented_at"]
+        assert col.nullable is True
+
+    async def test_regression_ISSUE17B_role_has_server_default(self) -> None:
+        """ISSUE-17-B: role column must declare server_default matching migration 000."""
+        col = User.__table__.c["role"]
+        assert col.server_default is not None
+
+    async def test_regression_ISSUE17C_is_active_has_server_default(self) -> None:
+        """ISSUE-17-C: is_active column must declare server_default matching migration 000."""
+        col = User.__table__.c["is_active"]
+        assert col.server_default is not None
