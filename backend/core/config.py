@@ -59,7 +59,7 @@ class Settings(BaseSettings):
 
     # LLM
     use_local_llm: bool = True
-    llm_local_url: str = "ws://localhost:1234"
+    llm_local_url: str = "localhost:1234"
     llm_local_model: str = "zai-org/glm-4.7-flash"
     llm_timeout: int = 60
 
