@@ -27,6 +27,8 @@ def create_async_engine_from_url(
     if "sqlite" not in url:
         kwargs["pool_size"] = pool_size
         kwargs["max_overflow"] = max_overflow
+        kwargs["pool_pre_ping"] = True
+        kwargs["pool_recycle"] = 3600
     return create_async_engine(url, **kwargs)
 
 

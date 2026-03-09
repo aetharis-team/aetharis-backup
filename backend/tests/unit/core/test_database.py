@@ -1,5 +1,7 @@
 """Tests for backend.core.database -- TDD: written before implementation."""
 
+from unittest.mock import patch
+
 import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
@@ -48,6 +50,47 @@ class TestSessionFactory:
         assert result.scalar() == 1
         with pytest.raises(StopAsyncIteration):
             await anext(session_gen)
+
+
+class TestEnginePoolConfig:
+    """Regression tests for ISSUE-23-A and ISSUE-23-B: pool_pre_ping, pool_recycle, configurable pool size."""
+
+    def test_regression_issue23a_pool_pre_ping_passed_for_postgresql(self) -> None:
+        """pool_pre_ping=True must be forwarded to create_async_engine for non-SQLite URLs."""
+        with patch("backend.core.database.create_async_engine") as mock_create:
+            mock_create.return_value = object()
+            create_async_engine_from_url("postgresql+asyncpg://user:pass@localhost/db")
+            _, kwargs = mock_create.call_args
+            assert kwargs.get("pool_pre_ping") is True
+
+    def test_regression_issue23a_pool_recycle_passed_for_postgresql(self) -> None:
+        """pool_recycle=3600 must be forwarded to create_async_engine for non-SQLite URLs."""
+        with patch("backend.core.database.create_async_engine") as mock_create:
+            mock_create.return_value = object()
+            create_async_engine_from_url("postgresql+asyncpg://user:pass@localhost/db")
+            _, kwargs = mock_create.call_args
+            assert kwargs.get("pool_recycle") == 3600
+
+    def test_regression_issue23b_pool_size_passed_for_postgresql(self) -> None:
+        """pool_size must be forwarded to create_async_engine for non-SQLite URLs."""
+        with patch("backend.core.database.create_async_engine") as mock_create:
+            mock_create.return_value = object()
+            create_async_engine_from_url(
+                "postgresql+asyncpg://user:pass@localhost/db",
+                pool_size=7,
+                max_overflow=15,
+            )
+            _, kwargs = mock_create.call_args
+            assert kwargs.get("pool_size") == 7
+            assert kwargs.get("max_overflow") == 15
+
+    def test_regression_issue23a_pool_pre_ping_not_set_for_sqlite(self) -> None:
+        """pool_pre_ping must NOT be passed for SQLite (unsupported)."""
+        with patch("backend.core.database.create_async_engine") as mock_create:
+            mock_create.return_value = object()
+            create_async_engine_from_url("sqlite+aiosqlite:///:memory:")
+            _, kwargs = mock_create.call_args
+            assert "pool_pre_ping" not in kwargs
 
 
 class TestBaseModel:
