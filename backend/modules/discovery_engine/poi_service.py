@@ -5,11 +5,12 @@ Async SQLAlchemy CRUD for POIs, discovery rules, external POIs, and matches.
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.modules.discovery_engine.models import (
     POI,
@@ -22,6 +23,8 @@ if TYPE_CHECKING:
     import uuid as uuid_mod
 
     from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = logging.getLogger(__name__)
 
 
 class POIService:
@@ -90,8 +93,13 @@ class POIService:
                 try:
                     await self._session.flush()
                     created += 1
-                except IntegrityError:
-                    pass  # SAVEPOINT rolls back automatically
+                except SQLAlchemyError as exc:
+                    logger.warning(
+                        "create_pois_batch: skipping POI source_id=%s (%s: %s)",
+                        data.get("source_id"),
+                        type(exc).__name__,
+                        exc,
+                    )
         if created > 0:
             await self._session.commit()
         return created
@@ -337,8 +345,13 @@ class POIService:
                 try:
                     await self._session.flush()
                     created += 1
-                except IntegrityError:
-                    pass  # SAVEPOINT rolls back automatically
+                except SQLAlchemyError as exc:
+                    logger.warning(
+                        "create_external_pois_batch: skipping external_id=%s (%s: %s)",
+                        data.get("external_id"),
+                        type(exc).__name__,
+                        exc,
+                    )
         if created > 0:
             await self._session.commit()
         return created
