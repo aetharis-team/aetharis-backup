@@ -88,12 +88,14 @@ def _poi_to_response(poi: Any) -> POIResponse:
 
 @router.get("/rules", response_model=list[DiscoveryRuleResponse])
 async def list_rules(
+    limit: int = Query(default=100, le=500),
+    offset: int = Query(default=0, ge=0),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[DiscoveryRuleResponse]:
     """List all rules (preset + custom)."""
     svc = POIService(db)
-    db_rules = await svc.list_rules(user_id=user.id)
+    db_rules = await svc.list_rules(user_id=user.id, limit=limit, offset=offset)
     return [DiscoveryRuleResponse.model_validate(r, from_attributes=True) for r in db_rules]
 
 

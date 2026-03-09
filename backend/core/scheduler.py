@@ -131,49 +131,47 @@ class PipelineScheduler:
             status=PipelineStatus.RUNNING,
             triggered_by=triggered_by,
         )
-        session = self._db_session_factory()
-        try:
-            session.add(run)
-            await session.commit()
-
-            total = 0
-
-            # SpaceTrack
+        async with self._db_session_factory() as session:
             try:
-                async with SpaceTrackClient(cache=self._cache) as client:
-                    objects = await client.fetch_all_objects()
-                    total += len(objects)
-            except Exception as exc:
-                logger.warning("SpaceTrack refresh failed: %s", exc)
-
-            # Celestrak
-            try:
-                satellites = await fetch_all_categories(self._cache)
-                total += len(satellites)
-            except Exception as exc:
-                logger.warning("Celestrak refresh failed: %s", exc)
-
-            run.records_fetched = total
-            if total > 0:
-                run.status = PipelineStatus.SUCCESS
-                logger.info("TLE refresh completed: %d records", total)
-            else:
-                run.status = PipelineStatus.FAILED
-                run.error_message = "All sources failed: 0 records fetched"
-                logger.error("TLE refresh: all sources failed, 0 records")
-            run.finished_at = datetime.now(UTC)
-            await session.commit()
-        except Exception as exc:
-            logger.error("TLE refresh failed: %s", exc)
-            run.status = PipelineStatus.FAILED
-            run.error_message = str(exc)
-            run.finished_at = datetime.now(UTC)
-            try:
+                session.add(run)
                 await session.commit()
-            except Exception:
-                logger.warning("Failed to record TLE error status in DB")
-        finally:
-            await session.close()
+
+                total = 0
+
+                # SpaceTrack
+                try:
+                    async with SpaceTrackClient(cache=self._cache) as client:
+                        objects = await client.fetch_all_objects()
+                        total += len(objects)
+                except Exception as exc:
+                    logger.warning("SpaceTrack refresh failed: %s", exc)
+
+                # Celestrak
+                try:
+                    satellites = await fetch_all_categories(self._cache)
+                    total += len(satellites)
+                except Exception as exc:
+                    logger.warning("Celestrak refresh failed: %s", exc)
+
+                run.records_fetched = total
+                if total > 0:
+                    run.status = PipelineStatus.SUCCESS
+                    logger.info("TLE refresh completed: %d records", total)
+                else:
+                    run.status = PipelineStatus.FAILED
+                    run.error_message = "All sources failed: 0 records fetched"
+                    logger.error("TLE refresh: all sources failed, 0 records")
+                run.finished_at = datetime.now(UTC)
+                await session.commit()
+            except Exception as exc:
+                logger.error("TLE refresh failed: %s", exc)
+                run.status = PipelineStatus.FAILED
+                run.error_message = str(exc)
+                run.finished_at = datetime.now(UTC)
+                try:
+                    await session.commit()
+                except Exception:
+                    logger.warning("Failed to record TLE error status in DB")
 
         return run
 
@@ -184,49 +182,45 @@ class PipelineScheduler:
             status=PipelineStatus.RUNNING,
             triggered_by=triggered_by,
         )
-        session = self._db_session_factory()
-        try:
-            session.add(run)
-            await session.commit()
-
-            total = 0
-            source = VizierSource(cache=self._cache)
-            for catalog_key in CATALOGS:
-                try:
-                    results = await source.query_catalog(catalog_key, ra=0.0, dec=0.0, radius_deg=0.01)
-                    total += len(results)
-                except Exception as exc:
-                    logger.warning("VizieR catalog %s refresh failed: %s", catalog_key, exc)
-
-            run.status = PipelineStatus.SUCCESS
-            run.records_fetched = total
-            run.finished_at = datetime.now(UTC)
-            await session.commit()
-            logger.info("VizieR refresh completed: %d records", total)
-        except Exception as exc:
-            logger.error("VizieR refresh failed: %s", exc)
-            run.status = PipelineStatus.FAILED
-            run.error_message = str(exc)
-            run.finished_at = datetime.now(UTC)
+        async with self._db_session_factory() as session:
             try:
+                session.add(run)
                 await session.commit()
-            except Exception:
-                logger.warning("Failed to record VizieR error status in DB")
-        finally:
-            await session.close()
+
+                total = 0
+                source = VizierSource(cache=self._cache)
+                for catalog_key in CATALOGS:
+                    try:
+                        results = await source.query_catalog(catalog_key, ra=0.0, dec=0.0, radius_deg=0.01)
+                        total += len(results)
+                    except Exception as exc:
+                        logger.warning("VizieR catalog %s refresh failed: %s", catalog_key, exc)
+
+                run.status = PipelineStatus.SUCCESS
+                run.records_fetched = total
+                run.finished_at = datetime.now(UTC)
+                await session.commit()
+                logger.info("VizieR refresh completed: %d records", total)
+            except Exception as exc:
+                logger.error("VizieR refresh failed: %s", exc)
+                run.status = PipelineStatus.FAILED
+                run.error_message = str(exc)
+                run.finished_at = datetime.now(UTC)
+                try:
+                    await session.commit()
+                except Exception:
+                    logger.warning("Failed to record VizieR error status in DB")
 
         return run
 
     async def _purge_deleted_users(self) -> None:
         """Scheduled job: purge expired deleted user accounts."""
-        session = self._db_session_factory()
-        try:
-            count = await purge_deleted_users(session, redis=self._cache)
-            logger.info("Purge job completed: %d users removed", count)
-        except Exception:
-            logger.exception("Purge deleted users job failed")
-        finally:
-            await session.close()
+        async with self._db_session_factory() as session:
+            try:
+                count = await purge_deleted_users(session, redis=self._cache)
+                logger.info("Purge job completed: %d users removed", count)
+            except Exception:
+                logger.exception("Purge deleted users job failed")
 
     # -- Manual trigger --------------------------------------------------------
 

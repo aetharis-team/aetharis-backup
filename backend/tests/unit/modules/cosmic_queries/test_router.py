@@ -379,3 +379,47 @@ class TestHistoryEndpoints:
             headers=cq_auth_headers,
         )
         assert resp.status_code == 404
+
+    @pytest.mark.anyio
+    async def test_regression_ISSUE24B_history_pagination(
+        self,
+        cq_client: AsyncClient,
+        cq_auth_headers,
+        test_user,
+        test_session: AsyncSession,
+    ):
+        """ISSUE-24-B: GET /history must accept limit and offset query params."""
+        for i in range(5):
+            test_session.add(
+                QueryHistory(
+                    user_id=test_user.id,
+                    catalog_type="single",
+                    catalog_name="gaia",
+                    query_params={},
+                    result_count=i,
+                    display_label=f"entry_{i}",
+                    is_archived=False,
+                )
+            )
+        await test_session.commit()
+
+        resp_all = await cq_client.get(
+            f"{MODULE_PREFIX}/history?limit=100&offset=0",
+            headers=cq_auth_headers,
+        )
+        assert resp_all.status_code == 200
+        assert len(resp_all.json()) == 5
+
+        resp_page = await cq_client.get(
+            f"{MODULE_PREFIX}/history?limit=2&offset=0",
+            headers=cq_auth_headers,
+        )
+        assert resp_page.status_code == 200
+        assert len(resp_page.json()) == 2
+
+        resp_offset = await cq_client.get(
+            f"{MODULE_PREFIX}/history?limit=2&offset=3",
+            headers=cq_auth_headers,
+        )
+        assert resp_offset.status_code == 200
+        assert len(resp_offset.json()) == 2

@@ -528,3 +528,26 @@ class TestExternalPOI:
         matches = await svc.get_matches_for_poi(poi.id)
         assert len(matches) == 1
         assert matches[0].external_poi.name == "M2"
+
+
+# -- Regression: ISSUE-24-D list_rules pagination ----------------------------
+
+
+class TestRegressionISSUE24D:
+    """ISSUE-24-D: list_rules accepts limit/offset params."""
+
+    @pytest.mark.anyio
+    async def test_regression_ISSUE24D_list_rules_pagination(
+        self, svc: POIService, user_id: uuid.UUID
+    ):
+        """list_rules must respect limit/offset parameters."""
+        for i in range(5):
+            await svc.save_rule(user_id=user_id, name=f"rule_{i}", conditions=[])
+
+        page1 = await svc.list_rules(user_id=user_id, limit=2, offset=0)
+        page2 = await svc.list_rules(user_id=user_id, limit=2, offset=2)
+        all_rules = await svc.list_rules(user_id=user_id, limit=100, offset=0)
+
+        assert len(page1) == 2
+        assert len(page2) == 2
+        assert len(all_rules) == 5
