@@ -1,8 +1,10 @@
 """Tests for POIService -- CRUD, batch, filtering, stats, rules, external."""
 
 import uuid
+from unittest.mock import AsyncMock, patch
 
 import pytest
+from sqlalchemy.exc import DataError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.modules.discovery_engine.models import DiscoveryRule
@@ -174,6 +176,45 @@ class TestBatchCreation:
         assert count1 == 1
         count2 = await svc.create_pois_batch(data, user_id=user_id)
         assert count2 == 0
+
+    @pytest.mark.anyio
+    async def test_regression_issue20a_non_integrity_error_continues_batch(
+        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
+        """ISSUE-20-A: non-IntegrityError SQLAlchemyError must not abort the whole batch.
+
+        The second item should still be created even if the first flush raises DataError.
+        """
+        good = {
+            "source_id": "good",
+            "rule_id": db_rule.id,
+            "rule_name": "r",
+            "ra": 1.0,
+            "dec": 1.0,
+            "source_data": {},
+        }
+        bad = {
+            "source_id": "bad",
+            "rule_id": db_rule.id,
+            "rule_name": "r",
+            "ra": 2.0,
+            "dec": 2.0,
+            "source_data": {},
+        }
+        flush_call_count = 0
+        original_flush = svc._session.flush
+
+        async def patched_flush(*args, **kwargs):
+            nonlocal flush_call_count
+            flush_call_count += 1
+            if flush_call_count == 1:
+                raise DataError("simulated data error", params=None, orig=Exception("orig"))
+            return await original_flush(*args, **kwargs)
+
+        with patch.object(svc._session, "flush", side_effect=patched_flush):
+            count = await svc.create_pois_batch([bad, good], user_id=user_id)
+
+        assert count == 1
 
 
 # -- Listing and filtering --------------------------------------------------
