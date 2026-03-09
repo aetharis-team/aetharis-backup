@@ -4,6 +4,13 @@ import { useAuthStore } from "@/store/auth";
 
 const AUTH_URLS = ["/auth/login", "/auth/register", "/auth/refresh"];
 
+// Extracted for testability -- tests can replace handler to intercept the call
+export const sessionHandler = {
+  onExpired: () => {
+    window.location.assign("/login");
+  },
+};
+
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "/api/v1",
   withCredentials: true,
@@ -70,6 +77,7 @@ apiClient.interceptors.response.use(
     } catch (refreshError) {
       processQueue(refreshError, null);
       useAuthStore.getState().clearAuth();
+      sessionHandler.onExpired();
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;
