@@ -226,6 +226,24 @@ class TestFormulaRelationship:
         formula = await test_session.run_sync(lambda _: loaded_v.formula)
         assert formula.key == "test.bp"
 
+    async def test_regression_issue21_versions_selectin(self, test_session: AsyncSession) -> None:
+        """Formula.versions must be pre-loaded (lazy=selectin) -- no MissingGreenlet in async context."""
+        f = Formula(key="test.selectin", name="Selectin", expression="1", module="test")
+        test_session.add(f)
+        await test_session.flush()
+
+        v1 = FormulaVersion(formula_id=f.id, version=1, expression="1")
+        v2 = FormulaVersion(formula_id=f.id, version=2, expression="2")
+        test_session.add_all([v1, v2])
+        await test_session.flush()
+        test_session.expire_all()
+
+        result = await test_session.execute(select(Formula).where(Formula.key == "test.selectin"))
+        loaded = result.scalar_one()
+        # With lazy="selectin", versions are loaded eagerly -- direct access must not raise MissingGreenlet
+        assert len(loaded.versions) == 2
+        assert loaded.versions[0].version == 2  # desc order
+
 
 # ---------------------------------------------------------------------------
 # TestUserFormulaOverrideModel

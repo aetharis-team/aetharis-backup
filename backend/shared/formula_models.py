@@ -49,6 +49,7 @@ class Formula(Base):
         back_populates="formula",
         cascade="all, delete-orphan",
         order_by="FormulaVersion.version.desc()",
+        lazy="selectin",
     )
 
 
@@ -92,6 +93,7 @@ class UserFormulaOverride(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )
+    # onupdate is ORM-only: updates done outside the ORM (raw SQL, scripts) will NOT refresh this timestamp
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=lambda: datetime.now(UTC),

@@ -82,6 +82,7 @@ class FormulaRepository:
         source: str = "",
         is_system: bool = False,
     ) -> Formula:
+        # caller is responsible for commit
         module = key.split(".")[0] if "." in key else key
         formula = Formula(
             key=key,
