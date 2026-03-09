@@ -11,7 +11,6 @@ const mockAladin = {
   getRaDec: vi.fn(() => [83.8, -5.4]),
   addCatalog: vi.fn(),
   on: vi.fn(),
-  off: vi.fn(),
 };
 
 const mockA = {
@@ -123,7 +122,7 @@ describe("AladinViewer", () => {
     expect(screen.getByTestId("aladin-container")).toBeInTheDocument();
   });
 
-  it("calls aladin.off on unmount to clean up event listeners", async () => {
+  it("calls aladin.on(event, null) on unmount to clean up event listeners", async () => {
     let unmountFn: () => void;
     await act(async () => {
       const { unmount } = renderViewer();
@@ -131,9 +130,9 @@ describe("AladinViewer", () => {
       // Wait for async init to resolve and status to become "ready"
       await new Promise((r) => setTimeout(r, 50));
     });
-    mockAladin.off.mockClear();
+    mockAladin.on.mockClear();
     unmountFn!();
-    expect(mockAladin.off).toHaveBeenCalledWith("objectClicked", expect.any(Function));
+    expect(mockAladin.on).toHaveBeenCalledWith("objectClicked", null);
   });
 
   describe("regression_ISSUE32A_webgl2_fallback", () => {

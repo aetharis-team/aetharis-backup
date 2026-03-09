@@ -77,8 +77,8 @@ export default function AladinViewer({
     }
 
     return () => {
-      aladin.off("objectClicked", handleObjectClicked);
-      aladin.off("positionChanged", handlePositionChanged);
+      aladin.on("objectClicked", null);
+      aladin.on("positionChanged", null);
     };
   }, [status, aladinRef, onSourceClick, onPositionChange]);
 
