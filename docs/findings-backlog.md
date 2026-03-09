@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-07 (pipeline-11)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-09 (pipeline-12 -- 20 issues fixes)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
@@ -29,6 +29,26 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| ISSUE-17 | consented_at/role/is_active ORM mismatch | Mapped[datetime\|None] + server_default | #17 | 2026-03-09 |
+| ISSUE-18 | FK rule_id sans ondelete CASCADE | ondelete=CASCADE + migration 010 + lazy=select | #18 | 2026-03-09 |
+| ISSUE-19 | Session dirty apres IntegrityError + race _ensure_rule_in_db | rollback + optimistic insert fallback SELECT | #19 | 2026-03-09 |
+| ISSUE-20 | Savepoint batch IntegrityError-only + index ra/dec manquant | except SQLAlchemyError + migration 011 | #20 | 2026-03-09 |
+| ISSUE-21 | Formula.versions lazy=select (MissingGreenlet async) | lazy=selectin sur Formula.versions | #21 | 2026-03-09 |
+| ISSUE-22 | Export GDPR incomplet (UserFormulaOverride manquant) | UserFormulaOverride dans export_user_data() | #22 | 2026-03-09 |
+| ISSUE-23 | pool_pre_ping manquant + pool size hardcode | pool_pre_ping=True + pool_recycle + Settings | #23 | 2026-03-09 |
+| ISSUE-24 | Race Globe3D + pagination manquante + scheduler | IntegrityError guard + limit/offset + async with | #24 | 2026-03-09 |
+| ISSUE-25 | Discovery Engine scan 500 | Guard ValueError/TypeError -> HTTPException 422 | #25 | 2026-03-09 |
+| ISSUE-26 | CesiumWidget crash WebGL boucle infinie | isWebGLAvailable() guard + fallback statique | #26 | 2026-03-09 |
+| ISSUE-27 | auth/refresh 401 boucle SPA | sessionHandler.onExpired() -> redirect /login | #27 | 2026-03-09 |
+| ISSUE-28 | Logs console dupliques (intercepteurs accumules) | setupDone flag dans initApiInterceptor | #28 | 2026-03-09 |
+| ISSUE-29 | Error reporter 401 (fetch sans auth) | apiClient.post au lieu de fetch() | #29 | 2026-03-09 |
+| ISSUE-32 | AladinViewer echec silencieux si WebGL2 absent | Detection WebGL2 + fallback message | #32 | 2026-03-09 |
+| ISSUE-34 | SpaceTrack HTTP 401 interprete comme defaillant | Guard credentials vides -> statut non_configure | #34 | 2026-03-09 |
+| ISSUE-35 | Bouton Interpreter inactif sans feedback | title tooltip si LLM indisponible | #35 | 2026-03-09 |
+| ISSUE-37 | Badge "unknown" brut dans DensityAnalysisCard | Guard + masquer badge si unknown/null | #37 | 2026-03-09 |
+| ISSUE-41 | AladinViewer crash aladin.off is not a function | aladin.on(event, null) + types corriges | #41 | 2026-03-09 |
+| ISSUE-42 | WCAG AA contrast failures RulesTab/RuleCard | text-text-tertiary -> text-text-secondary | #42 | 2026-03-09 |
+| ISSUE-43 | Settings profil non editable, pas de bouton save | Bouton sauvegarder newsletter + note read-only | #43 | 2026-03-09 |
 | CQ-2 | [HAUT] Taux anomalie 200% (double multiplication) | Remove * 100 in AnomaliesTab (backend already returns %) | #30 | 2026-03-07 |
 | CQ-4 | [HAUT] Historique vide apres recherche | Add save_query_history() calls in 3 query endpoints | #31 | 2026-03-07 |
 | LR-3 | [HAUT] Densite orbitale tout a zero | data_available flag + unavailable UI state + router warning | #33 | 2026-03-07 |
