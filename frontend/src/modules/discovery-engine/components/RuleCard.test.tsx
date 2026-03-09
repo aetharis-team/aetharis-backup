@@ -81,4 +81,16 @@ describe("RuleCard", () => {
     );
     expect(screen.getByText("astrometric")).toBeInTheDocument();
   });
+
+  // regression: ISSUE-42-A -- condition text must use text-text-secondary (WCAG AA ratio ~5.9)
+  it("regression_ISSUE42A: condition elements do not use text-text-tertiary", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
+    const conditionEl = screen.getByText(/pm_total/).closest("p");
+    expect(conditionEl).not.toHaveClass("text-text-tertiary");
+    expect(conditionEl).toHaveClass("text-text-secondary");
+  });
 });

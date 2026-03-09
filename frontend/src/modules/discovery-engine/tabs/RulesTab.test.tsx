@@ -68,4 +68,31 @@ describe("RulesTab", () => {
     await user.click(screen.getByRole("button", { name: /new rule/i }));
     expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
   });
+
+  // regression: ISSUE-42-A -- section headings must use text-text-secondary (WCAG AA ratio ~5.9)
+  it("regression_ISSUE42A: section headings do not use text-text-tertiary", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
+    const presetHeading = screen.getByText("Presets").closest("h4");
+    const customHeading = screen.getByText("Custom").closest("h4");
+    expect(presetHeading).not.toHaveClass("text-text-tertiary");
+    expect(presetHeading).toHaveClass("text-text-secondary");
+    expect(customHeading).not.toHaveClass("text-text-tertiary");
+    expect(customHeading).toHaveClass("text-text-secondary");
+  });
+
+  // regression: ISSUE-42-A -- empty-state messages must use text-text-secondary
+  it("regression_ISSUE42A: empty state messages do not use text-text-tertiary", () => {
+    mockUseRules.mockReturnValue({ data: [], isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
+    const emptyMessages = document.querySelectorAll("p.text-text-tertiary");
+    expect(emptyMessages).toHaveLength(0);
+  });
 });
