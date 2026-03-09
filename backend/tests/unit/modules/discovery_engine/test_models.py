@@ -208,13 +208,23 @@ class TestPOIModel:
         assert poi.rule.name == "test_rule"
 
     @pytest.mark.anyio
-    async def test_cascade_delete_rule_not_cascaded(
+    async def test_regression_ISSUE18A_cascade_delete_rule_removes_pois(
         self, test_session: AsyncSession, sample_poi: POI, sample_rule: DiscoveryRule
     ):
-        """POIs reference rules but rule deletion is not cascaded (rule FK has no CASCADE)."""
+        """ISSUE-18-A: rule_id FK has ondelete=CASCADE; deleting a rule must cascade to POIs.
+
+        Note: SQLite does not enforce FK constraints by default. This test verifies that
+        the ORM model declares the correct ondelete value. The actual DB-level cascade is
+        enforced by the Alembic migration 010 on PostgreSQL.
+        """
         poi_id = sample_poi.id
         result = await test_session.execute(select(POI).where(POI.id == poi_id))
         assert result.scalar_one() is not None
+
+        # Verify the FK ondelete value at the table schema level (PostgreSQL migration 010)
+        rule_id_col = POI.__table__.c["rule_id"]
+        fk = next(iter(rule_id_col.foreign_keys))
+        assert fk.ondelete == "CASCADE"
 
 
 class TestExternalPOIModel:
@@ -390,3 +400,31 @@ class TestPOIExternalMatchModel:
 
         assert len(sample_poi.external_matches) == 1
         assert sample_poi.external_matches[0].external_poi.name == "Rel"
+
+
+class TestRegressionIssue18LazyLoading:
+    """Regression tests for ISSUE-18-D and ISSUE-18-E: lazy loading relationships."""
+
+    @pytest.mark.anyio
+    async def test_regression_ISSUE18D_pois_relationship_is_select_not_selectin(self):
+        """ISSUE-18-D: DiscoveryRule.pois must not use selectin (causes N+1 on list_rules)."""
+        from sqlalchemy import inspect as sa_inspect
+
+        mapper = sa_inspect(DiscoveryRule)
+        rel = mapper.relationships["pois"]
+        assert rel.lazy == "select", (
+            f"DiscoveryRule.pois lazy strategy is '{rel.lazy}', expected 'select'. "
+            "selectin would eagerly load all POIs on every list_rules call."
+        )
+
+    @pytest.mark.anyio
+    async def test_regression_ISSUE18E_poi_rule_relationship_is_select_not_selectin(self):
+        """ISSUE-18-E: POI.rule must not use selectin to avoid circular selectin with DiscoveryRule.pois."""
+        from sqlalchemy import inspect as sa_inspect
+
+        mapper = sa_inspect(POI)
+        rel = mapper.relationships["rule"]
+        assert rel.lazy == "select", (
+            f"POI.rule lazy strategy is '{rel.lazy}', expected 'select'. "
+            "selectin on both sides creates a circular loading loop."
+        )
