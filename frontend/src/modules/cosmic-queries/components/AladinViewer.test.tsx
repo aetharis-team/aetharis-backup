@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
@@ -31,6 +31,29 @@ vi.mock("aladin-lite", () => ({ default: mockA }));
 
 import AladinViewer from "./AladinViewer";
 
+// jsdom does not implement WebGL -- mock getContext to simulate WebGL2 presence
+function mockWebGL2Available() {
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+    if (contextId === "webgl2") return {} as WebGL2RenderingContext;
+    return original.call(this, contextId as never);
+  } as typeof HTMLCanvasElement.prototype.getContext;
+  return () => {
+    HTMLCanvasElement.prototype.getContext = original;
+  };
+}
+
+function mockWebGL2Unavailable() {
+  const original = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+    if (contextId === "webgl2") return null;
+    return original.call(this, contextId as never);
+  } as typeof HTMLCanvasElement.prototype.getContext;
+  return () => {
+    HTMLCanvasElement.prototype.getContext = original;
+  };
+}
+
 function renderViewer(overrides: Partial<React.ComponentProps<typeof AladinViewer>> = {}) {
   const defaultProps: React.ComponentProps<typeof AladinViewer> = {
     ra: 83.8,
@@ -52,6 +75,16 @@ function renderViewer(overrides: Partial<React.ComponentProps<typeof AladinViewe
 }
 
 describe("AladinViewer", () => {
+  let restoreGetContext: () => void;
+
+  beforeEach(() => {
+    restoreGetContext = mockWebGL2Available();
+  });
+
+  afterEach(() => {
+    restoreGetContext();
+  });
+
   it("renders the aladin container div", () => {
     renderViewer();
     expect(screen.getByTestId("aladin-container")).toBeInTheDocument();
@@ -101,5 +134,33 @@ describe("AladinViewer", () => {
     mockAladin.off.mockClear();
     unmountFn!();
     expect(mockAladin.off).toHaveBeenCalledWith("objectClicked", expect.any(Function));
+  });
+
+  describe("regression_ISSUE32A_webgl2_fallback", () => {
+    it("shows no-webgl2 message with external link when WebGL2 is unavailable", async () => {
+      restoreGetContext();
+      restoreGetContext = mockWebGL2Unavailable();
+
+      await act(async () => {
+        renderViewer();
+        await new Promise((r) => setTimeout(r, 10));
+      });
+
+      expect(screen.getByText(/webgl2 is not available/i)).toBeInTheDocument();
+      const link = screen.getByRole("link", { name: /open aladin lite externally/i });
+      expect(link).toHaveAttribute("href", "https://aladin.cds.unistra.fr/AladinLite/");
+    });
+
+    it("does not show loading spinner when WebGL2 is unavailable", async () => {
+      restoreGetContext();
+      restoreGetContext = mockWebGL2Unavailable();
+
+      await act(async () => {
+        renderViewer();
+        await new Promise((r) => setTimeout(r, 10));
+      });
+
+      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    });
   });
 });

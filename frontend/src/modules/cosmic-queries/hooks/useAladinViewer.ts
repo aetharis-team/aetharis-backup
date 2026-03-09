@@ -2,7 +2,7 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import type { AladinInstance } from "aladin-lite";
 import type { SurveyId } from "../types";
 
-export type AladinStatus = "idle" | "loading" | "ready" | "error";
+export type AladinStatus = "idle" | "loading" | "ready" | "error" | "no-webgl2";
 
 interface UseAladinViewerOptions {
   containerRef: React.RefObject<HTMLDivElement | null>;
@@ -56,6 +56,14 @@ export function useAladinViewer({
     if (!container) return;
 
     let cancelled = false;
+
+    // Detect WebGL2 support before attempting init
+    const testCanvas = document.createElement("canvas");
+    const webgl2 = testCanvas.getContext("webgl2");
+    if (!webgl2) {
+      setStatus("no-webgl2");
+      return;
+    }
 
     setStatus("loading");
     setError(null);
