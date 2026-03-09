@@ -14,6 +14,7 @@ from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.discovery_engine.models import POI, DiscoveryRule, ExternalPOI
 from backend.modules.globe_3d.models import SavedView, TrackedObject
 from backend.modules.launch_risk.models import RiskAssessment
+from backend.shared.formula_models import UserFormulaOverride
 
 if TYPE_CHECKING:
     from redis.asyncio import Redis
@@ -77,6 +78,12 @@ class GDPRService:
             user_id,
             ["id", "norad_id", "custom_label", "custom_color", "is_favorite"],
         )
+        formula_overrides = await self._query_rows(
+            db,
+            UserFormulaOverride,
+            user_id,
+            ["id", "formula_key", "parameters", "created_at", "updated_at"],
+        )
 
         return {
             "profile": profile,
@@ -98,6 +105,7 @@ class GDPRService:
                 "saved_views": saved_views,
                 "tracked_objects": tracked_objects,
             },
+            "formula_overrides": formula_overrides,
             "exported_at": datetime.now(UTC).isoformat(),
         }
 

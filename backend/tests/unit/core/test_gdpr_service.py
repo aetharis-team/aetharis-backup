@@ -16,6 +16,7 @@ from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.discovery_engine.models import DiscoveryRule
 from backend.modules.globe_3d.models import SavedView, TrackedObject
 from backend.modules.launch_risk.models import RiskAssessment
+from backend.shared.formula_models import UserFormulaOverride
 
 SECRET = get_settings().secret_key
 
@@ -76,6 +77,13 @@ async def user_with_data(test_session: AsyncSession) -> User:
     )
     test_session.add(SavedView(user_id=user.id, name="default-view", camera_position={}))
     test_session.add(TrackedObject(user_id=user.id, norad_id=25544))
+    test_session.add(
+        UserFormulaOverride(
+            user_id=user.id,
+            formula_key="orbital.hohmann_delta_v",
+            parameters={"mu": 3.986e14},
+        )
+    )
     await test_session.commit()
     return user
 
@@ -120,6 +128,17 @@ class TestGDPRServiceExport:
         data = await gdpr.export_user_data(user_with_data.id, test_session)
         assert "hashed_password" not in data["profile"]
         assert "password" not in data["profile"]
+
+    async def test_regression_ISSUE22A_export_includes_formula_overrides(
+        self, gdpr: GDPRService, user_with_data: User, test_session: AsyncSession
+    ) -> None:
+        """ISSUE-22-A: export_user_data must include UserFormulaOverride (GDPR Art.20)."""
+        data = await gdpr.export_user_data(user_with_data.id, test_session)
+        assert "formula_overrides" in data
+        assert len(data["formula_overrides"]) == 1
+        override = data["formula_overrides"][0]
+        assert override["formula_key"] == "orbital.hohmann_delta_v"
+        assert override["parameters"] == {"mu": 3.986e14}
 
     async def test_export_user_not_found(
         self, gdpr: GDPRService, test_session: AsyncSession
