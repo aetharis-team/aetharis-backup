@@ -82,6 +82,8 @@
       "loading": "Loading sky viewer...",
       "error": "Failed to load sky viewer.",
       "errorLink": "Open Aladin Lite externally",
+      "noWebGL2": "WebGL2 is not available in your browser. The sky viewer cannot be displayed.",
+      "noWebGL2Link": "Open Aladin Lite externally",
       "surveyDSS": "DSS2",
       "survey2MASS": "2MASS",
       "showAll": "Show all",

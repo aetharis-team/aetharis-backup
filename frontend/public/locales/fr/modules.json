@@ -82,6 +82,8 @@
       "loading": "Chargement du visualiseur...",
       "error": "Echec du chargement du visualiseur.",
       "errorLink": "Ouvrir Aladin Lite en externe",
+      "noWebGL2": "WebGL2 n'est pas disponible dans votre navigateur. Le visualiseur de ciel ne peut pas etre affiche.",
+      "noWebGL2Link": "Ouvrir Aladin Lite en externe",
       "surveyDSS": "DSS2",
       "survey2MASS": "2MASS",
       "showAll": "Tout afficher",

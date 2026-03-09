@@ -187,6 +187,23 @@ export default function AladinViewer({
         </div>
       )}
 
+      {/* WebGL2 unavailable overlay */}
+      {status === "no-webgl2" && (
+        <div className="absolute inset-0 flex items-center justify-center bg-obsidian">
+          <div className="flex flex-col items-center gap-2 text-center px-4">
+            <p className="text-sm text-amber-400">{t("cosmicQueries.skyView.noWebGL2")}</p>
+            <a
+              href="https://aladin.cds.unistra.fr/AladinLite/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-stellar hover:underline"
+            >
+              {t("cosmicQueries.skyView.noWebGL2Link")}
+            </a>
+          </div>
+        </div>
+      )}
+
       {/* Truncation warning */}
       {status === "ready" && sources.length > MAX_SOURCES && (
         <div className="absolute bottom-1 left-1 rounded bg-obsidian/80 px-2 py-0.5 text-xs text-amber-400">
