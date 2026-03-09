@@ -66,4 +66,17 @@ describe("DensityAnalysisCard", () => {
     );
     expect(screen.getByText("moderate")).toBeInTheDocument();
   });
+
+  it("regression_ISSUE37A: hides badge when risk_level is unknown", () => {
+    const unknownDensity: DensityAnalysis = {
+      ...mockDensity,
+      risk_level: "unknown",
+    };
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <DensityAnalysisCard density={unknownDensity} />
+      </I18nextProvider>
+    );
+    expect(screen.queryByText("unknown")).not.toBeInTheDocument();
+  });
 });

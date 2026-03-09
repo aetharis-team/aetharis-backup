@@ -28,13 +28,19 @@ export default function DensityAnalysisCard({ density }: DensityAnalysisCardProp
     );
   }
 
+  const isUnknownLevel =
+    !density.risk_level ||
+    density.risk_level === "unknown";
+
   return (
     <Card>
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-sm font-medium text-text-secondary">{t("launchRisk.density.title")}</h3>
-        <Badge variant={levelVariant[density.risk_level] ?? "info"} size="sm">
-          {density.risk_level}
-        </Badge>
+        {!isUnknownLevel && (
+          <Badge variant={levelVariant[density.risk_level] ?? "info"} size="sm">
+            {density.risk_level}
+          </Badge>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="rounded border border-graphite bg-slate p-2 text-center">
