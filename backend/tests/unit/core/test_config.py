@@ -40,6 +40,28 @@ class TestDatabaseConfig:
         settings = Settings(_env_file=None)
         assert settings.database_url == "postgresql+asyncpg://user:pass@db:5432/mydb"
 
+    def test_regression_issue23b_pool_size_default(self) -> None:
+        """db_pool_size must default to 5 (ISSUE-23-B)."""
+        settings = Settings(_env_file=None)
+        assert settings.db_pool_size == 5
+
+    def test_regression_issue23b_max_overflow_default(self) -> None:
+        """db_max_overflow must default to 10 (ISSUE-23-B)."""
+        settings = Settings(_env_file=None)
+        assert settings.db_max_overflow == 10
+
+    def test_regression_issue23b_pool_size_from_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """db_pool_size must be overridable via env var DB_POOL_SIZE."""
+        monkeypatch.setenv("DB_POOL_SIZE", "20")
+        settings = Settings(_env_file=None)
+        assert settings.db_pool_size == 20
+
+    def test_regression_issue23b_max_overflow_from_env(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """db_max_overflow must be overridable via env var DB_MAX_OVERFLOW."""
+        monkeypatch.setenv("DB_MAX_OVERFLOW", "30")
+        settings = Settings(_env_file=None)
+        assert settings.db_max_overflow == 30
+
 
 class TestRedisConfig:
     """Redis configuration from REDIS_URL env var."""

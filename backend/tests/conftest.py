@@ -27,7 +27,14 @@ def anyio_backend() -> str:
 
 @pytest.fixture
 async def test_engine():
-    """SQLite async in-memory engine with all tables created."""
+    """SQLite async in-memory engine with all tables created.
+
+    [WARN] SQLite limitations vs production PostgreSQL (issue #23):
+    - Foreign key constraints are NOT enforced (PRAGMA foreign_keys is off by default)
+    - Partial indexes (CREATE INDEX ... WHERE ...) are not supported
+    - ON CONFLICT DO UPDATE (upsert) syntax differs
+    - No support for advisory locks or SKIP LOCKED
+    """
     engine = create_async_engine("sqlite+aiosqlite:///:memory:")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

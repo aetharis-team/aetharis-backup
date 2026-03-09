@@ -34,7 +34,12 @@ def _get_engine() -> AsyncEngine:
         from backend.core.database import create_async_engine_from_url
 
         settings = get_settings()
-        _engine_instance = create_async_engine_from_url(settings.database_url, echo=settings.debug)
+        _engine_instance = create_async_engine_from_url(
+            settings.database_url,
+            pool_size=settings.db_pool_size,
+            max_overflow=settings.db_max_overflow,
+            echo=settings.debug,
+        )
     return _engine_instance
 
 
