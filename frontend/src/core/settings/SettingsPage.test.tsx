@@ -81,11 +81,40 @@ describe("SettingsPage", () => {
     expect(checkbox).not.toBeChecked();
   });
 
-  it("toggles newsletter and calls updateProfile", async () => {
+  it("renders read-only note under email", () => {
+    renderPage();
+    expect(
+      screen.getByText("Your profile information is managed by your administrator."),
+    ).toBeInTheDocument();
+  });
+
+  it("renders Save button disabled by default", () => {
+    renderPage();
+    expect(screen.getByText("Save")).toBeDisabled();
+  });
+
+  it("enables Save button after toggling newsletter", async () => {
     const user = userEvent.setup();
     renderPage();
     const checkbox = screen.getByRole("checkbox");
     await user.click(checkbox);
+    expect(screen.getByText("Save")).not.toBeDisabled();
+  });
+
+  it("does not call updateProfile on checkbox toggle alone", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const checkbox = screen.getByRole("checkbox");
+    await user.click(checkbox);
+    expect(mockUpdateMutate).not.toHaveBeenCalled();
+  });
+
+  it("calls updateProfile with correct value when Save is clicked", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const checkbox = screen.getByRole("checkbox");
+    await user.click(checkbox);
+    await user.click(screen.getByText("Save"));
     expect(mockUpdateMutate).toHaveBeenCalledWith(
       { newsletter_opt_in: true },
       expect.any(Object),
