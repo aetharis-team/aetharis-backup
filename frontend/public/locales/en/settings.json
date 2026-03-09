@@ -3,7 +3,9 @@
   "profile": {
     "heading": "Profile",
     "email": "Email",
+    "readOnlyNote": "Your profile information is managed by your administrator.",
     "newsletter": "Subscribe to newsletter",
+    "saveNewsletter": "Save",
     "saved": "Preferences saved"
   },
   "export": {

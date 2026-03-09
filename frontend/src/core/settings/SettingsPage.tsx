@@ -19,6 +19,7 @@ export default function SettingsPage() {
 
   const [newsletter, setNewsletter] = useState(user?.newsletter_opt_in ?? false);
   const [profileSaved, setProfileSaved] = useState(false);
+  const [newsletterDirty, setNewsletterDirty] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState("");
 
@@ -38,15 +39,19 @@ export default function SettingsPage() {
     });
   }
 
-  function handleNewsletterToggle() {
-    const next = !newsletter;
-    setNewsletter(next);
+  function handleNewsletterChange() {
+    setNewsletter((prev) => !prev);
+    setNewsletterDirty(true);
     setProfileSaved(false);
+  }
+
+  function handleSaveNewsletter() {
     updateProfile.mutate(
-      { newsletter_opt_in: next },
+      { newsletter_opt_in: newsletter },
       {
         onSuccess: () => {
           setProfileSaved(true);
+          setNewsletterDirty(false);
           fetchUser();
         },
       },
@@ -86,16 +91,24 @@ export default function SettingsPage() {
           <div>
             <label className="block text-xs text-text-tertiary">{t("profile.email")}</label>
             <p className="text-sm text-text-primary">{user?.email}</p>
+            <p className="mt-1 text-xs text-text-tertiary">{t("profile.readOnlyNote")}</p>
           </div>
           <label className="flex items-center gap-2 text-sm text-text-primary">
             <input
               type="checkbox"
               checked={newsletter}
-              onChange={handleNewsletterToggle}
+              onChange={handleNewsletterChange}
               className="rounded border-graphite"
             />
             {t("profile.newsletter")}
           </label>
+          <Button
+            onClick={handleSaveNewsletter}
+            disabled={!newsletterDirty || updateProfile.isPending}
+            variant="secondary"
+          >
+            {t("profile.saveNewsletter")}
+          </Button>
           {profileSaved && (
             <p className="text-xs text-emission">{t("profile.saved")}</p>
           )}
