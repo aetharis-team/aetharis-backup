@@ -29,6 +29,16 @@ class TestRegisterRequest:
         with pytest.raises(ValidationError):
             RegisterRequest(email="valid@example.com", password="short", consent=True)
 
+    def test_regression_f176_register_rejects_long_password(self) -> None:
+        """Passwords > 72 chars must be rejected (bcrypt truncates at 72 bytes)."""
+        long_pw = "a" * 73
+        with pytest.raises(ValidationError, match="at most 72"):
+            RegisterRequest(email="valid@example.com", password=long_pw, consent=True)
+
+    def test_register_accepts_max_length_password(self) -> None:
+        req = RegisterRequest(email="valid@example.com", password="a" * 72, consent=True)
+        assert len(req.password) == 72
+
 
 class TestLoginRequest:
     """Login input validation."""
@@ -37,6 +47,16 @@ class TestLoginRequest:
         req = LoginRequest(email="user@example.com", password="mypassword")
         assert req.email == "user@example.com"
         assert req.password == "mypassword"
+
+    def test_regression_f176_login_rejects_long_password(self) -> None:
+        """Passwords > 72 chars must be rejected (bcrypt truncates at 72 bytes)."""
+        long_pw = "a" * 73
+        with pytest.raises(ValidationError, match="at most 72"):
+            LoginRequest(email="user@example.com", password=long_pw)
+
+    def test_login_rejects_empty_password(self) -> None:
+        with pytest.raises(ValidationError):
+            LoginRequest(email="user@example.com", password="")
 
 
 class TestUserResponse:

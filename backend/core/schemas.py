@@ -10,7 +10,7 @@ class RegisterRequest(BaseModel):
     """User registration input."""
 
     email: EmailStr
-    password: str = Field(min_length=8)
+    password: str = Field(min_length=8, max_length=72)
     consent: bool
     newsletter_opt_in: bool = False
 
@@ -32,7 +32,7 @@ class LoginRequest(BaseModel):
     """
 
     email: str
-    password: str
+    password: str = Field(min_length=1, max_length=72)
 
 
 class LoginResponse(BaseModel):
