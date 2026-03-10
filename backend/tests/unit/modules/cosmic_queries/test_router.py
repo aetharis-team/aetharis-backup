@@ -114,22 +114,18 @@ class TestModuleRegistration:
 
 
 class TestAuthRequired:
-    @pytest.mark.anyio
     async def test_catalogs_no_auth_401(self, cq_client: AsyncClient):
         resp = await cq_client.get(f"{MODULE_PREFIX}/catalogs")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_resolve_no_auth_401(self, cq_client: AsyncClient):
         resp = await cq_client.get(f"{MODULE_PREFIX}/resolve/M31")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_query_no_auth_401(self, cq_client: AsyncClient):
         resp = await cq_client.get(f"{MODULE_PREFIX}/query/gaia?ra=10&dec=41")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_anomalies_no_auth_401(self, cq_client: AsyncClient):
         resp = await cq_client.post(f"{MODULE_PREFIX}/anomalies", json={"data": []})
         assert resp.status_code == 401
@@ -139,7 +135,6 @@ class TestAuthRequired:
 
 
 class TestCatalogEndpoints:
-    @pytest.mark.anyio
     async def test_list_catalogs(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(f"{MODULE_PREFIX}/catalogs", headers=cq_auth_headers)
         assert resp.status_code == 200
@@ -147,7 +142,6 @@ class TestCatalogEndpoints:
         assert "catalogs" in data
         assert "gaia" in data["catalogs"]
 
-    @pytest.mark.anyio
     async def test_resolve_object(self, cq_client: AsyncClient, cq_auth_headers):
         with patch.object(
             __import__(
@@ -163,7 +157,6 @@ class TestCatalogEndpoints:
             )
             assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_query_catalog(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/query/gaia?ra=10&dec=41",
@@ -172,7 +165,6 @@ class TestCatalogEndpoints:
         # Returns 200 with data (may be empty from mock)
         assert resp.status_code == 200
 
-    @pytest.mark.anyio
     async def test_query_catalog_saves_history(self, cq_client: AsyncClient, cq_auth_headers):
         """CQ-4 regression: queries must save to history."""
         await cq_client.get(
@@ -188,7 +180,6 @@ class TestCatalogEndpoints:
         assert len(history) >= 1
         assert history[0]["catalog_type"] == "single"
 
-    @pytest.mark.anyio
     async def test_query_invalid_catalog(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/query/invalid_xyz?ra=10&dec=41",
@@ -198,7 +189,6 @@ class TestCatalogEndpoints:
         data = resp.json()
         assert data["success"] is False
 
-    @pytest.mark.anyio
     async def test_query_multi(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/query/multi?ra=10&dec=41&catalogs=gaia&catalogs=2mass",
@@ -206,7 +196,6 @@ class TestCatalogEndpoints:
         )
         assert resp.status_code == 200
 
-    @pytest.mark.anyio
     async def test_crossmatch(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/crossmatch?ra=10&dec=41",
@@ -219,7 +208,6 @@ class TestCatalogEndpoints:
 
 
 class TestAnomalyEndpoints:
-    @pytest.mark.anyio
     async def test_detect_anomalies(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/anomalies",
@@ -235,7 +223,6 @@ class TestAnomalyEndpoints:
         data = resp.json()
         assert data["success"] is True
 
-    @pytest.mark.anyio
     async def test_interpret_anomaly(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/anomalies/interpret",
@@ -250,7 +237,6 @@ class TestAnomalyEndpoints:
 
 
 class TestLLMEndpoints:
-    @pytest.mark.anyio
     async def test_llm_status(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/llm/status",
@@ -265,7 +251,6 @@ class TestLLMEndpoints:
 
 
 class TestHistoryEndpoints:
-    @pytest.mark.anyio
     async def test_get_history_empty(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/history",
@@ -274,7 +259,6 @@ class TestHistoryEndpoints:
         assert resp.status_code == 200
         assert resp.json() == []
 
-    @pytest.mark.anyio
     async def test_saved_queries_empty(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/saved-queries",
@@ -283,7 +267,6 @@ class TestHistoryEndpoints:
         assert resp.status_code == 200
         assert resp.json() == []
 
-    @pytest.mark.anyio
     async def test_create_saved_query(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/saved-queries",
@@ -294,7 +277,6 @@ class TestHistoryEndpoints:
         data = resp.json()
         assert data["name"] == "bright stars"
 
-    @pytest.mark.anyio
     async def test_delete_saved_query(self, cq_client: AsyncClient, cq_auth_headers):
         # Create first
         resp = await cq_client.post(
@@ -311,7 +293,6 @@ class TestHistoryEndpoints:
         )
         assert resp.status_code == 204
 
-    @pytest.mark.anyio
     async def test_get_history_excludes_archived(
         self,
         cq_client: AsyncClient,
@@ -353,7 +334,6 @@ class TestHistoryEndpoints:
         assert len(data) == 1
         assert data[0]["display_label"] == "active"
 
-    @pytest.mark.anyio
     async def test_toggle_favorite_excludes_archived(
         self,
         cq_client: AsyncClient,
@@ -380,7 +360,6 @@ class TestHistoryEndpoints:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_regression_ISSUE24B_history_pagination(
         self,
         cq_client: AsyncClient,

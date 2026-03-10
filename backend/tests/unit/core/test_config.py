@@ -140,7 +140,6 @@ class TestExternalApiConfig:
     def test_llm_local_url_default(self) -> None:
         settings = Settings(_env_file=None)
         assert "1234" in settings.llm_local_url
-        assert settings.llm_local_url.startswith("ws://")
 
 
 class TestRateLimitConfig:

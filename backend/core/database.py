@@ -23,13 +23,14 @@ def create_async_engine_from_url(
     echo: bool = False,
 ) -> AsyncEngine:
     """Create an async SQLAlchemy engine."""
-    kwargs: dict = {"echo": echo}
-    if "sqlite" not in url:
-        kwargs["pool_size"] = pool_size
-        kwargs["max_overflow"] = max_overflow
-        kwargs["pool_pre_ping"] = True
-        kwargs["pool_recycle"] = 3600
-    return create_async_engine(url, **kwargs)
+    return create_async_engine(
+        url,
+        echo=echo,
+        pool_size=pool_size,
+        max_overflow=max_overflow,
+        pool_pre_ping=True,
+        pool_recycle=3600,
+    )
 
 
 async def async_session_factory(engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:

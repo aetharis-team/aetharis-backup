@@ -20,13 +20,11 @@ async def inspector(test_engine: AsyncEngine):
 class TestDiscoveryRulesTable:
     """de_discovery_rules table structure."""
 
-    @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_discovery_rules" in tables
 
-    @pytest.mark.anyio
     async def test_columns(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
@@ -49,7 +47,6 @@ class TestDiscoveryRulesTable:
         }
         assert expected.issubset(cols)
 
-    @pytest.mark.anyio
     async def test_default_enabled_true(self, test_session: AsyncSession):
         from backend.modules.discovery_engine.models import DiscoveryRule
 
@@ -63,7 +60,6 @@ class TestDiscoveryRulesTable:
         assert rule.enabled is True
         assert rule.is_preset is False
 
-    @pytest.mark.anyio
     async def test_user_id_nullable_for_presets(self, test_session: AsyncSession):
         from backend.modules.discovery_engine.models import DiscoveryRule
 
@@ -82,13 +78,11 @@ class TestDiscoveryRulesTable:
 class TestPOIsTable:
     """de_pois table structure."""
 
-    @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_pois" in tables
 
-    @pytest.mark.anyio
     async def test_columns(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
@@ -114,8 +108,7 @@ class TestPOIsTable:
         }
         assert expected.issubset(cols)
 
-    @pytest.mark.anyio
-    async def test_default_status_new(self, test_session: AsyncSession):
+    async def test_default_status_new(self, test_session: AsyncSession, user_id: uuid.UUID):
         from backend.modules.discovery_engine.models import POI, DiscoveryRule
 
         rule = DiscoveryRule(name="r", conditions=[])
@@ -123,7 +116,7 @@ class TestPOIsTable:
         await test_session.commit()
 
         poi = POI(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             source_id="Gaia DR3 123",
             rule_id=rule.id,
             rule_name="r",
@@ -141,13 +134,11 @@ class TestPOIsTable:
 class TestExternalPOIsTable:
     """de_external_pois table structure."""
 
-    @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_external_pois" in tables
 
-    @pytest.mark.anyio
     async def test_columns(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
@@ -178,13 +169,11 @@ class TestExternalPOIsTable:
 class TestPOIExternalMatchesTable:
     """de_poi_external_matches table structure."""
 
-    @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_poi_external_matches" in tables
 
-    @pytest.mark.anyio
     async def test_columns(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
@@ -206,7 +195,6 @@ class TestPOIExternalMatchesTable:
 class TestForeignKeys:
     """FK constraints."""
 
-    @pytest.mark.anyio
     async def test_rules_fk_user(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
@@ -215,7 +203,6 @@ class TestForeignKeys:
         user_fks = [fk for fk in fks if fk["referred_table"] == "users"]
         assert len(user_fks) == 1
 
-    @pytest.mark.anyio
     async def test_pois_fk_user(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
@@ -224,7 +211,6 @@ class TestForeignKeys:
         user_fks = [fk for fk in fks if fk["referred_table"] == "users"]
         assert len(user_fks) == 1
 
-    @pytest.mark.anyio
     async def test_pois_fk_rule(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
@@ -233,7 +219,6 @@ class TestForeignKeys:
         rule_fks = [fk for fk in fks if fk["referred_table"] == "de_discovery_rules"]
         assert len(rule_fks) == 1
 
-    @pytest.mark.anyio
     async def test_matches_fk_poi(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
@@ -242,7 +227,6 @@ class TestForeignKeys:
         poi_fks = [fk for fk in fks if fk["referred_table"] == "de_pois"]
         assert len(poi_fks) == 1
 
-    @pytest.mark.anyio
     async def test_matches_fk_external_poi(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(

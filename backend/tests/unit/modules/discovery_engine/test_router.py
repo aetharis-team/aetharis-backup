@@ -72,32 +72,26 @@ class TestModuleRegistration:
 
 
 class TestAuthRequired:
-    @pytest.mark.anyio
     async def test_rules_no_auth_401(self, de_client: AsyncClient):
         resp = await de_client.get(f"{MODULE_PREFIX}/rules")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_pois_no_auth_401(self, de_client: AsyncClient):
         resp = await de_client.get(f"{MODULE_PREFIX}/pois")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_scan_no_auth_401(self, de_client: AsyncClient):
         resp = await de_client.post(f"{MODULE_PREFIX}/scan", json={"target": "M31"})
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_stats_no_auth_401(self, de_client: AsyncClient):
         resp = await de_client.get(f"{MODULE_PREFIX}/stats")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_create_rule_no_auth_401(self, de_client: AsyncClient):
         resp = await de_client.post(f"{MODULE_PREFIX}/rules", json={})
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_delete_poi_no_auth_401(self, de_client: AsyncClient):
         resp = await de_client.delete(f"{MODULE_PREFIX}/pois/00000000-0000-0000-0000-000000000001")
         assert resp.status_code == 401
@@ -107,13 +101,11 @@ class TestAuthRequired:
 
 
 class TestRulesEndpoints:
-    @pytest.mark.anyio
     async def test_list_rules_empty(self, de_client: AsyncClient, de_auth_headers):
         resp = await de_client.get(f"{MODULE_PREFIX}/rules", headers=de_auth_headers)
         assert resp.status_code == 200
         assert resp.json() == []
 
-    @pytest.mark.anyio
     async def test_create_rule(self, de_client: AsyncClient, de_auth_headers):
         resp = await de_client.post(
             f"{MODULE_PREFIX}/rules",
@@ -134,7 +126,6 @@ class TestRulesEndpoints:
         assert data["enabled"] is True
         assert data["is_preset"] is False
 
-    @pytest.mark.anyio
     async def test_create_and_list_rule(self, de_client: AsyncClient, de_auth_headers):
         await de_client.post(
             f"{MODULE_PREFIX}/rules",
@@ -151,7 +142,6 @@ class TestRulesEndpoints:
         assert len(rules) == 1
         assert rules[0]["name"] == "my_rule"
 
-    @pytest.mark.anyio
     async def test_toggle_rule(self, de_client: AsyncClient, de_auth_headers):
         create_resp = await de_client.post(
             f"{MODULE_PREFIX}/rules",
@@ -171,7 +161,6 @@ class TestRulesEndpoints:
         assert resp.status_code == 200
         assert resp.json()["enabled"] is False
 
-    @pytest.mark.anyio
     async def test_toggle_nonexistent_rule_404(self, de_client: AsyncClient, de_auth_headers):
         fake_id = "00000000-0000-0000-0000-000000000099"
         resp = await de_client.post(
@@ -180,7 +169,6 @@ class TestRulesEndpoints:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_delete_rule(self, de_client: AsyncClient, de_auth_headers):
         create_resp = await de_client.post(
             f"{MODULE_PREFIX}/rules",
@@ -199,7 +187,6 @@ class TestRulesEndpoints:
         )
         assert resp.status_code == 204
 
-    @pytest.mark.anyio
     async def test_delete_nonexistent_rule_404(self, de_client: AsyncClient, de_auth_headers):
         fake_id = "00000000-0000-0000-0000-000000000099"
         resp = await de_client.delete(
@@ -213,7 +200,6 @@ class TestRulesEndpoints:
 
 
 class TestPOIEndpoints:
-    @pytest.mark.anyio
     async def test_list_pois_empty(self, de_client: AsyncClient, de_auth_headers):
         resp = await de_client.get(f"{MODULE_PREFIX}/pois", headers=de_auth_headers)
         assert resp.status_code == 200
@@ -221,7 +207,6 @@ class TestPOIEndpoints:
         assert data["total"] == 0
         assert data["pois"] == []
 
-    @pytest.mark.anyio
     async def test_get_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
         fake_id = "00000000-0000-0000-0000-000000000001"
         resp = await de_client.get(
@@ -230,7 +215,6 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_delete_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
         fake_id = "00000000-0000-0000-0000-000000000001"
         resp = await de_client.delete(
@@ -239,7 +223,6 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_update_status_not_found(self, de_client: AsyncClient, de_auth_headers):
         fake_id = "00000000-0000-0000-0000-000000000001"
         resp = await de_client.post(
@@ -249,7 +232,6 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_interpret_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
         fake_id = "00000000-0000-0000-0000-000000000001"
         resp = await de_client.post(
@@ -258,7 +240,6 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_batch_create_pois(self, de_client: AsyncClient, de_auth_headers):
         # First create a rule so we have a valid rule_id
         rule_resp = await de_client.post(
@@ -301,7 +282,6 @@ class TestPOIEndpoints:
 
 
 class TestScanEndpoint:
-    @pytest.mark.anyio
     async def test_scan_target_not_found(self, de_client: AsyncClient, de_auth_headers):
         with patch(
             "backend.shared.data_sources.vizier.VizierSource",
@@ -317,7 +297,6 @@ class TestScanEndpoint:
             )
             assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_scan_empty_region(self, de_client: AsyncClient, de_auth_headers):
         with patch(
             "backend.shared.data_sources.vizier.VizierSource",
@@ -339,7 +318,6 @@ class TestScanEndpoint:
             assert data["success"] is True
             assert data["sources_scanned"] == 0
 
-    @pytest.mark.anyio
     async def test_regression_issue25_a_analyze_crossmatch_raises_422(
         self, de_client: AsyncClient, de_auth_headers
     ):
@@ -368,7 +346,6 @@ class TestScanEndpoint:
             assert resp.status_code == 422
             assert "Invalid scan data" in resp.json()["detail"]
 
-    @pytest.mark.anyio
     async def test_regression_issue25_a_ensure_rule_raises_500_with_message(
         self, de_client: AsyncClient, de_auth_headers
     ):
@@ -428,7 +405,6 @@ class TestScanEndpoint:
 
 
 class TestStatsEndpoint:
-    @pytest.mark.anyio
     async def test_stats_empty(self, de_client: AsyncClient, de_auth_headers):
         resp = await de_client.get(f"{MODULE_PREFIX}/stats", headers=de_auth_headers)
         assert resp.status_code == 200
@@ -444,7 +420,6 @@ class TestStatsEndpoint:
 class TestRegressionIssue19B:
     """_ensure_rule_in_db must recover from IntegrityError (race condition)."""
 
-    @pytest.mark.anyio
     async def test_regression_issue19b_ensure_rule_integrity_error_recovers(self):
         """When save_rule raises IntegrityError (concurrent insert), _ensure_rule_in_db
         must rollback and re-select the existing row instead of propagating the error."""

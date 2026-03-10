@@ -12,7 +12,6 @@ from backend.shared.formula_seed import SEED_FORMULAS, seed_formulas
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.anyio
 
 
 # ---------------------------------------------------------------------------

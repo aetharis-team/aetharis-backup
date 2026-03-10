@@ -27,18 +27,12 @@ async def db_rule(test_session: AsyncSession) -> DiscoveryRule:
     return rule
 
 
-@pytest.fixture
-def user_id() -> uuid.UUID:
-    return uuid.uuid4()
-
-
 # -- POI CRUD ---------------------------------------------------------------
 
 
 class TestPOICrud:
     """Create, read, update, delete POIs."""
 
-    @pytest.mark.anyio
     async def test_create_poi(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
             user_id=user_id,
@@ -54,7 +48,6 @@ class TestPOICrud:
         assert poi.status == "new"
         assert poi.score == 75.0
 
-    @pytest.mark.anyio
     async def test_get_poi(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
             user_id=user_id,
@@ -69,11 +62,9 @@ class TestPOICrud:
         assert fetched is not None
         assert fetched.source_id == "s1"
 
-    @pytest.mark.anyio
     async def test_get_poi_not_found(self, svc: POIService):
         assert await svc.get_poi(uuid.uuid4()) is None
 
-    @pytest.mark.anyio
     async def test_update_status(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
             user_id=user_id,
@@ -91,11 +82,9 @@ class TestPOICrud:
         assert updated.notes == "OK"
         assert updated.updated_at is not None
 
-    @pytest.mark.anyio
     async def test_update_status_not_found(self, svc: POIService):
         assert await svc.update_poi_status(uuid.uuid4(), "reviewed") is False
 
-    @pytest.mark.anyio
     async def test_update_interpretation(
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
@@ -113,11 +102,9 @@ class TestPOICrud:
         updated = await svc.get_poi(poi.id)
         assert updated.interpretation == "Likely white dwarf"
 
-    @pytest.mark.anyio
     async def test_update_interpretation_not_found(self, svc: POIService):
         assert await svc.update_poi_interpretation(uuid.uuid4(), "x") is False
 
-    @pytest.mark.anyio
     async def test_delete_poi(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
             user_id=user_id,
@@ -131,7 +118,6 @@ class TestPOICrud:
         assert await svc.delete_poi(poi.id) is True
         assert await svc.get_poi(poi.id) is None
 
-    @pytest.mark.anyio
     async def test_delete_poi_not_found(self, svc: POIService):
         assert await svc.delete_poi(uuid.uuid4()) is False
 
@@ -142,7 +128,6 @@ class TestPOICrud:
 class TestBatchCreation:
     """Batch POI creation with deduplication."""
 
-    @pytest.mark.anyio
     async def test_batch_create(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         data = [
             {
@@ -158,7 +143,6 @@ class TestBatchCreation:
         count = await svc.create_pois_batch(data, user_id=user_id)
         assert count == 3
 
-    @pytest.mark.anyio
     async def test_batch_skips_duplicates(
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
@@ -177,7 +161,6 @@ class TestBatchCreation:
         count2 = await svc.create_pois_batch(data, user_id=user_id)
         assert count2 == 0
 
-    @pytest.mark.anyio
     async def test_regression_issue20a_non_integrity_error_continues_batch(
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
@@ -223,7 +206,6 @@ class TestBatchCreation:
 class TestListAndFilter:
     """POI listing with filters."""
 
-    @pytest.mark.anyio
     async def test_list_pois(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         for i in range(3):
             await svc.create_poi(
@@ -241,7 +223,6 @@ class TestListAndFilter:
         # Default order: score desc
         assert pois[0].score >= pois[1].score >= pois[2].score
 
-    @pytest.mark.anyio
     async def test_list_filter_status(
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
@@ -267,7 +248,6 @@ class TestListAndFilter:
         reviewed = await svc.list_pois(user_id=user_id, status="reviewed")
         assert len(reviewed) == 1
 
-    @pytest.mark.anyio
     async def test_list_filter_min_score(
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
@@ -295,7 +275,6 @@ class TestListAndFilter:
         assert len(pois) == 1
         assert pois[0].source_id == "hi"
 
-    @pytest.mark.anyio
     async def test_list_pagination(
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
@@ -314,10 +293,11 @@ class TestListAndFilter:
         assert len(page1) == 2
         assert len(page2) == 2
 
-    @pytest.mark.anyio
-    async def test_list_other_user_isolated(self, svc: POIService, db_rule: DiscoveryRule):
-        user1 = uuid.uuid4()
-        user2 = uuid.uuid4()
+    async def test_list_other_user_isolated(
+        self, svc: POIService, db_rule: DiscoveryRule, make_user
+    ):
+        user1 = await make_user()
+        user2 = await make_user()
         await svc.create_poi(
             user_id=user1,
             source_id="s1",
@@ -337,13 +317,11 @@ class TestListAndFilter:
 class TestStats:
     """POI statistics."""
 
-    @pytest.mark.anyio
     async def test_stats_empty(self, svc: POIService, user_id: uuid.UUID):
         stats = await svc.get_poi_stats(user_id)
         assert stats["total"] == 0
         assert stats["avg_score"] == 0.0
 
-    @pytest.mark.anyio
     async def test_stats_with_data(
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
@@ -382,7 +360,6 @@ class TestStats:
 class TestRulesDB:
     """Rules persistence in database."""
 
-    @pytest.mark.anyio
     async def test_save_rule(self, svc: POIService, user_id: uuid.UUID):
         rule = await svc.save_rule(
             user_id=user_id,
@@ -394,7 +371,6 @@ class TestRulesDB:
         assert rule.id is not None
         assert rule.name == "custom_1"
 
-    @pytest.mark.anyio
     async def test_get_rule(self, svc: POIService, user_id: uuid.UUID):
         rule = await svc.save_rule(
             user_id=user_id,
@@ -406,25 +382,21 @@ class TestRulesDB:
         assert fetched is not None
         assert fetched.name == "r1"
 
-    @pytest.mark.anyio
     async def test_get_rule_not_found(self, svc: POIService):
         assert await svc.get_rule(uuid.uuid4()) is None
 
-    @pytest.mark.anyio
     async def test_list_rules(self, svc: POIService, user_id: uuid.UUID):
         await svc.save_rule(user_id=user_id, name="r1", conditions=[])
         await svc.save_rule(user_id=user_id, name="r2", conditions=[])
         rules = await svc.list_rules(user_id=user_id)
         assert len(rules) == 2
 
-    @pytest.mark.anyio
     async def test_list_rules_includes_global(self, svc: POIService, user_id: uuid.UUID):
         await svc.save_rule(user_id=None, name="global", conditions=[], is_preset=True)
         await svc.save_rule(user_id=user_id, name="personal", conditions=[])
         rules = await svc.list_rules(user_id=user_id)
         assert len(rules) == 2
 
-    @pytest.mark.anyio
     async def test_toggle_rule(self, svc: POIService, user_id: uuid.UUID):
         rule = await svc.save_rule(user_id=user_id, name="r1", conditions=[])
         new_state = await svc.toggle_rule(rule.id)
@@ -432,22 +404,18 @@ class TestRulesDB:
         new_state = await svc.toggle_rule(rule.id)
         assert new_state is True
 
-    @pytest.mark.anyio
     async def test_toggle_not_found(self, svc: POIService):
         assert await svc.toggle_rule(uuid.uuid4()) is None
 
-    @pytest.mark.anyio
     async def test_delete_custom_rule(self, svc: POIService, user_id: uuid.UUID):
         rule = await svc.save_rule(user_id=user_id, name="r1", conditions=[])
         assert await svc.delete_rule(rule.id) is True
         assert await svc.get_rule(rule.id) is None
 
-    @pytest.mark.anyio
     async def test_delete_preset_blocked(self, svc: POIService):
         rule = await svc.save_rule(name="preset", conditions=[], is_preset=True)
         assert await svc.delete_rule(rule.id) is False
 
-    @pytest.mark.anyio
     async def test_delete_not_found(self, svc: POIService):
         assert await svc.delete_rule(uuid.uuid4()) is False
 
@@ -458,7 +426,6 @@ class TestRulesDB:
 class TestExternalPOI:
     """External POI CRUD and matching."""
 
-    @pytest.mark.anyio
     async def test_create_external_poi(self, svc: POIService, user_id: uuid.UUID):
         epoi = await svc.create_external_poi(
             user_id=user_id,
@@ -473,7 +440,6 @@ class TestExternalPOI:
         assert epoi.id is not None
         assert epoi.external_id == "SIMBAD:HD 123"
 
-    @pytest.mark.anyio
     async def test_batch_create_external(self, svc: POIService, user_id: uuid.UUID):
         data = [
             {
@@ -488,7 +454,6 @@ class TestExternalPOI:
         count = await svc.create_external_pois_batch(data, user_id=user_id)
         assert count == 3
 
-    @pytest.mark.anyio
     async def test_find_nearby(self, svc: POIService, user_id: uuid.UUID):
         await svc.create_external_poi(
             user_id=user_id,
@@ -512,7 +477,6 @@ class TestExternalPOI:
         assert len(nearby) == 1
         assert nearby[0].external_id == "NEAR"
 
-    @pytest.mark.anyio
     async def test_link_match(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
         poi = await svc.create_poi(
             user_id=user_id,
@@ -539,7 +503,6 @@ class TestExternalPOI:
         )
         assert match.separation_arcsec == 1.5
 
-    @pytest.mark.anyio
     async def test_get_matches_for_poi(
         self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
@@ -577,7 +540,6 @@ class TestExternalPOI:
 class TestRegressionISSUE24D:
     """ISSUE-24-D: list_rules accepts limit/offset params."""
 
-    @pytest.mark.anyio
     async def test_regression_ISSUE24D_list_rules_pagination(
         self, svc: POIService, user_id: uuid.UUID
     ):

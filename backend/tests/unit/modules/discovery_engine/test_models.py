@@ -1,6 +1,7 @@
 """Tests for discovery_engine ORM models -- CRUD, relations, constraints."""
 
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 import pytest
@@ -32,10 +33,12 @@ async def sample_rule(test_session: AsyncSession) -> DiscoveryRule:
 
 
 @pytest.fixture
-async def sample_poi(test_session: AsyncSession, sample_rule: DiscoveryRule) -> POI:
+async def sample_poi(
+    test_session: AsyncSession, sample_rule: DiscoveryRule, make_user: Callable
+) -> POI:
     """Create a sample POI."""
     poi = POI(
-        user_id=uuid.uuid4(),
+        user_id=await make_user(),
         source_id="Gaia DR3 12345",
         rule_id=sample_rule.id,
         rule_name="test_rule",
@@ -54,7 +57,6 @@ async def sample_poi(test_session: AsyncSession, sample_rule: DiscoveryRule) -> 
 class TestDiscoveryRuleModel:
     """CRUD operations on DiscoveryRule."""
 
-    @pytest.mark.anyio
     async def test_create_rule_auto_uuid(self, test_session: AsyncSession):
         rule = DiscoveryRule(name="auto_uuid", conditions=[])
         test_session.add(rule)
@@ -63,7 +65,6 @@ class TestDiscoveryRuleModel:
         assert rule.id is not None
         assert isinstance(rule.id, uuid.UUID)
 
-    @pytest.mark.anyio
     async def test_create_rule_auto_timestamp(self, test_session: AsyncSession):
         rule = DiscoveryRule(name="auto_ts", conditions=[])
         test_session.add(rule)
@@ -72,7 +73,6 @@ class TestDiscoveryRuleModel:
         assert rule.created_at is not None
         assert rule.updated_at is None
 
-    @pytest.mark.anyio
     async def test_read_rule(self, test_session: AsyncSession, sample_rule: DiscoveryRule):
         result = await test_session.execute(
             select(DiscoveryRule).where(DiscoveryRule.id == sample_rule.id)
@@ -82,7 +82,6 @@ class TestDiscoveryRuleModel:
         assert rule.priority == "high"
         assert rule.conditions == [{"field": "bp_rp", "operator": ">", "value": 4.5}]
 
-    @pytest.mark.anyio
     async def test_update_rule(self, test_session: AsyncSession, sample_rule: DiscoveryRule):
         sample_rule.description = "Updated description"
         sample_rule.updated_at = datetime.now(UTC)
@@ -91,13 +90,12 @@ class TestDiscoveryRuleModel:
         assert sample_rule.description == "Updated description"
         assert sample_rule.updated_at is not None
 
-    @pytest.mark.anyio
     async def test_json_tags_field(self, test_session: AsyncSession, sample_rule: DiscoveryRule):
         assert sample_rule.tags == ["test"]
 
-    @pytest.mark.anyio
-    async def test_unique_constraint_same_user_same_name(self, test_session: AsyncSession):
-        user_id = uuid.uuid4()
+    async def test_unique_constraint_same_user_same_name(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ):
         r1 = DiscoveryRule(user_id=user_id, name="dup", conditions=[])
         test_session.add(r1)
         await test_session.commit()
@@ -107,14 +105,14 @@ class TestDiscoveryRuleModel:
         with pytest.raises(Exception):  # noqa: B017
             await test_session.flush()
 
-    @pytest.mark.anyio
-    async def test_different_users_same_name_ok(self, test_session: AsyncSession):
+    async def test_different_users_same_name_ok(
+        self, test_session: AsyncSession, make_user: Callable
+    ):
         for _ in range(2):
-            rule = DiscoveryRule(user_id=uuid.uuid4(), name="shared_name", conditions=[])
+            rule = DiscoveryRule(user_id=await make_user(), name="shared_name", conditions=[])
             test_session.add(rule)
         await test_session.commit()
 
-    @pytest.mark.anyio
     async def test_filter_by_enabled(self, test_session: AsyncSession):
         test_session.add(DiscoveryRule(name="on", conditions=[], enabled=True))
         test_session.add(DiscoveryRule(name="off", conditions=[], enabled=False))
@@ -130,17 +128,15 @@ class TestDiscoveryRuleModel:
 class TestPOIModel:
     """CRUD operations on POI."""
 
-    @pytest.mark.anyio
     async def test_create_poi_auto_uuid(self, test_session: AsyncSession, sample_poi: POI):
         assert sample_poi.id is not None
         assert isinstance(sample_poi.id, uuid.UUID)
 
-    @pytest.mark.anyio
     async def test_create_poi_defaults(
-        self, test_session: AsyncSession, sample_rule: DiscoveryRule
+        self, test_session: AsyncSession, sample_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         poi = POI(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             source_id="Gaia DR3 999",
             rule_id=sample_rule.id,
             rule_name="test_rule",
@@ -155,7 +151,6 @@ class TestPOIModel:
         assert poi.score == 0.0
         assert poi.anomalies == []
 
-    @pytest.mark.anyio
     async def test_read_poi_source_data(self, test_session: AsyncSession, sample_poi: POI):
         result = await test_session.execute(select(POI).where(POI.id == sample_poi.id))
         poi = result.scalar_one()
@@ -163,7 +158,6 @@ class TestPOIModel:
         assert poi.ra == 180.0
         assert poi.dec == 45.0
 
-    @pytest.mark.anyio
     async def test_update_poi_status(self, test_session: AsyncSession, sample_poi: POI):
         sample_poi.status = "reviewed"
         sample_poi.notes = "Interesting candidate"
@@ -173,11 +167,9 @@ class TestPOIModel:
         assert sample_poi.status == "reviewed"
         assert sample_poi.notes == "Interesting candidate"
 
-    @pytest.mark.anyio
     async def test_filter_by_status_and_score(
-        self, test_session: AsyncSession, sample_rule: DiscoveryRule
+        self, test_session: AsyncSession, sample_rule: DiscoveryRule, user_id: uuid.UUID
     ):
-        user_id = uuid.uuid4()
         for i, (s, sc) in enumerate([("new", 80), ("reviewed", 50), ("new", 30)]):
             poi = POI(
                 user_id=user_id,
@@ -200,14 +192,12 @@ class TestPOIModel:
         assert len(filtered) == 1
         assert filtered[0].score == 80
 
-    @pytest.mark.anyio
     async def test_poi_rule_relationship(self, test_session: AsyncSession, sample_poi: POI):
         result = await test_session.execute(select(POI).where(POI.id == sample_poi.id))
         poi = result.scalar_one()
         assert poi.rule is not None
         assert poi.rule.name == "test_rule"
 
-    @pytest.mark.anyio
     async def test_regression_ISSUE18A_cascade_delete_rule_removes_pois(
         self, test_session: AsyncSession, sample_poi: POI, sample_rule: DiscoveryRule
     ):
@@ -230,10 +220,9 @@ class TestPOIModel:
 class TestExternalPOIModel:
     """CRUD operations on ExternalPOI."""
 
-    @pytest.mark.anyio
-    async def test_create_external_poi(self, test_session: AsyncSession):
+    async def test_create_external_poi(self, test_session: AsyncSession, user_id: uuid.UUID):
         epoi = ExternalPOI(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             external_id="SIMBAD:HD 12345",
             source="simbad",
             object_type="Star",
@@ -250,9 +239,9 @@ class TestExternalPOIModel:
         assert epoi.aliases == []
         assert epoi.properties == {"spectral_type": "G2V"}
 
-    @pytest.mark.anyio
-    async def test_unique_external_id_per_user(self, test_session: AsyncSession):
-        user_id = uuid.uuid4()
+    async def test_unique_external_id_per_user(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ):
         e1 = ExternalPOI(
             user_id=user_id,
             external_id="SIMBAD:X",
@@ -280,7 +269,6 @@ class TestExternalPOIModel:
 class TestPOIExternalMatchModel:
     """CRUD on POIExternalMatch + cascade."""
 
-    @pytest.mark.anyio
     async def test_create_match(self, test_session: AsyncSession, sample_poi: POI):
         epoi = ExternalPOI(
             user_id=sample_poi.user_id,
@@ -305,7 +293,6 @@ class TestPOIExternalMatchModel:
         assert match.separation_arcsec == 1.5
         assert match.confidence == 0.95
 
-    @pytest.mark.anyio
     async def test_unique_poi_external_match(self, test_session: AsyncSession, sample_poi: POI):
         epoi = ExternalPOI(
             user_id=sample_poi.user_id,
@@ -337,7 +324,6 @@ class TestPOIExternalMatchModel:
         with pytest.raises(Exception):  # noqa: B017
             await test_session.flush()
 
-    @pytest.mark.anyio
     async def test_cascade_delete_poi_removes_matches(
         self, test_session: AsyncSession, sample_poi: POI
     ):
@@ -373,7 +359,6 @@ class TestPOIExternalMatchModel:
         )
         assert result.scalar_one_or_none() is None
 
-    @pytest.mark.anyio
     async def test_poi_external_matches_relationship(
         self, test_session: AsyncSession, sample_poi: POI
     ):
@@ -405,7 +390,6 @@ class TestPOIExternalMatchModel:
 class TestRegressionIssue18LazyLoading:
     """Regression tests for ISSUE-18-D and ISSUE-18-E: lazy loading relationships."""
 
-    @pytest.mark.anyio
     async def test_regression_ISSUE18D_pois_relationship_is_select_not_selectin(self):
         """ISSUE-18-D: DiscoveryRule.pois must not use selectin (causes N+1 on list_rules)."""
         from sqlalchemy import inspect as sa_inspect
@@ -417,7 +401,6 @@ class TestRegressionIssue18LazyLoading:
             "selectin would eagerly load all POIs on every list_rules call."
         )
 
-    @pytest.mark.anyio
     async def test_regression_ISSUE18E_poi_rule_relationship_is_select_not_selectin(self):
         """ISSUE-18-E: POI.rule must not use selectin to avoid circular selectin with DiscoveryRule.pois."""
         from sqlalchemy import inspect as sa_inspect

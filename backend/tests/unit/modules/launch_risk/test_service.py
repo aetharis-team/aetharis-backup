@@ -372,10 +372,8 @@ class TestAssessLaunchRisk:
 class TestSaveAssessment:
     """Persistence."""
 
-    @pytest.mark.anyio
-    async def test_save_assessment(self, test_session: AsyncSession):
+    async def test_save_assessment(self, test_session: AsyncSession, user_id: uuid.UUID):
         svc = RiskService(db=test_session, cache=AsyncMock())
-        uid = uuid.uuid4()
         result = {
             "overall_risk_score": 25.0,
             "risk_level": "Medium",
@@ -390,10 +388,10 @@ class TestSaveAssessment:
         }
         ra = await svc.save_assessment(
             result=result,
-            user_id=uid,
+            user_id=user_id,
             launch_site="Cape Canaveral",
             target_orbit="LEO (400km)",
         )
         assert ra.id is not None
         assert ra.overall_score == 25.0
-        assert ra.user_id == uid
+        assert ra.user_id == user_id

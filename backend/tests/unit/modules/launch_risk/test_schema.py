@@ -20,13 +20,11 @@ async def inspector(test_engine: AsyncEngine):
 class TestRiskAssessmentsTable:
     """lr_risk_assessments table structure."""
 
-    @pytest.mark.anyio
     async def test_table_exists(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "lr_risk_assessments" in tables
 
-    @pytest.mark.anyio
     async def test_columns(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
@@ -54,12 +52,11 @@ class TestRiskAssessmentsTable:
         }
         assert expected.issubset(cols)
 
-    @pytest.mark.anyio
-    async def test_auto_uuid(self, test_session: AsyncSession):
+    async def test_auto_uuid(self, test_session: AsyncSession, user_id: uuid.UUID):
         from backend.modules.launch_risk.models import RiskAssessment
 
         ra = RiskAssessment(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             launch_site="cape_canaveral",
             target_orbit="leo_400",
             overall_score=25.0,
@@ -79,12 +76,11 @@ class TestRiskAssessmentsTable:
         assert ra.id is not None
         assert isinstance(ra.id, uuid.UUID)
 
-    @pytest.mark.anyio
-    async def test_auto_created_at(self, test_session: AsyncSession):
+    async def test_auto_created_at(self, test_session: AsyncSession, user_id: uuid.UUID):
         from backend.modules.launch_risk.models import RiskAssessment
 
         ra = RiskAssessment(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             launch_site="kourou",
             target_orbit="geo",
             overall_score=15.0,
@@ -103,12 +99,11 @@ class TestRiskAssessmentsTable:
         await test_session.refresh(ra)
         assert ra.created_at is not None
 
-    @pytest.mark.anyio
-    async def test_launch_datetime_nullable(self, test_session: AsyncSession):
+    async def test_launch_datetime_nullable(self, test_session: AsyncSession, user_id: uuid.UUID):
         from backend.modules.launch_risk.models import RiskAssessment
 
         ra = RiskAssessment(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             launch_site="vandenberg",
             target_orbit="sso_600",
             launch_datetime=None,
@@ -128,14 +123,13 @@ class TestRiskAssessmentsTable:
         await test_session.refresh(ra)
         assert ra.launch_datetime is None
 
-    @pytest.mark.anyio
-    async def test_json_columns(self, test_session: AsyncSession):
+    async def test_json_columns(self, test_session: AsyncSession, user_id: uuid.UUID):
         from backend.modules.launch_risk.models import RiskAssessment
 
         factors = {"debris_density": 12.0, "collision_probability": 8.0}
         recs = ["Avoid peak debris hours", "Monitor conjunction"]
         ra = RiskAssessment(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             launch_site="baikonur",
             target_orbit="leo_550",
             overall_score=40.0,
@@ -159,7 +153,6 @@ class TestRiskAssessmentsTable:
 class TestForeignKeys:
     """FK constraints."""
 
-    @pytest.mark.anyio
     async def test_fk_users(self, test_engine: AsyncEngine):
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
@@ -168,7 +161,6 @@ class TestForeignKeys:
         user_fks = [fk for fk in fks if fk["referred_table"] == "users"]
         assert len(user_fks) == 1
 
-    @pytest.mark.anyio
     async def test_fk_cascade_configured(self, test_engine: AsyncEngine):
         """Verify ON DELETE CASCADE is declared on the FK (SQLite skips enforcement)."""
         from backend.modules.launch_risk.models import RiskAssessment
