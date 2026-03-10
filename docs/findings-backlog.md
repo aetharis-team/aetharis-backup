@@ -4,10 +4,6 @@
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
-| F-171 | HAUT | chrome-qa | /login admin retourne 422 au lieu de 401 | backend/api/v1/auth/ | #65 | 2026-03-10 |
-| F-172 | HAUT | chrome-qa | React crash sur 422 - objet Pydantic rendu en JSX | frontend/src/core/auth/Login.tsx | #64 | 2026-03-10 |
-| F-117 | HAUT | dep | ESLint 9.39.2 CVE chain (minimatch+ajv ReDoS) | frontend/package.json | - | 2026-02-19 |
-| F-118 | HAUT | dep | jsdom 25->28 (3 majors en retard) | frontend/package.json | - | 2026-02-19 |
 | F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
 | F-112 | MOYEN | audit | Tests SQLite au lieu de PostgreSQL | backend/tests/conftest.py, pyproject.toml | #11 | 2026-02-19 |
 | F-106 | BAS | audit | Dead code : FORMULAS dicts test-only | backend/modules/*/formulas.py | #6 | 2026-02-19 |
@@ -20,6 +16,10 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| F-172 | React crash sur 422 - objet Pydantic rendu en JSX | extractErrorMessage() normalise detail Array en string | #64 | 2026-03-10 |
+| F-171 | /login admin retourne 422 au lieu de 401 | LoginRequest.email str (pas EmailStr) -- lookup seulement | #65 | 2026-03-10 |
+| F-118 | jsdom 25->28 (3 majors en retard) | jsdom 28.1.0, vitest 4 peer dep satisfait, 474 tests ok | - | 2026-03-10 |
+| F-117 | ESLint 9.39.2 CVE chain (minimatch+ajv ReDoS) | FAUX POSITIF -- npm audit 0 vuln, CVEs patchees dans 3.1.5/6.14.0 | - | 2026-03-10 |
 | F-113 | Header findings-backlog.md desynchronise | Header corrige | #12 | 2026-03-10 |
 | F-111 | 10 fichiers audit bug-hunting a consolider | bug-hunting-summary-v1.md cree | #10 | 2026-03-10 |
 | F-110 | Modifs locales non commitees docker-compose + vite.config | git status clean, aucune modif locale | - | 2026-03-10 |
