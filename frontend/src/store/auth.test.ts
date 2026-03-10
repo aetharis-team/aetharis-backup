@@ -166,6 +166,19 @@ describe("Auth Store", () => {
     });
   });
 
+  it("register sends consent value as provided (no implicit default)", async () => {
+    const { apiClient } = await import("@/api/client");
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockUser });
+
+    await useAuthStore.getState().register("test@example.com", "password123", false);
+    expect(apiClient.post).toHaveBeenCalledWith("/auth/register", {
+      email: "test@example.com",
+      password: "password123",
+      consent: false,
+      newsletter_opt_in: false,
+    });
+  });
+
   it("clearAuth clears everything", () => {
     useAuthStore.setState({ accessToken: "token", user: mockUser });
     useAuthStore.getState().clearAuth();
