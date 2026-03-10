@@ -64,7 +64,7 @@ class FormulaUpdateRequest(BaseModel):
 class FormulaPreviewRequest(BaseModel):
     """Preview evaluation with custom variables."""
 
-    variables: dict[str, Any]
+    variables: dict[str, float | int]
     expression_override: str | None = None
 
 
