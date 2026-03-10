@@ -32,6 +32,15 @@ python3 -m mypy backend/                                 # Types
 - Pas d'emojis (utiliser [OK], [WARN], [TODO])
 - Repondre en francais quand l'utilisateur ecrit en francais
 
+## Type Safety
+
+- `# type: ignore` doit TOUJOURS specifier un code erreur (ex: `# type: ignore[assignment]`) + justification en commentaire
+- Ne JAMAIS commenter ou desactiver les steps CI (mypy, tsc build, baselines)
+- Baselines de suppressions de types (ne pas depasser sans justification) :
+  - Backend `# type: ignore` : 36 (hors tests)
+  - Frontend `@ts-expect-error` : 0 (hors tests)
+- Si une suppression est necessaire, ajouter un commentaire expliquant pourquoi et reduire la baseline quand possible
+
 ## Debugging
 
 ### Scripts CLI (scripts/debug/)
@@ -64,6 +73,15 @@ python3 -m mypy backend/                                 # Types
 - `scripts/start-debug.sh` -- lance uvicorn avec debugpy (port 5678)
 - `.vscode/launch.json` : FastAPI Debug, Chrome Frontend, Full Stack, pytest
 - Attacher VS Code apres avoir lance le script
+
+## Documentation Vault Rules
+
+- Ne JAMAIS creer de fichier dans le vault sans validation explicite de l'utilisateur
+- Ne JAMAIS generer de best-practices generiques -- seulement des regles specifiques a Aetharis
+- Avant de creer un fichier vault, verifier qu'un fichier similaire n'existe pas deja
+- Format impose : frontmatter (created, updated, domain, status, tags) + contenu concis
+- Pas de sections "Introduction" ou "Conclusion" sauf si explicitement demande
+- Pas de listes a puces de plus de 7 items (forcer la categorisation)
 
 ## Source de reference
 

@@ -81,7 +81,7 @@ cd frontend && npx depcruise src --no-config --include-only "^src" --output-type
 
 ### 1.3 Extension deadcode-hunter (frontend)
 
-Le deadcode-hunter actuel (Python-only) utilise vulture. Pour couvrir le frontend :
+Le deadcode-hunter actuel (Python-only) utilise ruff (F401, F841) et mypy (--warn-unreachable). Pour couvrir le frontend :
 
 **Commande supplementaire :**
 

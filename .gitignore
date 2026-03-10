@@ -64,3 +64,4 @@ Thumbs.db
 
 # Alembic
 backend/migrations/versions/__pycache__/
+.worktrees/

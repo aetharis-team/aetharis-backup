@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.core.base_module import ModuleTier
 
 if TYPE_CHECKING:
+    from fastapi import FastAPI
     from httpx import AsyncClient
 
 MODULE_PREFIX = "/api/v1/modules/discovery-engine"
@@ -454,3 +455,165 @@ class TestRegressionIssue19B:
         assert result is existing_rule
         mock_session.rollback.assert_awaited_once()
         assert mock_session.execute.await_count == 2
+
+
+# -- Regression: F-178 (preset toggle bypass) --------------------------------
+
+
+class TestRegressionF178PresetToggle:
+    """F-178: non-admin users must not toggle preset rules (user_id=None)."""
+
+    async def _create_preset_rule(self, de_client, de_admin_headers):
+        """Create a preset rule via scan (presets are user_id=None, is_preset=True)."""
+        import pandas as pd
+
+        with (
+            patch("backend.shared.data_sources.vizier.VizierSource") as MockVizier,
+            patch(
+                "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
+                return_value={"source_anomalies": {}, "total_anomalies": 0},
+            ),
+            patch(
+                "backend.modules.discovery_engine.rules_service.RulesService.evaluate_dataframe",
+                return_value=[
+                    type(
+                        "POIResult",
+                        (),
+                        {
+                            "rule_id": "preset_wd",
+                            "rule_name": "White Dwarf Hunt",
+                            "source_id": "src_1",
+                            "score": 60.0,
+                            "ra": 83.8,
+                            "dec": -5.4,
+                            "source_data": {},
+                            "anomalies": [],
+                        },
+                    )()
+                ],
+            ),
+        ):
+            instance = AsyncMock()
+            instance.resolve_object_name = AsyncMock(return_value={"ra": 83.8, "dec": -5.4})
+            instance.query_catalog = AsyncMock(
+                return_value=pd.DataFrame([{"source_id": "src_1", "ra": 83.8, "dec": -5.4}])
+            )
+            MockVizier.return_value = instance
+
+            await de_client.post(
+                f"{MODULE_PREFIX}/scan",
+                json={"target": "Orion"},
+                headers=de_admin_headers,
+            )
+
+        # Fetch the preset rule from the rules list
+        resp = await de_client.get(f"{MODULE_PREFIX}/rules", headers=de_admin_headers)
+        rules = resp.json()
+        preset_rules = [r for r in rules if r["is_preset"]]
+        assert len(preset_rules) > 0, "No preset rule was created by scan"
+        return preset_rules[0]
+
+    async def test_regression_f178_toggle_preset_forbidden_for_non_admin(
+        self, de_client: AsyncClient, de_auth_headers, de_admin_headers
+    ):
+        """Non-admin user must get 404 when toggling a preset rule."""
+        preset = await self._create_preset_rule(de_client, de_admin_headers)
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/rules/{preset['id']}/toggle",
+            headers=de_auth_headers,
+        )
+        assert resp.status_code == 404
+
+    async def test_regression_f178_toggle_preset_allowed_for_admin(
+        self, de_client: AsyncClient, de_admin_headers
+    ):
+        """Admin user must be able to toggle a preset rule."""
+        preset = await self._create_preset_rule(de_client, de_admin_headers)
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/rules/{preset['id']}/toggle",
+            headers=de_admin_headers,
+        )
+        assert resp.status_code == 200
+        assert "enabled" in resp.json()
+
+
+# -- Regression: F-179 (LLM exception info leak) ----------------------------
+
+
+class TestRegressionF179InterpretLeak:
+    """F-179: interpret_poi must not leak internal exception details."""
+
+    async def test_regression_f179_interpret_error_returns_generic_message(
+        self, de_app: FastAPI, de_client: AsyncClient, de_auth_headers, test_user
+    ):
+        """When LLM raises an exception, the response must not contain internal details."""
+        from backend.core.deps import get_current_user
+
+        fake_poi_id = uuid.uuid4()
+
+        mock_poi = MagicMock()
+        mock_poi.user_id = test_user.id
+
+        de_app.dependency_overrides[get_current_user] = lambda: test_user
+
+        try:
+            with (
+                patch(
+                    "backend.modules.discovery_engine.poi_service.POIService.get_poi",
+                    new_callable=AsyncMock,
+                    return_value=mock_poi,
+                ),
+                patch(
+                    "backend.shared.llm.client.create_llm_client",
+                    side_effect=ConnectionError("Connection refused to http://internal-llm:8080/v1"),
+                ),
+            ):
+                resp = await de_client.post(
+                    f"{MODULE_PREFIX}/pois/{fake_poi_id}/interpret",
+                    headers=de_auth_headers,
+                )
+                assert resp.status_code == 200
+                data = resp.json()
+                assert data["success"] is False
+                assert "internal-llm" not in data.get("error", "")
+                assert "8080" not in data.get("error", "")
+                assert data["error"] == "Interpretation failed"
+        finally:
+            de_app.dependency_overrides.pop(get_current_user, None)
+
+
+# -- Regression: F-180 (scan_region error info leak) -------------------------
+
+
+class TestRegressionF180ScanLeak:
+    """F-180: scan_region must not leak internal error details in 422 responses."""
+
+    async def test_regression_f180_scan_error_returns_static_message(
+        self, de_client: AsyncClient, de_auth_headers
+    ):
+        """When analyze_crossmatch_data raises ValueError, the detail must be static."""
+        import pandas as pd
+
+        with (
+            patch("backend.shared.data_sources.vizier.VizierSource") as MockVizier,
+            patch(
+                "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
+                side_effect=ValueError("column 'internal_flux_ratio' is required"),
+            ),
+        ):
+            instance = AsyncMock()
+            instance.resolve_object_name = AsyncMock(return_value={"ra": 83.8, "dec": -5.4})
+            instance.query_catalog = AsyncMock(
+                return_value=pd.DataFrame([{"source_id": "1", "ra": 83.8, "dec": -5.4}])
+            )
+            MockVizier.return_value = instance
+
+            resp = await de_client.post(
+                f"{MODULE_PREFIX}/scan",
+                json={"target": "Orion"},
+                headers=de_auth_headers,
+            )
+            assert resp.status_code == 422
+            detail = resp.json()["detail"]
+            assert detail == "Invalid scan data"
+            assert "internal_flux_ratio" not in detail

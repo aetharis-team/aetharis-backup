@@ -61,9 +61,18 @@ jobs:
       - name: Ruff format check
         run: ruff format --check backend/
 
-      # TODO: re-enable mypy once pre-existing type errors are fixed
-      # - name: Mypy type check
-      #   run: mypy backend/ --exclude 'backend/tests'
+      - name: Mypy type check
+        run: mypy backend/ --exclude 'backend/tests'
+
+      - name: Type suppression baseline
+        run: |
+          count=$(grep -rn "# type: ignore" backend/ --include="*.py" | grep -v "tests/" | wc -l)
+          baseline=36
+          echo "type: ignore count = $count (baseline = $baseline)"
+          if [ "$count" -gt "$baseline" ]; then
+            echo "::error::Type suppression baseline exceeded: $count > $baseline"
+            exit 1
+          fi
 
       - name: Pytest
         env:

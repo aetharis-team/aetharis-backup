@@ -319,6 +319,48 @@ class TestPreviewFormula:
         )
         assert resp.status_code == 422
 
+    async def test_regression_F173_preview_large_exponent_422(
+        self,
+        formulas_client: AsyncClient,
+        admin_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        """F-173: preview endpoint rejects DoS expressions with large exponents."""
+        resp = await formulas_client.post(
+            "/api/v1/formulas/by-key/test.api_formula/preview",
+            json={"variables": {"x": 1}, "expression_override": "2**9999999"},
+            headers=admin_headers,
+        )
+        assert resp.status_code == 422
+
+    async def test_regression_F174_preview_rejects_string_variables(
+        self,
+        formulas_client: AsyncClient,
+        user_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        """F-174: preview endpoint rejects non-numeric variable values."""
+        resp = await formulas_client.post(
+            "/api/v1/formulas/by-key/test.api_formula/preview",
+            json={"variables": {"x": "malicious_string", "y": 2}},
+            headers=user_headers,
+        )
+        assert resp.status_code == 422
+
+    async def test_regression_F174_preview_rejects_list_variables(
+        self,
+        formulas_client: AsyncClient,
+        user_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        """F-174: preview endpoint rejects list values in variables."""
+        resp = await formulas_client.post(
+            "/api/v1/formulas/by-key/test.api_formula/preview",
+            json={"variables": {"x": [1, 2, 3], "y": 2}},
+            headers=user_headers,
+        )
+        assert resp.status_code == 422
+
 
 # ---------------------------------------------------------------------------
 # TestListVersions
@@ -419,6 +461,24 @@ class TestRevertFormula:
             headers=admin_headers,
         )
         assert resp.status_code == 404
+
+    async def test_regression_F175_revert_error_uses_static_message(
+        self,
+        formulas_client: AsyncClient,
+        admin_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        """Revert with invalid version must return a static error message,
+        not leak internal exception details (F-175)."""
+        resp = await formulas_client.post(
+            "/api/v1/formulas/by-key/test.api_formula/revert",
+            json={"target_version": 999},
+            headers=admin_headers,
+        )
+        assert resp.status_code == 404
+        detail = resp.json()["detail"]
+        assert detail == "Target version not found"
+        assert "999" not in detail
 
 
 # ---------------------------------------------------------------------------

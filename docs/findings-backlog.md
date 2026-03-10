@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-09 (pipeline-12 -- 20 issues fixes). Fix-only: 2026-03-10 (F-171/F-172, F-118, F-106, F-112 fixes)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-10 (security-only -- 8 findings, 8 fixes). Previous: 2026-03-10 fix-only (F-171/F-172, F-118, F-106, F-112)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
@@ -14,6 +14,14 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| F-180 | scan_region error leak dans detail HTTP | Message statique "Invalid scan data" + logger.warning | - | 2026-03-10 |
+| F-179 | LLM exception leak dans interpret_poi | Message generique "Interpretation failed" + logger.warning | - | 2026-03-10 |
+| F-178 | Preset toggle bypass (non-admin peut toggler presets globaux) | Guard admin role pour regles preset (user_id=None) | - | 2026-03-10 |
+| F-177 | consent=true default dans register() auth.ts | Parametre consent obligatoire (TypeScript + runtime) | - | 2026-03-10 |
+| F-176 | Bcrypt truncation + no max_length password schemas | Field(max_length=72) sur RegisterRequest et LoginRequest | - | 2026-03-10 |
+| F-175 | Info leak str(exc) dans revert_formula | Message statique "Target version not found" | - | 2026-03-10 |
+| F-174 | dict[str, Any] injection FormulaPreviewRequest.variables | Restreint a dict[str, float \| int] | - | 2026-03-10 |
+| F-173 | DoS exposant 2**9999999 formula_engine | Exponent guard (max 1000) + ThreadPoolExecutor timeout (2s) | - | 2026-03-10 |
 | F-172 | React crash sur 422 - objet Pydantic rendu en JSX | extractErrorMessage() normalise detail Array en string | #64 | 2026-03-10 |
 | F-171 | /login admin retourne 422 au lieu de 401 | LoginRequest.email str (pas EmailStr) -- lookup seulement | #65 | 2026-03-10 |
 | F-118 | jsdom 25->28 (3 majors en retard) | jsdom 28.1.0, vitest 4 peer dep satisfait, 474 tests ok | - | 2026-03-10 |
