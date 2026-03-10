@@ -420,6 +420,24 @@ class TestRevertFormula:
         )
         assert resp.status_code == 404
 
+    async def test_regression_F175_revert_error_uses_static_message(
+        self,
+        formulas_client: AsyncClient,
+        admin_headers: dict,
+        seeded_formula: Formula,
+    ) -> None:
+        """Revert with invalid version must return a static error message,
+        not leak internal exception details (F-175)."""
+        resp = await formulas_client.post(
+            "/api/v1/formulas/by-key/test.api_formula/revert",
+            json={"target_version": 999},
+            headers=admin_headers,
+        )
+        assert resp.status_code == 404
+        detail = resp.json()["detail"]
+        assert detail == "Target version not found"
+        assert "999" not in detail
+
 
 # ---------------------------------------------------------------------------
 # TestUserOverrides
