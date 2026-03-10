@@ -98,7 +98,6 @@ def regular_headers(regular_user_db: User) -> dict[str, str]:
 
 
 class TestListUsers:
-    @pytest.mark.anyio
     async def test_admin_200(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
     ):
@@ -107,17 +106,14 @@ class TestListUsers:
         data = resp.json()
         assert len(data["users"]) >= 2
 
-    @pytest.mark.anyio
     async def test_non_admin_403(self, admin_client: AsyncClient, regular_headers, regular_user_db):
         resp = await admin_client.get(f"{MODULE_PREFIX}/users", headers=regular_headers)
         assert resp.status_code == 403
 
-    @pytest.mark.anyio
     async def test_unauthenticated_401(self, admin_client: AsyncClient):
         resp = await admin_client.get(f"{MODULE_PREFIX}/users")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_pagination(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
     ):
@@ -129,7 +125,6 @@ class TestListUsers:
         assert len(data["users"]) == 1
         assert data["total"] >= 2
 
-    @pytest.mark.anyio
     async def test_filter_by_role(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
     ):
@@ -143,7 +138,6 @@ class TestListUsers:
 
 
 class TestUpdateRole:
-    @pytest.mark.anyio
     async def test_admin_update_200(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
     ):
@@ -155,7 +149,6 @@ class TestUpdateRole:
         assert resp.status_code == 200
         assert resp.json()["role"] == "premium"
 
-    @pytest.mark.anyio
     async def test_non_admin_403(self, admin_client: AsyncClient, regular_headers, regular_user_db):
         resp = await admin_client.patch(
             f"{MODULE_PREFIX}/users/{regular_user_db.id}/role",
@@ -164,7 +157,6 @@ class TestUpdateRole:
         )
         assert resp.status_code == 403
 
-    @pytest.mark.anyio
     async def test_user_not_found_404(
         self, admin_client: AsyncClient, admin_headers, admin_user_db
     ):
@@ -175,7 +167,6 @@ class TestUpdateRole:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     async def test_promote_to_premium(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
     ):
@@ -187,7 +178,6 @@ class TestUpdateRole:
         assert resp.status_code == 200
         assert resp.json()["role"] == "premium"
 
-    @pytest.mark.anyio
     async def test_promote_to_admin(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
     ):
@@ -199,7 +189,6 @@ class TestUpdateRole:
         assert resp.status_code == 200
         assert resp.json()["role"] == "admin"
 
-    @pytest.mark.anyio
     async def test_downgrade_to_user(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
     ):
@@ -218,7 +207,6 @@ class TestUpdateRole:
         assert resp.status_code == 200
         assert resp.json()["role"] == "user"
 
-    @pytest.mark.anyio
     async def test_cannot_demote_self(
         self, admin_client: AsyncClient, admin_headers, admin_user_db
     ):
@@ -234,7 +222,6 @@ class TestUpdateRole:
 
 
 class TestGetUsage:
-    @pytest.mark.anyio
     async def test_admin_200(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
     ):
@@ -245,7 +232,6 @@ class TestGetUsage:
         data = resp.json()
         assert "modules" in data
 
-    @pytest.mark.anyio
     async def test_non_admin_403(self, admin_client: AsyncClient, regular_headers, regular_user_db):
         resp = await admin_client.get(
             f"{MODULE_PREFIX}/usage/{regular_user_db.id}", headers=regular_headers

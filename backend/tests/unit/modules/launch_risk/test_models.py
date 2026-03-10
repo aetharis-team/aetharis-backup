@@ -1,6 +1,7 @@
 """Tests for launch_risk ORM models -- CRUD, defaults, filtering."""
 
 import uuid
+from collections.abc import Callable
 
 import pytest
 from sqlalchemy import select
@@ -9,10 +10,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.modules.launch_risk.models import RiskAssessment
 
 
-def _make_assessment(**overrides) -> RiskAssessment:
-    """Build a RiskAssessment with sensible defaults."""
+def _make_assessment(user_id: uuid.UUID, **overrides) -> RiskAssessment:
+    """Build a RiskAssessment with sensible defaults. Caller must provide a real user_id."""
     defaults = {
-        "user_id": uuid.uuid4(),
+        "user_id": user_id,
         "launch_site": "Cape Canaveral",
         "target_orbit": "LEO (400km)",
         "overall_score": 25.0,
@@ -33,9 +34,8 @@ def _make_assessment(**overrides) -> RiskAssessment:
 class TestCRUD:
     """Insert, read, delete operations."""
 
-    @pytest.mark.anyio
-    async def test_insert_and_read(self, test_session: AsyncSession):
-        ra = _make_assessment()
+    async def test_insert_and_read(self, test_session: AsyncSession, user_id: uuid.UUID):
+        ra = _make_assessment(user_id)
         test_session.add(ra)
         await test_session.commit()
         await test_session.refresh(ra)
@@ -47,9 +47,8 @@ class TestCRUD:
         assert fetched.launch_site == "Cape Canaveral"
         assert fetched.overall_score == 25.0
 
-    @pytest.mark.anyio
-    async def test_delete(self, test_session: AsyncSession):
-        ra = _make_assessment()
+    async def test_delete(self, test_session: AsyncSession, user_id: uuid.UUID):
+        ra = _make_assessment(user_id)
         test_session.add(ra)
         await test_session.commit()
         ra_id = ra.id
@@ -62,17 +61,15 @@ class TestCRUD:
         )
         assert result.scalar_one_or_none() is None
 
-    @pytest.mark.anyio
-    async def test_auto_uuid(self, test_session: AsyncSession):
-        ra = _make_assessment()
+    async def test_auto_uuid(self, test_session: AsyncSession, user_id: uuid.UUID):
+        ra = _make_assessment(user_id)
         test_session.add(ra)
         await test_session.commit()
         await test_session.refresh(ra)
         assert isinstance(ra.id, uuid.UUID)
 
-    @pytest.mark.anyio
-    async def test_auto_created_at(self, test_session: AsyncSession):
-        ra = _make_assessment()
+    async def test_auto_created_at(self, test_session: AsyncSession, user_id: uuid.UUID):
+        ra = _make_assessment(user_id)
         test_session.add(ra)
         await test_session.commit()
         await test_session.refresh(ra)
@@ -82,8 +79,7 @@ class TestCRUD:
 class TestJSONColumns:
     """JSON column round-trip."""
 
-    @pytest.mark.anyio
-    async def test_risk_factors_roundtrip(self, test_session: AsyncSession):
+    async def test_risk_factors_roundtrip(self, test_session: AsyncSession, user_id: uuid.UUID):
         factors = {
             "debris_density": 12.5,
             "collision_probability": 8.0,
@@ -91,28 +87,28 @@ class TestJSONColumns:
             "orbital_congestion": 3.5,
             "temporal": 6.0,
         }
-        ra = _make_assessment(risk_factors=factors)
+        ra = _make_assessment(user_id, risk_factors=factors)
         test_session.add(ra)
         await test_session.commit()
         await test_session.refresh(ra)
         assert ra.risk_factors == factors
 
-    @pytest.mark.anyio
-    async def test_recommendations_roundtrip(self, test_session: AsyncSession):
+    async def test_recommendations_roundtrip(self, test_session: AsyncSession, user_id: uuid.UUID):
         recs = ["Avoid peak debris", "Monitor conjunction", "Prepare avoidance"]
-        ra = _make_assessment(recommendations=recs)
+        ra = _make_assessment(user_id, recommendations=recs)
         test_session.add(ra)
         await test_session.commit()
         await test_session.refresh(ra)
         assert ra.recommendations == recs
 
-    @pytest.mark.anyio
-    async def test_high_risk_objects_roundtrip(self, test_session: AsyncSession):
+    async def test_high_risk_objects_roundtrip(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ):
         objects = [
             {"norad_id": 25544, "name": "ISS", "distance_km": 5.2},
             {"norad_id": 48274, "name": "STARLINK-2305", "distance_km": 12.1},
         ]
-        ra = _make_assessment(high_risk_objects=objects)
+        ra = _make_assessment(user_id, high_risk_objects=objects)
         test_session.add(ra)
         await test_session.commit()
         await test_session.refresh(ra)
@@ -122,25 +118,29 @@ class TestJSONColumns:
 class TestFiltering:
     """Query filtering."""
 
-    @pytest.mark.anyio
-    async def test_filter_by_user(self, test_session: AsyncSession):
-        uid = uuid.uuid4()
-        test_session.add(_make_assessment(user_id=uid, launch_site="Kourou (CSG)"))
-        test_session.add(_make_assessment(user_id=uid, launch_site="Vandenberg"))
-        test_session.add(_make_assessment(user_id=uuid.uuid4(), launch_site="Baikonur"))
+    async def test_filter_by_user(
+        self, test_session: AsyncSession, user_id: uuid.UUID, make_user: Callable
+    ):
+        other_uid = await make_user()
+        test_session.add(_make_assessment(user_id, launch_site="Kourou (CSG)"))
+        test_session.add(_make_assessment(user_id, launch_site="Vandenberg"))
+        test_session.add(_make_assessment(other_uid, launch_site="Baikonur"))
         await test_session.commit()
 
         result = await test_session.execute(
-            select(RiskAssessment).where(RiskAssessment.user_id == uid)
+            select(RiskAssessment).where(RiskAssessment.user_id == user_id)
         )
         rows = result.scalars().all()
         assert len(rows) == 2
 
-    @pytest.mark.anyio
-    async def test_filter_by_site_and_orbit(self, test_session: AsyncSession):
-        test_session.add(_make_assessment(launch_site="Kourou (CSG)", target_orbit="GEO"))
-        test_session.add(_make_assessment(launch_site="Kourou (CSG)", target_orbit="LEO (400km)"))
-        test_session.add(_make_assessment(launch_site="Vandenberg", target_orbit="SSO (600km)"))
+    async def test_filter_by_site_and_orbit(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ):
+        test_session.add(_make_assessment(user_id, launch_site="Kourou (CSG)", target_orbit="GEO"))
+        test_session.add(
+            _make_assessment(user_id, launch_site="Kourou (CSG)", target_orbit="LEO (400km)")
+        )
+        test_session.add(_make_assessment(user_id, launch_site="Vandenberg", target_orbit="SSO (600km)"))
         await test_session.commit()
 
         result = await test_session.execute(

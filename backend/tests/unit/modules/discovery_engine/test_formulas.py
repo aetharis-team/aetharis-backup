@@ -1,39 +1,54 @@
-"""Tests for discovery_engine formula definitions."""
+"""Tests for discovery_engine formula definitions.
 
-from backend.modules.cosmic_queries.formulas import FormulaDefinition
-from backend.modules.discovery_engine.formulas import FORMULAS
+Migrated from FORMULAS (dead code, module-local) to SEED_FORMULAS
+(shared/formula_seed.py), the single source of truth for production.
+"""
+
+from backend.shared.formula_seed import SEED_FORMULAS
+
+DE_FORMULAS = [f for f in SEED_FORMULAS if f.get("module") == "discovery_engine"]
+
+
+def _get(key: str) -> dict:
+    for f in DE_FORMULAS:
+        if f["key"] == key:
+            return f
+    raise AssertionError(f"Formula {key} not found")
 
 
 class TestFormulaDefinitions:
     """Formula structure and content."""
 
     def test_six_formulas_defined(self):
-        assert len(FORMULAS) == 6
+        assert len(DE_FORMULAS) == 7  # 6 preset rules + 1 poi_score_components
 
-    def test_all_are_formula_definition(self):
-        for f in FORMULAS:
-            assert isinstance(f, FormulaDefinition)
+    def test_all_are_dicts(self):
+        for f in DE_FORMULAS:
+            assert isinstance(f, dict)
 
     def test_keys_unique(self):
-        keys = [f.key for f in FORMULAS]
+        keys = [f["key"] for f in DE_FORMULAS]
         assert len(keys) == len(set(keys))
 
     def test_keys_prefixed(self):
-        for f in FORMULAS:
-            assert f.key.startswith("discovery_engine.")
+        for f in DE_FORMULAS:
+            assert f["key"].startswith("discovery_engine.")
 
     def test_white_dwarf_coefficients(self):
-        wd = next(f for f in FORMULAS if "white_dwarf" in f.key)
-        assert wd.coefficients["parallax_min"] == 20
-        assert wd.coefficients["bp_rp_max"] == 0.5
-        assert wd.coefficients["g_mag_min"] == 10
+        wd = _get("discovery_engine.white_dwarf_hunt")
+        p = wd["parameters"]
+        assert p["parallax_min"]["default"] == 20
+        assert p["bp_rp_max"]["default"] == 0.5
+        assert p["g_mag_min"]["default"] == 10
 
     def test_color_outliers_range(self):
-        co = next(f for f in FORMULAS if "color_outliers" in f.key)
-        assert co.coefficients["bp_rp_range"] == [-0.5, 5.0]
+        co = _get("discovery_engine.color_outliers")
+        p = co["parameters"]
+        assert p["bp_rp_min"]["default"] == -0.5
+        assert p["bp_rp_max"]["default"] == 5.0
 
     def test_all_have_expressions(self):
-        for f in FORMULAS:
-            assert f.expression
-            assert f.name
-            assert f.description
+        for f in DE_FORMULAS:
+            assert f["expression"]
+            assert f["name"]
+            assert f["description"]

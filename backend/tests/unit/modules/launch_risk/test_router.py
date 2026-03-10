@@ -101,47 +101,38 @@ class TestModuleRegistration:
 
 
 class TestAuthRequired:
-    @pytest.mark.anyio
     async def test_sites_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_orbits_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_tle_categories_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/categories")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_tle_category_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/active")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_spacetrack_status_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/status")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_spacetrack_objects_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/objects")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_orbital_data_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbital-data")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_data_sources_status_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/data-sources/status")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_assess_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -149,12 +140,10 @@ class TestAuthRequired:
         )
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_sites_detail_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites/Cape Canaveral")
         assert resp.status_code == 401
 
-    @pytest.mark.anyio
     async def test_orbits_detail_no_auth(self, lr_client: AsyncClient):
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits/GEO")
         assert resp.status_code == 401
@@ -164,7 +153,6 @@ class TestAuthRequired:
 
 
 class TestSitesEndpoints:
-    @pytest.mark.anyio
     async def test_list_sites(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites", headers=lr_auth_headers)
         assert resp.status_code == 200
@@ -172,7 +160,6 @@ class TestSitesEndpoints:
         assert data["count"] == 10
         assert len(data["sites"]) == 10
 
-    @pytest.mark.anyio
     async def test_get_site_detail(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites/Cape Canaveral", headers=lr_auth_headers)
         assert resp.status_code == 200
@@ -180,14 +167,12 @@ class TestSitesEndpoints:
         assert data["name"] == "Cape Canaveral"
         assert data["lat"] == 28.396
 
-    @pytest.mark.anyio
     async def test_get_site_404(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites/Nonexistent", headers=lr_auth_headers)
         assert resp.status_code == 404
 
 
 class TestOrbitsEndpoints:
-    @pytest.mark.anyio
     async def test_list_orbits(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits", headers=lr_auth_headers)
         assert resp.status_code == 200
@@ -195,14 +180,12 @@ class TestOrbitsEndpoints:
         assert data["count"] == 6
         assert len(data["orbits"]) == 6
 
-    @pytest.mark.anyio
     async def test_get_orbit_detail(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits/GEO", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["name"] == "GEO"
 
-    @pytest.mark.anyio
     async def test_get_orbit_404(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits/Nonexistent", headers=lr_auth_headers)
         assert resp.status_code == 404
@@ -212,7 +195,6 @@ class TestOrbitsEndpoints:
 
 
 class TestTLEEndpoints:
-    @pytest.mark.anyio
     async def test_categories(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/categories", headers=lr_auth_headers)
         assert resp.status_code == 200
@@ -220,7 +202,6 @@ class TestTLEEndpoints:
         assert "categories" in data
         assert len(data["categories"]) > 0
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_tle_by_category(self, mock_fetch, lr_client: AsyncClient, lr_auth_headers):
         mock_sat = MagicMock()
@@ -233,12 +214,10 @@ class TestTLEEndpoints:
         assert data["category"] == "active"
         assert data["count"] == 1
 
-    @pytest.mark.anyio
     async def test_tle_unknown_category(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/nonexistent", headers=lr_auth_headers)
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_tle_fetch_error(self, mock_fetch, lr_client: AsyncClient, lr_auth_headers):
         mock_fetch.side_effect = Exception("Connection failed")
@@ -250,14 +229,12 @@ class TestTLEEndpoints:
 
 
 class TestSpaceTrackEndpoints:
-    @pytest.mark.anyio
     async def test_status(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/status", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert "available" in data
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.SpaceTrackClient")
     async def test_objects_not_configured(self, mock_cls, lr_client: AsyncClient, lr_auth_headers):
         mock_client = MagicMock()
@@ -267,7 +244,6 @@ class TestSpaceTrackEndpoints:
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/objects", headers=lr_auth_headers)
         assert resp.status_code == 503
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.SpaceTrackClient")
     async def test_objects_success(self, mock_cls, lr_client: AsyncClient, lr_auth_headers):
         mock_obj = MagicMock()
@@ -287,7 +263,6 @@ class TestSpaceTrackEndpoints:
 
 
 class TestDataEndpoints:
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     @patch("backend.modules.launch_risk.router.get_altitude_from_tle")
     async def test_orbital_data(
@@ -309,7 +284,6 @@ class TestDataEndpoints:
         assert data["success"] is True
         assert data["filtered_count"] >= 0
 
-    @pytest.mark.anyio
     async def test_data_sources_status(self, lr_client: AsyncClient, lr_auth_headers):
         resp = await lr_client.get(f"{MODULE_PREFIX}/data-sources/status", headers=lr_auth_headers)
         assert resp.status_code == 200
@@ -322,7 +296,6 @@ class TestDataEndpoints:
 
 
 class TestAssessEndpoint:
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_premium_user_success(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
@@ -340,7 +313,6 @@ class TestAssessEndpoint:
         assert "risk_level" in data
         assert data["risk_level"] in {"Low", "Medium", "High", "Critical"}
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_admin_user_bypass(self, mock_fetch, lr_client: AsyncClient, lr_admin_headers):
         mock_fetch.return_value = []
@@ -352,7 +324,6 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 200
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_unknown_site_404(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
         resp = await lr_client.post(
@@ -362,7 +333,6 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_unknown_orbit_404(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
         resp = await lr_client.post(
@@ -372,7 +342,6 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 404
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_with_launch_datetime(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
@@ -390,7 +359,6 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 200
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_assess_saves_to_db(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
         mock_fetch.return_value = []
@@ -405,7 +373,6 @@ class TestAssessEndpoint:
         assert data["success_probability"] >= 50
         assert data["success_probability"] <= 99.5
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_assess_uses_real_positions(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
@@ -436,7 +403,6 @@ class TestAssessEndpoint:
                 # Real propagated coords, not faked from site
                 assert obj.get("distance_km") is not None
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_assess_data_warnings_on_tle_failure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
@@ -454,7 +420,6 @@ class TestAssessEndpoint:
         assert len(data["data_warnings"]) > 0
         assert "TLE data unavailable" in data["data_warnings"][0]
 
-    @pytest.mark.anyio
     @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
     async def test_assess_response_structure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers

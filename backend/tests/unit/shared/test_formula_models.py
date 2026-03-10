@@ -13,7 +13,6 @@ from backend.shared.formula_models import Formula, FormulaVersion
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-pytestmark = pytest.mark.anyio
 
 
 # ---------------------------------------------------------------------------

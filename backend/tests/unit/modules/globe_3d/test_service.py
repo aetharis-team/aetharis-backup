@@ -48,7 +48,6 @@ def _camera() -> dict:
 class TestGenerateCZML:
     """CZML generation via shared orbital utilities."""
 
-    @pytest.mark.anyio
     async def test_generate_czml_by_norad_ids(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
         sat = _make_satellite()
@@ -82,7 +81,6 @@ class TestGenerateCZML:
         assert resp.object_count == 1
         assert len(resp.czml) == 2
 
-    @pytest.mark.anyio
     async def test_generate_czml_by_category(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
         sats = [_make_satellite(25544, "ISS"), _make_satellite(48274, "CSS")]
@@ -115,7 +113,6 @@ class TestGenerateCZML:
 
         assert resp.object_count == 2
 
-    @pytest.mark.anyio
     async def test_generate_czml_correct_object_count(
         self, test_session: AsyncSession, cache: RedisCache
     ):
@@ -144,7 +141,6 @@ class TestGenerateCZML:
 
         assert resp.object_count == 5
 
-    @pytest.mark.anyio
     async def test_generate_czml_tle_not_found_skips(
         self, test_session: AsyncSession, cache: RedisCache
     ):
@@ -162,7 +158,6 @@ class TestGenerateCZML:
 
 
 class TestGetGroundTrack:
-    @pytest.mark.anyio
     async def test_ground_track_returns_points(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
         sat = _make_satellite()
@@ -200,7 +195,6 @@ class TestGetGroundTrack:
         assert len(resp.points) == 2
         assert resp.points[0].lat == 10.0
 
-    @pytest.mark.anyio
     async def test_ground_track_tle_not_found(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
 
@@ -216,7 +210,6 @@ class TestGetGroundTrack:
 
 
 class TestCheckVisibility:
-    @pytest.mark.anyio
     async def test_visibility_returns_result(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
         sat = _make_satellite()
@@ -245,7 +238,6 @@ class TestCheckVisibility:
         assert resp.is_visible is True
         assert resp.altitude_deg == 45.2
 
-    @pytest.mark.anyio
     async def test_regression_F144_sgp4_error_raises_service_unavailable(
         self, test_session: AsyncSession, cache: RedisCache
     ):
@@ -275,7 +267,6 @@ class TestCheckVisibility:
 
 
 class TestGetOrbitalInfo:
-    @pytest.mark.anyio
     async def test_orbital_info_returns_params(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
         sat = _make_satellite()
@@ -310,7 +301,6 @@ class TestGetOrbitalInfo:
 
 
 class TestSavedViewsCRUD:
-    @pytest.mark.anyio
     async def test_create_view(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -323,7 +313,6 @@ class TestSavedViewsCRUD:
         assert view.name == "My View"
         assert view.id is not None
 
-    @pytest.mark.anyio
     async def test_list_views(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate
@@ -334,7 +323,6 @@ class TestSavedViewsCRUD:
         views = await svc.list_views(test_user.id)
         assert len(views) == 2
 
-    @pytest.mark.anyio
     async def test_get_view(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate
@@ -345,7 +333,6 @@ class TestSavedViewsCRUD:
         view = await svc.get_view(test_user.id, created.id)
         assert view.name == "Get"
 
-    @pytest.mark.anyio
     async def test_get_view_wrong_user(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -360,7 +347,6 @@ class TestSavedViewsCRUD:
         with pytest.raises((NotFoundError, ConflictError)):
             await svc.get_view(other_user_id, created.id)
 
-    @pytest.mark.anyio
     async def test_update_view(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -373,7 +359,6 @@ class TestSavedViewsCRUD:
         updated = await svc.update_view(test_user.id, created.id, SavedViewUpdate(name="New"))
         assert updated.name == "New"
 
-    @pytest.mark.anyio
     async def test_delete_view(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -388,7 +373,6 @@ class TestSavedViewsCRUD:
         with pytest.raises((NotFoundError, ConflictError)):
             await svc.get_view(test_user.id, created.id)
 
-    @pytest.mark.anyio
     async def test_create_duplicate_name_raises(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -401,7 +385,6 @@ class TestSavedViewsCRUD:
                 test_user.id, SavedViewCreate(name="Dup", camera_position=_camera())
             )
 
-    @pytest.mark.anyio
     async def test_set_default_view(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -429,7 +412,6 @@ class TestSavedViewsCRUD:
 
 
 class TestTrackedObjectsCRUD:
-    @pytest.mark.anyio
     async def test_track_object(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -439,7 +421,6 @@ class TestTrackedObjectsCRUD:
         obj = await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
         assert obj.norad_id == 25544
 
-    @pytest.mark.anyio
     async def test_list_tracked(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -452,7 +433,6 @@ class TestTrackedObjectsCRUD:
         tracked = await svc.list_tracked(test_user.id)
         assert len(tracked) == 2
 
-    @pytest.mark.anyio
     async def test_update_tracked(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -465,7 +445,6 @@ class TestTrackedObjectsCRUD:
         )
         assert updated.custom_label == "ISS"
 
-    @pytest.mark.anyio
     async def test_untrack_object(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -478,7 +457,6 @@ class TestTrackedObjectsCRUD:
         tracked = await svc.list_tracked(test_user.id)
         assert len(tracked) == 0
 
-    @pytest.mark.anyio
     async def test_track_duplicate_norad_raises(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -489,7 +467,6 @@ class TestTrackedObjectsCRUD:
         with pytest.raises((NotFoundError, ConflictError)):
             await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
 
-    @pytest.mark.anyio
     async def test_get_tracked_czml(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -528,7 +505,6 @@ class TestTrackedObjectsCRUD:
 class TestRegressionISSUE24A:
     """ISSUE-24-A: IntegrityError on concurrent insert handled gracefully."""
 
-    @pytest.mark.anyio
     async def test_create_view_integrity_error_raises_conflict(
         self, cache: RedisCache, test_user: User
     ):
@@ -568,7 +544,6 @@ class TestRegressionISSUE24A:
 
         mock_db.rollback.assert_called_once()
 
-    @pytest.mark.anyio
     async def test_track_object_integrity_error_raises_conflict(
         self, cache: RedisCache, test_user: User
     ):
@@ -614,7 +589,6 @@ class TestRegressionISSUE24A:
 class TestRegressionISSUE24C:
     """ISSUE-24-C: list_views and list_tracked accept limit/offset params."""
 
-    @pytest.mark.anyio
     async def test_regression_ISSUE24C_list_views_pagination(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):
@@ -635,7 +609,6 @@ class TestRegressionISSUE24C:
         assert len(page2) == 2
         assert len(all_views) == 5
 
-    @pytest.mark.anyio
     async def test_regression_ISSUE24C_list_tracked_pagination(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
     ):

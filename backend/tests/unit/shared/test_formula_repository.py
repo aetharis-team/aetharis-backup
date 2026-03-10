@@ -16,7 +16,6 @@ if TYPE_CHECKING:
 
     from backend.core.models import User
 
-pytestmark = pytest.mark.anyio
 
 
 @pytest.fixture

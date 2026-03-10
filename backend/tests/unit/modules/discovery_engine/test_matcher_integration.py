@@ -38,7 +38,6 @@ def _make_cross_result(name="HD 123", source="simbad", sep=1.5, conf=0.95):
 class TestMatchPOI:
     """Single POI matching."""
 
-    @pytest.mark.anyio
     async def test_match_poi_success(self):
         matcher = AsyncMock()
         matcher.match_position = AsyncMock(
@@ -60,7 +59,6 @@ class TestMatchPOI:
         assert results[0].confidence == 0.95
         assert results[1].source == "vsx"
 
-    @pytest.mark.anyio
     async def test_match_poi_no_results(self):
         matcher = AsyncMock()
         matcher.match_position = AsyncMock(return_value=[])
@@ -70,7 +68,6 @@ class TestMatchPOI:
         results = await dm.match_poi(_make_poi())
         assert results == []
 
-    @pytest.mark.anyio
     async def test_match_poi_error_returns_empty(self):
         matcher = AsyncMock()
         matcher.match_position = AsyncMock(side_effect=Exception("timeout"))
@@ -80,7 +77,6 @@ class TestMatchPOI:
         results = await dm.match_poi(_make_poi())
         assert results == []
 
-    @pytest.mark.anyio
     async def test_match_poi_external_id_format(self):
         matcher = AsyncMock()
         matcher.match_position = AsyncMock(
@@ -94,7 +90,6 @@ class TestMatchPOI:
         results = await dm.match_poi(_make_poi())
         assert results[0].external_id == "vsx:RR Lyr"
 
-    @pytest.mark.anyio
     async def test_match_poi_preserves_coordinates(self):
         matcher = AsyncMock()
         match = ExternalMatch(
@@ -122,7 +117,6 @@ class TestMatchPOI:
 class TestBatchMatching:
     """Batch POI matching."""
 
-    @pytest.mark.anyio
     async def test_batch_multiple_pois(self):
         matcher = AsyncMock()
 
@@ -142,7 +136,6 @@ class TestBatchMatching:
         assert "s2" not in results
         assert len(results["s1"]) == 1
 
-    @pytest.mark.anyio
     async def test_batch_empty_list(self):
         matcher = AsyncMock()
         svc = MagicMock()
@@ -151,7 +144,6 @@ class TestBatchMatching:
         results = await dm.match_pois_batch([])
         assert results == {}
 
-    @pytest.mark.anyio
     async def test_batch_all_fail_gracefully(self):
         matcher = AsyncMock()
         matcher.match_position = AsyncMock(side_effect=Exception("network"))
@@ -162,7 +154,6 @@ class TestBatchMatching:
         results = await dm.match_pois_batch(pois)
         assert results == {}
 
-    @pytest.mark.anyio
     async def test_batch_partial_success(self):
         matcher = AsyncMock()
         call_count = 0

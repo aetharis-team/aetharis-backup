@@ -116,14 +116,12 @@ class TestSanitization:
 
 
 class TestListCatalogs:
-    @pytest.mark.anyio
     async def test_returns_dict(self, service: CatalogService):
         catalogs = await service.list_catalogs()
         assert isinstance(catalogs, dict)
         assert "gaia" in catalogs
         assert len(catalogs) == 9
 
-    @pytest.mark.anyio
     async def test_catalog_has_name_field(self, service: CatalogService):
         catalogs = await service.list_catalogs()
         for cat_info in catalogs.values():
@@ -134,7 +132,6 @@ class TestListCatalogs:
 
 
 class TestResolveObject:
-    @pytest.mark.anyio
     async def test_resolve_known_object(self, service: CatalogService, mock_vizier):
         mock_vizier.resolve_object_name.return_value = {
             "name": "M31",
@@ -145,13 +142,11 @@ class TestResolveObject:
         assert result is not None
         assert result["name"] == "M31"
 
-    @pytest.mark.anyio
     async def test_resolve_unknown_returns_none(self, service: CatalogService, mock_vizier):
         mock_vizier.resolve_object_name.return_value = None
         result = await service.resolve_object("nonexistent_xyz")
         assert result is None
 
-    @pytest.mark.anyio
     async def test_resolve_sanitizes_name(self, service: CatalogService, mock_vizier):
         mock_vizier.resolve_object_name.return_value = None
         await service.resolve_object("M\x0031")
@@ -162,7 +157,6 @@ class TestResolveObject:
 
 
 class TestQueryCatalog:
-    @pytest.mark.anyio
     async def test_query_gaia(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = _make_gaia_df()
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0)
@@ -170,14 +164,12 @@ class TestQueryCatalog:
         assert result["count"] == 5
         assert result["catalog"] == "gaia"
 
-    @pytest.mark.anyio
     async def test_query_2mass(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = _make_2mass_df()
         result = await service.query_catalog("2mass", ra=10.0, dec=41.0)
         assert result["success"] is True
         assert result["count"] == 3
 
-    @pytest.mark.anyio
     async def test_query_sdss(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "sdss_g": [15.0], "catalog": ["sdss"]}
@@ -185,7 +177,6 @@ class TestQueryCatalog:
         result = await service.query_catalog("sdss", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    @pytest.mark.anyio
     async def test_query_allwise(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "w1_mag": [12.0], "catalog": ["allwise"]}
@@ -193,7 +184,6 @@ class TestQueryCatalog:
         result = await service.query_catalog("allwise", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    @pytest.mark.anyio
     async def test_query_panstarrs(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "ps_g": [14.0], "catalog": ["panstarrs"]}
@@ -201,7 +191,6 @@ class TestQueryCatalog:
         result = await service.query_catalog("panstarrs", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    @pytest.mark.anyio
     async def test_query_galex(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "fuv_mag": [18.0], "catalog": ["galex"]}
@@ -209,7 +198,6 @@ class TestQueryCatalog:
         result = await service.query_catalog("galex", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    @pytest.mark.anyio
     async def test_query_apass(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "apass_v": [11.0], "catalog": ["apass"]}
@@ -217,7 +205,6 @@ class TestQueryCatalog:
         result = await service.query_catalog("apass", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    @pytest.mark.anyio
     async def test_query_hipparcos(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "hip_vmag": [5.0], "catalog": ["hipparcos"]}
@@ -225,7 +212,6 @@ class TestQueryCatalog:
         result = await service.query_catalog("hipparcos", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    @pytest.mark.anyio
     async def test_query_rosat(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "xray_count": [0.5], "catalog": ["rosat"]}
@@ -233,26 +219,22 @@ class TestQueryCatalog:
         result = await service.query_catalog("rosat", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    @pytest.mark.anyio
     async def test_query_empty_result(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame()
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0)
         assert result["success"] is True
         assert result["count"] == 0
 
-    @pytest.mark.anyio
     async def test_query_invalid_catalog(self, service: CatalogService):
         result = await service.query_catalog("invalid_cat", ra=10.0, dec=41.0)
         assert result["success"] is False
 
-    @pytest.mark.anyio
     async def test_query_with_offset(self, service: CatalogService, mock_vizier):
         df = _make_gaia_df(n=10)
         mock_vizier.query_catalog.return_value = df
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0, offset=5)
         assert result["count"] == 5
 
-    @pytest.mark.anyio
     async def test_nan_replaced_in_response(self, service: CatalogService, mock_vizier):
         df = pd.DataFrame({"ra": [10.0], "dec": [float("nan")], "catalog": ["gaia"]})
         mock_vizier.query_catalog.return_value = df
@@ -264,7 +246,6 @@ class TestQueryCatalog:
 
 
 class TestQueryMulti:
-    @pytest.mark.anyio
     async def test_multi_returns_merged(self, service: CatalogService, mock_vizier):
         mock_vizier.query_multiple_catalogs.return_value = {
             "gaia": _make_gaia_df(3),
@@ -274,7 +255,6 @@ class TestQueryMulti:
         assert result["success"] is True
         assert result["count"] == 5
 
-    @pytest.mark.anyio
     async def test_multi_empty(self, service: CatalogService, mock_vizier):
         mock_vizier.query_multiple_catalogs.return_value = {}
         result = await service.query_multi(catalogs=["gaia"], ra=10.0, dec=41.0)
@@ -285,13 +265,11 @@ class TestQueryMulti:
 
 
 class TestCrossmatch:
-    @pytest.mark.anyio
     async def test_crossmatch_calls_vizier(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = _make_gaia_df(3)
         result = await service.crossmatch(ra=10.0, dec=41.0, include_2mass=True)
         assert result["success"] is True
 
-    @pytest.mark.anyio
     async def test_crossmatch_empty_base(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame()
         result = await service.crossmatch(ra=10.0, dec=41.0)
@@ -302,20 +280,17 @@ class TestCrossmatch:
 
 
 class TestLLMStatus:
-    @pytest.mark.anyio
     async def test_llm_available(self, service: CatalogService):
         status = await service.get_llm_status()
         assert status["available"] is True
         assert status["provider"] == "local"
 
-    @pytest.mark.anyio
     async def test_llm_not_configured(self, service_no_llm: CatalogService):
         status = await service_no_llm.get_llm_status()
         assert status["available"] is False
 
 
 class TestInterpretAnomaly:
-    @pytest.mark.anyio
     async def test_interpret_calls_llm(self, service: CatalogService, mock_llm):
         anomaly = {"type": "photometric", "sigma": 5.0, "source_id": "123"}
         with patch(
@@ -327,7 +302,6 @@ class TestInterpretAnomaly:
             assert result["success"] is True
             assert result["interpretation"] == "Possible variable star"
 
-    @pytest.mark.anyio
     async def test_interpret_no_llm(self, service_no_llm: CatalogService):
         result = await service_no_llm.interpret_anomaly({"type": "test"})
         assert result["success"] is False
@@ -337,19 +311,16 @@ class TestInterpretAnomaly:
 
 
 class TestErrors:
-    @pytest.mark.anyio
     async def test_timeout_error(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.side_effect = TimeoutError("timed out")
         with pytest.raises(TimeoutError):
             await service.query_catalog("gaia", ra=10.0, dec=41.0)
 
-    @pytest.mark.anyio
     async def test_connection_error(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.side_effect = ConnectionError("refused")
         with pytest.raises(ConnectionError):
             await service.query_catalog("gaia", ra=10.0, dec=41.0)
 
-    @pytest.mark.anyio
     async def test_simbad_error(self, service: CatalogService, mock_vizier):
         from backend.shared.data_sources.vizier import SimbadError
 
@@ -362,15 +333,16 @@ class TestErrors:
 
 
 class TestSaveHistory:
-    @pytest.mark.anyio
-    async def test_save_query_history(self, test_session: AsyncSession, mock_vizier, mock_cache):
+    async def test_save_query_history(
+        self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
+    ):
         svc = CatalogService(
             vizier=mock_vizier,
             cache=mock_cache,
             db=test_session,
         )
         entry = await svc.save_query_history(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             catalog_type="single",
             catalog_name="gaia",
             query_params={"ra": 10.0},
@@ -380,9 +352,8 @@ class TestSaveHistory:
         assert entry.id is not None
         assert entry.result_count == 42
 
-    @pytest.mark.anyio
     async def test_save_history_with_summary(
-        self, test_session: AsyncSession, mock_vizier, mock_cache
+        self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
     ):
         svc = CatalogService(
             vizier=mock_vizier,
@@ -391,7 +362,7 @@ class TestSaveHistory:
         )
         summary = {"mag_range": [8.0, 16.0]}
         entry = await svc.save_query_history(
-            user_id=uuid.uuid4(),
+            user_id=user_id,
             catalog_type="single",
             catalog_name="gaia",
             query_params={},
@@ -408,12 +379,12 @@ class TestSaveHistory:
 class TestFIFOArchival:
     """Tests for FIFO archival logic in save_query_history."""
 
-    @pytest.mark.anyio
-    async def test_insert_under_limit(self, test_session: AsyncSession, mock_vizier, mock_cache):
+    async def test_insert_under_limit(
+        self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
+    ):
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
-        uid = uuid.uuid4()
         entry = await svc.save_query_history(
-            user_id=uid,
+            user_id=user_id,
             catalog_type="single",
             catalog_name="gaia",
             query_params={},
@@ -422,22 +393,21 @@ class TestFIFOArchival:
         )
         assert entry.is_archived is False
 
-    @pytest.mark.anyio
     async def test_archives_oldest_non_favorite_at_limit(
         self,
         test_session: AsyncSession,
         mock_vizier,
         mock_cache,
+        user_id: uuid.UUID,
     ):
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
-        uid = uuid.uuid4()
         base_time = datetime(2025, 1, 1, tzinfo=UTC)
 
         # Create exactly 50 entries (max_active default)
         entries = []
         for i in range(50):
             e = QueryHistory(
-                user_id=uid,
+                user_id=user_id,
                 catalog_type="single",
                 catalog_name="gaia",
                 query_params={},
@@ -451,7 +421,7 @@ class TestFIFOArchival:
 
         # Insert a 51st entry -- should archive the oldest (q0)
         new_entry = await svc.save_query_history(
-            user_id=uid,
+            user_id=user_id,
             catalog_type="single",
             catalog_name="gaia",
             query_params={},
@@ -468,21 +438,20 @@ class TestFIFOArchival:
         await test_session.refresh(entries[1])
         assert entries[1].is_archived is False
 
-    @pytest.mark.anyio
     async def test_favorites_never_archived(
         self,
         test_session: AsyncSession,
         mock_vizier,
         mock_cache,
+        user_id: uuid.UUID,
     ):
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
-        uid = uuid.uuid4()
         base_time = datetime(2025, 1, 1, tzinfo=UTC)
 
         # Create 50 entries: oldest one is favorite
         for i in range(50):
             e = QueryHistory(
-                user_id=uid,
+                user_id=user_id,
                 catalog_type="single",
                 catalog_name="gaia",
                 query_params={},
@@ -496,7 +465,7 @@ class TestFIFOArchival:
 
         # Insert 51st -- should archive q1 (second oldest, not q0 which is favorite)
         await svc.save_query_history(
-            user_id=uid,
+            user_id=user_id,
             catalog_type="single",
             catalog_name="gaia",
             query_params={},
@@ -506,7 +475,7 @@ class TestFIFOArchival:
 
         result = await test_session.execute(
             select(QueryHistory).where(
-                QueryHistory.user_id == uid,
+                QueryHistory.user_id == user_id,
                 QueryHistory.is_archived.is_(True),
             )
         )
@@ -514,21 +483,20 @@ class TestFIFOArchival:
         assert len(archived) == 1
         assert archived[0].display_label == "q1"  # NOT q0 (favorite)
 
-    @pytest.mark.anyio
     async def test_conflict_when_all_favorites(
         self,
         test_session: AsyncSession,
         mock_vizier,
         mock_cache,
+        user_id: uuid.UUID,
     ):
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
-        uid = uuid.uuid4()
         base_time = datetime(2025, 1, 1, tzinfo=UTC)
 
         # Create 50 entries, all favorites
         for i in range(50):
             e = QueryHistory(
-                user_id=uid,
+                user_id=user_id,
                 catalog_type="single",
                 catalog_name="gaia",
                 query_params={},
@@ -542,7 +510,7 @@ class TestFIFOArchival:
 
         with pytest.raises(ConflictError):
             await svc.save_query_history(
-                user_id=uid,
+                user_id=user_id,
                 catalog_type="single",
                 catalog_name="gaia",
                 query_params={},
@@ -550,21 +518,20 @@ class TestFIFOArchival:
                 display_label="q50",
             )
 
-    @pytest.mark.anyio
     async def test_archival_order_respects_created_at(
         self,
         test_session: AsyncSession,
         mock_vizier,
         mock_cache,
+        user_id: uuid.UUID,
     ):
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
-        uid = uuid.uuid4()
         base_time = datetime(2025, 1, 1, tzinfo=UTC)
 
         # Create 50 entries
         for i in range(50):
             e = QueryHistory(
-                user_id=uid,
+                user_id=user_id,
                 catalog_type="single",
                 catalog_name="gaia",
                 query_params={},
@@ -577,7 +544,7 @@ class TestFIFOArchival:
 
         # Insert 2 more entries -- should archive q0 then q1
         await svc.save_query_history(
-            user_id=uid,
+            user_id=user_id,
             catalog_type="single",
             catalog_name="gaia",
             query_params={},
@@ -585,7 +552,7 @@ class TestFIFOArchival:
             display_label="q50",
         )
         await svc.save_query_history(
-            user_id=uid,
+            user_id=user_id,
             catalog_type="single",
             catalog_name="gaia",
             query_params={},
@@ -595,7 +562,7 @@ class TestFIFOArchival:
 
         result = await test_session.execute(
             select(QueryHistory)
-            .where(QueryHistory.user_id == uid, QueryHistory.is_archived == True)  # noqa: E712
+            .where(QueryHistory.user_id == user_id, QueryHistory.is_archived == True)  # noqa: E712
             .order_by(QueryHistory.created_at.asc())
         )
         archived = result.scalars().all()

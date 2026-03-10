@@ -3,28 +3,10 @@
 import uuid
 from datetime import UTC, datetime
 
-import pytest
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.database import Base
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
-
-
-@pytest.fixture
-async def engine():
-    eng = create_async_engine("sqlite+aiosqlite:///:memory:")
-    async with eng.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    yield eng
-    await eng.dispose()
-
-
-@pytest.fixture
-async def session(engine):
-    maker = async_sessionmaker(engine, expire_on_commit=False)
-    async with maker() as sess:
-        yield sess
 
 
 class TestPipelineStatus:
@@ -43,45 +25,45 @@ class TestPipelineStatus:
 class TestPipelineRunModel:
     """PipelineRun ORM model."""
 
-    async def test_create_pipeline_run(self, session: AsyncSession) -> None:
+    async def test_create_pipeline_run(self, test_session: AsyncSession) -> None:
         run = PipelineRun(
             source="spacetrack",
             status=PipelineStatus.RUNNING,
             triggered_by="scheduler",
         )
-        session.add(run)
-        await session.commit()
-        result = await session.execute(select(PipelineRun))
+        test_session.add(run)
+        await test_session.commit()
+        result = await test_session.execute(select(PipelineRun))
         fetched = result.scalar_one()
         assert fetched.source == "spacetrack"
         assert fetched.status == PipelineStatus.RUNNING
         assert isinstance(fetched.id, uuid.UUID)
 
-    async def test_default_values(self, session: AsyncSession) -> None:
+    async def test_default_values(self, test_session: AsyncSession) -> None:
         run = PipelineRun(
             source="celestrak",
             triggered_by="admin:user@example.com",
         )
-        session.add(run)
-        await session.commit()
-        await session.refresh(run)
+        test_session.add(run)
+        await test_session.commit()
+        await test_session.refresh(run)
         assert run.status == PipelineStatus.PENDING
         assert run.records_fetched == 0
         assert run.finished_at is None
         assert run.error_message is None
 
-    async def test_started_at_auto(self, session: AsyncSession) -> None:
+    async def test_started_at_auto(self, test_session: AsyncSession) -> None:
         run = PipelineRun(
             source="vizier",
             triggered_by="scheduler",
         )
-        session.add(run)
-        await session.commit()
-        await session.refresh(run)
+        test_session.add(run)
+        await test_session.commit()
+        await test_session.refresh(run)
         assert run.started_at is not None
         assert isinstance(run.started_at, datetime)
 
-    async def test_nullable_fields(self, session: AsyncSession) -> None:
+    async def test_nullable_fields(self, test_session: AsyncSession) -> None:
         run = PipelineRun(
             source="spacetrack",
             status=PipelineStatus.FAILED,
@@ -90,19 +72,19 @@ class TestPipelineRunModel:
             finished_at=datetime.now(UTC),
             records_fetched=42,
         )
-        session.add(run)
-        await session.commit()
-        await session.refresh(run)
+        test_session.add(run)
+        await test_session.commit()
+        await test_session.refresh(run)
         assert run.error_message == "Connection timeout"
         assert run.finished_at is not None
         assert run.records_fetched == 42
 
-    async def test_source_values(self, session: AsyncSession) -> None:
+    async def test_source_values(self, test_session: AsyncSession) -> None:
         for source in ("spacetrack", "celestrak", "vizier"):
             run = PipelineRun(source=source, triggered_by="scheduler")
-            session.add(run)
-        await session.commit()
-        result = await session.execute(select(PipelineRun))
+            test_session.add(run)
+        await test_session.commit()
+        result = await test_session.execute(select(PipelineRun))
         runs = result.scalars().all()
         assert len(runs) == 3
 

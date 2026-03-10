@@ -22,7 +22,6 @@ if TYPE_CHECKING:
 
     pass
 
-pytestmark = pytest.mark.anyio
 
 
 # ---------------------------------------------------------------------------

@@ -6,10 +6,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fakeredis.aioredis import FakeRedis
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 
 from backend.core.config import Settings
-from backend.core.database import Base
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.core.scheduler import (
     JOB_REFRESH_TLE,
@@ -21,17 +20,8 @@ from backend.shared.cache import RedisCache
 
 
 @pytest.fixture
-async def engine():
-    eng = create_async_engine("sqlite+aiosqlite:///:memory:")
-    async with eng.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    yield eng
-    await eng.dispose()
-
-
-@pytest.fixture
-def session_factory(engine):
-    return async_sessionmaker(engine, expire_on_commit=False)
+def session_factory(test_engine: AsyncEngine):
+    return async_sessionmaker(test_engine, expire_on_commit=False)
 
 
 @pytest.fixture

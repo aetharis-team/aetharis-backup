@@ -110,6 +110,18 @@ class TestLogin:
         )
         assert resp.status_code == 401
 
+    async def test_regression_F171_reserved_tld_email_returns_401_not_422(
+        self, test_client: AsyncClient
+    ) -> None:
+        """F-171: LoginRequest.email was EmailStr, rejecting .test TLD with 422.
+        Login should accept any email string (lookup only, no re-validation)."""
+        resp = await test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "qa-admin@aetharis.test", "password": "QaTest2026!"},
+        )
+        # User doesn't exist -> 401, not 422 (schema validation should not reject .test TLD)
+        assert resp.status_code == 401
+
     async def test_login_inactive_user_returns_401(
         self, test_client: AsyncClient, test_session: AsyncSession, test_user: User
     ) -> None:
