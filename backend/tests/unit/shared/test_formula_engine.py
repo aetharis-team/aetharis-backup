@@ -8,6 +8,7 @@ import pytest
 
 from backend.shared.formula_engine import (
     MAX_EXPRESSION_LENGTH,
+    MAX_EXPONENT_VALUE,
     FormulaDefinition,
     FormulaEngine,
     FormulaEvaluationError,
@@ -126,6 +127,26 @@ class TestFormulaEngineSecurity:
         with pytest.raises(FormulaEvaluationError):
             engine.evaluate("x = 99", {"x": 1})
 
+    def test_regression_F173_large_exponent_rejected(self, engine: FormulaEngine) -> None:
+        """F-173: expressions with exponent literals > MAX_EXPONENT_VALUE are rejected."""
+        with pytest.raises(FormulaEvaluationError, match="Exponent too large"):
+            engine.evaluate("2**9999999", {})
+
+    def test_regression_F173_small_exponent_allowed(self, engine: FormulaEngine) -> None:
+        """F-173: exponents within bounds still work."""
+        result = engine.evaluate("2**10", {})
+        assert result == 1024
+
+    def test_regression_F173_exponent_at_limit(self, engine: FormulaEngine) -> None:
+        """F-173: exponent exactly at MAX_EXPONENT_VALUE is allowed."""
+        result = engine.evaluate(f"2**{MAX_EXPONENT_VALUE}", {})
+        assert result == 2**MAX_EXPONENT_VALUE
+
+    def test_regression_F173_exponent_above_limit(self, engine: FormulaEngine) -> None:
+        """F-173: exponent just above MAX_EXPONENT_VALUE is rejected."""
+        with pytest.raises(FormulaEvaluationError, match="Exponent too large"):
+            engine.evaluate(f"2**{MAX_EXPONENT_VALUE + 1}", {})
+
 
 # ---------------------------------------------------------------------------
 # FormulaEngine.evaluate -- erreurs
@@ -176,5 +197,11 @@ class TestFormulaEngineValidate:
         errors = engine.validate_expression("x" * (MAX_EXPRESSION_LENGTH + 1))
         assert len(errors) == 1
         assert "too long" in errors[0].lower()
+
+    def test_regression_F173_validate_large_exponent(self, engine: FormulaEngine) -> None:
+        """F-173: validate_expression also catches large exponents."""
+        errors = engine.validate_expression("2**9999999")
+        assert len(errors) == 1
+        assert "exponent too large" in errors[0].lower()
 
 

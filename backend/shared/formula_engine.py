@@ -6,6 +6,8 @@ to eliminate duplication.  Enriched types added for Phase 4.
 
 from __future__ import annotations
 
+import re
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -28,6 +30,19 @@ class FormulaDefinition:
 
 
 MAX_EXPRESSION_LENGTH = 500
+MAX_EXPONENT_VALUE = 1000
+EVAL_TIMEOUT_SECONDS = 2.0
+
+_EXPONENT_RE = re.compile(r"\*\*\s*(\d+)")
+
+
+def _check_exponent_bounds(expression: str) -> str | None:
+    """Return an error message if an exponent literal exceeds MAX_EXPONENT_VALUE."""
+    for match in _EXPONENT_RE.finditer(expression):
+        value = int(match.group(1))
+        if value > MAX_EXPONENT_VALUE:
+            return f"Exponent too large ({value} > {MAX_EXPONENT_VALUE})"
+    return None
 
 
 class FormulaEvaluationError(Exception):
@@ -43,11 +58,24 @@ class FormulaEngine:
             raise FormulaEvaluationError(
                 f"Expression too long ({len(expression)} > {MAX_EXPRESSION_LENGTH})"
             )
+        exp_err = _check_exponent_bounds(expression)
+        if exp_err:
+            raise FormulaEvaluationError(exp_err)
+
         interp = Interpreter(minimal=True)
         for name, val in variables.items():
             interp.symtable[name] = val
         interp.readonly_symbols = set(variables.keys())
-        result = interp(expression)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(interp, expression)
+            try:
+                result = future.result(timeout=EVAL_TIMEOUT_SECONDS)
+            except FuturesTimeoutError:
+                raise FormulaEvaluationError(
+                    "Expression evaluation timed out"
+                )
+
         if interp.error:
             msgs = [err.get_error()[1] for err in interp.error]
             raise FormulaEvaluationError("; ".join(msgs))
@@ -57,6 +85,9 @@ class FormulaEngine:
         """Dry-run pour verifier la syntaxe. Retourne les erreurs."""
         if len(expression) > MAX_EXPRESSION_LENGTH:
             return [f"Expression too long ({len(expression)} > {MAX_EXPRESSION_LENGTH})"]
+        exp_err = _check_exponent_bounds(expression)
+        if exp_err:
+            return [exp_err]
         interp = Interpreter(minimal=True)
         interp(expression)
         if interp.error:
