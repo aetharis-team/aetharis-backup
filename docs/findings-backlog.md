@@ -1,12 +1,10 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-09 (pipeline-12 -- 20 issues fixes). Sync refs: 2026-03-10 (11 findings resolves confirmes, refs old repo corriges, F-171/F-172 ajoutes)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-09 (pipeline-12 -- 20 issues fixes). Fix-only: 2026-03-10 (F-171/F-172, F-118, F-106, F-112 fixes)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
 | F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
-| F-112 | MOYEN | audit | Tests SQLite au lieu de PostgreSQL | backend/tests/conftest.py, pyproject.toml | #11 | 2026-02-19 |
-| F-106 | BAS | audit | Dead code : FORMULAS dicts test-only | backend/modules/*/formulas.py | #6 | 2026-02-19 |
 | F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 |
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 |
 | F-132 | BAS | dep | 8 updates mineures frontend | frontend/package.json | - | 2026-02-19 |
@@ -19,6 +17,8 @@
 | F-172 | React crash sur 422 - objet Pydantic rendu en JSX | extractErrorMessage() normalise detail Array en string | #64 | 2026-03-10 |
 | F-171 | /login admin retourne 422 au lieu de 401 | LoginRequest.email str (pas EmailStr) -- lookup seulement | #65 | 2026-03-10 |
 | F-118 | jsdom 25->28 (3 majors en retard) | jsdom 28.1.0, vitest 4 peer dep satisfait, 474 tests ok | - | 2026-03-10 |
+| F-112 | Tests SQLite au lieu de PostgreSQL | testcontainers PG + NullPool + truncate-at-setup + FK fixtures + remove anyio marks. 1508 tests passing | #11 | 2026-03-10 |
+| F-106 | Dead code : FORMULAS dicts test-only | FORMULAS dicts supprimes, tests migres vers SEED_FORMULAS | #6 | 2026-03-10 |
 | F-117 | ESLint 9.39.2 CVE chain (minimatch+ajv ReDoS) | FAUX POSITIF -- npm audit 0 vuln, CVEs patchees dans 3.1.5/6.14.0 | - | 2026-03-10 |
 | F-113 | Header findings-backlog.md desynchronise | Header corrige | #12 | 2026-03-10 |
 | F-111 | 10 fichiers audit bug-hunting a consolider | bug-hunting-summary-v1.md cree | #10 | 2026-03-10 |
