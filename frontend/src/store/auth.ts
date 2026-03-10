@@ -2,6 +2,17 @@ import { create, type StateCreator } from "zustand";
 import type { LoginResponse, UserResponse } from "@/shared/types/api";
 import { apiClient } from "@/api/client";
 
+type PydanticErrorItem = { msg: string };
+
+function extractErrorMessage(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    const first = detail[0] as Partial<PydanticErrorItem>;
+    if (typeof first?.msg === "string") return first.msg;
+  }
+  return "Login failed";
+}
+
 interface AuthState {
   user: UserResponse | null;
   accessToken: string | null;
@@ -71,10 +82,8 @@ export const useAuthStore = create<AuthStore>()(
         const { data: user } = await apiClient.get<UserResponse>("/auth/me");
         set({ user, isLoading: false });
       } catch (err: unknown) {
-        const message =
-          (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
-          "Login failed";
-        set({ isLoading: false, error: message });
+        const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+        set({ isLoading: false, error: extractErrorMessage(detail) });
       }
     },
 
@@ -89,10 +98,8 @@ export const useAuthStore = create<AuthStore>()(
         });
         set({ isLoading: false });
       } catch (err: unknown) {
-        const message =
-          (err as { response?: { data?: { detail?: string } } })?.response?.data?.detail ??
-          "Registration failed";
-        set({ isLoading: false, error: message });
+        const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
+        set({ isLoading: false, error: extractErrorMessage(detail) ?? "Registration failed" });
       }
     },
 

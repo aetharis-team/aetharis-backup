@@ -24,9 +24,14 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    """User login input."""
+    """User login input.
 
-    email: EmailStr
+    email is str (not EmailStr) intentionally: login is a DB lookup, not an
+    email format validation. Re-validating here would reject reserved TLDs
+    (e.g. .test, .local) used in QA environments, returning 422 instead of 401.
+    """
+
+    email: str
     password: str
 
 

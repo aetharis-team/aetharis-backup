@@ -1,34 +1,36 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-09 (pipeline-12 -- 20 issues fixes)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-09 (pipeline-12 -- 20 issues fixes). Sync refs: 2026-03-10 (11 findings resolves confirmes, refs old repo corriges, F-171/F-172 ajoutes)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
-| F-159 | INFO | frontend | console.debug en DEV guard (acceptable) | frontend/src/shared/utils/apiInterceptor.ts | - | 2026-03-07 |
-| F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
-| F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 |
-| F-023 | BAS | GitHub | React 19 migration (bloque par resium) | frontend/package.json | #9 | 2026-02-15 |
+| F-171 | HAUT | chrome-qa | /login admin retourne 422 au lieu de 401 | backend/api/v1/auth/ | #65 | 2026-03-10 |
+| F-172 | HAUT | chrome-qa | React crash sur 422 - objet Pydantic rendu en JSX | frontend/src/core/auth/Login.tsx | #64 | 2026-03-10 |
 | F-117 | HAUT | dep | ESLint 9.39.2 CVE chain (minimatch+ajv ReDoS) | frontend/package.json | - | 2026-02-19 |
 | F-118 | HAUT | dep | jsdom 25->28 (3 majors en retard) | frontend/package.json | - | 2026-02-19 |
+| F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
+| F-112 | MOYEN | audit | Tests SQLite au lieu de PostgreSQL | backend/tests/conftest.py, pyproject.toml | #11 | 2026-02-19 |
+| F-106 | BAS | audit | Dead code : FORMULAS dicts test-only | backend/modules/*/formulas.py | #6 | 2026-02-19 |
+| F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 |
+| F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 |
 | F-132 | BAS | dep | 8 updates mineures frontend | frontend/package.json | - | 2026-02-19 |
 | F-133 | BAS | dep | Updates patch/minor backend | requirements.txt | - | 2026-02-19 |
-| F-101 | BAS | audit | Dead code : TokenResponse legacy | backend/core/schemas.py | #87 | 2026-02-19 |
-| F-102 | BAS | audit | Dead code : ApiKeyCreate + ApiKeyResponse | backend/core/schemas.py | #87 | 2026-02-19 |
-| F-103 | BAS | audit | Dead code : UsageTracker.check_quota() | backend/core/usage.py | #88 | 2026-02-19 |
-| F-104 | BAS | audit | Dead code : ModuleRegistry.list_modules() | backend/core/module_registry.py | #88 | 2026-02-19 |
-| F-105 | BAS | audit | Dead code : stubs formula engine Phase 4 | backend/shared/formula_engine.py | #89 | 2026-02-19 |
-| F-106 | BAS | audit | Dead code : FORMULAS dicts test-only | backend/modules/*/formulas.py | #89 | 2026-02-19 |
-| F-107 | BAS | audit | Dead code : composant FormulaPreview | frontend/src/shared/components/FormulaPreview.tsx | #90 | 2026-02-19 |
-| F-108 | BAS | audit | Import inconsistant FormulaDefinition | backend/modules/discovery_engine/formulas.py | #91 | 2026-02-19 |
-| F-109 | BAS | audit | Vestiges disque : node_modules, egg-info, dist, .gitkeep | (racine + frontend/) | #92 | 2026-02-19 |
-| F-110 | MOYEN | audit | Modifs locales non commitees docker-compose + vite.config | docker-compose.yml, frontend/vite.config.ts | #93 | 2026-02-19 |
-| F-111 | BAS | audit | 10 fichiers audit bug-hunting a consolider | docs/audits/security/ | #94 | 2026-02-19 |
-| F-112 | MOYEN | audit | Tests SQLite au lieu de PostgreSQL | backend/tests/conftest.py, pyproject.toml | #95 | 2026-02-19 |
-| F-113 | BAS | audit | Header findings-backlog.md desynchronise | docs/findings-backlog.md | #96 | 2026-02-19 |
+| F-159 | INFO | frontend | console.debug en DEV guard (acceptable) | frontend/src/shared/utils/apiInterceptor.ts | - | 2026-03-07 |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| F-113 | Header findings-backlog.md desynchronise | Header corrige | #12 | 2026-03-10 |
+| F-111 | 10 fichiers audit bug-hunting a consolider | bug-hunting-summary-v1.md cree | #10 | 2026-03-10 |
+| F-110 | Modifs locales non commitees docker-compose + vite.config | git status clean, aucune modif locale | - | 2026-03-10 |
+| F-109 | Vestiges disque : egg-info, dist, .gitkeep | egg-info et dist supprimes | #9 | 2026-03-10 |
+| F-108 | Import inconsistant FormulaDefinition | Import corrige | #8 | 2026-03-10 |
+| F-107 | Dead code : composant FormulaPreview | FormulaPreview.tsx supprime | #7 | 2026-03-10 |
+| F-105 | Dead code : stubs formula engine Phase 4 | ParameterSpec/EnrichedFormulaDefinition/evaluate_formula supprimes | #6 | 2026-03-10 |
+| F-104 | Dead code : ModuleRegistry.list_modules() | Methode supprimee | #5 | 2026-03-10 |
+| F-103 | Dead code : UsageTracker.check_quota() | Methode supprimee | #5 | 2026-03-10 |
+| F-102 | Dead code : ApiKeyCreate + ApiKeyResponse | Schemas supprimes | #4 | 2026-03-10 |
+| F-101 | Dead code : TokenResponse legacy | Schema supprime | #4 | 2026-03-10 |
 | ISSUE-17 | consented_at/role/is_active ORM mismatch | Mapped[datetime\|None] + server_default | #17 | 2026-03-09 |
 | ISSUE-18 | FK rule_id sans ondelete CASCADE | ondelete=CASCADE + migration 010 + lazy=select | #18 | 2026-03-09 |
 | ISSUE-19 | Session dirty apres IntegrityError + race _ensure_rule_in_db | rollback + optimistic insert fallback SELECT | #19 | 2026-03-09 |
