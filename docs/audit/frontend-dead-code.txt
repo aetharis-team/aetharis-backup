@@ -1,0 +1,20 @@
+Unused dependencies (1)
+package.json: @vitest/coverage-v8
+Unused devDependencies (1)
+package.json: dependency-cruiser
+Unlisted dependencies (1)
+eslint.config.js: @eslint/js
+Unused exports (7)
+src/api/formulas.ts: previewFormula
+src/api/hooks/useAdminFormulas.ts: adminFormulaKeys
+src/core/admin/api.ts: useClearCache
+src/core/i18n/i18n.ts: default
+src/modules/discovery-engine/api.ts: usePOI, useDeletePOI
+src/shared/components/index.ts: ParameterSlider
+src/test/test-utils.tsx: createTestQueryClient, waitFor, within
+Unused exported types (5)
+src/api/formulas.ts: FormulaListResponse, UserFormulaOverrideResponse, FormulaPreviewResponse, FormulaVersionResponse, FormulaVersionListResponse
+src/modules/cosmic-queries/hooks/useAladinViewer.ts: AladinStatus
+src/modules/cosmic-queries/types.ts: SkyViewState
+src/modules/discovery-engine/types.ts: BatchPOIItem
+src/shared/types/api.ts: LoginRequest, RegisterRequest, ApiError
