@@ -29,5 +29,13 @@ jobs:
 
       - run: npm ci
       - run: npx vitest run
-      # TODO: re-enable build once pre-existing TS errors are fixed
-      # - run: npm run build
+      - run: npm run build
+      - name: TS suppression baseline
+        run: |
+          count=$(grep -rn "@ts-expect-error\|@ts-ignore" src/ --include="*.ts" --include="*.tsx" | grep -v ".test." | wc -l)
+          baseline=0
+          echo "ts suppression count = $count (baseline = $baseline)"
+          if [ "$count" -gt "$baseline" ]; then
+            echo "::error::TS suppression baseline exceeded: $count > $baseline"
+            exit 1
+          fi
