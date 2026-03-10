@@ -129,6 +129,8 @@ async def toggle_rule(
     rule = await svc.get_rule(rule_id)
     if not rule:
         raise NotFoundError("Rule not found")
+    if rule.user_id is None and user.role != "admin":
+        raise NotFoundError("Rule not found")
     if rule.user_id is not None and rule.user_id != user.id:
         raise NotFoundError("Rule not found")
     new_state = await svc.toggle_rule(rule_id)
@@ -202,7 +204,8 @@ async def scan_region(
     try:
         anomaly_result = anomaly_svc.analyze_crossmatch_data(data)
     except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=422, detail=f"Invalid scan data: {exc}") from exc
+        logger.warning("Invalid scan data: %s", exc)
+        raise HTTPException(status_code=422, detail="Invalid scan data") from exc
     source_anomalies = anomaly_result.get("source_anomalies", {})
 
     # Convert to anomalies_by_source format
@@ -431,7 +434,7 @@ async def interpret_poi(
         return InterpretResponse(success=True, interpretation=interpretation)
     except Exception as exc:
         logger.warning("Interpretation failed for POI %s: %s", poi_id, exc)
-        return InterpretResponse(success=False, error=str(exc))
+        return InterpretResponse(success=False, error="Interpretation failed")
 
 
 @router.delete("/pois/{poi_id}", status_code=204)

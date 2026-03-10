@@ -14,7 +14,8 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
-from backend.core.security import create_access_token
+from backend.core.models import User, UserRole
+from backend.core.security import create_access_token, hash_password
 from backend.shared.cache import RedisCache
 
 
@@ -60,4 +61,25 @@ async def de_client(de_app: FastAPI) -> AsyncGenerator[AsyncClient, None]:
 def de_auth_headers(test_user) -> dict[str, str]:
     settings = get_settings()
     token = create_access_token(test_user.email, settings.secret_key)
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+async def de_admin_user(test_session: AsyncSession) -> User:
+    """Create an ADMIN user in the DB."""
+    user = User(
+        email="de_admin@example.com",
+        hashed_password=hash_password("testpass123"),
+        role=UserRole.ADMIN,
+    )
+    test_session.add(user)
+    await test_session.commit()
+    await test_session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def de_admin_headers(de_admin_user) -> dict[str, str]:
+    settings = get_settings()
+    token = create_access_token(de_admin_user.email, settings.secret_key)
     return {"Authorization": f"Bearer {token}"}
