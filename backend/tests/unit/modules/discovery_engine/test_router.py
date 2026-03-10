@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.core.base_module import ModuleTier
 
 if TYPE_CHECKING:
+    from fastapi import FastAPI
     from httpx import AsyncClient
 
 MODULE_PREFIX = "/api/v1/modules/discovery-engine"
@@ -543,44 +544,42 @@ class TestRegressionF179InterpretLeak:
     """F-179: interpret_poi must not leak internal exception details."""
 
     async def test_regression_f179_interpret_error_returns_generic_message(
-        self, de_client: AsyncClient, de_auth_headers
+        self, de_app: FastAPI, de_client: AsyncClient, de_auth_headers, test_user
     ):
         """When LLM raises an exception, the response must not contain internal details."""
+        from backend.core.deps import get_current_user
+
         fake_poi_id = uuid.uuid4()
 
         mock_poi = MagicMock()
-        mock_poi.user_id = uuid.UUID("00000000-0000-0000-0000-000000000000")
+        mock_poi.user_id = test_user.id
 
-        with (
-            patch(
-                "backend.modules.discovery_engine.poi_service.POIService.get_poi",
-                new_callable=AsyncMock,
-                return_value=mock_poi,
-            ),
-            patch(
-                "backend.core.deps.get_current_user",
-            ) as mock_get_user,
-            patch(
-                "backend.shared.llm.client.create_llm_client",
-                side_effect=ConnectionError("Connection refused to http://internal-llm:8080/v1"),
-            ),
-        ):
-            mock_user = MagicMock()
-            mock_user.id = mock_poi.user_id
-            mock_user.email = "testuser@example.com"
-            mock_user.role = "user"
-            mock_get_user.return_value = mock_user
+        de_app.dependency_overrides[get_current_user] = lambda: test_user
 
-            resp = await de_client.post(
-                f"{MODULE_PREFIX}/pois/{fake_poi_id}/interpret",
-                headers=de_auth_headers,
-            )
-            assert resp.status_code == 200
-            data = resp.json()
-            assert data["success"] is False
-            assert "internal-llm" not in data.get("error", "")
-            assert "8080" not in data.get("error", "")
-            assert data["error"] == "Interpretation failed"
+        try:
+            with (
+                patch(
+                    "backend.modules.discovery_engine.poi_service.POIService.get_poi",
+                    new_callable=AsyncMock,
+                    return_value=mock_poi,
+                ),
+                patch(
+                    "backend.shared.llm.client.create_llm_client",
+                    side_effect=ConnectionError("Connection refused to http://internal-llm:8080/v1"),
+                ),
+            ):
+                resp = await de_client.post(
+                    f"{MODULE_PREFIX}/pois/{fake_poi_id}/interpret",
+                    headers=de_auth_headers,
+                )
+                assert resp.status_code == 200
+                data = resp.json()
+                assert data["success"] is False
+                assert "internal-llm" not in data.get("error", "")
+                assert "8080" not in data.get("error", "")
+                assert data["error"] == "Interpretation failed"
+        finally:
+            de_app.dependency_overrides.pop(get_current_user, None)
 
 
 # -- Regression: F-180 (scan_region error info leak) -------------------------
