@@ -89,7 +89,12 @@ class FormulaEngine:
         if exp_err:
             return [exp_err]
         interp = Interpreter(minimal=True)
-        interp(expression)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future = pool.submit(interp, expression)
+            try:
+                future.result(timeout=EVAL_TIMEOUT_SECONDS)
+            except FuturesTimeoutError:
+                return ["Expression validation timed out"]
         if interp.error:
             return [err.get_error()[1] for err in interp.error]
         return []
