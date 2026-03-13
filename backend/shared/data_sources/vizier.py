@@ -174,8 +174,11 @@ class VizierSource:
             if stale is not None:
                 logger.warning(f"Using stale cache for {catalog}")
                 return pd.DataFrame(stale)
-            logger.warning(f"Falling back to mock data for {catalog} (no cache, error: {e})")
-            return _generate_mock_data(catalog, ra, dec, limit)
+            from backend.core.exceptions import ServiceUnavailableError
+
+            raise ServiceUnavailableError(
+                f"VizieR temporarily unavailable for catalog '{catalog}'"
+            ) from e
 
     async def _query_vizier(self, query_func: partial[pd.DataFrame]) -> pd.DataFrame:
         """Run a sync astroquery call in a thread."""

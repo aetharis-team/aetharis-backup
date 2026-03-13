@@ -556,12 +556,16 @@ class TestResolveObjectName:
 
 
 class TestNonConnectionErrorFallback:
-    async def test_non_connection_error_returns_mock_data(self, vizier: VizierSource) -> None:
+    async def test_regression_F182_no_cache_raises_unavailable(
+        self, vizier: VizierSource
+    ) -> None:
+        """F-182: VizieR down + no stale cache must raise, not return mock data."""
+        from backend.core.exceptions import ServiceUnavailableError
+
         with patch.object(vizier, "_query_vizier") as mock_q:
             mock_q.side_effect = RuntimeError("parse error")
-            result = await vizier.query_gaia(180.0, 45.0)
-        assert isinstance(result, pd.DataFrame)
-        assert not result.empty
+            with pytest.raises(ServiceUnavailableError, match="VizieR temporarily unavailable"):
+                await vizier.query_gaia(180.0, 45.0)
 
 
 class TestMockFallback:
