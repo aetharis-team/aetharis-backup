@@ -248,6 +248,7 @@ async def scan_region(
             await db.rollback()
             logger.debug("Skipping duplicate POI %s", pr.source_id)
         except Exception:
+            await db.rollback()
             logger.error("Failed to create POI %s: %s", pr.source_id, pr, exc_info=True)
 
     return ScanResponse(
@@ -359,6 +360,10 @@ async def batch_create_pois(
         if rule_id is None:
             db_rule = await _ensure_rule_in_db(svc, item.rule_id, item.rule_name, user.id)
             rule_id = db_rule.id
+        else:
+            rule = await svc.get_rule(rule_id)
+            if rule and rule.user_id is not None and rule.user_id != user.id:
+                raise HTTPException(status_code=403, detail="Not allowed to use this rule")
 
         try:
             await svc.create_poi(
@@ -374,6 +379,7 @@ async def batch_create_pois(
             )
             created += 1
         except Exception:
+            await db.rollback()
             logger.error("Failed to create POI %s: %s", item.source_id, item, exc_info=True)
             failed += 1
 

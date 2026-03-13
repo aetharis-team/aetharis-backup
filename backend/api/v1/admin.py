@@ -259,6 +259,11 @@ async def get_cache_stats(
     return CacheStatsResponse(**stats, key_count=key_count)
 
 
+_VALID_CACHE_SOURCES = frozenset(
+    {"celestrak", "spacetrack", "vizier", "simbad", "vsx", "health"}
+)
+
+
 @router.post("/cache/clear/{source}", status_code=status.HTTP_204_NO_CONTENT)
 async def clear_cache(
     source: str,
@@ -266,6 +271,11 @@ async def clear_cache(
     cache: RedisCache = Depends(get_cache),
 ) -> None:
     """Purge all cached entries for a given source."""
+    if source not in _VALID_CACHE_SOURCES:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid cache source. Valid: {', '.join(sorted(_VALID_CACHE_SOURCES))}",
+        )
     await cache.delete_pattern(source, "*")
     logger.info("AUDIT: action=cache_clear admin=%s source=%s", admin.email, source)
 

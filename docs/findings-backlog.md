@@ -1,9 +1,17 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-10 (security-only -- 8 findings, 8 fixes). Previous: 2026-03-10 fix-only (F-171/F-172, F-118, F-106, F-112)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-13 (full pipeline -- 45 findings, 42 actionable). Previous: 2026-03-10 (security-only -- 8 findings, 8 fixes)
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
+| F-183 | HAUT | arch | Import direct cross-module : discovery_engine/router -> cosmic_queries/AnomalySe | backend/modules/discovery_engine/router.py:167 | - | 2026-03-13 |
+| F-188 | MOYEN | owasp | Rate limit utilise IP TCP directe -- en prod Docker, tous les clients partagent  | backend/core/middleware.py:225 | - | 2026-03-13 |
+| F-189 | MOYEN | owasp | Aucun lockout par compte -- rate limit IP uniquement (5/min), contournable par r | backend/api/v1/auth.py:93 | - | 2026-03-13 |
+| F-190 | MOYEN | arch | Router execute SQLAlchemy direct (select/add/commit/delete) sans couche service | backend/modules/cosmic_queries/router.py:269-354 | - | 2026-03-13 |
+| F-191 | MOYEN | arch | Router effectue calculs orbitaux sgp4/propagation en appelant shared/ directemen | backend/modules/launch_risk/router.py:349-354 | - | 2026-03-13 |
+| F-192 | MOYEN | arch | 12 imports distincts dans le router (sgp4 + backend.core x2 + backend.modules x3 | backend/modules/launch_risk/router.py | - | 2026-03-13 |
+| F-199 | BAS | arch | Pas de service.py standard -- deviation non documentee | backend/modules/discovery_engine/ | - | 2026-03-13 |
+| F-200 | BAS | arch | Inline style rotation evitable avec Tailwind | frontend/src/modules/cosmic-queries/components/SkyViewPanel.tsx:137 | - | 2026-03-13 |
 | F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
 | F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 |
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 |
@@ -14,6 +22,27 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| F-181 | await db.rollback() dans generic except scan_region | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-185 | await db.rollback() dans generic except batch_create_pois | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-186 | IDOR check: verif ownership rule_id avant creation POI | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-187 | Warning logger si secret_key default en env non-dev | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-193 | Regeneration requirements-ci.txt depuis venv (9 stales suppr | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-194 | min_length=12 password (NIST SP800-63B) | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-195 | Audit log login_failed avec email | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-196 | Sanitisation X-Request-ID (control chars + max 64) | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-197 | Field(max_length) sur ClientError (message, stack, url, type | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-198 | Allowlist sources valides pour cache clear | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-201 | openai supprime de requirements-ci.txt | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-202 | passlib+types-passlib supprimes de requirements-ci.txt | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-203 | types-PyJWT supprime de requirements-ci.txt | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-204 | types-cryptography+pyasn1+rsa+distro+jiter supprimes | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-220 | Dead type LoginRequest supprime de api.ts | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-221 | Dead type RegisterRequest supprime de api.ts | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-222 | Dead type ApiError supprime de api.ts | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-223 | Dead type SkyViewState supprime de cosmic-queries/types.ts | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-225 | Dead type BatchPOIItem supprime de discovery-engine/types.ts | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-182 | Deja corrige: ServiceUnavailableError quand VizieR down + pa | Pipeline fix 2026-03-13 | - | 2026-03-13 |
+| F-184 | Deja corrige: ThreadPoolExecutor + timeout dans validate_exp | Pipeline fix 2026-03-13 | - | 2026-03-13 |
 | F-180 | scan_region error leak dans detail HTTP | Message statique "Invalid scan data" + logger.warning | - | 2026-03-10 |
 | F-179 | LLM exception leak dans interpret_poi | Message generique "Interpretation failed" + logger.warning | - | 2026-03-10 |
 | F-178 | Preset toggle bypass (non-admin peut toggler presets globaux) | Guard admin role pour regles preset (user_id=None) | - | 2026-03-10 |

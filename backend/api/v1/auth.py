@@ -91,6 +91,7 @@ async def login(
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
     if not user or not user.is_active or not verify_password(body.password, user.hashed_password):
+        logger.warning("AUDIT: action=login_failed email=%s", body.email)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     refresh_token = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, refresh_token)

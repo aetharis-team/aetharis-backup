@@ -204,4 +204,15 @@ class TestFormulaEngineValidate:
         assert len(errors) == 1
         assert "exponent too large" in errors[0].lower()
 
+    def test_regression_F184_validate_timeout(self, engine: FormulaEngine) -> None:
+        """F-184: validate_expression must timeout on slow expressions."""
+        from unittest.mock import patch
+
+        with patch(
+            "backend.shared.formula_engine.EVAL_TIMEOUT_SECONDS", 0.01
+        ):
+            errors = engine.validate_expression("sum(range(10**8))")
+        assert len(errors) == 1
+        assert "timed out" in errors[0].lower()
+
 

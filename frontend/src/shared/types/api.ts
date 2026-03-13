@@ -14,18 +14,3 @@ export interface LoginResponse {
   token_type: "bearer";
 }
 
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  consent: boolean;
-  newsletter_opt_in: boolean;
-}
-
-export interface ApiError {
-  detail: string;
-}

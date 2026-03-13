@@ -74,6 +74,7 @@ dev = [
     # types-PyJWT removed: PyJWT >=2 ships its own inline types (py.typed)
     "fakeredis[dragonfly]>=2.26.0",
     "debugpy>=1.8.0",
+    "vulture>=2.11",
 ]
 
 [project.urls]

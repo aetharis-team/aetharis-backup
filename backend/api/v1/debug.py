@@ -6,7 +6,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.core.config import get_settings
 from backend.core.deps import get_current_user
@@ -22,15 +22,15 @@ logger = logging.getLogger(__name__)
 class ClientError(BaseModel):
     """Client-side error report from the frontend."""
 
-    message: str
-    source: str | None = None
+    message: str = Field(max_length=500)
+    source: str | None = Field(default=None, max_length=500)
     lineno: int | None = None
     colno: int | None = None
-    stack: str | None = None
-    type: str  # "error" | "unhandledrejection"
-    timestamp: str
-    url: str
-    userAgent: str
+    stack: str | None = Field(default=None, max_length=2000)
+    type: str = Field(max_length=50)  # "error" | "unhandledrejection"
+    timestamp: str = Field(max_length=100)
+    url: str = Field(max_length=500)
+    userAgent: str = Field(max_length=500)
 
 
 @router.post("/client-errors", status_code=204)

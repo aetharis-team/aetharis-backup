@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 import uuid
 from typing import TYPE_CHECKING, Any
@@ -32,7 +33,8 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
     """Inject X-Request-ID header, populate ContextVar and request.state."""
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        request_id = request.headers.get("x-request-id") or str(uuid.uuid4())
+        raw_id = request.headers.get("x-request-id") or ""
+        request_id = re.sub(r"[\r\n\x00-\x1f]", "", raw_id)[:64] or str(uuid.uuid4())
         request.state.correlation_id = request_id
         token = correlation_id_var.set(request_id)
         try:
