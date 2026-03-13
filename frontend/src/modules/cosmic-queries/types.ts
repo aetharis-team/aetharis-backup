@@ -137,9 +137,3 @@ export interface SourceAnomalyInfo {
 
 export type SurveyId = "P/DSS2/color" | "P/2MASS/color";
 
-export interface SkyViewState {
-  isOpen: boolean;
-  height: number;
-  survey: SurveyId;
-  showAnomaliesOnly: boolean;
-}

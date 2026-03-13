@@ -1,7 +1,10 @@
 """Centralized configuration using Pydantic Settings v2."""
 
+import logging
 from functools import lru_cache
 from typing import Literal
+
+logger = logging.getLogger(__name__)
 
 from pydantic import computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -72,6 +75,9 @@ class Settings(BaseSettings):
                 raise ValueError("Secret key must be changed in production")
             if len(self.secret_key) < 32:
                 raise ValueError("Secret key must be at least 32 characters in production")
+        elif self.app_env != "development":
+            if self.secret_key == "dev-secret-change-in-production":
+                logger.warning("SECURITY: using default secret_key in %s environment", self.app_env)
         return self
 
     @model_validator(mode="after")

@@ -35,17 +35,6 @@ export interface StatusUpdateRequest {
   notes?: string;
 }
 
-export interface BatchPOIItem {
-  source_id: string;
-  ra: number;
-  dec: number;
-  rule_id: string;
-  rule_name: string;
-  score: number;
-  source_data: Record<string, unknown>;
-  anomalies: Record<string, unknown>[];
-}
-
 // -- Response types ----------------------------------------------------------
 
 export interface ExternalMatch {
