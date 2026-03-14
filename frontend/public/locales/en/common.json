@@ -1,6 +1,7 @@
 {
   "nav": {
     "admin": "Admin",
+    "apiDocs": "API Docs",
     "settings": "Settings",
     "logout": "Logout"
   },

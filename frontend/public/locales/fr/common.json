@@ -1,6 +1,7 @@
 {
   "nav": {
     "admin": "Admin",
+    "apiDocs": "Docs API",
     "settings": "Parametres",
     "logout": "Deconnexion"
   },

@@ -12,6 +12,7 @@ import {
   Lock,
   Shield,
   Settings,
+  BookOpen,
   type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -44,6 +45,14 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
   const userEmail = useAuthStore((s) => s.user?.email);
   const isAdmin = useAuthStore((s) => s.isAdmin);
   const [hoveredModule, setHoveredModule] = useState<string | null>(null);
+
+  const apiDocsUrl = (() => {
+    const base = import.meta.env.VITE_API_BASE_URL as string | undefined;
+    if (base) {
+      return base.replace(/\/api\/v1\/?$/, "") + "/docs";
+    }
+    return "/docs";
+  })();
 
   const handleToggle = useCallback(() => onToggle(), [onToggle]);
   useKeyboard("[", handleToggle);
@@ -140,6 +149,22 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
           {!collapsed && <span>{t("nav.settings")}</span>}
         </button>
       </div>
+
+      {/* API Docs link (dev only) */}
+      {import.meta.env.DEV && (
+        <div className="px-2">
+          <a
+            href={apiDocsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("nav.apiDocs")}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-text-secondary transition-colors hover:bg-slate hover:text-text-primary"
+          >
+            <BookOpen size={20} />
+            {!collapsed && <span>{t("nav.apiDocs")}</span>}
+          </a>
+        </div>
+      )}
 
       {/* Admin link */}
       {isAdmin && (
