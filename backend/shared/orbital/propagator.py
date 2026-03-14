@@ -60,7 +60,7 @@ def _propagate_sync(
     end = now + timedelta(hours=hours_ahead)
 
     while current <= end:
-        jd, fr = _datetime_to_jd(current)
+        jd, fr = datetime_to_jd(current)
         e, r, v = sat.sgp4(jd, fr)
 
         if e != 0:
@@ -68,7 +68,7 @@ def _propagate_sync(
             current += timedelta(minutes=step_minutes)
             continue
 
-        lat, lon, alt_km = _teme_to_geodetic(r, current)
+        lat, lon, alt_km = teme_to_geodetic(r, current)
         velocity_km_s = math.sqrt(v[0] ** 2 + v[1] ** 2 + v[2] ** 2)
 
         results.append(
@@ -129,7 +129,7 @@ def _check_visibility_sync(
 
     sat = Satrec.twoline2rv(tle_line1, tle_line2, WGS84)
     now = datetime.now(UTC)
-    jd, fr = _datetime_to_jd(now)
+    jd, fr = datetime_to_jd(now)
     e, r, _v = sat.sgp4(jd, fr)
 
     if e != 0:
@@ -185,7 +185,7 @@ def _check_visibility_sync(
     }
 
 
-def _datetime_to_jd(dt: datetime) -> tuple[float, float]:
+def datetime_to_jd(dt: datetime) -> tuple[float, float]:
     """Convert datetime to Julian Date (jd, fraction) for sgp4."""
     jd_base = (
         367 * dt.year
@@ -198,7 +198,7 @@ def _datetime_to_jd(dt: datetime) -> tuple[float, float]:
     return jd_base, fr
 
 
-def _teme_to_geodetic(
+def teme_to_geodetic(
     r_teme_km: tuple[float, float, float],
     dt: datetime,
 ) -> tuple[float, float, float]:

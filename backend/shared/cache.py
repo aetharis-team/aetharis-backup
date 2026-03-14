@@ -21,7 +21,7 @@ class RedisCache:
     TTL is set to 2x the logical TTL.
     """
 
-    def __init__(self, redis: Redis, prefix: str = "aetharis") -> None:  # type: ignore[type-arg]
+    def __init__(self, redis: Redis, prefix: str = "aetharis") -> None:  # type: ignore[type-arg]  # redis-py generic not fully typed
         self._redis = redis
         self._prefix = prefix
         self._hits = 0

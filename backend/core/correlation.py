@@ -17,5 +17,5 @@ class CorrelationIdFilter(logging.Filter):
     """Inject correlation_id from contextvars into every log record."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        record.correlation_id = get_correlation_id()  # type: ignore[attr-defined]
+        record.correlation_id = get_correlation_id()  # type: ignore[attr-defined]  # LogRecord extended dynamically
         return True

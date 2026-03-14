@@ -1,7 +1,7 @@
 """Tests for POIService -- CRUD, batch, filtering, stats, rules, external."""
 
 import uuid
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy.exc import DataError

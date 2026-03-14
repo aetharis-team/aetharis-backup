@@ -7,7 +7,7 @@ import re
 import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 
 from backend.core.config import get_settings
 from backend.core.exceptions import ConflictError
@@ -224,16 +224,16 @@ class CatalogService:
         settings = get_settings()
         max_active = settings.history_max_active_entries
 
-        # Count active (non-archived) entries for this user
-        count_result = await self._db.execute(
-            select(func.count())
-            .select_from(QueryHistory)
+        # Lock active rows to prevent concurrent over-insertion
+        active_rows = await self._db.execute(
+            select(QueryHistory)
             .where(
                 QueryHistory.user_id == user_id,
                 QueryHistory.is_archived == False,  # noqa: E712
             )
+            .with_for_update()
         )
-        active_count = count_result.scalar_one()
+        active_count = len(active_rows.all())
 
         if active_count >= max_active:
             # Find the oldest non-archived, non-favorite entry
@@ -246,6 +246,7 @@ class CatalogService:
                 )
                 .order_by(QueryHistory.created_at.asc())
                 .limit(1)
+                .with_for_update()
             )
             oldest = oldest_result.scalar_one_or_none()
 

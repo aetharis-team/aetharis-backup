@@ -164,7 +164,7 @@ async def scan_region(
     cache: RedisCache = Depends(get_cache),
 ) -> ScanResponse:
     """Scan a sky region for Points of Interest."""
-    from backend.modules.cosmic_queries.anomaly_service import AnomalyService
+    from backend.shared.anomaly_service import AnomalyService
     from backend.shared.data_sources.vizier import VizierSource
 
     vizier = VizierSource(cache=cache)

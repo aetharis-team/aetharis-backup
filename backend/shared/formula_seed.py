@@ -1,7 +1,7 @@
 """Seed data for the 26 shared formulas.
 
 Default values match EXACTLY the magic numbers currently hardcoded in:
-- backend/modules/cosmic_queries/anomaly_service.py
+- backend/shared/anomaly_service.py
 - backend/modules/launch_risk/service.py
 - backend/modules/discovery_engine/rules_service.py
 """

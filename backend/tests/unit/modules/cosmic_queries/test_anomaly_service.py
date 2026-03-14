@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from backend.modules.cosmic_queries.anomaly_service import (
+from backend.shared.anomaly_service import (
     Anomaly,
     AnomalyService,
     AnomalyType,

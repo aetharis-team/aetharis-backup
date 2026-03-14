@@ -11,7 +11,7 @@ import asyncio
 import contextlib
 import logging
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -32,10 +32,6 @@ DEFAULT_CACHE_TTL = 21600  # 6h in seconds
 _RETRYABLE_STATUS = (502, 503, 504)
 _MAX_RETRIES = 2
 _RETRY_DELAY = 1.0
-
-# Single-flight locks to prevent thundering herd
-_flight_locks: dict[str, asyncio.Lock] = {}
-_flight_lock = asyncio.Lock()
 
 TLE_CATEGORIES: dict[str, str] = {
     "stations": "Stations spatiales (ISS, Tiangong)",
@@ -62,6 +58,10 @@ _CATEGORY_MAP: dict[str, str] = {
     "galileo": "galileo",
     "debris": "cosmos-2251-debris",
 }
+
+# Single-flight locks to prevent thundering herd (pre-populated to avoid race on first access)
+_flight_locks: dict[str, asyncio.Lock] = {k: asyncio.Lock() for k in _CATEGORY_MAP}
+_flight_lock = asyncio.Lock()
 
 
 @dataclass
@@ -92,7 +92,7 @@ def parse_tle_epoch(epoch_str: str) -> datetime | None:
         year_2digit = int(epoch_str[:2])
         day_of_year = float(epoch_str[2:])
         year = 2000 + year_2digit if year_2digit < 57 else 1900 + year_2digit
-        base = datetime(year, 1, 1)
+        base = datetime(year, 1, 1, tzinfo=UTC)
         return base + timedelta(days=day_of_year - 1)
     except (ValueError, IndexError):
         return None

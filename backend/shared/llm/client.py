@@ -251,7 +251,7 @@ def extract_json(content: str) -> dict | None:
                 content = content[4:]
 
     try:
-        result: dict | None = json.loads(content.strip())  # type: ignore[assignment]
+        result: dict | None = json.loads(content.strip())  # type: ignore[assignment]  # json.loads returns Any, narrowed by caller
         return result
     except json.JSONDecodeError:
         logger.warning(
