@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (12 issues Globe 3D, 12 fixed). Previous fix-only: 2026-03-14 (11 issues Nav/Shared, 11 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (8 issues Cosmic Queries, 8 fixed). Previous fix-only: 2026-03-14 (12 issues Globe 3D, 12 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
 ## Open (all deferred post-deadline 2026-03-17)
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
@@ -23,6 +23,14 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| ISSUE-103 | Donnees inutilisees (result_summary, LLM provider/model) | result_summary wired to save_query_history + LLM status display | #103 | 2026-03-14 |
+| ISSUE-102 | Metadata catalogues fetchees non affichees | CatalogSelector renders bands, wavelength, coverage | #102 | 2026-03-14 |
+| ISSUE-101 | Historique queries incomplet | Search, pagination, delete, rename + 2 backend endpoints | #101 | 2026-03-14 |
+| ISSUE-100 | Aladin viewer appauvri | 5 surveys, 5 projections, coordinate grid toggle | #100 | 2026-03-14 |
+| ISSUE-99 | Rayon recherche input au lieu de slider | Log-scale slider + unit display (arcsec/arcmin/deg) | #99 | 2026-03-14 |
+| ISSUE-97 | Panel details source absent | SourceDetailPanel sidebar (coords, magnitudes, anomalies) | #97 | 2026-03-14 |
+| ISSUE-95 | Reglages detection anomalies absents | Sigma slider (2-5) + 4 type toggles, backend already parametric | #95 | 2026-03-14 |
+| ISSUE-94 | Selecteur limite sources absent | Slider 10-10000 replaces hardcoded 500 | #94 | 2026-03-14 |
 | ISSUE-123 | object_count + WebGL messages non geres | object_count surfaced in UI + WebGL i18n | #123 | 2026-03-14 |
 | ISSUE-122 | Filtres rapides via categories | Quick filter buttons ISS/GPS/Weather | #122 | 2026-03-14 |
 | ISSUE-121 | Filtrage type objet (categorie vs type generique) | Object type filter Payload/Debris/Rocket Body + backend | #121 | 2026-03-14 |
