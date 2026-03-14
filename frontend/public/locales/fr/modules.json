@@ -33,6 +33,7 @@
       "noAnomalies": "Aucune anomalie detectee.",
       "interpret": "Interpreter",
       "interpretUnavailable": "Interpretation IA non configuree",
+      "interpretError": "Echec de l'interpretation. Veuillez reessayer.",
       "source": "Source :",
       "types": {
         "photometric": "Photometrique",
@@ -133,6 +134,7 @@
       "dec": "Dec",
       "statusLabel": "Statut",
       "interpret": "Interpreter",
+      "interpretError": "Echec de l'interpretation. Veuillez reessayer.",
       "statusLabels": {
         "new": "Nouveau",
         "reviewed": "Examine",

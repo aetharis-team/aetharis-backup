@@ -33,6 +33,7 @@
       "noAnomalies": "No anomalies detected.",
       "interpret": "Interpret",
       "interpretUnavailable": "AI interpretation not configured",
+      "interpretError": "Interpretation failed. Please try again.",
       "source": "Source:",
       "types": {
         "photometric": "Photometric",
@@ -133,6 +134,7 @@
       "dec": "Dec",
       "statusLabel": "Status",
       "interpret": "Interpret",
+      "interpretError": "Interpretation failed. Please try again.",
       "statusLabels": {
         "new": "New",
         "reviewed": "Reviewed",

@@ -76,6 +76,26 @@ describe("AnomaliesTab", () => {
     expect(screen.queryByText("200.0%")).not.toBeInTheDocument();
   });
 
+  it("shows error alert when interpret returns success:false (regression ISSUE-77)", async () => {
+    const mockResult = {
+      total_sources: 2, sources_with_anomalies: 1, total_anomalies: 1,
+      anomaly_rate: 50.0, top_anomalies: [{ index: 0, type: "pm", sigma: 3.5, value: 120.0 }],
+      source_anomalies: {},
+    };
+    mockDetectMutation.mutate = vi.fn((_req, opts) => {
+      opts?.onSuccess?.(mockResult);
+    });
+    mockInterpretMutation.mutate = vi.fn((_payload, opts) => {
+      opts?.onSuccess?.({ success: false, error: "LLM unavailable" });
+    });
+    const user = userEvent.setup();
+    render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("button", { name: /detect anomalies/i }));
+    const interpretBtn = screen.getByRole("button", { name: /interpret/i });
+    await user.click(interpretBtn);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
   it("shows loading spinner when detecting", () => {
     mockDetectMutation.isPending = true;
     render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });

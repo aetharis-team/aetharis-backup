@@ -10,6 +10,7 @@ const PAGE_SIZE = 20;
 export default function POIsTab() {
   const { t } = useTranslation("modules");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [interpretError, setInterpretError] = useState<string | null>(null);
   const [minScore, setMinScore] = useState<string>("");
   const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0 });
 
@@ -33,9 +34,16 @@ export default function POIsTab() {
 
   const handleInterpret = useCallback(
     (poiId: string) => {
-      interpretMutation.mutate(poiId);
+      setInterpretError(null);
+      interpretMutation.mutate(poiId, {
+        onSuccess: (response) => {
+          if (!response.success) {
+            setInterpretError(response.error ?? t("discoveryEngine.pois.interpretError"));
+          }
+        },
+      });
     },
-    [interpretMutation],
+    [interpretMutation, t],
   );
 
   const handlePrev = useCallback(() => {
@@ -99,6 +107,10 @@ export default function POIsTab() {
           {t("discoveryEngine.pois.apply")}
         </button>
       </div>
+
+      {interpretError && (
+        <p className="text-sm text-flare" role="alert">{interpretError}</p>
+      )}
 
       {/* Count */}
       <p className="text-sm text-text-secondary">{total} {t("discoveryEngine.pois.title")}</p>

@@ -14,6 +14,7 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
   const { t } = useTranslation("modules");
   const [result, setResult] = useState<AnomalyResponse | null>(null);
   const [interpretations, setInterpretations] = useState<Record<number, string>>({});
+  const [interpretError, setInterpretError] = useState<string | null>(null);
 
   const detectMutation = useDetectAnomalies();
   const interpretMutation = useInterpretAnomaly();
@@ -41,15 +42,18 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
 
   const handleInterpret = useCallback(
     (index: number, anomaly: Record<string, unknown>) => {
+      setInterpretError(null);
       interpretMutation.mutate(anomaly, {
         onSuccess: (response) => {
-          if (response.interpretation) {
+          if (response.success && response.interpretation) {
             setInterpretations((prev) => ({ ...prev, [index]: response.interpretation! }));
+          } else if (!response.success) {
+            setInterpretError(response.error ?? t("cosmicQueries.anomalies.interpretError"));
           }
         },
       });
     },
-    [interpretMutation],
+    [interpretMutation, t],
   );
 
   if (data.length === 0) {
@@ -92,6 +96,10 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
             </p>
           </div>
         </div>
+      )}
+
+      {interpretError && (
+        <p className="text-sm text-flare" role="alert">{interpretError}</p>
       )}
 
       {/* Anomaly cards */}

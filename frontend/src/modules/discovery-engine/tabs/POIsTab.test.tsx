@@ -81,6 +81,21 @@ describe("POIsTab", () => {
     expect(screen.getByText(/no points of interest/i)).toBeInTheDocument();
   });
 
+  it("shows error alert when interpret returns success:false (regression ISSUE-77)", async () => {
+    mockInterpret.mutate = vi.fn((_poiId, opts) => {
+      opts?.onSuccess?.({ success: false, error: "LLM unavailable" });
+    });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIsTab />
+      </I18nextProvider>
+    );
+    const interpretBtn = screen.getAllByRole("button", { name: /interpret/i })[0]!;
+    await user.click(interpretBtn);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
   it("filters by status", async () => {
     const user = userEvent.setup();
     render(
