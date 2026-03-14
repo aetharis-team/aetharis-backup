@@ -21,6 +21,7 @@ from backend.modules.discovery_engine.schemas import (
     BatchPOICreate,
     DiscoveryRuleCreate,
     DiscoveryRuleResponse,
+    DiscoveryRuleUpdate,
     ExternalMatchResponse,
     InterpretResponse,
     POIListResponse,
@@ -137,6 +138,34 @@ async def toggle_rule(
     return {"enabled": new_state}
 
 
+@router.put("/rules/{rule_id}", response_model=DiscoveryRuleResponse)
+async def update_rule(
+    rule_id: uuid.UUID,
+    body: DiscoveryRuleUpdate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> DiscoveryRuleResponse:
+    """Update a custom discovery rule (presets cannot be edited)."""
+    svc = POIService(db)
+    rule = await svc.get_rule(rule_id)
+    if not rule:
+        raise NotFoundError("Rule not found")
+    if rule.is_preset:
+        raise HTTPException(status_code=403, detail="Preset rules cannot be edited")
+    if rule.user_id != user.id:
+        raise NotFoundError("Rule not found")
+    updated = await svc.update_rule(
+        rule_id,
+        name=body.name,
+        description=body.description,
+        conditions=[c.model_dump() for c in body.conditions] if body.conditions else None,
+        priority=body.priority.value if body.priority else None,
+        enabled=body.enabled,
+        tags=body.tags,
+    )
+    return DiscoveryRuleResponse.model_validate(updated, from_attributes=True)
+
+
 @router.delete("/rules/{rule_id}", status_code=204)
 async def delete_rule(
     rule_id: uuid.UUID,
@@ -191,9 +220,25 @@ async def scan_region(
         logger.error("Gaia catalog query failed: %s", exc)
         raise ServiceUnavailableError("Catalog query temporarily unavailable") from exc
 
-    data = gaia_result.to_dict(orient="records") if not gaia_result.empty else []
-    if not data:
+    raw_data = gaia_result.to_dict(orient="records") if not gaia_result.empty else []
+    if not raw_data:
         return ScanResponse(success=True, sources_scanned=0, anomalies_found=0, pois_found=0)
+
+    # Convert numpy types to native Python for JSON serialization downstream
+    import math
+
+    import numpy as np
+
+    def _sanitize(val: Any) -> Any:
+        if isinstance(val, np.integer):
+            return int(val)
+        if isinstance(val, np.floating):
+            return None if math.isnan(val) else float(val)
+        if isinstance(val, np.ndarray):
+            return val.tolist()
+        return val
+
+    data = [{k: _sanitize(v) for k, v in row.items()} for row in raw_data]
 
     # Load formula provider
     provider = FormulaProvider(db=db)
@@ -203,9 +248,9 @@ async def scan_region(
     anomaly_svc = AnomalyService(formulas=provider)
     try:
         anomaly_result = anomaly_svc.analyze_crossmatch_data(data)
-    except (ValueError, TypeError) as exc:
-        logger.warning("Invalid scan data: %s", exc)
-        raise HTTPException(status_code=422, detail="Invalid scan data") from exc
+    except Exception as exc:
+        logger.warning("Anomaly detection failed, continuing without anomalies: %s", exc)
+        anomaly_result = {"source_anomalies": {}, "total_anomalies": 0}
     source_anomalies = anomaly_result.get("source_anomalies", {})
 
     # Convert to anomalies_by_source format
@@ -216,9 +261,13 @@ async def scan_region(
         anomalies_by_source[sid] = info.get("anomalies", [])
 
     # Evaluate rules
-    df = pd.DataFrame(data)
-    rules_svc = RulesService(formulas=provider)
-    poi_results = rules_svc.evaluate_dataframe(df, anomalies_by_source)
+    try:
+        df = pd.DataFrame(data)
+        rules_svc = RulesService(formulas=provider)
+        poi_results = rules_svc.evaluate_dataframe(df, anomalies_by_source)
+    except Exception as exc:
+        logger.error("Rule evaluation failed: %s", exc, exc_info=True)
+        raise HTTPException(status_code=422, detail="Invalid scan data") from exc
 
     # Persist POIs
     poi_svc = POIService(db)
@@ -306,17 +355,21 @@ async def _ensure_rule_in_db(
 async def list_pois(
     status: str | None = Query(None),
     min_score: float | None = Query(None, ge=0, le=100),
+    order_by: str = Query("score", pattern=r"^(score|created_at|source_id)$"),
+    descending: bool = Query(True),
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> POIListResponse:
-    """List POIs with optional filtering."""
+    """List POIs with optional filtering and sorting."""
     svc = POIService(db)
     pois = await svc.list_pois(
         user_id=user.id,
         status=status,
         min_score=min_score,
+        order_by=order_by,
+        descending=descending,
         limit=limit,
         offset=offset,
     )

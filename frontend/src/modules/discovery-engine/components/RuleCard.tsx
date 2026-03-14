@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Button, Card } from "@/shared/components";
 import type { RuleResponse } from "../types";
@@ -7,6 +7,7 @@ interface RuleCardProps {
   rule: RuleResponse;
   onToggle: (ruleId: string) => void;
   onDelete: (ruleId: string) => void;
+  onEdit?: (rule: RuleResponse) => void;
 }
 
 const priorityVariant: Record<string, "danger" | "warning" | "info" | "success"> = {
@@ -23,10 +24,12 @@ const priorityColor: Record<string, string> = {
   low: "#8b949e",
 };
 
-export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
+export default function RuleCard({ rule, onToggle, onDelete, onEdit }: RuleCardProps) {
   const { t } = useTranslation("modules");
+  const [expanded, setExpanded] = useState(false);
   const handleToggle = useCallback(() => onToggle(rule.id), [rule.id, onToggle]);
   const handleDelete = useCallback(() => onDelete(rule.id), [rule.id, onDelete]);
+  const handleEdit = useCallback(() => onEdit?.(rule), [rule, onEdit]);
 
   return (
     <Card spectralColor={priorityColor[rule.priority] ?? "#58a6ff"}>
@@ -44,21 +47,34 @@ export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
           {rule.description && (
             <p className="text-xs text-text-secondary">{rule.description}</p>
           )}
-          <div className="space-y-1">
-            {rule.conditions.map((cond) => (
-              <p key={`${String(cond.field)}:${String(cond.operator)}:${String(cond.value ?? "")}`} className="font-data text-xs text-text-secondary">
-                {String(cond.field)} {String(cond.operator)} {cond.value != null ? String(cond.value) : ""}
-              </p>
-            ))}
-          </div>
-          {rule.tags.length > 0 && (
-            <div className="flex gap-1">
-              {rule.tags.map((tag) => (
-                <span key={tag} className="rounded bg-slate px-2 py-0.5 text-xs text-text-secondary">
-                  {tag}
-                </span>
-              ))}
-            </div>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="text-xs text-signal hover:text-signal/80"
+          >
+            {expanded
+              ? t("discoveryEngine.rules.collapse")
+              : t("discoveryEngine.rules.expand", { count: rule.conditions.length })}
+          </button>
+          {expanded && (
+            <>
+              <div className="space-y-1">
+                {rule.conditions.map((cond) => (
+                  <p key={`${String(cond.field)}:${String(cond.operator)}:${String(cond.value ?? "")}`} className="font-data text-xs text-text-secondary">
+                    {String(cond.field)} {String(cond.operator)} {cond.value != null ? String(cond.value) : ""}
+                  </p>
+                ))}
+              </div>
+              {rule.tags.length > 0 && (
+                <div className="flex gap-1">
+                  {rule.tags.map((tag) => (
+                    <span key={tag} className="rounded bg-slate px-2 py-0.5 text-xs text-text-secondary">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
@@ -71,6 +87,11 @@ export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
               aria-label="Enable rule"
             />
           </label>
+          {!rule.is_preset && onEdit && (
+            <Button variant="secondary" size="sm" onClick={handleEdit}>
+              {t("discoveryEngine.rules.edit")}
+            </Button>
+          )}
           {!rule.is_preset && (
             <Button variant="danger" size="sm" onClick={handleDelete}>
               {t("discoveryEngine.rules.remove")}

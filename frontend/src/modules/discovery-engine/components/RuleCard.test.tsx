@@ -19,7 +19,8 @@ const baseRule: RuleResponse = {
 };
 
 describe("RuleCard", () => {
-  it("renders name, priority badge, and conditions", () => {
+  it("renders name, priority badge, and conditions after expand", async () => {
+    const user = userEvent.setup();
     render(
       <I18nextProvider i18n={testI18n}>
         <RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />
@@ -27,6 +28,9 @@ describe("RuleCard", () => {
     );
     expect(screen.getByText("High Proper Motion")).toBeInTheDocument();
     expect(screen.getByText("high")).toBeInTheDocument();
+    // Conditions hidden by default -- expand first
+    expect(screen.queryByText(/pm_total/)).not.toBeInTheDocument();
+    await user.click(screen.getByText(/Show conditions/i));
     expect(screen.getByText(/pm_total/)).toBeInTheDocument();
   });
 
@@ -73,22 +77,27 @@ describe("RuleCard", () => {
     expect(onToggle).toHaveBeenCalledWith("r1");
   });
 
-  it("renders tags", () => {
+  it("renders tags after expand", async () => {
+    const user = userEvent.setup();
     render(
       <I18nextProvider i18n={testI18n}>
         <RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />
       </I18nextProvider>
     );
+    expect(screen.queryByText("astrometric")).not.toBeInTheDocument();
+    await user.click(screen.getByText(/Show conditions/i));
     expect(screen.getByText("astrometric")).toBeInTheDocument();
   });
 
   // regression: ISSUE-42-A -- condition text must use text-text-secondary (WCAG AA ratio ~5.9)
-  it("regression_ISSUE42A: condition elements do not use text-text-tertiary", () => {
+  it("regression_ISSUE42A: condition elements do not use text-text-tertiary", async () => {
+    const user = userEvent.setup();
     render(
       <I18nextProvider i18n={testI18n}>
         <RuleCard rule={baseRule} onToggle={vi.fn()} onDelete={vi.fn()} />
       </I18nextProvider>
     );
+    await user.click(screen.getByText(/Show conditions/i));
     const conditionEl = screen.getByText(/pm_total/).closest("p");
     expect(conditionEl).not.toHaveClass("text-text-tertiary");
     expect(conditionEl).toHaveClass("text-text-secondary");

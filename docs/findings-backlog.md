@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (8 issues Cosmic Queries, 8 fixed). Previous fix-only: 2026-03-14 (12 issues Globe 3D, 12 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (10 issues Discovery Engine, 8 fixed). Previous fix-only: 2026-03-14 (8 issues Cosmic Queries, 8 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
 ## Open (all deferred post-deadline 2026-03-17)
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
@@ -23,6 +23,14 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| ISSUE-109 | Tags regles non implementes | Tag input Enter/comma dans RuleForm, backend deja OK | #109 | 2026-03-14 |
+| ISSUE-108 | Stats sans compteurs dedies | New/Reviewed/High-priority cards + backend high_priority | #108 | 2026-03-14 |
+| ISSUE-107 | Regles sans expand/collapse | Local expanded state dans RuleCard | #107 | 2026-03-14 |
+| ISSUE-106 | Modal details POI absente | POIDetailModal (anomalies, JSON, LLM, matches) | #106 | 2026-03-14 |
+| ISSUE-105 | Tri des POIs absent | order_by/descending expose dans router + sort UI | #105 | 2026-03-14 |
+| ISSUE-104 | Edition regles absente | PUT /rules/{id} + RuleForm initialValues + edit modal | #104 | 2026-03-14 |
+| ISSUE-86 | POI Interpret non affiche | useInterpretPOI cache invalidation (queryKey pois) | #86 | 2026-03-14 |
+| ISSUE-84/85/87 | Scan API 500 | Numpy sanitization + evaluate_dataframe guard + anomaly degradation | #84,#85,#87 | 2026-03-14 |
 | ISSUE-103 | Donnees inutilisees (result_summary, LLM provider/model) | result_summary wired to save_query_history + LLM status display | #103 | 2026-03-14 |
 | ISSUE-102 | Metadata catalogues fetchees non affichees | CatalogSelector renders bands, wavelength, coverage | #102 | 2026-03-14 |
 | ISSUE-101 | Historique queries incomplet | Search, pagination, delete, rename + 2 backend endpoints | #101 | 2026-03-14 |

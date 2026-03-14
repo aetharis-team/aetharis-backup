@@ -204,10 +204,17 @@ class POIService:
         )
         avg_score = avg_result.scalar() or 0.0
 
+        # High-priority count (score > 70)
+        high_prio_result = await self._session.execute(
+            select(func.count()).select_from(POI).where(POI.user_id == user_id, POI.score > 70)
+        )
+        high_priority = high_prio_result.scalar() or 0
+
         return {
             "total": total,
             "by_status": by_status,
             "avg_score": round(float(avg_score), 1),
+            "high_priority": high_priority,
         }
 
     # -- Rules DB CRUD -------------------------------------------------------
@@ -274,6 +281,38 @@ class POIService:
         rule.updated_at = datetime.now(UTC)
         await self._session.commit()
         return rule.enabled
+
+    async def update_rule(
+        self,
+        rule_id: uuid_mod.UUID,
+        *,
+        name: str | None = None,
+        description: str | None = None,
+        conditions: list[dict[str, Any]] | None = None,
+        priority: str | None = None,
+        enabled: bool | None = None,
+        tags: list[str] | None = None,
+    ) -> DiscoveryRule | None:
+        """Partial update of a custom rule. Returns None if not found."""
+        rule = await self.get_rule(rule_id)
+        if not rule:
+            return None
+        if name is not None:
+            rule.name = name
+        if description is not None:
+            rule.description = description
+        if conditions is not None:
+            rule.conditions = conditions
+        if priority is not None:
+            rule.priority = priority
+        if enabled is not None:
+            rule.enabled = enabled
+        if tags is not None:
+            rule.tags = tags
+        rule.updated_at = datetime.now(UTC)
+        await self._session.commit()
+        await self._session.refresh(rule)
+        return rule
 
     async def delete_rule(self, rule_id: uuid_mod.UUID) -> bool:
         """Delete a custom rule. Returns False if not found or is a preset."""

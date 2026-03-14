@@ -2,8 +2,9 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "@/shared/components";
 import { usePOIs, useUpdatePOIStatus, useInterpretPOI } from "../api";
-import type { POIStatus } from "../types";
+import type { POIResponse, POIStatus } from "../types";
 import POICard from "../components/POICard";
+import POIDetailModal from "../components/POIDetailModal";
 
 const PAGE_SIZE = 20;
 
@@ -12,18 +13,21 @@ export default function POIsTab() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [interpretError, setInterpretError] = useState<string | null>(null);
   const [minScore, setMinScore] = useState<string>("");
-  const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0 });
+  const [sortField, setSortField] = useState<string>("score");
+  const [sortDesc, setSortDesc] = useState(true);
+  const [selectedPOI, setSelectedPOI] = useState<POIResponse | null>(null);
+  const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0, order_by: "score", descending: true });
 
   const { data, isLoading } = usePOIs(appliedFilters);
   const updateStatus = useUpdatePOIStatus();
   const interpretMutation = useInterpretPOI();
 
   const handleApply = useCallback(() => {
-    const filters: Record<string, unknown> = { limit: PAGE_SIZE, offset: 0 };
+    const filters: Record<string, unknown> = { limit: PAGE_SIZE, offset: 0, order_by: sortField, descending: sortDesc };
     if (statusFilter !== "all") filters.status = statusFilter;
     if (minScore !== "") filters.min_score = parseFloat(minScore);
     setAppliedFilters(filters);
-  }, [statusFilter, minScore]);
+  }, [statusFilter, minScore, sortField, sortDesc]);
 
   const handleStatusChange = useCallback(
     (poiId: string, status: POIStatus) => {
@@ -100,6 +104,35 @@ export default function POIsTab() {
             className="w-24 rounded border border-graphite bg-slate px-3 py-1.5 font-data text-sm text-text-primary placeholder:text-text-tertiary"
           />
         </div>
+        <div>
+          <label htmlFor="poi-sort" className="mb-1 block text-xs text-text-secondary">
+            {t("discoveryEngine.pois.sortBy")}
+          </label>
+          <select
+            id="poi-sort"
+            value={sortField}
+            onChange={(e) => setSortField(e.target.value)}
+            className="rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
+          >
+            <option value="score">{t("discoveryEngine.pois.score")}</option>
+            <option value="created_at">{t("discoveryEngine.pois.date")}</option>
+            <option value="source_id">{t("discoveryEngine.pois.name")}</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="poi-sort-dir" className="mb-1 block text-xs text-text-secondary">
+            {t("discoveryEngine.pois.order")}
+          </label>
+          <select
+            id="poi-sort-dir"
+            value={sortDesc ? "desc" : "asc"}
+            onChange={(e) => setSortDesc(e.target.value === "desc")}
+            className="rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
+          >
+            <option value="desc">{t("discoveryEngine.pois.descending")}</option>
+            <option value="asc">{t("discoveryEngine.pois.ascending")}</option>
+          </select>
+        </div>
         <button
           onClick={handleApply}
           className="rounded bg-stellar px-4 py-1.5 text-sm font-medium text-obsidian hover:bg-stellar/90"
@@ -137,6 +170,7 @@ export default function POIsTab() {
               onStatusChange={handleStatusChange}
               onInterpret={handleInterpret}
               isInterpreting={interpretMutation.isPending}
+              onOpenDetail={setSelectedPOI}
             />
           ))}
         </div>
@@ -164,6 +198,14 @@ export default function POIsTab() {
           </button>
         </div>
       )}
+
+      {/* Detail modal */}
+      <POIDetailModal
+        poi={selectedPOI}
+        onClose={() => setSelectedPOI(null)}
+        onInterpret={handleInterpret}
+        isInterpreting={interpretMutation.isPending}
+      />
     </div>
   );
 }

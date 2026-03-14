@@ -34,14 +34,32 @@ export default function StatsTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        {/* Total POIs */}
+      {/* Dedicated counters */}
+      <div className="grid grid-cols-3 gap-4 md:grid-cols-5">
         <div className="rounded border border-graphite bg-slate p-4">
           <p className="text-xs text-text-secondary">{t("discoveryEngine.stats.totalPois")}</p>
           <p className="font-data text-lg text-text-primary">{stats.total}</p>
         </div>
+        <div className="rounded border border-signal/30 bg-slate p-4">
+          <p className="text-xs text-signal">{t("discoveryEngine.stats.newPois")}</p>
+          <p className="font-data text-lg text-text-primary">{stats.by_status.new ?? 0}</p>
+        </div>
+        <div className="rounded border border-emission/30 bg-slate p-4">
+          <p className="text-xs text-emission">{t("discoveryEngine.stats.reviewedPois")}</p>
+          <p className="font-data text-lg text-text-primary">{stats.by_status.reviewed ?? 0}</p>
+        </div>
+        <div className="rounded border border-flare/30 bg-slate p-4">
+          <p className="text-xs text-flare">{t("discoveryEngine.stats.highPriority")}</p>
+          <p className="font-data text-lg text-text-primary">{stats.high_priority}</p>
+        </div>
+        <div className="rounded border border-graphite bg-slate p-4">
+          <p className="text-xs text-text-secondary">{t("discoveryEngine.stats.avgScore")}</p>
+          <p className="font-data text-lg text-text-primary">{stats.avg_score.toFixed(1)}</p>
+        </div>
+      </div>
 
-        {/* By Status */}
+      {/* Status breakdown + Rules */}
+      <div className="grid grid-cols-2 gap-4">
         <div className="rounded border border-graphite bg-slate p-4">
           <p className="mb-2 text-xs text-text-secondary">{t("discoveryEngine.stats.byStatus")}</p>
           <div className="space-y-1">
@@ -58,14 +76,6 @@ export default function StatsTab() {
             ))}
           </div>
         </div>
-
-        {/* Avg Score */}
-        <div className="rounded border border-graphite bg-slate p-4">
-          <p className="text-xs text-text-secondary">{t("discoveryEngine.stats.avgScore")}</p>
-          <p className="font-data text-lg text-text-primary">{stats.avg_score.toFixed(1)}</p>
-        </div>
-
-        {/* Rules */}
         <div className="rounded border border-graphite bg-slate p-4">
           <p className="text-xs text-text-secondary">{t("discoveryEngine.stats.rules")}</p>
           <p className="font-data text-lg text-text-primary">{totalRules}</p>

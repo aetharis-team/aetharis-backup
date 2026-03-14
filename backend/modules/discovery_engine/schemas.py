@@ -163,6 +163,7 @@ class POIStatsResponse(BaseModel):
     total: int
     by_status: dict[str, int]
     avg_score: float
+    high_priority: int = 0
     rules: dict[str, Any]
 
 

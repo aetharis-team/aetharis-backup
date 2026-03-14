@@ -318,10 +318,10 @@ class TestScanEndpoint:
             assert data["success"] is True
             assert data["sources_scanned"] == 0
 
-    async def test_regression_issue25_a_analyze_crossmatch_raises_422(
+    async def test_anomaly_detection_failure_degrades_gracefully(
         self, de_client: AsyncClient, de_auth_headers
     ):
-        """ISSUE-25-A: analyze_crossmatch_data ValueError must return 422, not 500."""
+        """Anomaly detection failure degrades gracefully -- scan continues without anomalies."""
         import pandas as pd
 
         with (
@@ -343,8 +343,10 @@ class TestScanEndpoint:
                 json={"target": "Orion"},
                 headers=de_auth_headers,
             )
-            assert resp.status_code == 422
-            assert "Invalid scan data" in resp.json()["detail"]
+            assert resp.status_code == 200
+            body = resp.json()
+            assert body["success"] is True
+            assert body["sources_scanned"] == 1
 
     async def test_regression_issue25_a_ensure_rule_raises_500_with_message(
         self, de_client: AsyncClient, de_auth_headers
@@ -587,10 +589,10 @@ class TestRegressionF179InterpretLeak:
 class TestRegressionF180ScanLeak:
     """F-180: scan_region must not leak internal error details in 422 responses."""
 
-    async def test_regression_f180_scan_error_returns_static_message(
+    async def test_regression_f180_scan_anomaly_error_no_leak(
         self, de_client: AsyncClient, de_auth_headers
     ):
-        """When analyze_crossmatch_data raises ValueError, the detail must be static."""
+        """When analyze_crossmatch_data raises, scan degrades -- no internal detail leaked."""
         import pandas as pd
 
         with (
@@ -612,7 +614,7 @@ class TestRegressionF180ScanLeak:
                 json={"target": "Orion"},
                 headers=de_auth_headers,
             )
-            assert resp.status_code == 422
-            detail = resp.json()["detail"]
-            assert detail == "Invalid scan data"
-            assert "internal_flux_ratio" not in detail
+            assert resp.status_code == 200
+            body = resp.json()
+            assert body["success"] is True
+            assert "internal_flux_ratio" not in str(body)

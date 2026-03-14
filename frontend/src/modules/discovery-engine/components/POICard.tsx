@@ -9,6 +9,7 @@ interface POICardProps {
   onStatusChange: (poiId: string, status: POIStatus) => void;
   onInterpret: (poiId: string) => void;
   isInterpreting?: boolean;
+  onOpenDetail?: (poi: POIResponse) => void;
 }
 
 function scoreColor(score: number): string {
@@ -19,7 +20,7 @@ function scoreColor(score: number): string {
 
 const STATUS_OPTIONS: POIStatus[] = ["new", "reviewed", "archived", "false_positive"];
 
-export default function POICard({ poi, onStatusChange, onInterpret, isInterpreting }: POICardProps) {
+export default function POICard({ poi, onStatusChange, onInterpret, isInterpreting, onOpenDetail }: POICardProps) {
   const { t } = useTranslation("modules");
   const handleStatusChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -71,6 +72,11 @@ export default function POICard({ poi, onStatusChange, onInterpret, isInterpreti
               ))}
             </select>
           </div>
+          {onOpenDetail && (
+            <Button variant="ghost" size="sm" onClick={() => onOpenDetail(poi)}>
+              {t("discoveryEngine.pois.details")}
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={handleInterpret} isLoading={isInterpreting}>
             {t("discoveryEngine.pois.interpret")}
           </Button>

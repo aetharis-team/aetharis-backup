@@ -151,6 +151,13 @@
       "reviewed": "examine",
       "archived": "archive",
       "falsePositive": "faux_positif",
+      "sortBy": "Trier par",
+      "score": "Score",
+      "date": "Date",
+      "name": "Nom",
+      "order": "Ordre",
+      "descending": "Desc",
+      "ascending": "Asc",
       "apply": "Appliquer",
       "title": "POIs",
       "empty": "Aucun point d'interet trouve.",
@@ -162,6 +169,7 @@
       "ra": "AD",
       "dec": "Dec",
       "statusLabel": "Statut",
+      "details": "Details",
       "interpret": "Interpreter",
       "interpretError": "Echec de l'interpretation. Veuillez reessayer.",
       "statusLabels": {
@@ -170,6 +178,15 @@
         "archived": "Archive",
         "false_positive": "Faux positif"
       }
+    },
+    "poiDetail": {
+      "anomalies": "Anomalies",
+      "interpretation": "Interpretation LLM",
+      "noInterpretation": "Pas encore d'interpretation.",
+      "externalMatches": "Correspondances externes",
+      "showJSON": "Afficher les donnees source (JSON)",
+      "hideJSON": "Masquer les donnees source",
+      "notes": "Notes"
     },
     "rules": {
       "title": "Regles de decouverte",
@@ -192,11 +209,22 @@
       "value": "Valeur",
       "remove": "Supprimer",
       "addCondition": "Ajouter condition",
-      "createRule": "Creer la regle"
+      "createRule": "Creer la regle",
+      "saveRule": "Enregistrer",
+      "tags": "Tags",
+      "tagPlaceholder": "Ajouter tag (Entree)",
+      "removeTag": "Supprimer tag",
+      "edit": "Modifier",
+      "editRuleTitle": "Modifier la regle",
+      "expand": "Afficher conditions ({{count}})",
+      "collapse": "Masquer conditions"
     },
     "stats": {
       "empty": "Aucune statistique disponible.",
       "totalPois": "POIs totaux",
+      "newPois": "Nouveaux",
+      "reviewedPois": "Examines",
+      "highPriority": "Haute priorite",
       "byStatus": "Par statut",
       "avgScore": "Score moyen",
       "rules": "Regles",
