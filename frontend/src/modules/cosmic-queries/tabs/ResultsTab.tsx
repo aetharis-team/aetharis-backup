@@ -4,6 +4,7 @@ import { Button } from "@/shared/components";
 import ResultsTable from "../components/ResultsTable";
 import SourceDetailPanel from "../components/SourceDetailPanel";
 import SkyViewPanel from "../components/SkyViewPanel";
+import PDFExportButton from "../components/PDFExportButton";
 import type { QueryResponse, AnomalyResponse, AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
 
 interface ResultsTabProps {
@@ -158,6 +159,7 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
           <Button variant="ghost" size="sm" onClick={handleExport} disabled={data.length === 0}>
             {t("cosmicQueries.results.exportCsv")}
           </Button>
+          <PDFExportButton queryResults={data} anomalyResult={anomalyResult ?? null} disabled={data.length === 0} />
           <Button variant="secondary" size="sm" onClick={handleDetect} disabled={data.length === 0}>
             {t("cosmicQueries.results.detectAnomalies")}
           </Button>

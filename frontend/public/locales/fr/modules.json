@@ -38,6 +38,10 @@
       "result_other": "{{count}} resultats",
       "from": "depuis",
       "exportCsv": "Exporter CSV",
+      "exportPdf": "Exporter PDF",
+      "exportingPdf": "Export en cours...",
+      "exportPdfError": "Echec de l'export PDF",
+      "exportPdfSuccess": "PDF exporte",
       "detectAnomalies": "Detecter les anomalies"
     },
     "anomalies": {
