@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (6 issues Launch Risk, 6 fixed). Previous fix-only: 2026-03-14 (10 issues Discovery Engine, 8 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (2 issues QA misc, 2 fixed). Previous fix-only: 2026-03-14 (6 issues Launch Risk, 6 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
 ## Open (all deferred post-deadline 2026-03-17)
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
@@ -23,6 +23,8 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| ISSUE-92 | Missing QA test accounts (inactive, pending deletion) | scripts/seed-qa.py idempotent (5 comptes) + credentials chrome-qa | #92 | 2026-03-14 |
+| ISSUE-88 | No redirect when already authenticated on /login | checkSession() au mount Login.tsx + return null pendant isInitializing | #88 | 2026-03-14 |
 | ISSUE-109 | Tags regles non implementes | Tag input Enter/comma dans RuleForm, backend deja OK | #109 | 2026-03-14 |
 | ISSUE-108 | Stats sans compteurs dedies | New/Reviewed/High-priority cards + backend high_priority | #108 | 2026-03-14 |
 | ISSUE-107 | Regles sans expand/collapse | Local expanded state dans RuleCard | #107 | 2026-03-14 |
