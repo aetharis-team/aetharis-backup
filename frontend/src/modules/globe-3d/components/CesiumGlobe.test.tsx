@@ -69,6 +69,15 @@ describe("CesiumGlobe -- WebGL available", () => {
     expect(screen.getByTestId("cesium-viewer")).toBeInTheDocument();
   });
 
+  it("container has relative positioning to contain Viewer full prop (regression ISSUE-81)", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe />
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId("cesium-container")).toHaveClass("relative");
+  });
+
   it("renders CzmlDataSource when czmlData is provided", () => {
     const czml = [{ id: "document", version: "1.0" }];
     render(
