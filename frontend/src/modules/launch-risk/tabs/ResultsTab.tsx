@@ -1,37 +1,60 @@
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import RiskScoreDisplay from "../components/RiskScoreDisplay";
 import RiskFactorsCard from "../components/RiskFactorsCard";
 import HighRiskObjectsTable from "../components/HighRiskObjectsTable";
 import DensityAnalysisCard from "../components/DensityAnalysisCard";
-import type { RiskAssessmentResponse } from "../types";
+import type { RiskAssessmentResponse, Recommendation } from "../types";
 
 interface ResultsTabProps {
   result: RiskAssessmentResponse | null;
 }
 
-const REC_MAP: Record<string, string> = {
-  "Consider altitude adjustment to reduce debris exposure": "altitudeAdjustment",
-  "Recommend detailed conjunction assessment with 18 SDS data": "conjunctionAssessment",
-  "High debris population in target orbit - consider collision avoidance maneuver capability": "highDebris",
-  "Launch conditions nominal - proceed with standard protocols": "nominal",
-  "Elevated awareness recommended - monitor conjunction warnings": "elevatedAwareness",
-  "Consider launch window optimization to reduce risk": "windowOptimization",
-  "High risk conditions - recommend launch delay for detailed analysis": "highRisk",
+const URGENCY_STYLES: Record<string, string> = {
+  nominal: "bg-green-500/10 text-green-400 border-green-500/20",
+  caution: "bg-caution/10 text-caution border-caution/20",
+  warning: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  critical: "bg-alert/10 text-alert border-alert/20",
 };
 
-const MONITOR_PATTERN = /^Monitor (\d+) tracked objects with close approach potential$/;
+const URGENCY_BADGE: Record<string, string> = {
+  nominal: "bg-green-500/20 text-green-400",
+  caution: "bg-caution/20 text-caution",
+  warning: "bg-orange-500/20 text-orange-400",
+  critical: "bg-alert/20 text-alert",
+};
 
-function translateRec(rec: string, t: TFunction): string {
-  const monitorMatch = rec.match(MONITOR_PATTERN);
-  if (monitorMatch) {
-    return t("launchRisk.recommendations.monitorObjects", { count: Number(monitorMatch[1]) });
-  }
-  const key = REC_MAP[rec];
-  if (key) {
-    return t(`launchRisk.recommendations.${key}`);
-  }
-  return rec;
+function RecommendationCard({ rec }: { rec: Recommendation }) {
+  const { t } = useTranslation("modules");
+  const style = URGENCY_STYLES[rec.urgency] ?? URGENCY_STYLES.nominal;
+  const badge = URGENCY_BADGE[rec.urgency] ?? URGENCY_BADGE.nominal;
+
+  const label = rec.key === "monitorObjects"
+    ? t(`launchRisk.recommendations.${rec.key}`, { count: rec.count ?? 0 })
+    : t(`launchRisk.recommendations.${rec.key}`, { defaultValue: rec.text });
+
+  return (
+    <div className={`rounded-md border p-3 ${style}`}>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-1">
+            <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${badge}`}>
+              {t(`launchRisk.urgency.${rec.urgency}`)}
+            </span>
+            <span className="text-xs text-text-tertiary">
+              {t(`launchRisk.recType.${rec.type}`)}
+            </span>
+          </div>
+          <p className="text-sm">{label}</p>
+        </div>
+        {(rec.delta_v_ms != null || rec.timing) && (
+          <div className="flex flex-col items-end gap-1 text-xs text-text-tertiary shrink-0">
+            {rec.delta_v_ms != null && <span>{rec.delta_v_ms} m/s</span>}
+            {rec.timing && <span>{rec.timing}</span>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default function ResultsTab({ result }: ResultsTabProps) {
@@ -73,16 +96,13 @@ export default function ResultsTab({ result }: ResultsTabProps) {
       <DensityAnalysisCard density={result.density_analysis} />
 
       {result.recommendations.length > 0 && (
-        <div className="rounded-lg border border-graphite bg-obsidian p-4">
+        <div>
           <h3 className="mb-3 text-sm font-medium text-text-secondary">{t("launchRisk.results.recommendations")}</h3>
-          <ul className="space-y-2">
+          <div className="space-y-2">
             {result.recommendations.map((rec) => (
-              <li key={rec} className="flex gap-2 text-sm text-text-primary">
-                <span className="text-text-tertiary">-</span>
-                {translateRec(rec, t)}
-              </li>
+              <RecommendationCard key={rec.key} rec={rec} />
             ))}
-          </ul>
+          </div>
         </div>
       )}
     </div>

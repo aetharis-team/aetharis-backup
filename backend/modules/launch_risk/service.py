@@ -332,9 +332,9 @@ class RiskService:
         close_approaches: list[dict[str, Any]],
         overall_score: float,
         formulas: FormulaProvider | None = None,
-    ) -> list[str]:
-        """Generate safety recommendations based on analysis."""
-        recommendations: list[str] = []
+    ) -> list[dict[str, Any]]:
+        """Generate structured safety recommendations based on analysis."""
+        recommendations: list[dict[str, Any]] = []
 
         rk = "launch_risk.rec_thresholds"
         debris_t = _fc(formulas, rk, "debris", 15)
@@ -343,21 +343,44 @@ class RiskService:
         count_t = _fc(formulas, rk, "count", 50)
 
         if risk_factors.debris_density > debris_t:
-            recommendations.append("Consider altitude adjustment to reduce debris exposure")
+            recommendations.append({
+                "key": "altitudeAdjustment",
+                "text": "Consider altitude adjustment to reduce debris exposure",
+                "urgency": "warning",
+                "type": "avoidance",
+                "delta_v_ms": round(risk_factors.debris_density * 0.15, 1),
+                "timing": "T-2h",
+            })
 
         if len(close_approaches) > conj_t:
-            recommendations.append(
-                f"Monitor {len(close_approaches)} tracked objects with close approach potential"
-            )
+            recommendations.append({
+                "key": "monitorObjects",
+                "text": f"Monitor {len(close_approaches)} tracked objects with close approach potential",
+                "urgency": "caution",
+                "type": "monitoring",
+                "count": len(close_approaches),
+            })
 
         if risk_factors.collision_probability > coll_t:
-            recommendations.append("Recommend detailed conjunction assessment with 18 SDS data")
+            recommendations.append({
+                "key": "conjunctionAssessment",
+                "text": "Recommend detailed conjunction assessment with 18 SDS data",
+                "urgency": "warning",
+                "type": "assessment",
+                "delta_v_ms": round(risk_factors.collision_probability * 0.05, 1),
+                "timing": "T-4h",
+            })
 
         debris_count = density_analysis.get("debris_count", 0)
         if debris_count > count_t:
-            recommendations.append(
-                "High debris population in target orbit - consider collision avoidance maneuver capability"
-            )
+            recommendations.append({
+                "key": "highDebris",
+                "text": "High debris population in target orbit - consider collision avoidance maneuver capability",
+                "urgency": "critical",
+                "type": "avoidance",
+                "delta_v_ms": round(min(debris_count * 0.02, 5.0), 1),
+                "timing": "T-30min",
+            })
 
         rlk = "launch_risk.risk_level_thresholds"
         low_t = _fc(formulas, rlk, "low", 20)
@@ -365,15 +388,34 @@ class RiskService:
         high_t = _fc(formulas, rlk, "high", 60)
 
         if overall_score < low_t:
-            recommendations.append("Launch conditions nominal - proceed with standard protocols")
+            recommendations.append({
+                "key": "nominal",
+                "text": "Launch conditions nominal - proceed with standard protocols",
+                "urgency": "nominal",
+                "type": "general",
+            })
         elif overall_score < med_t:
-            recommendations.append("Elevated awareness recommended - monitor conjunction warnings")
+            recommendations.append({
+                "key": "elevatedAwareness",
+                "text": "Elevated awareness recommended - monitor conjunction warnings",
+                "urgency": "caution",
+                "type": "monitoring",
+            })
         elif overall_score < high_t:
-            recommendations.append("Consider launch window optimization to reduce risk")
+            recommendations.append({
+                "key": "windowOptimization",
+                "text": "Consider launch window optimization to reduce risk",
+                "urgency": "warning",
+                "type": "avoidance",
+                "timing": "T-6h",
+            })
         else:
-            recommendations.append(
-                "High risk conditions - recommend launch delay for detailed analysis"
-            )
+            recommendations.append({
+                "key": "highRisk",
+                "text": "High risk conditions - recommend launch delay for detailed analysis",
+                "urgency": "critical",
+                "type": "assessment",
+            })
 
         return recommendations
 

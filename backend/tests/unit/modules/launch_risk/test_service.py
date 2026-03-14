@@ -253,28 +253,37 @@ class TestGenerateRecommendations:
     def test_low_risk_nominal(self):
         factors = self._make_factors(debris_density=5.0, collision_probability=3.0)
         recs = RiskService.generate_recommendations(factors, {}, [], 10.0)
-        assert any("nominal" in r.lower() for r in recs)
+        assert any(r["key"] == "nominal" for r in recs)
+        assert all("key" in r and "urgency" in r and "type" in r for r in recs)
 
     def test_high_debris_warning(self):
         factors = self._make_factors(debris_density=20.0)
         recs = RiskService.generate_recommendations(factors, {"debris_count": 10}, [], 40.0)
-        assert any("altitude" in r.lower() or "debris" in r.lower() for r in recs)
+        assert any(r["key"] == "altitudeAdjustment" for r in recs)
+        alt_rec = next(r for r in recs if r["key"] == "altitudeAdjustment")
+        assert alt_rec["urgency"] == "warning"
+        assert alt_rec["type"] == "avoidance"
+        assert alt_rec["delta_v_ms"] is not None
 
     def test_many_approaches_warning(self):
         factors = self._make_factors()
         approaches = [{"distance_km": 5.0}] * 6
         recs = RiskService.generate_recommendations(factors, {}, approaches, 30.0)
-        assert any("monitor" in r.lower() or "conjunction" in r.lower() for r in recs)
+        assert any(r["key"] == "monitorObjects" for r in recs)
+        mon_rec = next(r for r in recs if r["key"] == "monitorObjects")
+        assert mon_rec["count"] == 6
 
     def test_high_collision_warning(self):
         factors = self._make_factors(collision_probability=15.0)
         recs = RiskService.generate_recommendations(factors, {}, [], 40.0)
-        assert any("conjunction" in r.lower() or "18 sds" in r.lower() for r in recs)
+        assert any(r["key"] == "conjunctionAssessment" for r in recs)
 
     def test_critical_risk_delay(self):
         factors = self._make_factors(debris_density=25, collision_probability=30)
         recs = RiskService.generate_recommendations(factors, {"debris_count": 100}, [{}] * 10, 70.0)
-        assert any("delay" in r.lower() or "high risk" in r.lower() for r in recs)
+        assert any(r["key"] == "highRisk" for r in recs)
+        hr_rec = next(r for r in recs if r["key"] == "highRisk")
+        assert hr_rec["urgency"] == "critical"
 
 
 # -- TestGenerateOptimalWindows ----------------------------------------------

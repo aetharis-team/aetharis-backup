@@ -43,6 +43,101 @@ class TestLifespanLmsUnavailable:
                 "lmstudio.AsyncClient.__aenter__",
                 side_effect=ConnectionError("LMS unreachable"),
             ),
+            patch(
+                "backend.core.deps.get_cache",
+                new_callable=AsyncMock,
+                return_value=MagicMock(),
+            ),
+            patch(
+                "backend.shared.data_sources.celestrak.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=[],
+            ),
         ):
             async with lifespan(mock_app):
                 assert mock_app.state.lms_client is None
+
+
+class TestLifespanTleWarmup:
+    """Issue #129: TLE cache must be warmed at startup."""
+
+    @pytest.mark.asyncio
+    async def test_tle_warmup_success(self):
+        """Startup seeds TLE cache via fetch_tle()."""
+        from backend.main import lifespan
+
+        mock_app = MagicMock()
+        mock_app.state = MagicMock()
+
+        mock_settings = MagicMock(
+            use_local_llm=False,
+            database_url="sqlite+aiosqlite:///:memory:",
+            db_pool_size=1,
+            db_max_overflow=0,
+            debug=False,
+            scheduler_enabled=False,
+        )
+
+        mock_engine = AsyncMock()
+        mock_engine.dispose = AsyncMock()
+
+        mock_cache = MagicMock()
+        mock_fetch = AsyncMock(return_value=[MagicMock()] * 50)
+
+        with (
+            patch("backend.main.get_settings", return_value=mock_settings),
+            patch(
+                "backend.core.database.create_async_engine_from_url",
+                return_value=mock_engine,
+            ),
+            patch("sqlalchemy.ext.asyncio.async_sessionmaker"),
+            patch(
+                "backend.core.deps.get_cache",
+                new_callable=AsyncMock,
+                return_value=mock_cache,
+            ),
+            patch(
+                "backend.shared.data_sources.celestrak.fetch_tle",
+                mock_fetch,
+            ),
+        ):
+            async with lifespan(mock_app):
+                mock_fetch.assert_awaited_once_with(
+                    mock_cache, category="active", limit=200
+                )
+
+    @pytest.mark.asyncio
+    async def test_tle_warmup_failure_does_not_crash_startup(self):
+        """When Celestrak is unreachable at startup, the app still starts."""
+        from backend.main import lifespan
+
+        mock_app = MagicMock()
+        mock_app.state = MagicMock()
+
+        mock_settings = MagicMock(
+            use_local_llm=False,
+            database_url="sqlite+aiosqlite:///:memory:",
+            db_pool_size=1,
+            db_max_overflow=0,
+            debug=False,
+            scheduler_enabled=False,
+        )
+
+        mock_engine = AsyncMock()
+        mock_engine.dispose = AsyncMock()
+
+        with (
+            patch("backend.main.get_settings", return_value=mock_settings),
+            patch(
+                "backend.core.database.create_async_engine_from_url",
+                return_value=mock_engine,
+            ),
+            patch("sqlalchemy.ext.asyncio.async_sessionmaker"),
+            patch(
+                "backend.core.deps.get_cache",
+                new_callable=AsyncMock,
+                side_effect=ConnectionError("Redis unreachable"),
+            ),
+        ):
+            async with lifespan(mock_app):
+                pass  # App must start without crashing

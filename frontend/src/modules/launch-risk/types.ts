@@ -8,6 +8,8 @@ export interface RiskAssessmentRequest {
   launch_site: string;
   target_orbit: string;
   launch_datetime?: string; // ISO 8601
+  custom_altitude_km?: number;
+  custom_inclination_deg?: number;
 }
 
 // -- Component schemas -------------------------------------------------------
@@ -72,6 +74,18 @@ export interface DensityAnalysis {
   data_available?: boolean;
 }
 
+// -- Recommendation ----------------------------------------------------------
+
+export interface Recommendation {
+  key: string;
+  text: string;
+  urgency: "nominal" | "caution" | "warning" | "critical";
+  type: "avoidance" | "monitoring" | "assessment" | "general";
+  delta_v_ms?: number;
+  timing?: string;
+  count?: number;
+}
+
 // -- Response types ----------------------------------------------------------
 
 export interface RiskAssessmentResponse {
@@ -82,7 +96,7 @@ export interface RiskAssessmentResponse {
   conjunction_events: number;
   risk_factors: RiskFactors;
   high_risk_objects: HighRiskObject[];
-  recommendations: string[];
+  recommendations: Recommendation[];
   optimal_windows: OptimalWindow[];
   density_analysis: DensityAnalysis;
   data_warnings?: string[];
@@ -98,7 +112,34 @@ export interface TargetOrbitsResponse {
   count: number;
 }
 
+// -- History types -----------------------------------------------------------
+
+export interface AssessmentHistoryItem {
+  id: string;
+  launch_site: string;
+  target_orbit: string;
+  overall_score: number;
+  risk_level: string;
+  created_at: string;
+}
+
+export interface AssessmentHistoryResponse {
+  items: AssessmentHistoryItem[];
+  total: number;
+}
+
+// -- Data sources types ------------------------------------------------------
+
+export interface CelestrakStatus {
+  available: boolean;
+  categories: number;
+}
+
+export interface SpaceTrackStatus {
+  available: boolean;
+}
+
 export interface DataSourcesStatusResponse {
-  celestrak: Record<string, unknown>;
-  spacetrack: Record<string, unknown>;
+  celestrak: CelestrakStatus;
+  spacetrack: SpaceTrackStatus;
 }

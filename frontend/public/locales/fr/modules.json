@@ -237,7 +237,16 @@
       "config": "Config",
       "results": "Resultats",
       "windows": "Fenetres",
+      "history": "Historique",
       "options": "Options"
+    },
+    "history": {
+      "title": "Historique des analyses",
+      "empty": "Aucune analyse precedente. Lancez une analyse depuis l'onglet Config.",
+      "loading": "Chargement de l'historique...",
+      "score": "Score",
+      "load": "Charger",
+      "delete": "Supprimer"
     },
     "config": {
       "launchDate": "Date/Heure de lancement (optionnel)",
@@ -249,7 +258,15 @@
       "lon": "Lon",
       "targetOrbit": "Orbite cible",
       "selectOrbit": "Selectionnez une orbite cible",
-      "inclination": "Inclinaison :"
+      "inclination": "Inclinaison :",
+      "customOrbit": "Orbite personnalisee",
+      "presetOrbit": "Orbites predefinies",
+      "altitude": "Altitude"
+    },
+    "dataSources": {
+      "title": "Sources de donnees",
+      "categories": "categories",
+      "notConfigured": "non configure"
     },
     "results": {
       "empty": "Aucun resultat d'evaluation. Configurez et lancez une evaluation d'abord.",
@@ -317,6 +334,18 @@
       "elevatedAwareness": "Vigilance accrue recommandee - surveiller les alertes de conjonction",
       "windowOptimization": "Envisager une optimisation de la fenetre de lancement pour reduire le risque",
       "highRisk": "Conditions de risque eleve - recommander un report du lancement pour analyse detaillee"
+    },
+    "urgency": {
+      "nominal": "Nominal",
+      "caution": "Attention",
+      "warning": "Alerte",
+      "critical": "Critique"
+    },
+    "recType": {
+      "avoidance": "Evitement",
+      "monitoring": "Surveillance",
+      "assessment": "Evaluation",
+      "general": "General"
     }
   },
   "globe3d": {

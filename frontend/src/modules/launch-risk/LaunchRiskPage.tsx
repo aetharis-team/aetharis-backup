@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormulaParameterPanel, LoadingSpinner, Tabs } from "@/shared/components";
-import { useSites, useOrbits, useAssessRisk } from "./api";
+import { useSites, useOrbits, useAssessRisk, useAssessmentDetail } from "./api";
 import ConfigTab from "./tabs/ConfigTab";
 import ResultsTab from "./tabs/ResultsTab";
 import WindowsTab from "./tabs/WindowsTab";
+import HistoryTab from "./tabs/HistoryTab";
 import type { TabId, RiskAssessmentRequest, RiskAssessmentResponse } from "./types";
+
+type ExtendedTabId = TabId | "history";
 
 export default function LaunchRiskPage() {
   const { t } = useTranslation("modules");
@@ -14,23 +17,36 @@ export default function LaunchRiskPage() {
     { id: "config" as const, label: t("launchRisk.tabs.config") },
     { id: "results" as const, label: t("launchRisk.tabs.results") },
     { id: "windows" as const, label: t("launchRisk.tabs.windows") },
+    { id: "history" as const, label: t("launchRisk.tabs.history") },
     { id: "options" as const, label: t("launchRisk.tabs.options") },
   ];
-  const [activeTab, setActiveTab] = useState<TabId>("config");
+  const [activeTab, setActiveTab] = useState<ExtendedTabId>("config");
   const [assessmentResult, setAssessmentResult] = useState<RiskAssessmentResponse | null>(null);
+  const [selectedHistoryId, setSelectedHistoryId] = useState<string | null>(null);
 
   const sites = useSites();
   const orbits = useOrbits();
   const assessMutation = useAssessRisk();
+  const historyDetail = useAssessmentDetail(selectedHistoryId);
 
   function handleAssess(req: RiskAssessmentRequest) {
     assessMutation.mutate(req, {
       onSuccess: (data) => {
         setAssessmentResult(data);
+        setSelectedHistoryId(null);
         setActiveTab("results");
       },
     });
   }
+
+  function handleLoadHistory(id: string) {
+    setSelectedHistoryId(id);
+    setActiveTab("results");
+  }
+
+  const displayResult = selectedHistoryId && historyDetail.data
+    ? historyDetail.data
+    : assessmentResult;
 
   const isLoading = sites.isLoading || orbits.isLoading;
 
@@ -45,7 +61,7 @@ export default function LaunchRiskPage() {
   return (
     <div className="space-y-6">
       <h2 className="font-display text-xl font-semibold text-text-primary">{t("launchRisk.title")}</h2>
-      <Tabs tabs={TABS} activeId={activeTab} onChange={(id) => setActiveTab(id as TabId)} />
+      <Tabs tabs={TABS} activeId={activeTab} onChange={(id) => setActiveTab(id as ExtendedTabId)} />
       <div className="mt-4">
         {activeTab === "config" && (
           <ConfigTab
@@ -55,10 +71,11 @@ export default function LaunchRiskPage() {
             isLoading={assessMutation.isPending}
           />
         )}
-        {activeTab === "results" && <ResultsTab result={assessmentResult} />}
+        {activeTab === "results" && <ResultsTab result={displayResult} />}
         {activeTab === "windows" && (
-          <WindowsTab windows={assessmentResult?.optimal_windows ?? []} />
+          <WindowsTab windows={displayResult?.optimal_windows ?? []} />
         )}
+        {activeTab === "history" && <HistoryTab onLoad={handleLoadHistory} />}
         {activeTab === "options" && <FormulaParameterPanel module="launch_risk" />}
       </div>
     </div>

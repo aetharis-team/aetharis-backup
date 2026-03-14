@@ -17,6 +17,13 @@ vi.mock("./api", () => ({
     isLoading: false,
   }),
   useAssessRisk: () => ({ mutate: vi.fn(), isPending: false }),
+  useDataSources: () => ({
+    data: { celestrak: { available: true, categories: 10 }, spacetrack: { available: false } },
+    isLoading: false,
+  }),
+  useAssessmentDetail: () => ({ data: null, isLoading: false }),
+  useAssessmentHistory: () => ({ data: { items: [], total: 0 }, isLoading: false }),
+  useDeleteAssessment: () => ({ mutate: vi.fn() }),
 }));
 
 vi.mock("react-katex", () => ({
@@ -45,12 +52,13 @@ function createWrapper() {
 }
 
 describe("LaunchRiskPage", () => {
-  it("renders title and 4 tabs", () => {
+  it("renders title and 5 tabs", () => {
     render(<LaunchRiskPage />, { wrapper: createWrapper() });
     expect(screen.getByText("Launch Risk")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Config" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Results" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Windows" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "History" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Options" })).toBeInTheDocument();
   });
 

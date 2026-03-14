@@ -246,6 +246,125 @@ async def data_sources_status(
     )
 
 
+# -- Assessment history -------------------------------------------------------
+
+
+@router.get("/assessments")
+async def list_assessments(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+) -> dict[str, Any]:
+    """List past risk assessments for the current user."""
+    from sqlalchemy import func, select
+
+    from backend.modules.launch_risk.models import RiskAssessment
+
+    count_q = select(func.count()).select_from(RiskAssessment).where(RiskAssessment.user_id == user.id)
+    total = (await db.execute(count_q)).scalar() or 0
+
+    q = (
+        select(RiskAssessment)
+        .where(RiskAssessment.user_id == user.id)
+        .order_by(RiskAssessment.created_at.desc())
+        .limit(limit)
+        .offset(offset)
+    )
+    rows = (await db.execute(q)).scalars().all()
+
+    return {
+        "items": [
+            {
+                "id": str(row.id),
+                "launch_site": row.launch_site,
+                "target_orbit": row.target_orbit,
+                "overall_score": row.overall_score,
+                "risk_level": row.risk_level,
+                "created_at": row.created_at.isoformat(),
+            }
+            for row in rows
+        ],
+        "total": total,
+    }
+
+
+@router.get("/assessments/{assessment_id}")
+async def get_assessment(
+    assessment_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Get a specific past assessment by ID."""
+    import uuid
+
+    from sqlalchemy import select
+
+    from backend.modules.launch_risk.models import RiskAssessment
+    from backend.modules.launch_risk.schemas import RecommendationSchema
+
+    try:
+        uid = uuid.UUID(assessment_id)
+    except ValueError as exc:
+        raise NotFoundError("Invalid assessment ID") from exc
+
+    q = select(RiskAssessment).where(RiskAssessment.id == uid, RiskAssessment.user_id == user.id)
+    row = (await db.execute(q)).scalar_one_or_none()
+    if row is None:
+        raise NotFoundError("Assessment not found")
+
+    recs = row.recommendations or []
+    structured_recs = []
+    for r in recs:
+        if isinstance(r, dict) and "key" in r:
+            structured_recs.append(RecommendationSchema(**r).model_dump())
+        else:
+            structured_recs.append({"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"})
+
+    return {
+        "id": str(row.id),
+        "launch_site": row.launch_site,
+        "target_orbit": row.target_orbit,
+        "created_at": row.created_at.isoformat(),
+        "overall_score": row.overall_score,
+        "risk_level": row.risk_level,
+        "success_probability": row.success_probability,
+        "collision_probability": row.collision_probability,
+        "conjunction_events": row.conjunction_events,
+        "risk_factors": row.risk_factors,
+        "high_risk_objects": row.high_risk_objects,
+        "recommendations": structured_recs,
+        "optimal_windows": row.optimal_windows,
+        "density_analysis": row.density_analysis,
+        "data_warnings": [],
+    }
+
+
+@router.delete("/assessments/{assessment_id}", status_code=204)
+async def delete_assessment(
+    assessment_id: str,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Delete a past assessment."""
+    import uuid
+
+    from sqlalchemy import delete as sql_delete
+
+    from backend.modules.launch_risk.models import RiskAssessment
+
+    try:
+        uid = uuid.UUID(assessment_id)
+    except ValueError as exc:
+        raise NotFoundError("Invalid assessment ID") from exc
+
+    q = sql_delete(RiskAssessment).where(RiskAssessment.id == uid, RiskAssessment.user_id == user.id)
+    result = await db.execute(q)
+    await db.commit()
+    if result.rowcount == 0:  # type: ignore[union-attr]  # SQLAlchemy CursorResult always has rowcount
+        raise NotFoundError("Assessment not found")
+
+
 # -- Risk assessment ----------------------------------------------------------
 
 
@@ -261,9 +380,22 @@ async def assess_risk(
     if site_details is None:
         raise NotFoundError(f"Unknown launch site: {body.launch_site}")
 
-    orbit_details = get_orbit_details(body.target_orbit)
-    if orbit_details is None:
-        raise NotFoundError(f"Unknown target orbit: {body.target_orbit}")
+    if body.target_orbit == "custom":
+        if body.custom_altitude_km is None or body.custom_inclination_deg is None:
+            raise NotFoundError("Custom orbit requires custom_altitude_km and custom_inclination_deg")
+        alt = body.custom_altitude_km
+        orbit_details: dict[str, Any] = {
+            "name": "custom",
+            "alt_min": alt - 50,
+            "alt_max": alt + 50,
+            "typical_inc": body.custom_inclination_deg,
+            "description": f"Custom orbit at {alt:.0f} km, {body.custom_inclination_deg:.1f} deg",
+            "use_cases": [],
+        }
+    else:
+        orbit_details = get_orbit_details(body.target_orbit)  # type: ignore[assignment]
+        if orbit_details is None:
+            raise NotFoundError(f"Unknown target orbit: {body.target_orbit}")
 
     if body.launch_datetime:
         try:
