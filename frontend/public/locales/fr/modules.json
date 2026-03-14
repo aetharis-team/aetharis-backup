@@ -33,6 +33,7 @@
       "noAnomalies": "Aucune anomalie detectee.",
       "interpret": "Interpreter",
       "interpretUnavailable": "Interpretation IA non configuree",
+      "interpretError": "Echec de l'interpretation. Veuillez reessayer.",
       "source": "Source :",
       "types": {
         "photometric": "Photometrique",
@@ -110,7 +111,8 @@
       "decPlaceholder": "-90 a 90",
       "radiusDeg": "Rayon (deg)",
       "matchExternal": "Correspondance catalogues externes",
-      "submit": "Scanner"
+      "submit": "Scanner",
+      "error": "Echec du scan. Veuillez reessayer."
     },
     "pois": {
       "filterStatus": "Filtrer par statut",
@@ -132,6 +134,7 @@
       "dec": "Dec",
       "statusLabel": "Statut",
       "interpret": "Interpreter",
+      "interpretError": "Echec de l'interpretation. Veuillez reessayer.",
       "statusLabels": {
         "new": "Nouveau",
         "reviewed": "Examine",

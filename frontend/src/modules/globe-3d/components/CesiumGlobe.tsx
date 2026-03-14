@@ -117,7 +117,7 @@ export default function CesiumGlobe({
   }
 
   return (
-    <div data-testid="cesium-container" className="h-full w-full">
+    <div data-testid="cesium-container" className="h-full w-full relative">
       <Viewer
         ref={viewerRef as React.RefObject<CesiumViewerRef & Record<string, unknown>>}
         full

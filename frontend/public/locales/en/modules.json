@@ -33,6 +33,7 @@
       "noAnomalies": "No anomalies detected.",
       "interpret": "Interpret",
       "interpretUnavailable": "AI interpretation not configured",
+      "interpretError": "Interpretation failed. Please try again.",
       "source": "Source:",
       "types": {
         "photometric": "Photometric",
@@ -110,7 +111,8 @@
       "decPlaceholder": "-90 to 90",
       "radiusDeg": "Radius (deg)",
       "matchExternal": "Match external catalogs",
-      "submit": "Scan"
+      "submit": "Scan",
+      "error": "Scan failed. Please try again."
     },
     "pois": {
       "filterStatus": "Filter status",
@@ -132,6 +134,7 @@
       "dec": "Dec",
       "statusLabel": "Status",
       "interpret": "Interpret",
+      "interpretError": "Interpretation failed. Please try again.",
       "statusLabels": {
         "new": "New",
         "reviewed": "Reviewed",

@@ -25,6 +25,7 @@ CELESTRAK_BASE_URL = "https://celestrak.org/NORAD/elements/gp.php"  # Celestrak 
 VIZIER_TAP_URL = "https://tapvizier.cds.unistra.fr/TAPVizieR/tap/sync"  # VizieR TAP service
 
 CHECK_TIMEOUT = 10.0  # seconds
+VIZIER_TIMEOUT = 20.0  # VizieR TAP service typically responds in ~13s
 
 
 @dataclass
@@ -146,7 +147,7 @@ class DataSourceHealthChecker:
 
         start = time.monotonic()
         try:
-            async with httpx.AsyncClient(timeout=CHECK_TIMEOUT) as client:
+            async with httpx.AsyncClient(timeout=VIZIER_TIMEOUT) as client:
                 resp = await client.get(
                     VIZIER_TAP_URL,
                     params={

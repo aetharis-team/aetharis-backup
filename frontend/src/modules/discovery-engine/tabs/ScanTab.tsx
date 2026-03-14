@@ -35,6 +35,12 @@ export default function ScanTab() {
         </div>
       )}
 
+      {scanMutation.isError && (
+        <p className="text-sm text-flare" role="alert">
+          {t("discoveryEngine.scan.error")}
+        </p>
+      )}
+
       {results && (
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-3">

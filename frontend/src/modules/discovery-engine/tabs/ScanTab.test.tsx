@@ -78,6 +78,16 @@ describe("ScanTab", () => {
     expect(screen.getByText(/3/)).toBeInTheDocument();
   });
 
+  it("shows error message when scan fails (regression ISSUE-69)", () => {
+    Object.assign(mockScanMutation, { isError: true, error: new Error("Service unavailable") });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ScanTab />
+      </I18nextProvider>
+    );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
   it("lists POIs found in results", () => {
     mockScanMutation.isSuccess = true;
     mockScanMutation.data = {

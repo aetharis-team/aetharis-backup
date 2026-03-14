@@ -8,7 +8,20 @@ interface RuleFormProps {
   isLoading?: boolean;
 }
 
-const EMPTY_CONDITION = (): RuleCondition => ({ _id: crypto.randomUUID(), field: "", operator: ">", value: undefined });
+function generateId(): string {
+  if (typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  // Fallback for HTTP (non-secure) contexts where crypto.randomUUID is unavailable
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)))
+    .map((b, i) => {
+      const hex = b.toString(16).padStart(2, "0");
+      return i === 4 || i === 6 || i === 8 || i === 10 ? `-${hex}` : hex;
+    })
+    .join("");
+}
+
+const EMPTY_CONDITION = (): RuleCondition => ({ _id: generateId(), field: "", operator: ">", value: undefined });
 
 export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
   const { t } = useTranslation("modules");
