@@ -38,6 +38,10 @@
       "result_other": "{{count}} results",
       "from": "from",
       "exportCsv": "Export CSV",
+      "exportPdf": "Export PDF",
+      "exportingPdf": "Exporting...",
+      "exportPdfError": "PDF export failed",
+      "exportPdfSuccess": "PDF exported",
       "detectAnomalies": "Detect Anomalies"
     },
     "anomalies": {
