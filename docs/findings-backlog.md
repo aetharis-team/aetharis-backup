@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Previous: 2026-03-13 (full pipeline -- 45 findings, 42 actionable). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (7 issues, 7 fixed). Previous: 2026-03-13 (full pipeline -- 45 findings, 42 actionable). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
@@ -23,6 +23,13 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| ISSUE-81 | CesiumGlobe canvas covers viewport (missing relative) | `relative` class on container div | #81 | 2026-03-14 |
+| ISSUE-70 | crypto.randomUUID crash on HTTP contexts | Polyfill generateId() via crypto.getRandomValues | #70 | 2026-03-14 |
+| ISSUE-79 | Vizier health check timeout too low (10s, responds ~13s) | VIZIER_TIMEOUT=20s constant | #79 | 2026-03-14 |
+| ISSUE-78 | SpaceTrack credentials missing in .env | Config .env rempli (pas de code change) | #78 | 2026-03-14 |
+| ISSUE-69 | Scan HTTP 500 sans feedback UI | isError + alert inline ScanTab | #69 | 2026-03-14 |
+| ISSUE-77 | Interpretation fails silently (success:false ignored) | onSuccess callback AnomaliesTab + POIsTab | #77 | 2026-03-14 |
+| ISSUE-68 | Admin selects sans aria-label WCAG | aria-label sur role filter + per-row select | #68 | 2026-03-14 |
 | F-229 | LLM client crash si LMS indisponible au startup | try/except guard dans lifespan | - | 2026-03-14 |
 | F-230 | save_assessment() crash casse la reponse risk assessment | try/except guard, result toujours retourne | - | 2026-03-14 |
 | F-232 | parse_tle_epoch datetime naive vs aware mix | UTC tzinfo dans constructeur datetime | - | 2026-03-14 |
