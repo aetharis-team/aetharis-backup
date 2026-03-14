@@ -162,6 +162,28 @@ class FavoriteResponse(BaseModel):
     is_favorite: bool
 
 
+class InterpretQueryRequest(BaseModel):
+    """Request body for natural-language query interpretation."""
+
+    query: str = Field(..., min_length=1, max_length=500)
+    context: dict[str, Any] | None = None
+
+
+class InterpretQueryResponse(BaseModel):
+    """Response for natural-language query interpretation."""
+
+    success: bool
+    intent: str | None = None
+    object_name: str | None = None
+    ra: float | None = None
+    dec: float | None = None
+    radius_deg: float | None = None
+    catalogs: list[str] | None = None
+    resolved_coords: dict[str, float] | None = None
+    adql: str | None = None
+    error: str | None = None
+
+
 class HistoryLabelUpdate(BaseModel):
     """Update display label for a history entry."""
 

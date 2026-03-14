@@ -9,11 +9,15 @@ import SearchTab from "./SearchTab";
 const mockUseCatalogs = vi.fn();
 const mockUseQueryCatalog = vi.fn();
 const mockUseCrossmatch = vi.fn();
+const mockUseLLMStatus = vi.fn();
+const mockUseInterpretQuery = vi.fn();
 
 vi.mock("../api", () => ({
   useCatalogs: () => mockUseCatalogs(),
   useQueryCatalog: () => mockUseQueryCatalog(),
   useCrossmatch: () => mockUseCrossmatch(),
+  useLLMStatus: () => mockUseLLMStatus(),
+  useInterpretQuery: () => mockUseInterpretQuery(),
   useResolveObject: vi.fn().mockReturnValue({ data: undefined, isLoading: false, isError: false }),
 }));
 
@@ -49,6 +53,8 @@ describe("SearchTab", () => {
     });
     mockUseQueryCatalog.mockReturnValue(defaultQueryState);
     mockUseCrossmatch.mockReturnValue(defaultQueryState);
+    mockUseLLMStatus.mockReturnValue({ data: { available: false }, isLoading: false });
+    mockUseInterpretQuery.mockReturnValue({ mutate: vi.fn(), isPending: false });
   });
 
   it("renders coordinate inputs and search button", () => {
@@ -81,6 +87,11 @@ describe("SearchTab", () => {
     await user.click(screen.getByRole("button", { name: /cross-match/i }));
     expect(screen.getByLabelText(/max separation/i)).toBeInTheDocument();
     expect(screen.getByText("2MASS")).toBeInTheDocument();
+  });
+
+  it("renders natural language section", () => {
+    render(<SearchTab onSearchResults={vi.fn()} onCrossmatchResults={vi.fn()} />, { wrapper: createWrapper() });
+    expect(screen.getByText(/natural language/i)).toBeInTheDocument();
   });
 
   it("shows error when query fails", () => {

@@ -307,6 +307,89 @@ class TestInterpretAnomaly:
         assert result["success"] is False
 
 
+# -- Natural language interpretation -----------------------------------------
+
+
+class TestInterpretQuery:
+    async def test_interpret_object_query(self, service: CatalogService, mock_vizier):
+        """LLM parses an object query and SIMBAD resolves coords."""
+        mock_vizier.resolve_object_name.return_value = {
+            "name": "M31",
+            "ra": 10.6847,
+            "dec": 41.2687,
+        }
+        with patch(
+            "backend.modules.cosmic_queries.service.parse_user_intent",
+            new_callable=AsyncMock,
+            return_value={
+                "intent": "search_object",
+                "object_name": "M31",
+                "ra": None,
+                "dec": None,
+                "radius_deg": None,
+                "catalogs": ["gaia"],
+            },
+        ):
+            result = await service.interpret_query("bright stars near M31")
+            assert result["success"] is True
+            assert result["intent"] == "search_object"
+            assert result["object_name"] == "M31"
+            assert result["ra"] == pytest.approx(10.6847)
+            assert result["dec"] == pytest.approx(41.2687)
+            assert result["resolved_coords"] is not None
+
+    async def test_interpret_coords_query(self, service: CatalogService):
+        """LLM parses a coordinate-based query."""
+        with patch(
+            "backend.modules.cosmic_queries.service.parse_user_intent",
+            new_callable=AsyncMock,
+            return_value={
+                "intent": "search_region",
+                "object_name": None,
+                "ra": 83.63,
+                "dec": -5.39,
+                "radius_deg": 0.5,
+                "catalogs": ["gaia", "2mass"],
+            },
+        ):
+            result = await service.interpret_query("search RA=83.63 Dec=-5.39 radius 0.5")
+            assert result["success"] is True
+            assert result["intent"] == "search_region"
+            assert result["ra"] == 83.63
+            assert result["dec"] == -5.39
+            assert result["radius_deg"] == 0.5
+            assert result["resolved_coords"] is None
+
+    async def test_interpret_llm_unavailable_fallback(
+        self, service_no_llm: CatalogService
+    ):
+        """Without LLM, falls back to regex parsing."""
+        result = await service_no_llm.interpret_query("Show me NGC 224")
+        assert result["success"] is True
+        assert result["intent"] == "search_object"
+        assert result["object_name"] == "NGC224"
+
+    async def test_interpret_resolve_failure(self, service: CatalogService, mock_vizier):
+        """SIMBAD returns None for unknown objects."""
+        mock_vizier.resolve_object_name.return_value = None
+        with patch(
+            "backend.modules.cosmic_queries.service.parse_user_intent",
+            new_callable=AsyncMock,
+            return_value={
+                "intent": "search_object",
+                "object_name": "FAKE_OBJ_999",
+                "ra": None,
+                "dec": None,
+                "radius_deg": None,
+                "catalogs": ["gaia"],
+            },
+        ):
+            result = await service.interpret_query("search FAKE_OBJ_999")
+            assert result["success"] is True
+            assert result["error"] is not None
+            assert "Could not resolve" in result["error"]
+
+
 # -- Timeouts / errors -------------------------------------------------------
 
 

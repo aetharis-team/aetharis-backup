@@ -5,6 +5,8 @@ import type {
   CrossmatchParams,
   AnomalyRequest,
   SavedQueryCreate,
+  InterpretQueryRequest,
+  InterpretQueryResponse,
   QueryResponse,
   CatalogsResponse,
   ObjectResolveResponse,
@@ -120,6 +122,18 @@ export function useSavedQueries() {
 }
 
 // -- Mutation hooks ----------------------------------------------------------
+
+export function useInterpretQuery() {
+  return useMutation({
+    mutationFn: async (req: InterpretQueryRequest) => {
+      const { data } = await apiClient.post<InterpretQueryResponse>(
+        `${BASE}/query/interpret`,
+        req,
+      );
+      return data;
+    },
+  });
+}
 
 export function useDetectAnomalies() {
   return useMutation({

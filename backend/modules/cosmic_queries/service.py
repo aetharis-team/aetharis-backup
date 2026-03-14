@@ -18,6 +18,7 @@ from backend.shared.data_sources.vizier import (
     get_available_catalogs,
 )
 from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly
+from backend.shared.llm.agents import parse_user_intent
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -184,6 +185,51 @@ class CatalogService:
         records = result_df.to_dict(orient="records")
 
         return {"success": True, "count": len(records), "data": records}
+
+    # -- Natural language interpretation ----------------------------------------
+
+    async def interpret_query(
+        self, query: str, context: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """Parse a natural-language query into structured search parameters."""
+        if self._llm is None:
+            from backend.shared.llm.agents import _basic_intent_parsing
+
+            intent_data = _basic_intent_parsing(query)
+        else:
+            intent_data = await parse_user_intent(self._llm, query)
+
+        result: dict[str, Any] = {
+            "success": True,
+            "intent": intent_data.get("intent"),
+            "object_name": intent_data.get("object_name"),
+            "ra": intent_data.get("ra"),
+            "dec": intent_data.get("dec"),
+            "radius_deg": intent_data.get("radius_deg"),
+            "catalogs": intent_data.get("catalogs"),
+            "resolved_coords": None,
+            "adql": intent_data.get("adql"),
+            "error": None,
+        }
+
+        # If an object was identified, resolve its coordinates via SIMBAD
+        if result["intent"] == "search_object" and result["object_name"]:
+            try:
+                resolved = await self.resolve_object(result["object_name"])
+                if resolved:
+                    result["resolved_coords"] = {
+                        "ra": resolved["ra"],
+                        "dec": resolved["dec"],
+                    }
+                    result["ra"] = resolved["ra"]
+                    result["dec"] = resolved["dec"]
+                else:
+                    result["error"] = f"Could not resolve object: {result['object_name']}"
+            except Exception as e:
+                logger.warning("Object resolution failed for %s: %s", result["object_name"], e)
+                result["error"] = f"Resolution failed: {e}"
+
+        return result
 
     # -- LLM -------------------------------------------------------------------
 

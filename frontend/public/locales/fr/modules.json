@@ -19,7 +19,17 @@
       "decError": "Dec doit etre entre -90 et 90",
       "radiusError": "Le rayon doit etre entre 0.001-5",
       "sourceLimit": "Limite de sources",
-      "queryFailed": "Requete echouee :"
+      "queryFailed": "Requete echouee :",
+      "naturalLanguage": "Langage naturel",
+      "nlPlaceholder": "ex., Montre-moi les etoiles brillantes pres d'Andromede",
+      "interpret": "Interpreter",
+      "interpreting": "Interpretation...",
+      "nlUnavailable": "Interpretation IA non disponible",
+      "nlStepAnalyzing": "Analyse de la requete...",
+      "nlStepResolving": "Resolution de l'objet...",
+      "nlStepReady": "Parametres prets",
+      "nlApply": "Rechercher avec ces parametres",
+      "nlError": "Echec de l'interpretation"
     },
     "results": {
       "empty": "Lancez une recherche pour voir les resultats ici.",

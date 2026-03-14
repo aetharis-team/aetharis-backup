@@ -13,6 +13,8 @@ from backend.modules.cosmic_queries.schemas import (
     CrossmatchParams,
     InterpretAnomalyRequest,
     InterpretAnomalyResponse,
+    InterpretQueryRequest,
+    InterpretQueryResponse,
     LLMStatusResponse,
     ObjectResolveResponse,
     QueryHistoryResponse,
@@ -113,6 +115,58 @@ class TestSavedQueryUpdate:
         su = SavedQueryUpdate(description="new desc")
         assert su.name is None
         assert su.description == "new desc"
+
+
+class TestInterpretQueryRequest:
+    def test_valid(self):
+        req = InterpretQueryRequest(query="bright stars near M31")
+        assert req.query == "bright stars near M31"
+        assert req.context is None
+
+    def test_with_context(self):
+        req = InterpretQueryRequest(query="stars", context={"ra": 10.0})
+        assert req.context == {"ra": 10.0}
+
+    def test_empty_query_rejected(self):
+        with pytest.raises(ValidationError):
+            InterpretQueryRequest(query="")
+
+    def test_query_too_long(self):
+        with pytest.raises(ValidationError):
+            InterpretQueryRequest(query="x" * 501)
+
+    def test_query_max_length(self):
+        req = InterpretQueryRequest(query="x" * 500)
+        assert len(req.query) == 500
+
+
+class TestInterpretQueryResponse:
+    def test_success(self):
+        resp = InterpretQueryResponse(
+            success=True,
+            intent="search_object",
+            object_name="M31",
+            ra=10.68,
+            dec=41.27,
+            catalogs=["gaia"],
+        )
+        assert resp.success is True
+        assert resp.object_name == "M31"
+
+    def test_minimal(self):
+        resp = InterpretQueryResponse(success=False, error="LLM unavailable")
+        assert resp.intent is None
+        assert resp.ra is None
+        assert resp.catalogs is None
+
+    def test_with_resolved_coords(self):
+        resp = InterpretQueryResponse(
+            success=True,
+            intent="search_object",
+            resolved_coords={"ra": 10.68, "dec": 41.27},
+        )
+        assert resp.resolved_coords is not None
+        assert resp.resolved_coords["ra"] == 10.68
 
 
 class TestResponseSchemas:
