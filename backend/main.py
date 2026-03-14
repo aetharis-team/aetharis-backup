@@ -15,6 +15,7 @@ from backend.api.v1.admin import router as admin_router
 from backend.api.v1.auth import router as auth_router
 from backend.api.v1.debug import router as debug_router
 from backend.api.v1.formulas import router as formulas_router
+from backend.api.v1.status import router as status_router
 from backend.core.config import get_settings
 from backend.core.deps import get_db
 from backend.core.exceptions import install_exception_handlers
@@ -130,6 +131,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(admin_router, prefix="/api/v1")
     app.include_router(formulas_router, prefix="/api/v1")
+    app.include_router(status_router, prefix="/api/v1")
     if settings.app_env != "production":
         app.include_router(debug_router, prefix="/api/v1")
     registry.mount_routes(app)

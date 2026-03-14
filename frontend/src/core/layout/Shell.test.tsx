@@ -3,6 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import Shell from "./Shell";
 
+vi.mock("./StatusIndicator", () => ({
+  default: () => <div data-testid="status-indicator" />,
+}));
+
 vi.mock("@/store/auth", () => ({
   useAuthStore: vi.fn((selector: (s: Record<string, unknown>) => unknown) =>
     selector({

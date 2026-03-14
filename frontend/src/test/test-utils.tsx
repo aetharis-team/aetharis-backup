@@ -31,6 +31,7 @@ testI18n.use(initReactI18next).init({
         errorBoundary: { title: "Something went wrong", reload: "Reload", retry: "Try again" },
         formulas: { loading: "Loading formulas...", error: "Error loading formulas", empty: "No formulas for this module.", resetToGlobal: "Reset to global", result: "Result" },
         pagination: { previous: "Previous", next: "Next", pageOf: "Page {{page}} of {{totalPages}}" },
+        status: { title: "System Status", toggle: "Toggle system status", overall: { ok: "All systems operational", degraded: "Partial degradation", error: "System error" }, services: { database: "Database", redis: "Cache", llm: "LLM" } },
       },
       auth: {
         login: { title: "Welcome back", subtitle: "Sign in to your Aetharis account", email: "Email", password: "Password", submit: "Sign in", submitting: "Signing in...", noAccount: "Don't have an account?", createAccount: "Create an account", emailPlaceholder: "you@example.com", passwordPlaceholder: "Enter your password" },

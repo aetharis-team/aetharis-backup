@@ -9,6 +9,10 @@ vi.mock("@/store/auth", () => ({
   useAuthStore: vi.fn(),
 }));
 
+vi.mock("./StatusIndicator", () => ({
+  default: () => <div data-testid="status-indicator" />,
+}));
+
 function mockAuth(overrides: Record<string, unknown> = {}) {
   const state = {
     user: { email: "test@example.com", role: "user" },
