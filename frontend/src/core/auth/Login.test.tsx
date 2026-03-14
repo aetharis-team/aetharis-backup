@@ -9,6 +9,7 @@ import { useAuthStore } from "@/store/auth";
 
 const mockLogin = vi.fn();
 const mockClearError = vi.fn();
+const mockCheckSession = vi.fn();
 const mockNavigate = vi.fn();
 
 vi.mock("@/store/auth", () => ({
@@ -23,7 +24,9 @@ vi.mock("react-router", async () => {
 const defaultState = {
   login: mockLogin,
   clearError: mockClearError,
+  checkSession: mockCheckSession,
   isLoading: false,
+  isInitializing: false,
   error: null,
   isAuthenticated: false,
 };
@@ -115,5 +118,17 @@ describe("Login", () => {
     mockAuthStore({ error: "previous error" });
     renderLogin();
     expect(mockClearError).toHaveBeenCalled();
+  });
+
+  it("calls checkSession when initializing", () => {
+    mockAuthStore({ isInitializing: true });
+    renderLogin();
+    expect(mockCheckSession).toHaveBeenCalled();
+  });
+
+  it("renders nothing while initializing", () => {
+    mockAuthStore({ isInitializing: true });
+    const { container } = renderLogin();
+    expect(container.querySelector("form")).toBeNull();
   });
 });
