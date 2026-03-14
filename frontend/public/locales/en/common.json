@@ -1,8 +1,14 @@
 {
   "nav": {
+    "home": "Home",
     "admin": "Admin",
+    "apiDocs": "API Docs",
     "settings": "Settings",
     "logout": "Logout"
+  },
+  "home": {
+    "title": "Welcome to Aetharis",
+    "subtitle": "Explore space data with AI-powered modules"
   },
   "tier": {
     "free": "Free",
@@ -50,5 +56,19 @@
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {{page}} of {{totalPages}}"
+  },
+  "status": {
+    "title": "System Status",
+    "toggle": "Toggle system status",
+    "overall": {
+      "ok": "All systems operational",
+      "degraded": "Partial degradation",
+      "error": "System error"
+    },
+    "services": {
+      "database": "Database",
+      "redis": "Cache",
+      "llm": "LLM"
+    }
   }
 }

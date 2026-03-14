@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (7 issues, 7 fixed). Previous: 2026-03-13 (full pipeline -- 45 findings, 42 actionable). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (11 issues, 11 fixed). Previous: 2026-03-13 (full pipeline -- 45 findings, 42 actionable). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
 ## Open (all deferred post-deadline 2026-03-17)
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
@@ -23,6 +23,10 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| ISSUE-127 | Erreurs silencieuses Aladin + errorReporter | console.warn sur catch Aladin catalogs + errorReporter send | #127 | 2026-03-14 |
+| ISSUE-126 | Panel status systeme reserve admin | GET /api/v1/status/summary public + StatusIndicator TopBar | #126 | 2026-03-14 |
+| ISSUE-125 | Lien documentation API absent | BookOpen link sidebar (dev only) + i18n | #125 | 2026-03-14 |
+| ISSUE-124 | Home page / landing page absente | HomePage 4 cartes modules + route / + nav Home | #124 | 2026-03-14 |
 | ISSUE-81 | CesiumGlobe canvas covers viewport (missing relative) | `relative` class on container div | #81 | 2026-03-14 |
 | ISSUE-70 | crypto.randomUUID crash on HTTP contexts | Polyfill generateId() via crypto.getRandomValues | #70 | 2026-03-14 |
 | ISSUE-79 | Vizier health check timeout too low (10s, responds ~13s) | VIZIER_TIMEOUT=20s constant | #79 | 2026-03-14 |

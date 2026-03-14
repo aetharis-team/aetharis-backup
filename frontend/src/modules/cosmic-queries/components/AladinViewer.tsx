@@ -121,6 +121,8 @@ export default function AladinViewer({
 
       normalCat.addSources(normalSources);
       anomalyCat.addSources(anomalySources);
+    }).catch((err: unknown) => {
+      console.warn("[AladinViewer] Failed to populate catalogs:", err);
     });
   }, [aladinRef, sources, anomalyMap, showAnomaliesOnly]);
 

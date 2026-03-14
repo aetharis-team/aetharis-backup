@@ -3,6 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import Shell from "./Shell";
 
+vi.mock("./StatusIndicator", () => ({
+  default: () => <div data-testid="status-indicator" />,
+}));
+
 vi.mock("@/store/auth", () => ({
   useAuthStore: vi.fn((selector: (s: Record<string, unknown>) => unknown) =>
     selector({
@@ -73,11 +77,11 @@ describe("Shell", () => {
 
   it("renders module buttons in sidebar", () => {
     renderShell();
-    // All 4 modules rendered (2 free + 2 premium locked)
+    // Home button + all 4 modules rendered (2 free + 2 premium locked)
     const sidebar = screen.getByTestId("sidebar");
     const nav = sidebar.querySelector("nav");
     expect(nav).toBeInTheDocument();
-    expect(nav!.querySelectorAll("button").length).toBe(4);
+    expect(nav!.querySelectorAll("button").length).toBe(5);
   });
 
   it("has flex h-screen layout", () => {

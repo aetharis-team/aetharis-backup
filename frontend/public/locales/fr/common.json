@@ -1,8 +1,14 @@
 {
   "nav": {
+    "home": "Accueil",
     "admin": "Admin",
+    "apiDocs": "Docs API",
     "settings": "Parametres",
     "logout": "Deconnexion"
+  },
+  "home": {
+    "title": "Bienvenue sur Aetharis",
+    "subtitle": "Explorez les donnees spatiales avec des modules propulses par l'IA"
   },
   "tier": {
     "free": "Gratuit",
@@ -50,5 +56,19 @@
     "previous": "Precedent",
     "next": "Suivant",
     "pageOf": "Page {{page}} sur {{totalPages}}"
+  },
+  "status": {
+    "title": "Etat du systeme",
+    "toggle": "Afficher l'etat du systeme",
+    "overall": {
+      "ok": "Tous les systemes operationnels",
+      "degraded": "Degradation partielle",
+      "error": "Erreur systeme"
+    },
+    "services": {
+      "database": "Base de donnees",
+      "redis": "Cache",
+      "llm": "LLM"
+    }
   }
 }

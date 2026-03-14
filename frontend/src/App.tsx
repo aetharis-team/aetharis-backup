@@ -14,6 +14,7 @@ const DiscoveryEnginePage = lazy(() => import("@/modules/discovery-engine/Discov
 const LaunchRiskPage = lazy(() => import("@/modules/launch-risk/LaunchRiskPage"));
 const Globe3DPage = lazy(() => import("@/modules/globe-3d/Globe3DPage"));
 
+const HomePage = lazy(() => import("@/core/home/HomePage"));
 const AdminPage = lazy(() => import("@/core/admin/AdminPage"));
 const SettingsPage = lazy(() => import("@/core/settings/SettingsPage"));
 const PrivacyPage = lazy(() => import("@/core/legal/PrivacyPage"));
@@ -105,7 +106,7 @@ export default function App() {
               </AdminRoute>
             }
           />
-          <Route path="/" element={<Navigate to="/modules/cosmic-queries" replace />} />
+          <Route path="/" element={<ErrorBoundary><Suspense fallback={null}><HomePage /></Suspense></ErrorBoundary>} />
         </Route>
       </Route>
     </Routes>

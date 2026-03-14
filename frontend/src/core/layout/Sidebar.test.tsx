@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
@@ -116,5 +116,37 @@ describe("Sidebar", () => {
     mockIsAdmin = false;
     renderSidebar(false);
     expect(screen.queryByText("Admin")).not.toBeInTheDocument();
+  });
+
+  describe("regression_ISSUE125_api_docs_link", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("renders API Docs link in dev mode", () => {
+      vi.stubEnv("DEV", true);
+      renderSidebar(false);
+      expect(screen.getByLabelText("API Docs")).toBeInTheDocument();
+    });
+
+    it("API Docs link has target=_blank in dev mode", () => {
+      vi.stubEnv("DEV", true);
+      renderSidebar(false);
+      const link = screen.getByLabelText("API Docs");
+      expect(link).toHaveAttribute("target", "_blank");
+    });
+
+    it("does not render API Docs link in prod mode", () => {
+      vi.stubEnv("DEV", false);
+      renderSidebar(false);
+      expect(screen.queryByLabelText("API Docs")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("regression_ISSUE124_home_nav_item", () => {
+    it("renders Home nav item in sidebar", () => {
+      renderSidebar(false);
+      expect(screen.getByLabelText("Home")).toBeInTheDocument();
+    });
   });
 });

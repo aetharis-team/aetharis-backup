@@ -3,27 +3,19 @@ import { useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   Telescope,
-  Sparkles,
-  Rocket,
-  Globe,
   ChevronLeft,
   ChevronRight,
+  Home,
   LogOut,
   Lock,
   Shield,
   Settings,
-  type LucideIcon,
+  BookOpen,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuthStore } from "@/store/auth";
 import { useKeyboard } from "@/shared/hooks/useKeyboard";
-
-const MODULE_ICONS: Record<string, LucideIcon> = {
-  cosmic_queries: Telescope,
-  discovery_engine: Sparkles,
-  launch_risk: Rocket,
-  globe_3d: Globe,
-};
+import { MODULE_ICONS } from "@/shared/constants/moduleIcons";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -44,6 +36,14 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
   const userEmail = useAuthStore((s) => s.user?.email);
   const isAdmin = useAuthStore((s) => s.isAdmin);
   const [hoveredModule, setHoveredModule] = useState<string | null>(null);
+
+  const apiDocsUrl = (() => {
+    const base = import.meta.env.VITE_API_BASE_URL as string | undefined;
+    if (base) {
+      return base.replace(/\/api\/v1\/?$/, "") + "/docs";
+    }
+    return "/docs";
+  })();
 
   const handleToggle = useCallback(() => onToggle(), [onToggle]);
   useKeyboard("[", handleToggle);
@@ -68,6 +68,20 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
 
       {/* Module navigation */}
       <nav className="flex-1 space-y-1 px-2">
+        {/* Home link */}
+        <button
+          onClick={() => navigate("/")}
+          aria-label={t("nav.home")}
+          className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+            location.pathname === "/"
+              ? "bg-stellar/10 text-stellar"
+              : "text-text-secondary hover:bg-slate hover:text-text-primary"
+          }`}
+        >
+          <Home size={20} />
+          {!collapsed && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{t("nav.home")}</motion.span>}
+        </button>
+
         {modules.map((mod) => {
           const Icon = MODULE_ICONS[mod.name] ?? Telescope;
           const isActive = location.pathname.startsWith(`/modules/${mod.name.replace(/_/g, "-")}`);
@@ -140,6 +154,22 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
           {!collapsed && <span>{t("nav.settings")}</span>}
         </button>
       </div>
+
+      {/* API Docs link (dev only) */}
+      {import.meta.env.DEV && (
+        <div className="px-2">
+          <a
+            href={apiDocsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("nav.apiDocs")}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-text-secondary transition-colors hover:bg-slate hover:text-text-primary"
+          >
+            <BookOpen size={20} />
+            {!collapsed && <span>{t("nav.apiDocs")}</span>}
+          </a>
+        </div>
+      )}
 
       {/* Admin link */}
       {isAdmin && (
