@@ -22,7 +22,22 @@ const mockResult: RiskAssessmentResponse = {
   high_risk_objects: [
     { norad_id: 25544, name: "ISS (ZARYA)", distance_km: 12.3, risk_level: "moderate", object_type: "PAYLOAD" },
   ],
-  recommendations: ["Proceed with caution", "Monitor conjunction events"],
+  recommendations: [
+    {
+      key: "altitudeAdjustment",
+      text: "Consider altitude adjustment to reduce debris exposure",
+      urgency: "warning",
+      type: "avoidance",
+      delta_v_ms: 1.9,
+      timing: "T-2h",
+    },
+    {
+      key: "nominal",
+      text: "Launch conditions nominal - proceed with standard protocols",
+      urgency: "nominal",
+      type: "general",
+    },
+  ],
   optimal_windows: [],
   density_analysis: {
     total_objects: 500,
@@ -85,14 +100,26 @@ describe("ResultsTab", () => {
     expect(screen.getByText("500")).toBeInTheDocument();
   });
 
-  it("renders recommendations list", () => {
+  it("renders structured recommendations with urgency badges", () => {
     render(
       <I18nextProvider i18n={testI18n}>
         <ResultsTab result={mockResult} />
       </I18nextProvider>
     );
     expect(screen.getByText("Recommendations")).toBeInTheDocument();
-    expect(screen.getByText("Proceed with caution")).toBeInTheDocument();
-    expect(screen.getByText("Monitor conjunction events")).toBeInTheDocument();
+    expect(screen.getByText("Warning")).toBeInTheDocument();
+    expect(screen.getByText("Nominal")).toBeInTheDocument();
+    expect(screen.getByText("Avoidance")).toBeInTheDocument();
+    expect(screen.getByText("General")).toBeInTheDocument();
+  });
+
+  it("renders delta-v and timing metadata", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTab result={mockResult} />
+      </I18nextProvider>
+    );
+    expect(screen.getByText("1.9 m/s")).toBeInTheDocument();
+    expect(screen.getByText("T-2h")).toBeInTheDocument();
   });
 });

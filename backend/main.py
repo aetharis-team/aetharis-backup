@@ -79,6 +79,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     else:
         app.state.lms_client = None
 
+    # Warm up TLE cache on startup (best-effort, non-blocking for app startup)
+    try:
+        from backend.core.deps import get_cache
+        from backend.shared.data_sources.celestrak import fetch_tle
+
+        cache = await get_cache()
+        satellites = await fetch_tle(cache, category="active", limit=200)
+        if satellites:
+            logger.info("TLE cache warmed: %d active satellites", len(satellites))
+        else:
+            logger.warning("TLE warmup returned no data (Celestrak may be unreachable)")
+    except Exception:
+        logger.warning("TLE cache warmup failed (Celestrak may be unreachable)")
+
     if settings.scheduler_enabled:
         import redis.asyncio as aioredis
 

@@ -237,7 +237,16 @@
       "config": "Config",
       "results": "Results",
       "windows": "Windows",
+      "history": "History",
       "options": "Options"
+    },
+    "history": {
+      "title": "Assessment History",
+      "empty": "No past assessments. Run an assessment from the Config tab.",
+      "loading": "Loading history...",
+      "score": "Score",
+      "load": "Load",
+      "delete": "Delete"
     },
     "config": {
       "launchDate": "Launch Date/Time (optional)",
@@ -249,7 +258,15 @@
       "lon": "Lon",
       "targetOrbit": "Target Orbit",
       "selectOrbit": "Select a target orbit",
-      "inclination": "Inclination:"
+      "inclination": "Inclination:",
+      "customOrbit": "Custom orbit",
+      "presetOrbit": "Preset orbits",
+      "altitude": "Altitude"
+    },
+    "dataSources": {
+      "title": "Data Sources",
+      "categories": "categories",
+      "notConfigured": "not configured"
     },
     "results": {
       "empty": "No assessment results yet. Configure and run an assessment first.",
@@ -317,6 +334,18 @@
       "elevatedAwareness": "Elevated awareness recommended - monitor conjunction warnings",
       "windowOptimization": "Consider launch window optimization to reduce risk",
       "highRisk": "High risk conditions - recommend launch delay for detailed analysis"
+    },
+    "urgency": {
+      "nominal": "Nominal",
+      "caution": "Caution",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "recType": {
+      "avoidance": "Avoidance",
+      "monitoring": "Monitoring",
+      "assessment": "Assessment",
+      "general": "General"
     }
   },
   "globe3d": {

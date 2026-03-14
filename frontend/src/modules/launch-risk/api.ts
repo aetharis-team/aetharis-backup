@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import type {
   RiskAssessmentRequest,
@@ -6,6 +6,7 @@ import type {
   LaunchSitesResponse,
   TargetOrbitsResponse,
   DataSourcesStatusResponse,
+  AssessmentHistoryResponse,
 } from "./types";
 
 // -- Query key factory -------------------------------------------------------
@@ -15,6 +16,8 @@ export const launchRiskKeys = {
   sites: () => [...launchRiskKeys.all, "sites"] as const,
   orbits: () => [...launchRiskKeys.all, "orbits"] as const,
   dataSources: () => [...launchRiskKeys.all, "data-sources"] as const,
+  history: () => [...launchRiskKeys.all, "history"] as const,
+  assessment: (id: string) => [...launchRiskKeys.all, "assessment", id] as const,
 };
 
 const BASE = "/modules/launch-risk";
@@ -51,13 +54,50 @@ export function useDataSources() {
   });
 }
 
+export function useAssessmentHistory() {
+  return useQuery({
+    queryKey: launchRiskKeys.history(),
+    queryFn: async () => {
+      const { data } = await apiClient.get<AssessmentHistoryResponse>(`${BASE}/assessments`);
+      return data;
+    },
+  });
+}
+
+export function useAssessmentDetail(id: string | null) {
+  return useQuery({
+    queryKey: launchRiskKeys.assessment(id ?? ""),
+    queryFn: async () => {
+      const { data } = await apiClient.get<RiskAssessmentResponse>(`${BASE}/assessments/${id}`);
+      return data;
+    },
+    enabled: id !== null,
+  });
+}
+
 // -- Mutation hooks ----------------------------------------------------------
 
 export function useAssessRisk() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (req: RiskAssessmentRequest) => {
       const { data } = await apiClient.post<RiskAssessmentResponse>(`${BASE}/assess`, req);
       return data;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: launchRiskKeys.history() });
+    },
+  });
+}
+
+export function useDeleteAssessment() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await apiClient.delete(`${BASE}/assessments/${id}`);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: launchRiskKeys.history() });
     },
   });
 }

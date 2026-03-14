@@ -47,4 +47,47 @@ describe("OrbitSelector", () => {
     await user.selectOptions(screen.getByLabelText("Target Orbit"), "SSO (600km)");
     expect(handleChange).toHaveBeenCalledWith("SSO (600km)");
   });
+
+  it("toggles to custom mode and shows altitude/inclination inputs", async () => {
+    const handleChange = vi.fn();
+    const handleCustomChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <OrbitSelector
+          orbits={mockOrbits}
+          value=""
+          onChange={handleChange}
+          customAltitude={400}
+          customInclination={51.6}
+          onCustomChange={handleCustomChange}
+        />
+      </I18nextProvider>
+    );
+
+    await user.click(screen.getByText("Custom orbit"));
+    expect(handleChange).toHaveBeenCalledWith("custom");
+    expect(screen.getByLabelText(/Altitude/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Inclination/)).toBeInTheDocument();
+  });
+
+  it("toggles back to preset mode", async () => {
+    const handleChange = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <OrbitSelector
+          orbits={mockOrbits}
+          value="custom"
+          onChange={handleChange}
+          customAltitude={400}
+          customInclination={51.6}
+          onCustomChange={vi.fn()}
+        />
+      </I18nextProvider>
+    );
+
+    await user.click(screen.getByText("Preset orbits"));
+    expect(handleChange).toHaveBeenCalledWith("");
+  });
 });

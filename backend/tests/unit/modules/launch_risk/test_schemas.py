@@ -95,7 +95,7 @@ class TestRiskAssessmentResponse:
                 total=35.0,
             ),
             high_risk_objects=[],
-            recommendations=["Monitor conjunction events"],
+            recommendations=[{"key": "monitorObjects", "text": "Monitor conjunction events", "urgency": "caution", "type": "monitoring", "count": 7}],
             optimal_windows=[],
             density_analysis={"total_objects": 120, "density": 0.04},
         )

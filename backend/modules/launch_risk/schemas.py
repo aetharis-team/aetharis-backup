@@ -15,6 +15,8 @@ class RiskAssessmentRequest(BaseModel):
     launch_site: str = Field(..., min_length=1)
     target_orbit: str = Field(..., min_length=1)
     launch_datetime: str | None = None
+    custom_altitude_km: float | None = Field(None, ge=200, le=36000)
+    custom_inclination_deg: float | None = Field(None, ge=0, le=180)
 
 
 # -- Component schemas --------------------------------------------------------
@@ -29,6 +31,18 @@ class RiskFactorsSchema(BaseModel):
     orbital_congestion: float
     temporal: float
     total: float
+
+
+class RecommendationSchema(BaseModel):
+    """Structured recommendation with metadata."""
+
+    key: str  # i18n key (e.g., "altitudeAdjustment")
+    text: str  # English fallback
+    urgency: str  # "nominal", "caution", "warning", "critical"
+    type: str  # "avoidance", "monitoring", "assessment", "general"
+    delta_v_ms: float | None = None
+    timing: str | None = None
+    count: int | None = None
 
 
 class HighRiskObjectSchema(BaseModel):
@@ -77,7 +91,7 @@ class RiskAssessmentResponse(BaseModel):
     conjunction_events: int
     risk_factors: RiskFactorsSchema
     high_risk_objects: list[HighRiskObjectSchema]
-    recommendations: list[str]
+    recommendations: list[RecommendationSchema]
     optimal_windows: list[dict[str, Any]]
     density_analysis: dict[str, Any]
     data_warnings: list[str] = Field(default_factory=list)
@@ -138,3 +152,30 @@ class SpaceTrackObjectsResponse(BaseModel):
 
     count: int
     objects: list[dict[str, Any]]
+
+
+class AssessmentHistoryItem(BaseModel):
+    """Summary item for assessment history list."""
+
+    id: str
+    launch_site: str
+    target_orbit: str
+    overall_score: float
+    risk_level: str
+    created_at: str
+
+
+class AssessmentHistoryResponse(BaseModel):
+    """Paginated assessment history."""
+
+    items: list[AssessmentHistoryItem]
+    total: int
+
+
+class AssessmentDetailResponse(RiskAssessmentResponse):
+    """Full assessment detail with id and metadata."""
+
+    id: str
+    launch_site: str
+    target_orbit: str
+    created_at: str
