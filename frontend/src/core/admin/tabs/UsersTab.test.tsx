@@ -61,6 +61,17 @@ describe("UsersTab", () => {
     expect(screen.getByText("Page 1 of 1")).toBeInTheDocument();
   });
 
+  it("role filter select has accessible aria-label (regression ISSUE-68)", () => {
+    renderTab();
+    expect(screen.getByRole("combobox", { name: /filter by role/i })).toBeInTheDocument();
+  });
+
+  it("change role selects have accessible aria-labels (regression ISSUE-68)", () => {
+    renderTab();
+    const changeRoleSelects = screen.getAllByRole("combobox", { name: /change role/i });
+    expect(changeRoleSelects.length).toBeGreaterThan(0);
+  });
+
   it("renders empty state", () => {
     vi.mocked(useUsers).mockReturnValue({
       data: { users: [], total: 0 },

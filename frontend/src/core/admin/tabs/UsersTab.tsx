@@ -60,6 +60,7 @@ export default function UsersTab() {
           options={ROLES.filter((r) => r.value && r.value !== user.role)}
           value=""
           placeholder={t("users.changeRole")}
+          aria-label={t("users.changeRole")}
           onChange={(newRole) => {
             if (newRole) {
               setPendingChange({ userId: user.id, email: user.email, role: newRole });
@@ -78,6 +79,7 @@ export default function UsersTab() {
         <Select
           options={ROLES}
           value={roleFilter}
+          aria-label={t("users.filterByRole")}
           onChange={(v) => {
             setRoleFilter(v);
             setPage(1);

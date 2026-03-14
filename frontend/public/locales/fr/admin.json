@@ -7,6 +7,7 @@
     "role": "Role",
     "created": "Cree le",
     "actions": "Actions",
+    "filterByRole": "Filtrer par role",
     "changeRole": "Changer le role",
     "loading": "Chargement...",
     "noUsers": "Aucun utilisateur trouve",

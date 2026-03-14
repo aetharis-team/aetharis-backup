@@ -7,6 +7,7 @@
     "role": "Role",
     "created": "Created",
     "actions": "Actions",
+    "filterByRole": "Filter by role",
     "changeRole": "Change role",
     "loading": "Loading...",
     "noUsers": "No users found",
