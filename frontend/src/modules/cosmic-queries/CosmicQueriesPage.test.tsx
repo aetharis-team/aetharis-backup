@@ -23,6 +23,11 @@ vi.mock("./api", () => ({
   useDeleteSavedQuery: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteHistoryEntry: () => ({ mutate: vi.fn(), isPending: false }),
   useRenameHistoryEntry: () => ({ mutate: vi.fn(), isPending: false }),
+  useInterpretQuery: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+vi.mock("./hooks/useHRReferenceData", () => ({
+  useHRReferenceData: () => ({ data: null, isLoading: false }),
 }));
 
 vi.mock("react-katex", () => ({
@@ -51,13 +56,14 @@ function createWrapper() {
 }
 
 describe("CosmicQueriesPage", () => {
-  it("renders title and 5 tabs", () => {
+  it("renders title and 6 tabs", () => {
     render(<CosmicQueriesPage />, { wrapper: createWrapper() });
     expect(screen.getByText("Cosmic Queries")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Search" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Results" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Anomalies" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "History" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Diagram" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Options" })).toBeInTheDocument();
   });
 
