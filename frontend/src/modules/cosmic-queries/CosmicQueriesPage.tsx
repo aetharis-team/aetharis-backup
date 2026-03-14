@@ -1,11 +1,13 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
-import { FormulaParameterPanel, Tabs } from "@/shared/components";
+import { FormulaParameterPanel, LoadingSpinner, Tabs } from "@/shared/components";
 import SearchTab from "./tabs/SearchTab";
 import ResultsTab from "./tabs/ResultsTab";
 import AnomaliesTab from "./tabs/AnomaliesTab";
 import HistoryTab from "./tabs/HistoryTab";
 import type { TabId, QueryResponse, AnomalyResponse } from "./types";
+
+const DiagramTab = lazy(() => import("./tabs/DiagramTab"));
 
 export default function CosmicQueriesPage() {
   const { t } = useTranslation("modules");
@@ -15,6 +17,7 @@ export default function CosmicQueriesPage() {
     { id: "results" as const, label: t("cosmicQueries.tabs.results") },
     { id: "anomalies" as const, label: t("cosmicQueries.tabs.anomalies") },
     { id: "history" as const, label: t("cosmicQueries.tabs.history") },
+    { id: "diagram" as const, label: t("cosmicQueries.tabs.diagram") },
     { id: "options" as const, label: t("cosmicQueries.tabs.options") },
   ];
   const [activeTab, setActiveTab] = useState<TabId>("search");
@@ -55,6 +58,11 @@ export default function CosmicQueriesPage() {
         )}
         {activeTab === "anomalies" && <AnomaliesTab data={anomalyData} onAnomalyResult={setAnomalyResult} />}
         {activeTab === "history" && <HistoryTab onLoadQuery={handleLoadQuery} />}
+        {activeTab === "diagram" && (
+          <Suspense fallback={<LoadingSpinner />}>
+            <DiagramTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} />
+          </Suspense>
+        )}
         {activeTab === "options" && <FormulaParameterPanel module="cosmic_queries" />}
       </div>
     </div>

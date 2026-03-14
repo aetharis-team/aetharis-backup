@@ -138,7 +138,7 @@ export type InterpretStep = "analyzing" | "resolving" | "ready";
 
 // -- UI types ----------------------------------------------------------------
 
-export type TabId = "search" | "results" | "anomalies" | "history" | "options";
+export type TabId = "search" | "results" | "anomalies" | "history" | "diagram" | "options";
 export type AnomalyType = "photometric" | "astrometric" | "color" | "missing";
 export type AnomalySeverity = "high" | "medium" | "low";
 
@@ -165,4 +165,20 @@ export type SurveyId =
   | "P/PanSTARRS/DR1/color-z-zg-g";
 
 export type ProjectionId = "SIN" | "TAN" | "AIT" | "MOL" | "MER";
+
+// -- HR Diagram types -------------------------------------------------------
+
+export interface HRDataPoint {
+  bp_rp: number;
+  abs_mag: number;
+  source_id?: string;
+  spectral_type?: string;
+  anomaly_severity?: AnomalySeverity;
+}
+
+export interface HRReferenceData {
+  grid: number[][];
+  xRange: [number, number];
+  yRange: [number, number];
+}
 

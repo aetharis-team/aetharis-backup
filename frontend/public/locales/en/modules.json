@@ -6,6 +6,7 @@
       "results": "Results",
       "anomalies": "Anomalies",
       "history": "History",
+      "diagram": "Diagram",
       "options": "Options"
     },
     "search": {
@@ -118,6 +119,20 @@
       "sources": "sources",
       "fov": "FOV",
       "truncated": "Showing first {{max}} of {{total}} sources"
+    },
+    "diagram": {
+      "title": "HR Diagram",
+      "empty": "Run a Gaia query to plot the HR diagram",
+      "insufficientData": "No sources with valid parallax and BP-RP data to plot",
+      "xAxis": "BP-RP Color Index",
+      "yAxis": "Absolute Magnitude (G)",
+      "queryStars": "Query stars",
+      "referenceStars": "Reference (Hipparcos)",
+      "mainSequence": "Main Sequence",
+      "redGiants": "Red Giants",
+      "whiteDwarfs": "White Dwarfs",
+      "dataQuality": "{{plotted}}/{{total}} sources plotted (parallax > 0 required)",
+      "resetZoom": "Reset zoom"
     },
     "sourceDetail": {
       "title": "Source Details",

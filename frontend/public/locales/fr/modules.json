@@ -6,6 +6,7 @@
       "results": "Resultats",
       "anomalies": "Anomalies",
       "history": "Historique",
+      "diagram": "Diagramme",
       "options": "Options"
     },
     "search": {
@@ -118,6 +119,20 @@
       "sources": "sources",
       "fov": "CDV",
       "truncated": "Affichage des {{max}} premieres sources sur {{total}}"
+    },
+    "diagram": {
+      "title": "Diagramme HR",
+      "empty": "Lancez une requete Gaia pour afficher le diagramme HR",
+      "insufficientData": "Aucune source avec parallaxe et BP-RP valides",
+      "xAxis": "Indice de couleur BP-RP",
+      "yAxis": "Magnitude absolue (G)",
+      "queryStars": "Etoiles de la requete",
+      "referenceStars": "Reference (Hipparcos)",
+      "mainSequence": "Sequence principale",
+      "redGiants": "Geantes rouges",
+      "whiteDwarfs": "Naines blanches",
+      "dataQuality": "{{plotted}}/{{total}} sources tracees (parallaxe > 0 requise)",
+      "resetZoom": "Reset zoom"
     },
     "sourceDetail": {
       "title": "Details de la source",
