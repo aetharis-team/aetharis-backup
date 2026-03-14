@@ -3,28 +3,19 @@ import { useLocation, useNavigate } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
   Telescope,
-  Sparkles,
-  Rocket,
-  Globe,
   ChevronLeft,
   ChevronRight,
+  Home,
   LogOut,
   Lock,
   Shield,
   Settings,
   BookOpen,
-  type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuthStore } from "@/store/auth";
 import { useKeyboard } from "@/shared/hooks/useKeyboard";
-
-const MODULE_ICONS: Record<string, LucideIcon> = {
-  cosmic_queries: Telescope,
-  discovery_engine: Sparkles,
-  launch_risk: Rocket,
-  globe_3d: Globe,
-};
+import { MODULE_ICONS } from "@/shared/constants/moduleIcons";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -77,6 +68,20 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
 
       {/* Module navigation */}
       <nav className="flex-1 space-y-1 px-2">
+        {/* Home link */}
+        <button
+          onClick={() => navigate("/")}
+          aria-label={t("nav.home")}
+          className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+            location.pathname === "/"
+              ? "bg-stellar/10 text-stellar"
+              : "text-text-secondary hover:bg-slate hover:text-text-primary"
+          }`}
+        >
+          <Home size={20} />
+          {!collapsed && <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{t("nav.home")}</motion.span>}
+        </button>
+
         {modules.map((mod) => {
           const Icon = MODULE_ICONS[mod.name] ?? Telescope;
           const isActive = location.pathname.startsWith(`/modules/${mod.name.replace(/_/g, "-")}`);

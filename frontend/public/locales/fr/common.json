@@ -1,9 +1,14 @@
 {
   "nav": {
+    "home": "Accueil",
     "admin": "Admin",
     "apiDocs": "Docs API",
     "settings": "Parametres",
     "logout": "Deconnexion"
+  },
+  "home": {
+    "title": "Bienvenue sur Aetharis",
+    "subtitle": "Explorez les donnees spatiales avec des modules propulses par l'IA"
   },
   "tier": {
     "free": "Gratuit",

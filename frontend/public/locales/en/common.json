@@ -1,9 +1,14 @@
 {
   "nav": {
+    "home": "Home",
     "admin": "Admin",
     "apiDocs": "API Docs",
     "settings": "Settings",
     "logout": "Logout"
+  },
+  "home": {
+    "title": "Welcome to Aetharis",
+    "subtitle": "Explore space data with AI-powered modules"
   },
   "tier": {
     "free": "Free",

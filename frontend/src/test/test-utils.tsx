@@ -21,7 +21,8 @@ testI18n.use(initReactI18next).init({
   resources: {
     en: {
       common: {
-        nav: { admin: "Admin", apiDocs: "API Docs", settings: "Settings", logout: "Logout" },
+        nav: { home: "Home", admin: "Admin", apiDocs: "API Docs", settings: "Settings", logout: "Logout" },
+        home: { title: "Welcome to Aetharis", subtitle: "Explore space data with AI-powered modules" },
         tier: { free: "Free", premium: "Premium", admin: "Admin" },
         actions: { save: "Save", cancel: "Cancel", delete: "Delete", confirm: "Confirm", download: "Download", close: "Close", ok: "OK", load: "Load", reset: "Reset", reload: "Reload" },
         errors: { generic: "An error occurred", network: "Network error", unauthorized: "Session expired, please sign in again" },
