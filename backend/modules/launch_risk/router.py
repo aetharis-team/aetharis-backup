@@ -38,7 +38,7 @@ from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 from backend.shared.formula_provider import FormulaProvider
 from backend.shared.orbital.calculations import get_altitude_from_tle
-from backend.shared.orbital.propagator import _datetime_to_jd, _teme_to_geodetic
+from backend.shared.orbital.propagator import datetime_to_jd, teme_to_geodetic
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -312,13 +312,16 @@ async def assess_risk(
     )
 
     svc = RiskService(db=db, cache=cache, formulas=provider)
-    await svc.save_assessment(
-        result=result,
-        user_id=user.id,
-        launch_site=body.launch_site,
-        target_orbit=body.target_orbit,
-        launch_datetime=body.launch_datetime,
-    )
+    try:
+        await svc.save_assessment(
+            result=result,
+            user_id=user.id,
+            launch_site=body.launch_site,
+            target_orbit=body.target_orbit,
+            launch_datetime=body.launch_datetime,
+        )
+    except Exception:
+        logger.warning("Failed to persist risk assessment (result still returned)")
 
     rf = result["risk_factors"]
     return RiskAssessmentResponse(
@@ -347,11 +350,11 @@ def _get_satellite_position(
     """Propagate TLE to get (lat, lon, alt_km) at a given time via SGP4."""
     try:
         sat = Satrec.twoline2rv(tle1, tle2, WGS84)
-        jd, fr = _datetime_to_jd(dt)
+        jd, fr = datetime_to_jd(dt)
         e, r, _v = sat.sgp4(jd, fr)
         if e != 0:
             return None
-        return _teme_to_geodetic(r, dt)
+        return teme_to_geodetic(r, dt)
     except Exception:
         return None
 

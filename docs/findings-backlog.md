@@ -1,17 +1,18 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-13 (full pipeline -- 45 findings, 42 actionable). Previous: 2026-03-10 (security-only -- 8 findings, 8 fixes)
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Previous: 2026-03-13 (full pipeline -- 45 findings, 42 actionable). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added |
 |----|----------|--------|---------|------|-------------|-------|
-| F-183 | HAUT | arch | Import direct cross-module : discovery_engine/router -> cosmic_queries/AnomalySe | backend/modules/discovery_engine/router.py:167 | - | 2026-03-13 |
-| F-188 | MOYEN | owasp | Rate limit utilise IP TCP directe -- en prod Docker, tous les clients partagent  | backend/core/middleware.py:225 | - | 2026-03-13 |
+| F-252 | MOYEN | arch | scan_region logic in router (extract to service) | backend/modules/discovery_engine/router.py:159-260 | - | 2026-03-14 |
+| F-253 | MOYEN | arch | interpret_poi LLM orchestration in router (extract to service) | backend/modules/discovery_engine/router.py:405-443 | - | 2026-03-14 |
+| F-255 | MOYEN | arch | Router coupling launch_risk (12 imports, inline SGP4) | backend/modules/launch_risk/router.py | - | 2026-03-14 |
 | F-189 | MOYEN | owasp | Aucun lockout par compte -- rate limit IP uniquement (5/min), contournable par r | backend/api/v1/auth.py:93 | - | 2026-03-13 |
 | F-190 | MOYEN | arch | Router execute SQLAlchemy direct (select/add/commit/delete) sans couche service | backend/modules/cosmic_queries/router.py:269-354 | - | 2026-03-13 |
 | F-191 | MOYEN | arch | Router effectue calculs orbitaux sgp4/propagation en appelant shared/ directemen | backend/modules/launch_risk/router.py:349-354 | - | 2026-03-13 |
 | F-192 | MOYEN | arch | 12 imports distincts dans le router (sgp4 + backend.core x2 + backend.modules x3 | backend/modules/launch_risk/router.py | - | 2026-03-13 |
 | F-199 | BAS | arch | Pas de service.py standard -- deviation non documentee | backend/modules/discovery_engine/ | - | 2026-03-13 |
-| F-200 | BAS | arch | Inline style rotation evitable avec Tailwind | frontend/src/modules/cosmic-queries/components/SkyViewPanel.tsx:137 | - | 2026-03-13 |
+| F-231 | BAS | correctness | [DISPUTED] anomaly detector silent swallow warnings | backend/modules/cosmic_queries/anomaly_service.py | - | 2026-03-14 |
 | F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 |
 | F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 |
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 |
@@ -22,6 +23,31 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| F-229 | LLM client crash si LMS indisponible au startup | try/except guard dans lifespan | - | 2026-03-14 |
+| F-230 | save_assessment() crash casse la reponse risk assessment | try/except guard, result toujours retourne | - | 2026-03-14 |
+| F-232 | parse_tle_epoch datetime naive vs aware mix | UTC tzinfo dans constructeur datetime | - | 2026-03-14 |
+| F-235 | BatchPOICreate.pois sans max_length (DoS) | max_length=100 | - | 2026-03-14 |
+| F-254 | _datetime_to_jd/_teme_to_geodetic API privee utilisee cross-module | Renomme en API publique | - | 2026-03-14 |
+| F-188 | RateLimitDep utilise IP TCP directe (bypass via proxy) | _get_client_ip X-Forwarded-For/X-Real-IP | - | 2026-03-14 |
+| F-173 | Exponent regex incomplete (negatifs, parentheses) | Regex etendue `\(?(-?\d+)\)?` | - | 2026-03-14 |
+| F-228 | in_memory_fallback_enabled=True en production | Conditionnel app_env != production | - | 2026-03-14 |
+| F-234 | _flight_locks race sur premier acces | Pre-populated depuis _CATEGORY_MAP | - | 2026-03-14 |
+| F-236 | /auth/delete-account sans rate limit | RateLimitDep 3/minute | - | 2026-03-14 |
+| F-237 | /auth/export sans rate limit | RateLimitDep 3/minute | - | 2026-03-14 |
+| F-227 | Swagger/ReDoc accessibles en production | docs_url=None, redoc_url=None si production | - | 2026-03-14 |
+| F-238 | /health/ready expose details composants (DB/Redis) | Status-only en production | - | 2026-03-14 |
+| F-233 | save_query_history race condition (count sans lock) | SELECT FOR UPDATE sur rows actives | - | 2026-03-14 |
+| F-183 | Import cross-module discovery_engine -> cosmic_queries | anomaly_service deplace dans shared/ | - | 2026-03-14 |
+| F-251 | anomaly_service.py orphelin dans cosmic_queries | Re-export shim backward-compat | - | 2026-03-14 |
+| F-239 | type:ignore sans justification (correlation.py) | Commentaires justificatifs | - | 2026-03-14 |
+| F-240 | type:ignore sans justification (usage.py, cache.py) | Commentaires justificatifs | - | 2026-03-14 |
+| F-241 | type:ignore sans justification (middleware.py, llm/client.py) | Commentaires justificatifs | - | 2026-03-14 |
+| F-226 | npm audit flatted CVE | npm audit fix | - | 2026-03-14 |
+| ISSUE-42b | WCAG AA contrast text-text-tertiary | Token #484f58 -> #8c96a0 (ratio >= 4.5:1) | #42 | 2026-03-14 |
+| F-258 | Checkbox newsletter settings sans aria-label | aria-label="Subscribe to newsletter" | - | 2026-03-14 |
+| F-259 | Checkbox discovery-engine sans aria-label | aria-label="Enable rule" | - | 2026-03-14 |
+| F-200 | Inline style rotation SkyViewPanel | Tailwind rotate-90/rotate-0 | - | 2026-03-14 |
+| F-256 | Hardcoded English strings CesiumGlobe | TODO:i18n comments | - | 2026-03-14 |
 | F-181 | await db.rollback() dans generic except scan_region | Pipeline fix 2026-03-13 | - | 2026-03-13 |
 | F-185 | await db.rollback() dans generic except batch_create_pois | Pipeline fix 2026-03-13 | - | 2026-03-13 |
 | F-186 | IDOR check: verif ownership rule_id avant creation POI | Pipeline fix 2026-03-13 | - | 2026-03-13 |

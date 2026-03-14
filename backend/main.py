@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import AsyncGenerator  # noqa: TC003 - needed at runtime
 from contextlib import asynccontextmanager
+from typing import Any
 
 import lmstudio as lms
 from fastapi import Depends, FastAPI
@@ -66,10 +67,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # LLM client (singleton WebSocket connection)
     if settings.use_local_llm:
-        lms_client = lms.AsyncClient(api_host=settings.llm_local_url)
-        await lms_client.__aenter__()
-        app.state.lms_client = lms_client
-        logger.info("LLM client connected to %s", settings.llm_local_url)
+        try:
+            lms_client = lms.AsyncClient(api_host=settings.llm_local_url)
+            await lms_client.__aenter__()
+            app.state.lms_client = lms_client
+            logger.info("LLM client connected to %s", settings.llm_local_url)
+        except Exception:
+            app.state.lms_client = None
+            logger.warning("LLM client connection failed (LMS may not be ready)")
     else:
         app.state.lms_client = None
 
@@ -102,11 +107,16 @@ def create_app() -> FastAPI:
     settings = get_settings()
     setup_logging(app_env=settings.app_env, log_level=settings.log_level)
 
+    docs_kwargs: dict[str, Any] = {}
+    if settings.app_env == "production":
+        docs_kwargs = {"docs_url": None, "redoc_url": None}
+
     app = FastAPI(
         title="Aetharis",
         description="Modular space operations platform",
         version="1.0.0",
         lifespan=lifespan,
+        **docs_kwargs,
     )
 
     import redis.asyncio as aioredis
@@ -133,6 +143,9 @@ def create_app() -> FastAPI:
         settings = get_settings()
         result = await HealthService.readiness(db, settings.redis_url)
         status_code = 200 if result["status"] == "ok" else 503
+        # Only expose component details in non-production
+        if settings.app_env == "production":
+            return JSONResponse(content={"status": result["status"]}, status_code=status_code)
         return JSONResponse(content=result, status_code=status_code)
 
     return app

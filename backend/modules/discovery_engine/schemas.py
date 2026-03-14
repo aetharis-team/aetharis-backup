@@ -92,7 +92,7 @@ class BatchPOIItem(BaseModel):
 class BatchPOICreate(BaseModel):
     """Batch creation of POIs."""
 
-    pois: list[BatchPOIItem] = Field(..., min_length=1)
+    pois: list[BatchPOIItem] = Field(..., min_length=1, max_length=100)
 
 
 class InterpretRequest(BaseModel):

@@ -33,7 +33,7 @@ MAX_EXPRESSION_LENGTH = 500
 MAX_EXPONENT_VALUE = 1000
 EVAL_TIMEOUT_SECONDS = 2.0
 
-_EXPONENT_RE = re.compile(r"\*\*\s*(\d+)")
+_EXPONENT_RE = re.compile(r"\*\*\s*\(?(-?\d+)\)?")
 
 
 def _check_exponent_bounds(expression: str) -> str | None:

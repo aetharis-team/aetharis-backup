@@ -109,8 +109,8 @@ export default function CesiumGlobe({
     return (
       <div data-testid="cesium-container" className="h-full w-full flex items-center justify-center bg-surface-secondary">
         <div data-testid="cesium-webgl-error" className="text-center space-y-2 p-6">
-          <p className="text-text-primary font-medium">3D globe unavailable</p>
-          <p className="text-text-secondary text-sm">WebGL is not supported or disabled in this browser.</p>
+          <p className="text-text-primary font-medium">3D globe unavailable</p> {/* TODO: i18n */}
+          <p className="text-text-secondary text-sm">WebGL is not supported or disabled in this browser.</p> {/* TODO: i18n */}
         </div>
       </div>
     );

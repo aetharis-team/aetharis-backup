@@ -4,7 +4,6 @@ import uuid
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
-import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.modules.launch_risk.service import RiskService

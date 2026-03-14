@@ -40,6 +40,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 _login_rate_limit = RateLimitDep("5/minute")
 _register_rate_limit = RateLimitDep("3/minute")
 _refresh_rate_limit = RateLimitDep("10/minute")
+_gdpr_rate_limit = RateLimitDep("3/minute")
 
 
 @router.post(
@@ -196,7 +197,7 @@ from backend.core.gdpr_service import GDPRService  # noqa: E402
 _gdpr = GDPRService()
 
 
-@router.get("/export", response_model=GDPRExportResponse)
+@router.get("/export", response_model=GDPRExportResponse, dependencies=[Depends(_gdpr_rate_limit)])
 async def export_data(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -205,7 +206,7 @@ async def export_data(
     return await _gdpr.export_user_data(current_user.id, db)
 
 
-@router.post("/delete-account", response_model=DeletionResponse)
+@router.post("/delete-account", response_model=DeletionResponse, dependencies=[Depends(_gdpr_rate_limit)])
 async def delete_account(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

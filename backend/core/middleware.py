@@ -200,11 +200,22 @@ def install_rate_limiting(
         default_limits=[limit],
         storage_uri=uri,
         swallow_errors=True,
-        in_memory_fallback_enabled=True,
+        in_memory_fallback_enabled=(settings.app_env != "production"),
     )
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]  # slowapi handler signature mismatch
     app.add_middleware(SlowAPIMiddleware)
+
+
+def _get_client_ip(request: Request) -> str:
+    """Extract real client IP, respecting X-Forwarded-For behind reverse proxy."""
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    real_ip = request.headers.get("x-real-ip")
+    if real_ip:
+        return real_ip.strip()
+    return request.client.host if request.client else "unknown"
 
 
 class RateLimitDep:
@@ -224,7 +235,7 @@ class RateLimitDep:
 
         limiter = request.app.state.limiter
         strategy = FixedWindowRateLimiter(limiter._storage)
-        key = request.client.host if request.client else "unknown"
+        key = _get_client_ip(request)
         if not strategy.hit(self._limit, "auth", key):
             raise HTTPException(status_code=429, detail="Rate limit exceeded")
 

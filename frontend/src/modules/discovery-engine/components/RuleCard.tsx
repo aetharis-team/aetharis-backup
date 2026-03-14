@@ -68,6 +68,7 @@ export default function RuleCard({ rule, onToggle, onDelete }: RuleCardProps) {
               checked={rule.enabled}
               onChange={handleToggle}
               className="accent-stellar"
+              aria-label="Enable rule"
             />
           </label>
           {!rule.is_preset && (

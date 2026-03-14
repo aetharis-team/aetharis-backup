@@ -99,6 +99,7 @@ export default function SettingsPage() {
               checked={newsletter}
               onChange={handleNewsletterChange}
               className="rounded border-graphite"
+              aria-label="Subscribe to newsletter"
             />
             {t("profile.newsletter")}
           </label>

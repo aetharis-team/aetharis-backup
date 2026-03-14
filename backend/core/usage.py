@@ -52,7 +52,7 @@ return 1
 class UsageTracker:
     """Track per-user, per-module API usage with Redis counters."""
 
-    def __init__(self, redis: Redis) -> None:  # type: ignore[type-arg]
+    def __init__(self, redis: Redis) -> None:  # type: ignore[type-arg]  # redis-py generic not fully typed
         self._redis = redis
 
     def _daily_key(self, user_id: str, module: str) -> str:
@@ -111,7 +111,7 @@ class UsageTracker:
         try:
             # Redis EVAL executes Lua atomically -- no race window between
             # incr and check, and decr rollbacks cannot fail independently.
-            result = await self._redis.eval(  # type: ignore[union-attr]
+            result = await self._redis.eval(  # type: ignore[union-attr]  # _redis checked via enabled property  # noqa: S307
                 _CHECK_AND_INCREMENT_LUA,
                 2,
                 daily_key,

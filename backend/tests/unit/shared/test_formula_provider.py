@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock
 
-import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.shared.formula_provider import FormulaProvider
@@ -150,7 +149,7 @@ class TestAnomalyServiceIntegration:
 
     async def test_seed_matches_hardcoded(self) -> None:
         """With seed defaults, results should be identical to no-provider."""
-        from backend.modules.cosmic_queries.anomaly_service import AnomalyService
+        from backend.shared.anomaly_service import AnomalyService
 
         svc_default = AnomalyService()
         svc_with_formulas = AnomalyService()
@@ -172,7 +171,7 @@ class TestAnomalyServiceIntegration:
 
     async def test_modified_coefficients_change_results(self) -> None:
         """With modified coefficients, results should differ."""
-        from backend.modules.cosmic_queries.anomaly_service import AnomalyService
+        from backend.shared.anomaly_service import AnomalyService
 
         provider = FormulaProvider(db=None)
         await provider.load("cosmic_queries")

@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError
-from backend.modules.cosmic_queries.anomaly_service import AnomalyService
+from backend.shared.anomaly_service import AnomalyService
 from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,

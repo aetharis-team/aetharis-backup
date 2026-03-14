@@ -133,8 +133,7 @@ export default function SkyViewPanel({
         aria-expanded={isOpen}
       >
         <span
-          className="inline-block transition-transform duration-200"
-          style={{ transform: isOpen ? "rotate(90deg)" : "rotate(0deg)" }}
+          className={`inline-block transition-transform duration-200 ${isOpen ? "rotate-90" : "rotate-0"}`}
         >
           {"\u25B6"}
         </span>

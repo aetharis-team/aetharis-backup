@@ -6,7 +6,6 @@ import uuid
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.base_module import ModuleTier
