@@ -15,14 +15,22 @@ export default function Login() {
   const { t } = useTranslation("auth");
   const login = useAuthStore((s) => s.login);
   const isLoading = useAuthStore((s) => s.isLoading);
+  const isInitializing = useAuthStore((s) => s.isInitializing);
   const error = useAuthStore((s) => s.error);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const checkSession = useAuthStore((s) => s.checkSession);
   const clearError = useAuthStore((s) => s.clearError);
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState<LoginFormData>({ email: "", password: "" });
   const [errors, setErrors] = useState<Partial<Record<keyof LoginFormData, string>>>({});
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (isInitializing) {
+      checkSession();
+    }
+  }, [isInitializing, checkSession]);
 
   useEffect(() => {
     clearError();
@@ -33,6 +41,10 @@ export default function Login() {
       navigate("/", { replace: true });
     }
   }, [isAuthenticated, navigate]);
+
+  if (isInitializing) {
+    return null;
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
