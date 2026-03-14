@@ -160,3 +160,9 @@ class SavedQueryResponse(BaseModel):
 
 class FavoriteResponse(BaseModel):
     is_favorite: bool
+
+
+class HistoryLabelUpdate(BaseModel):
+    """Update display label for a history entry."""
+
+    display_label: str = Field(..., min_length=1, max_length=200)

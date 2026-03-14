@@ -11,13 +11,13 @@ from sqlalchemy import select
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError
-from backend.shared.anomaly_service import AnomalyService
 from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
     AnomalyResponse,
     CatalogsResponse,
     FavoriteResponse,
+    HistoryLabelUpdate,
     InterpretAnomalyRequest,
     InterpretAnomalyResponse,
     LLMStatusResponse,
@@ -28,6 +28,7 @@ from backend.modules.cosmic_queries.schemas import (
     SavedQueryResponse,
 )
 from backend.modules.cosmic_queries.service import CatalogService
+from backend.shared.anomaly_service import AnomalyService
 from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.formula_provider import FormulaProvider
 from backend.shared.llm.client import get_lms_client
@@ -109,14 +110,16 @@ async def query_multi(
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
+    count = result.get("count", 0)
     try:
         await svc.save_query_history(
             user_id=user.id,
             catalog_type="multi",
             catalog_name=",".join(catalogs),
             query_params={"ra": ra, "dec": dec, "radius": radius, "limit": limit, "catalogs": catalogs},
-            result_count=result.get("count", 0),
+            result_count=count,
             display_label=f"Multi ({','.join(catalogs)}) @ RA={ra:.2f} Dec={dec:.2f}",
+            result_summary={"count": count, "catalogs": catalogs},
         )
     except Exception:
         logger.warning("Failed to save query history", exc_info=True)
@@ -139,14 +142,16 @@ async def query_catalog(
     result = await svc.query_catalog(
         catalog_name, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
+    count = result.get("count", 0)
     try:
         await svc.save_query_history(
             user_id=user.id,
             catalog_type="single",
             catalog_name=catalog_name,
             query_params={"ra": ra, "dec": dec, "radius": radius, "limit": limit},
-            result_count=result.get("count", 0),
+            result_count=count,
             display_label=f"{catalog_name} @ RA={ra:.2f} Dec={dec:.2f}",
+            result_summary={"count": count, "catalog": catalog_name},
         )
     except Exception:
         logger.warning("Failed to save query history", exc_info=True)
@@ -191,14 +196,16 @@ async def crossmatch(
         include_apass=include_apass,
         include_hipparcos=include_hipparcos,
     )
+    count = result.get("count", 0)
     try:
         await svc.save_query_history(
             user_id=user.id,
             catalog_type="crossmatch",
             catalog_name="gaia+crossmatch",
             query_params={"ra": ra, "dec": dec, "radius": radius, "limit": limit, "max_sep_arcsec": max_sep_arcsec},
-            result_count=result.get("count", 0),
+            result_count=count,
             display_label=f"Crossmatch @ RA={ra:.2f} Dec={dec:.2f}",
+            result_summary={"count": count, "max_sep_arcsec": max_sep_arcsec},
         )
     except Exception:
         logger.warning("Failed to save query history", exc_info=True)
@@ -263,10 +270,11 @@ async def llm_status(
 async def get_history(
     limit: int = Query(default=100, le=500),
     offset: int = Query(default=0, ge=0),
+    search: str | None = Query(default=None, max_length=200),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[QueryHistoryResponse]:
-    result = await db.execute(
+    stmt = (
         select(QueryHistory)
         .where(
             QueryHistory.user_id == user.id,
@@ -276,6 +284,9 @@ async def get_history(
         .limit(limit)
         .offset(offset)
     )
+    if search:
+        stmt = stmt.where(QueryHistory.display_label.ilike(f"%{search}%"))
+    result = await db.execute(stmt)
     entries = result.scalars().all()
     return [QueryHistoryResponse.model_validate(e, from_attributes=True) for e in entries]
 
@@ -299,6 +310,49 @@ async def toggle_favorite(
     entry.is_favorite = not entry.is_favorite
     await db.commit()
     return {"is_favorite": entry.is_favorite}
+
+
+@router.delete("/history/{entry_id}", status_code=204)
+async def delete_history_entry(
+    entry_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    result = await db.execute(
+        select(QueryHistory).where(
+            QueryHistory.id == entry_id,
+            QueryHistory.user_id == user.id,
+            QueryHistory.is_archived == False,  # noqa: E712
+        )
+    )
+    entry = result.scalar_one_or_none()
+    if not entry:
+        raise NotFoundError("History entry not found")
+    entry.is_archived = True
+    await db.commit()
+
+
+@router.patch("/history/{entry_id}", response_model=QueryHistoryResponse)
+async def rename_history_entry(
+    entry_id: uuid.UUID,
+    body: HistoryLabelUpdate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> QueryHistoryResponse:
+    result = await db.execute(
+        select(QueryHistory).where(
+            QueryHistory.id == entry_id,
+            QueryHistory.user_id == user.id,
+            QueryHistory.is_archived == False,  # noqa: E712
+        )
+    )
+    entry = result.scalar_one_or_none()
+    if not entry:
+        raise NotFoundError("History entry not found")
+    entry.display_label = body.display_label
+    await db.commit()
+    await db.refresh(entry)
+    return QueryHistoryResponse.model_validate(entry, from_attributes=True)
 
 
 # -- Saved queries -----------------------------------------------------------

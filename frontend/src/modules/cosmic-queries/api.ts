@@ -173,6 +173,34 @@ export function useSaveQuery() {
   });
 }
 
+export function useDeleteHistoryEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (entryId: string) => {
+      await apiClient.delete(`${BASE}/history/${entryId}`);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cosmicQueryKeys.history() });
+    },
+  });
+}
+
+export function useRenameHistoryEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, display_label }: { id: string; display_label: string }) => {
+      const { data } = await apiClient.patch<QueryHistoryEntry>(
+        `${BASE}/history/${id}`,
+        { display_label },
+      );
+      return data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: cosmicQueryKeys.history() });
+    },
+  });
+}
+
 export function useDeleteSavedQuery() {
   const queryClient = useQueryClient();
   return useMutation({

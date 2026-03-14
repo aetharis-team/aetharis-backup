@@ -13,6 +13,11 @@ interface AnomaliesTabProps {
 export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProps) {
   const { t } = useTranslation("modules");
   const [result, setResult] = useState<AnomalyResponse | null>(null);
+  const [sigmaThreshold, setSigmaThreshold] = useState(3.0);
+  const [detectPhotometric, setDetectPhotometric] = useState(true);
+  const [detectAstrometric, setDetectAstrometric] = useState(true);
+  const [detectColor, setDetectColor] = useState(true);
+  const [detectMissing, setDetectMissing] = useState(true);
   const [interpretations, setInterpretations] = useState<Record<number, string>>({});
   const [interpretError, setInterpretError] = useState<string | null>(null);
 
@@ -24,11 +29,11 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
     detectMutation.mutate(
       {
         data,
-        sigma_threshold: 3.0,
-        detect_photometric: true,
-        detect_astrometric: true,
-        detect_color: true,
-        detect_missing: true,
+        sigma_threshold: sigmaThreshold,
+        detect_photometric: detectPhotometric,
+        detect_astrometric: detectAstrometric,
+        detect_color: detectColor,
+        detect_missing: detectMissing,
       },
       {
         onSuccess: (response) => {
@@ -38,7 +43,7 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
         },
       },
     );
-  }, [data, detectMutation]);
+  }, [data, detectMutation, sigmaThreshold, detectPhotometric, detectAstrometric, detectColor, detectMissing]);
 
   const handleInterpret = useCallback(
     (index: number, anomaly: Record<string, unknown>) => {
@@ -66,12 +71,55 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
 
   return (
     <div className="space-y-4">
+      {/* Settings */}
+      <div className="space-y-3 rounded border border-graphite bg-slate p-4">
+        <div>
+          <label htmlFor="sigma-threshold" className="mb-1 block text-sm text-text-secondary">
+            {t("cosmicQueries.anomalies.sigmaThreshold")} ({sigmaThreshold.toFixed(1)}σ)
+          </label>
+          <input
+            id="sigma-threshold"
+            type="range"
+            min={2}
+            max={5}
+            step={0.1}
+            value={sigmaThreshold}
+            onChange={(e) => setSigmaThreshold(parseFloat(e.target.value))}
+            className="w-48 accent-stellar"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          {([
+            ["detectPhotometric", detectPhotometric, setDetectPhotometric, "photometric"],
+            ["detectAstrometric", detectAstrometric, setDetectAstrometric, "astrometric"],
+            ["detectColor", detectColor, setDetectColor, "color"],
+            ["detectMissing", detectMissing, setDetectMissing, "missing"],
+          ] as const).map(([key, val, setter, typeKey]) => (
+            <label key={key} className="flex items-center gap-2 text-sm text-text-primary">
+              <input
+                type="checkbox"
+                checked={val as boolean}
+                onChange={(e) => (setter as (v: boolean) => void)(e.target.checked)}
+                className="accent-stellar"
+              />
+              {t(`cosmicQueries.anomalies.types.${typeKey}`)}
+            </label>
+          ))}
+        </div>
+      </div>
+
       {/* Controls */}
       <div className="flex items-center gap-4">
         <Button onClick={handleDetect} isLoading={detectMutation.isPending}>
           {t("cosmicQueries.anomalies.detect")}
         </Button>
         {detectMutation.isPending && <LoadingSpinner size="sm" />}
+        {llmStatus.data?.available && llmStatus.data.provider && (
+          <span className="text-xs text-text-tertiary">
+            {llmStatus.data.provider}
+            {llmStatus.data.model && ` / ${llmStatus.data.model}`}
+          </span>
+        )}
       </div>
 
       {/* Stats summary */}

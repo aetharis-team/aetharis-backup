@@ -43,6 +43,7 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
   const [coords, setCoords] = useState({ ra: 0, dec: 0, radius: 0.1 });
   const [selectedCatalogs, setSelectedCatalogs] = useState<string[]>(["gaia"]);
   const [crossmatchOpts, setCrossmatchOpts] = useState(defaultCrossmatchOptions);
+  const [limit, setLimit] = useState(500);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [coordsTouched, setCoordsTouched] = useState(false);
 
@@ -58,6 +59,7 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
       });
       setCoordsTouched(true);
     }
+    if (typeof p.limit === "number") setLimit(p.limit);
     if (Array.isArray(p.catalogs) && p.catalogs.length > 0) {
       setSelectedCatalogs(p.catalogs as string[]);
     }
@@ -83,11 +85,13 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
 
   const catalogsQuery = useCatalogs();
 
+  const maxLimit = mode === "crossmatch" ? 5000 : 10000;
+
   const queryParams = {
     ra: coords.ra,
     dec: coords.dec,
     radius: coords.radius,
-    limit: 500,
+    limit: Math.min(limit, maxLimit),
     offset: 0,
     catalogs: selectedCatalogs,
   };
@@ -96,7 +100,7 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
     ra: coords.ra,
     dec: coords.dec,
     radius: coords.radius,
-    limit: 500,
+    limit: Math.min(limit, 5000),
     offset: 0,
     ...crossmatchOpts,
   };
@@ -228,6 +232,26 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
           </div>
         </div>
       )}
+
+      {/* Source limit */}
+      <div>
+        <label htmlFor="source-limit" className="mb-1 block text-sm text-text-secondary">
+          {t("cosmicQueries.search.sourceLimit")}
+        </label>
+        <div className="flex items-center gap-3">
+          <input
+            id="source-limit"
+            type="range"
+            min={10}
+            max={maxLimit}
+            step={10}
+            value={limit}
+            onChange={(e) => setLimit(Number(e.target.value))}
+            className="w-48 accent-stellar"
+          />
+          <span className="font-data text-sm text-text-primary">{limit.toLocaleString()}</span>
+        </div>
+      </div>
 
       {/* Search button */}
       <div className="flex items-center gap-4">
