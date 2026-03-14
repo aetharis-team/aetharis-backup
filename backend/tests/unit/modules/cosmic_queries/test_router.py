@@ -50,8 +50,14 @@ def cq_app(test_engine: AsyncEngine) -> FastAPI:
     async def override_get_cache():
         return test_cache
 
+    from backend.shared.llm.client import get_lms_client
+
+    async def override_get_lms_client():
+        return None
+
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_cache] = override_get_cache
+    app.dependency_overrides[get_lms_client] = override_get_lms_client
 
     return app
 
@@ -202,6 +208,37 @@ class TestCatalogEndpoints:
             headers=cq_auth_headers,
         )
         assert resp.status_code == 200
+
+
+# -- Natural language interpretation -----------------------------------------
+
+
+class TestInterpretQueryEndpoint:
+    async def test_interpret_no_auth_401(self, cq_client: AsyncClient):
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/query/interpret",
+            json={"query": "bright stars near M31"},
+        )
+        assert resp.status_code == 401
+
+    async def test_interpret_valid_200(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/query/interpret",
+            json={"query": "stars near M31"},
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert "success" in data
+        assert "intent" in data
+
+    async def test_interpret_empty_string_422(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/query/interpret",
+            json={"query": ""},
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 422
 
 
 # -- Anomaly endpoints -------------------------------------------------------

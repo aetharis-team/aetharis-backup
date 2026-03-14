@@ -4,8 +4,9 @@ import { Button, LoadingSpinner } from "@/shared/components";
 import CoordinateInput from "../components/CoordinateInput";
 import CatalogSelector from "../components/CatalogSelector";
 import NameResolver from "../components/NameResolver";
-import { useCatalogs, useQueryCatalog, useCrossmatch } from "../api";
-import type { QueryResponse, CrossmatchParams } from "../types";
+import NLQueryInput from "../components/NLQueryInput";
+import { useCatalogs, useQueryCatalog, useCrossmatch, useLLMStatus } from "../api";
+import type { QueryResponse, CrossmatchParams, InterpretQueryResponse } from "../types";
 
 type SearchMode = "search" | "crossmatch";
 
@@ -83,6 +84,26 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
   const [searchEnabled, setSearchEnabled] = useState(false);
   const [crossmatchEnabled, setCrossmatchEnabled] = useState(false);
 
+  const [nlOpen, setNlOpen] = useState(false);
+  const llmStatus = useLLMStatus();
+
+  const handleNLParamsParsed = useCallback(
+    (response: InterpretQueryResponse) => {
+      if (response.ra != null && response.dec != null) {
+        setCoords({
+          ra: response.ra,
+          dec: response.dec,
+          radius: response.radius_deg ?? 0.1,
+        });
+        setCoordsTouched(true);
+      }
+      if (response.catalogs && response.catalogs.length > 0) {
+        setSelectedCatalogs(response.catalogs);
+      }
+    },
+    [],
+  );
+
   const catalogsQuery = useCatalogs();
 
   const maxLimit = mode === "crossmatch" ? 5000 : 10000;
@@ -152,6 +173,25 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
 
   return (
     <div className="space-y-6">
+      {/* Natural language input (collapsible) */}
+      <div className="rounded border border-graphite/50 bg-void/50">
+        <button
+          onClick={() => setNlOpen(!nlOpen)}
+          className="flex w-full items-center justify-between px-3 py-2 text-sm text-text-secondary hover:text-text-primary"
+        >
+          <span>{t("cosmicQueries.search.naturalLanguage")}</span>
+          <span className="text-xs">{nlOpen ? "[-]" : "[+]"}</span>
+        </button>
+        {nlOpen && (
+          <div className="border-t border-graphite/50 px-3 py-3">
+            <NLQueryInput
+              onParamsParsed={handleNLParamsParsed}
+              isLLMAvailable={llmStatus.data?.available ?? false}
+            />
+          </div>
+        )}
+      </div>
+
       {/* Mode toggle */}
       <div className="flex gap-2">
         <button

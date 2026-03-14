@@ -114,6 +114,28 @@ export interface SavedQueryEntry {
   updated_at?: string;
 }
 
+// -- Natural language interpretation -----------------------------------------
+
+export interface InterpretQueryRequest {
+  query: string;
+  context?: Record<string, unknown>;
+}
+
+export interface InterpretQueryResponse {
+  success: boolean;
+  intent?: string;
+  object_name?: string;
+  ra?: number;
+  dec?: number;
+  radius_deg?: number;
+  catalogs?: string[];
+  resolved_coords?: { ra: number; dec: number };
+  adql?: string;
+  error?: string;
+}
+
+export type InterpretStep = "analyzing" | "resolving" | "ready";
+
 // -- UI types ----------------------------------------------------------------
 
 export type TabId = "search" | "results" | "anomalies" | "history" | "options";

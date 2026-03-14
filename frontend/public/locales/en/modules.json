@@ -19,7 +19,17 @@
       "decError": "Dec must be -90 to 90",
       "radiusError": "Radius must be 0.001-5",
       "sourceLimit": "Source limit",
-      "queryFailed": "Query failed:"
+      "queryFailed": "Query failed:",
+      "naturalLanguage": "Natural Language",
+      "nlPlaceholder": "e.g., Show me bright stars near Andromeda",
+      "interpret": "Interpret",
+      "interpreting": "Interpreting...",
+      "nlUnavailable": "AI interpretation not available",
+      "nlStepAnalyzing": "Analyzing query...",
+      "nlStepResolving": "Resolving object...",
+      "nlStepReady": "Parameters ready",
+      "nlApply": "Search with these parameters",
+      "nlError": "Failed to interpret query"
     },
     "results": {
       "empty": "Run a search to see results here.",

@@ -74,7 +74,11 @@ class LLMClient:
             max_tokens=max_tokens,
         )
 
-        model = await self._get_model()
+        try:
+            model = await self._get_model()
+        except Exception as e:
+            logger.error("Failed to acquire LLM model handle: %s", e)
+            return None
         max_retries = 3
 
         for attempt in range(max_retries):

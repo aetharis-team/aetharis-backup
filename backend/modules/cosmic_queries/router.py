@@ -20,6 +20,8 @@ from backend.modules.cosmic_queries.schemas import (
     HistoryLabelUpdate,
     InterpretAnomalyRequest,
     InterpretAnomalyResponse,
+    InterpretQueryRequest,
+    InterpretQueryResponse,
     LLMStatusResponse,
     ObjectResolveResponse,
     QueryHistoryResponse,
@@ -89,6 +91,22 @@ async def resolve_object(
     if result is None:
         raise NotFoundError(f"Object '{name}' not found")
     return ObjectResolveResponse(**result)
+
+
+# -- Natural language interpretation -----------------------------------------
+
+
+@router.post("/query/interpret", response_model=InterpretQueryResponse)
+async def interpret_query(
+    req: InterpretQueryRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
+    lms_client: lms.AsyncClient | None = Depends(get_lms_client),
+) -> InterpretQueryResponse:
+    svc = _build_service(db, cache, lms_client=lms_client)
+    result = await svc.interpret_query(req.query, req.context)
+    return InterpretQueryResponse(**result)
 
 
 # -- Queries -----------------------------------------------------------------
