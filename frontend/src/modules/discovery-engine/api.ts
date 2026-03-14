@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import type {
   RuleCreate,
+  RuleUpdate,
   ScanRequest,
   StatusUpdateRequest,
   RuleResponse,
@@ -91,6 +92,19 @@ export function useCreateRule() {
   });
 }
 
+export function useUpdateRule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ ruleId, body }: { ruleId: string; body: RuleUpdate }) => {
+      const { data } = await apiClient.put<RuleResponse>(`${BASE}/rules/${ruleId}`, body);
+      return data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.rules() });
+    },
+  });
+}
+
 export function useToggleRule() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -130,10 +144,14 @@ export function useUpdatePOIStatus() {
 }
 
 export function useInterpretPOI() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (poiId: string) => {
       const { data } = await apiClient.post<InterpretResponse>(`${BASE}/pois/${poiId}/interpret`);
       return data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
     },
   });
 }

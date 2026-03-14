@@ -11,6 +11,7 @@ import {
   useCreateRule,
   useToggleRule,
   useDeleteRule,
+  useInterpretPOI,
 } from "./api";
 
 vi.mock("@/api/client", () => ({
@@ -126,5 +127,20 @@ describe("useDeleteRule", () => {
     result.current.mutate("rule-456");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.delete).toHaveBeenCalledWith("/modules/discovery-engine/rules/rule-456");
+  });
+});
+
+describe("useInterpretPOI", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("POSTs to /discovery-engine/pois/{id}/interpret and invalidates pois cache", async () => {
+    const mockResponse = { success: true, interpretation: "This is a variable star." };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockResponse });
+
+    const { result } = renderHook(() => useInterpretPOI(), { wrapper: createWrapper() });
+    result.current.mutate("poi-789");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/discovery-engine/pois/poi-789/interpret");
+    expect(result.current.data).toEqual(mockResponse);
   });
 });

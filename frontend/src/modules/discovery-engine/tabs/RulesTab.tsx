@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner, Modal } from "@/shared/components";
-import { useRules, useCreateRule, useToggleRule, useDeleteRule } from "../api";
+import { useRules, useCreateRule, useUpdateRule, useToggleRule, useDeleteRule } from "../api";
 import type { RuleCreate, RuleResponse } from "../types";
 import RuleCard from "../components/RuleCard";
 import RuleForm from "../components/RuleForm";
@@ -10,9 +10,11 @@ export default function RulesTab() {
   const { t } = useTranslation("modules");
   const { data: rules, isLoading } = useRules();
   const createRule = useCreateRule();
+  const updateRule = useUpdateRule();
   const toggleRule = useToggleRule();
   const deleteRule = useDeleteRule();
   const [showForm, setShowForm] = useState(false);
+  const [editingRule, setEditingRule] = useState<RuleResponse | null>(null);
 
   const presets = (rules ?? []).filter((r: RuleResponse) => r.is_preset);
   const custom = (rules ?? []).filter((r: RuleResponse) => !r.is_preset);
@@ -34,6 +36,21 @@ export default function RulesTab() {
       });
     },
     [createRule],
+  );
+
+  const handleEdit = useCallback((rule: RuleResponse) => {
+    setEditingRule(rule);
+  }, []);
+
+  const handleUpdate = useCallback(
+    (body: RuleCreate) => {
+      if (!editingRule) return;
+      updateRule.mutate(
+        { ruleId: editingRule.id, body },
+        { onSuccess: () => setEditingRule(null) },
+      );
+    },
+    [editingRule, updateRule],
   );
 
   if (isLoading) {
@@ -69,7 +86,7 @@ export default function RulesTab() {
           <p className="text-xs text-text-secondary">{t("discoveryEngine.rules.noCustom")}</p>
         )}
         {custom.map((rule: RuleResponse) => (
-          <RuleCard key={rule.id} rule={rule} onToggle={handleToggle} onDelete={handleDelete} />
+          <RuleCard key={rule.id} rule={rule} onToggle={handleToggle} onDelete={handleDelete} onEdit={handleEdit} />
         ))}
       </div>
 
@@ -77,6 +94,28 @@ export default function RulesTab() {
       <Modal open={showForm} onClose={() => setShowForm(false)}>
         <h2 className="mb-4 text-lg font-medium text-text-primary">{t("discoveryEngine.rules.newRuleTitle")}</h2>
         <RuleForm onSubmit={handleCreate} isLoading={createRule.isPending} />
+      </Modal>
+
+      {/* Edit modal */}
+      <Modal open={!!editingRule} onClose={() => setEditingRule(null)}>
+        <h2 className="mb-4 text-lg font-medium text-text-primary">{t("discoveryEngine.rules.editRuleTitle")}</h2>
+        {editingRule && (
+          <RuleForm
+            onSubmit={handleUpdate}
+            isLoading={updateRule.isPending}
+            initialValues={{
+              name: editingRule.name,
+              description: editingRule.description,
+              conditions: editingRule.conditions.map((c) => ({
+                field: String(c.field ?? ""),
+                operator: String(c.operator ?? ">"),
+                value: c.value as number | undefined,
+              })),
+              priority: editingRule.priority as "low" | "medium" | "high" | "critical",
+              tags: editingRule.tags,
+            }}
+          />
+        )}
       </Modal>
     </div>
   );

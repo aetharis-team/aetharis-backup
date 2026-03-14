@@ -7,12 +7,14 @@ import { testI18n } from "@/test/test-utils";
 
 const mockUseRules = vi.fn();
 const mockCreateRule = { mutate: vi.fn(), isPending: false };
+const mockUpdateRule = { mutate: vi.fn(), isPending: false };
 const mockToggleRule = { mutate: vi.fn(), isPending: false };
 const mockDeleteRule = { mutate: vi.fn(), isPending: false };
 
 vi.mock("../api", () => ({
   useRules: () => mockUseRules(),
   useCreateRule: () => mockCreateRule,
+  useUpdateRule: () => mockUpdateRule,
   useToggleRule: () => mockToggleRule,
   useDeleteRule: () => mockDeleteRule,
 }));

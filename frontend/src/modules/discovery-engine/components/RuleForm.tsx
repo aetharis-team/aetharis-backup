@@ -6,6 +6,7 @@ import type { RuleCreate, RuleCondition, RulePriority } from "../types";
 interface RuleFormProps {
   onSubmit: (rule: RuleCreate) => void;
   isLoading?: boolean;
+  initialValues?: RuleCreate;
 }
 
 function generateId(): string {
@@ -23,12 +24,17 @@ function generateId(): string {
 
 const EMPTY_CONDITION = (): RuleCondition => ({ _id: generateId(), field: "", operator: ">", value: undefined });
 
-export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
+export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFormProps) {
   const { t } = useTranslation("modules");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<RulePriority>("medium");
-  const [conditions, setConditions] = useState<RuleCondition[]>([EMPTY_CONDITION()]);
+  const isEdit = !!initialValues;
+  const [name, setName] = useState(initialValues?.name ?? "");
+  const [description, setDescription] = useState(initialValues?.description ?? "");
+  const [priority, setPriority] = useState<RulePriority>(initialValues?.priority ?? "medium");
+  const [conditions, setConditions] = useState<RuleCondition[]>(
+    initialValues?.conditions.map((c) => ({ ...c, _id: generateId() })) ?? [EMPTY_CONDITION()],
+  );
+  const [tagInput, setTagInput] = useState("");
+  const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
 
   const handleAddCondition = useCallback(() => {
     setConditions((prev) => [...prev, EMPTY_CONDITION()]);
@@ -63,10 +69,10 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
         description: description.trim() || undefined,
         conditions: conditions.filter((c) => c.field.trim()).map(({ _id, ...rest }) => rest),
         priority,
-        tags: [],
+        tags,
       });
     },
-    [name, description, priority, conditions, onSubmit],
+    [name, description, priority, conditions, tags, onSubmit],
   );
 
   return (
@@ -155,8 +161,46 @@ export default function RuleForm({ onSubmit, isLoading }: RuleFormProps) {
         </button>
       </div>
 
+      {/* Tags */}
+      <div>
+        <label htmlFor="rule-tags" className="mb-1 block text-xs text-text-secondary">{t("discoveryEngine.rules.tags")}</label>
+        <div className="flex flex-wrap items-center gap-1">
+          {tags.map((tag) => (
+            <span key={tag} className="flex items-center gap-1 rounded bg-slate px-2 py-0.5 text-xs text-text-secondary">
+              {tag}
+              <button
+                type="button"
+                onClick={() => setTags((prev) => prev.filter((t) => t !== tag))}
+                className="text-flare hover:text-flare/80"
+                aria-label={`${t("discoveryEngine.rules.removeTag")} ${tag}`}
+              >
+                x
+              </button>
+            </span>
+          ))}
+          <input
+            id="rule-tags"
+            type="text"
+            value={tagInput}
+            onChange={(e) => setTagInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === ",") {
+                e.preventDefault();
+                const val = tagInput.trim().toLowerCase();
+                if (val && !tags.includes(val)) {
+                  setTags((prev) => [...prev, val]);
+                }
+                setTagInput("");
+              }
+            }}
+            placeholder={t("discoveryEngine.rules.tagPlaceholder")}
+            className="w-32 rounded border border-graphite bg-slate px-2 py-1 text-xs text-text-primary placeholder:text-text-tertiary"
+          />
+        </div>
+      </div>
+
       <Button size="md" isLoading={isLoading} disabled={!name.trim()}>
-        {t("discoveryEngine.rules.createRule")}
+        {isEdit ? t("discoveryEngine.rules.saveRule") : t("discoveryEngine.rules.createRule")}
       </Button>
     </form>
   );

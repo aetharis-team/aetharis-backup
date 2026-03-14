@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button, Modal } from "@/shared/components";
+import type { POIResponse } from "../types";
+import StatusBadge from "./StatusBadge";
+import type { POIStatus } from "../types";
+
+interface POIDetailModalProps {
+  poi: POIResponse | null;
+  onClose: () => void;
+  onInterpret: (poiId: string) => void;
+  isInterpreting?: boolean;
+}
+
+export default function POIDetailModal({ poi, onClose, onInterpret, isInterpreting }: POIDetailModalProps) {
+  const { t } = useTranslation("modules");
+  const [showRawJSON, setShowRawJSON] = useState(false);
+
+  if (!poi) return null;
+
+  return (
+    <Modal open={!!poi} onClose={onClose}>
+      <div className="max-h-[70vh] space-y-4 overflow-y-auto">
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <span className="font-data text-2xl text-text-primary">{poi.score.toFixed(1)}</span>
+          <span className="text-sm text-text-secondary">{poi.rule_name}</span>
+          <StatusBadge status={poi.status as POIStatus} />
+        </div>
+
+        {/* Coordinates */}
+        <p className="font-data text-xs text-text-tertiary">
+          {t("discoveryEngine.pois.ra")} {poi.ra.toFixed(6)} | {t("discoveryEngine.pois.dec")} {poi.dec.toFixed(6)}
+          {poi.region && <> | {poi.region}</>}
+        </p>
+
+        {/* Anomalies */}
+        {poi.anomalies.length > 0 && (
+          <div>
+            <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-text-secondary">
+              {t("discoveryEngine.poiDetail.anomalies")}
+            </h4>
+            <div className="space-y-1">
+              {poi.anomalies.map((anom, idx) => (
+                <div key={`${String(anom.type ?? anom.anomaly_type)}-${idx}`} className="flex items-center justify-between rounded bg-slate px-3 py-1.5">
+                  <span className="text-sm text-text-primary">{String(anom.type ?? anom.anomaly_type ?? "unknown")}</span>
+                  {anom.score != null && (
+                    <span className="font-data text-xs text-text-secondary">{Number(anom.score).toFixed(1)}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Interpretation */}
+        <div>
+          <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-text-secondary">
+            {t("discoveryEngine.poiDetail.interpretation")}
+          </h4>
+          {poi.interpretation ? (
+            <div className="rounded bg-slate p-3 text-sm text-text-secondary">
+              {poi.interpretation}
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-text-tertiary">{t("discoveryEngine.poiDetail.noInterpretation")}</span>
+              <Button variant="ghost" size="sm" onClick={() => onInterpret(poi.id)} isLoading={isInterpreting}>
+                {t("discoveryEngine.pois.interpret")}
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {/* External matches */}
+        {poi.external_matches.length > 0 && (
+          <div>
+            <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-text-secondary">
+              {t("discoveryEngine.poiDetail.externalMatches")}
+            </h4>
+            <div className="space-y-1">
+              {poi.external_matches.map((m) => (
+                <div key={m.external_id} className="flex items-center justify-between rounded bg-slate px-3 py-1.5">
+                  <div>
+                    <span className="text-sm text-text-primary">{m.name}</span>
+                    <span className="ml-2 text-xs text-text-tertiary">{m.source}</span>
+                  </div>
+                  <span className="font-data text-xs text-text-secondary">
+                    {m.separation_arcsec.toFixed(2)}&quot; | {(m.confidence * 100).toFixed(0)}%
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Raw JSON */}
+        <div>
+          <button
+            onClick={() => setShowRawJSON((v) => !v)}
+            className="text-xs text-signal hover:text-signal/80"
+          >
+            {showRawJSON ? t("discoveryEngine.poiDetail.hideJSON") : t("discoveryEngine.poiDetail.showJSON")}
+          </button>
+          {showRawJSON && (
+            <pre className="mt-2 max-h-48 overflow-auto rounded bg-slate p-3 font-data text-xs text-text-secondary">
+              {JSON.stringify(poi.source_data, null, 2)}
+            </pre>
+          )}
+        </div>
+
+        {/* Notes */}
+        {poi.notes && (
+          <div>
+            <h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-text-secondary">
+              {t("discoveryEngine.poiDetail.notes")}
+            </h4>
+            <p className="text-sm text-text-secondary">{poi.notes}</p>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}

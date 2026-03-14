@@ -151,6 +151,13 @@
       "reviewed": "reviewed",
       "archived": "archived",
       "falsePositive": "false_positive",
+      "sortBy": "Sort by",
+      "score": "Score",
+      "date": "Date",
+      "name": "Name",
+      "order": "Order",
+      "descending": "Desc",
+      "ascending": "Asc",
       "apply": "Apply",
       "title": "POIs",
       "empty": "No points of interest found.",
@@ -162,6 +169,7 @@
       "ra": "RA",
       "dec": "Dec",
       "statusLabel": "Status",
+      "details": "Details",
       "interpret": "Interpret",
       "interpretError": "Interpretation failed. Please try again.",
       "statusLabels": {
@@ -170,6 +178,15 @@
         "archived": "Archived",
         "false_positive": "False Positive"
       }
+    },
+    "poiDetail": {
+      "anomalies": "Anomalies",
+      "interpretation": "LLM Interpretation",
+      "noInterpretation": "No interpretation yet.",
+      "externalMatches": "External Matches",
+      "showJSON": "Show source data (JSON)",
+      "hideJSON": "Hide source data",
+      "notes": "Notes"
     },
     "rules": {
       "title": "Discovery Rules",
@@ -192,11 +209,22 @@
       "value": "Value",
       "remove": "Remove",
       "addCondition": "Add condition",
-      "createRule": "Create rule"
+      "createRule": "Create rule",
+      "saveRule": "Save changes",
+      "tags": "Tags",
+      "tagPlaceholder": "Add tag (Enter)",
+      "removeTag": "Remove tag",
+      "edit": "Edit",
+      "editRuleTitle": "Edit Discovery Rule",
+      "expand": "Show conditions ({{count}})",
+      "collapse": "Hide conditions"
     },
     "stats": {
       "empty": "No statistics available yet.",
       "totalPois": "Total POIs",
+      "newPois": "New",
+      "reviewedPois": "Reviewed",
+      "highPriority": "High Priority",
       "byStatus": "By Status",
       "avgScore": "Avg Score",
       "rules": "Rules",

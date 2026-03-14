@@ -22,6 +22,15 @@ export interface RuleCreate {
   tags: string[];
 }
 
+export interface RuleUpdate {
+  name?: string;
+  description?: string;
+  conditions?: RuleCondition[];
+  priority?: RulePriority;
+  enabled?: boolean;
+  tags?: string[];
+}
+
 export interface ScanRequest {
   target?: string;
   ra?: number;
@@ -95,6 +104,7 @@ export interface StatsResponse {
   total: number;
   by_status: Record<string, number>;
   avg_score: number;
+  high_priority: number;
   rules: Record<string, unknown>;
 }
 
