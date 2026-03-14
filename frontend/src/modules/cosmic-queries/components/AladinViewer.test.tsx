@@ -135,6 +135,46 @@ describe("AladinViewer", () => {
     expect(mockAladin.on).toHaveBeenCalledWith("objectClicked", null);
   });
 
+  describe("regression_ISSUE127_catalog_populate_catch", () => {
+    it("warns to console when catalog population fails", async () => {
+      const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      // Make catalog() throw so the .then() block rejects, triggering the .catch()
+      mockA.catalog.mockImplementationOnce(() => {
+        throw new Error("catalog init failed");
+      });
+
+      vi.useFakeTimers({ shouldAdvanceTime: false });
+
+      try {
+        await act(async () => {
+          renderViewer({ sources: [] });
+          // Flush microtasks so useAladinViewer init resolves and status becomes "ready"
+          await Promise.resolve();
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        await act(async () => {
+          // Advance past the 300ms debounce so populateCatalogs fires
+          vi.advanceTimersByTime(350);
+          // Flush the promise chain inside populateCatalogs
+          await Promise.resolve();
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        expect(consoleWarnSpy).toHaveBeenCalledWith(
+          "[AladinViewer] Failed to populate catalogs:",
+          expect.any(Error),
+        );
+      } finally {
+        vi.useRealTimers();
+        consoleWarnSpy.mockRestore();
+      }
+    });
+  });
+
   describe("regression_ISSUE32A_webgl2_fallback", () => {
     it("shows no-webgl2 message with external link when WebGL2 is unavailable", async () => {
       restoreGetContext();
