@@ -141,6 +141,35 @@ class TestGenerateCZML:
 
         assert resp.object_count == 5
 
+    async def test_generate_czml_respects_max_objects(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """max_objects truncates the satellite list before propagation (regression #116)."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(10)]
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_tle",
+                new_callable=AsyncMock,
+                return_value=sats,
+            ),
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                return_value=[
+                    {"time": "t", "lat": 0, "lon": 0, "alt_km": 400, "velocity_km_s": 7.66}
+                ],
+            ),
+            patch(
+                "backend.modules.globe_3d.service.generate_czml",
+                return_value=[{"id": "document"}] + [{"id": f"sat_{i}"} for i in range(3)],
+            ),
+        ):
+            resp = await svc.generate_czml(norad_ids=list(range(10)), max_objects=3)
+
+        assert resp.object_count == 3
+
     async def test_generate_czml_tle_not_found_skips(
         self, test_session: AsyncSession, cache: RedisCache
     ):

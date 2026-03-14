@@ -121,4 +121,14 @@ describe("CesiumGlobe -- WebGL unavailable (regression ISSUE-26-A)", () => {
     // Viewer must never be mounted -- prevents infinite reconstruction loop
     expect(screen.queryByTestId("cesium-viewer")).not.toBeInTheDocument();
   });
+
+  it("renders i18n translated WebGL error messages (regression #123)", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText("3D globe unavailable")).toBeInTheDocument();
+    expect(screen.getByText("WebGL is not supported or disabled in this browser.")).toBeInTheDocument();
+  });
 });

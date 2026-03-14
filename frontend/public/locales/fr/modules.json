@@ -1,7 +1,13 @@
 {
   "cosmicQueries": {
     "title": "Requetes Cosmiques",
-    "tabs": { "search": "Recherche", "results": "Resultats", "anomalies": "Anomalies", "history": "Historique", "options": "Options" },
+    "tabs": {
+      "search": "Recherche",
+      "results": "Resultats",
+      "anomalies": "Anomalies",
+      "history": "Historique",
+      "options": "Options"
+    },
     "search": {
       "catalogSearch": "Recherche catalogue",
       "crossMatch": "Correspondance croisee",
@@ -97,7 +103,13 @@
   },
   "discoveryEngine": {
     "title": "Moteur de Decouverte",
-    "tabs": { "scan": "Scan", "pois": "POIs", "rules": "Regles", "stats": "Stats", "options": "Options" },
+    "tabs": {
+      "scan": "Scan",
+      "pois": "POIs",
+      "rules": "Regles",
+      "stats": "Stats",
+      "options": "Options"
+    },
     "scan": {
       "sourcesScanned": "Sources scannees",
       "anomaliesFound": "Anomalies trouvees",
@@ -176,7 +188,12 @@
   },
   "launchRisk": {
     "title": "Risque de Lancement",
-    "tabs": { "config": "Config", "results": "Resultats", "windows": "Fenetres", "options": "Options" },
+    "tabs": {
+      "config": "Config",
+      "results": "Resultats",
+      "windows": "Fenetres",
+      "options": "Options"
+    },
     "config": {
       "launchDate": "Date/Heure de lancement (optionnel)",
       "assessRisk": "Evaluer le risque",
@@ -259,7 +276,11 @@
   },
   "globe3d": {
     "title": "Globe 3D",
-    "tabs": { "globe": "Globe", "tracked": "Suivis", "views": "Vues" },
+    "tabs": {
+      "globe": "Globe",
+      "tracked": "Suivis",
+      "views": "Vues"
+    },
     "globe": {
       "loadCategory": "Charger categorie",
       "loadTracked": "Charger suivis",
@@ -273,7 +294,35 @@
       "noaa": "NOAA",
       "gpsOperational": "GPS operationnel",
       "galileo": "Galileo",
-      "debrisCosmos": "Debris (Cosmos-2251)"
+      "debrisCosmos": "Debris (Cosmos-2251)",
+      "webglUnavailable": "Globe 3D indisponible",
+      "webglHint": "WebGL n'est pas supporte ou est desactive dans ce navigateur.",
+      "loadCategoryError": "Echec du chargement de la categorie. Veuillez reessayer.",
+      "loadTrackedError": "Echec du chargement des objets suivis. Veuillez reessayer.",
+      "objectsLoaded": "{{count}} objets charges",
+      "maxObjects": "Objets max",
+      "quickISS": "ISS",
+      "quickGPS": "GPS",
+      "quickWeather": "Meteo",
+      "searchPlaceholder": "Rechercher par nom ou ID NORAD...",
+      "objectType": "Type d'objet",
+      "typeAll": "Tous les types",
+      "typePayload": "Charge utile",
+      "typeDebris": "Debris",
+      "typeRocketBody": "Corps de fusee",
+      "altitudeFilter": "Altitude (km)",
+      "altitudeAll": "Toutes",
+      "altitudeLEO": "LEO (<2000)",
+      "altitudeMEO": "MEO (2000-35786)",
+      "altitudeGEO": "GEO (~35786)",
+      "dataSource": "Source de donnees",
+      "sourceCelestrak": "Celestrak",
+      "sourceSpacetrack": "Space-Track",
+      "sourceCustom": "TLE personnalise",
+      "spacetrackCredentials": "Identifiants Space-Track requis",
+      "showOrbits": "Afficher orbites",
+      "showLabels": "Afficher labels",
+      "resetView": "Reinitialiser vue"
     },
     "tracked": {
       "title": "Objets suivis",

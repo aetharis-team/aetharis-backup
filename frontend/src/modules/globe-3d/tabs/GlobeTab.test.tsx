@@ -79,4 +79,43 @@ describe("GlobeTab", () => {
     expect(screen.getByRole("button", { name: "Load Category" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Load Tracked" })).toBeInTheDocument();
   });
+
+  it("renders quick filter buttons (regression #122)", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByText("ISS")).toBeInTheDocument();
+    expect(screen.getByText("GPS")).toBeInTheDocument();
+    expect(screen.getByText("Weather")).toBeInTheDocument();
+  });
+
+  it("renders search input (regression #118)", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByPlaceholderText("Search by name or NORAD ID...")).toBeInTheDocument();
+  });
+
+  it("renders data source selector (regression #115)", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText("Data source")).toBeInTheDocument();
+  });
+
+  it("renders object type filter (regression #121)", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText("Object type")).toBeInTheDocument();
+  });
+
+  it("renders altitude filter (regression #117)", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText("Altitude (km)")).toBeInTheDocument();
+  });
+
+  it("renders max objects slider (regression #116)", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText(/Max objects/)).toBeInTheDocument();
+  });
+
+  it("renders display option toggles (regression #119)", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.getByLabelText("Show orbits")).toBeInTheDocument();
+    expect(screen.getByLabelText("Show labels")).toBeInTheDocument();
+    expect(screen.getByText("Reset view")).toBeInTheDocument();
+  });
 });

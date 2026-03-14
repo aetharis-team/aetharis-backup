@@ -1,4 +1,5 @@
 import { useRef, useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Viewer, CzmlDataSource } from "resium";
 import type { Viewer as CesiumViewer } from "cesium";
 import {
@@ -42,6 +43,8 @@ interface CesiumGlobeProps {
   cameraPosition?: CameraPosition | null;
   onCameraChange?: (pos: CameraPosition) => void;
   onEntitySelect?: (noradId: number | null) => void;
+  showOrbits?: boolean;
+  showLabels?: boolean;
 }
 
 interface CesiumViewerRef {
@@ -53,7 +56,10 @@ export default function CesiumGlobe({
   cameraPosition,
   onCameraChange,
   onEntitySelect,
+  showOrbits = true,
+  showLabels = true,
 }: CesiumGlobeProps) {
+  const { t } = useTranslation("modules");
   const [webglError, setWebglError] = useState<boolean>(() => !isWebGLAvailable());
   const viewerRef = useRef<CesiumViewerRef>(null);
 
@@ -70,32 +76,64 @@ export default function CesiumGlobe({
 
   useEffect(() => {
     if (webglError) return;
-    const viewer = viewerRef.current?.cesiumElement;
-    if (!viewer) return;
 
-    if (viewer.isDestroyed()) {
-      setWebglError(true);
-      return;
-    }
+    let cancelled = false;
+    let cleanupFn: (() => void) | undefined;
 
-    viewer.camera.moveEnd.addEventListener(handleCameraMoveEnd);
-
-    const handleEntitySelect = (entity: { id?: string } | undefined) => {
-      if (!onEntitySelect) return;
-      if (!entity?.id) {
-        onEntitySelect(null);
+    const setup = () => {
+      if (cancelled) return;
+      const viewer = viewerRef.current?.cesiumElement;
+      if (!viewer) {
+        requestAnimationFrame(setup);
         return;
       }
-      const parsed = parseInt(entity.id, 10);
-      onEntitySelect(isNaN(parsed) ? null : parsed);
+      if (viewer.isDestroyed()) {
+        setWebglError(true);
+        return;
+      }
+
+      if (import.meta.env.DEV) {
+        (window as unknown as Record<string, unknown>).__cesiumViewer = viewer;
+      }
+
+      viewer.camera.moveEnd.addEventListener(handleCameraMoveEnd);
+
+      const handleEntitySelect = (entity: { id?: string } | undefined) => {
+        if (!onEntitySelect) return;
+        if (!entity?.id) {
+          onEntitySelect(null);
+          return;
+        }
+        const parsed = parseInt(entity.id, 10);
+        onEntitySelect(isNaN(parsed) ? null : parsed);
+      };
+      viewer.selectedEntityChanged.addEventListener(handleEntitySelect as never);
+
+      cleanupFn = () => {
+        if (!viewer.isDestroyed()) {
+          viewer.camera.moveEnd.removeEventListener(handleCameraMoveEnd);
+          viewer.selectedEntityChanged.removeEventListener(handleEntitySelect as never);
+        }
+      };
     };
-    viewer.selectedEntityChanged.addEventListener(handleEntitySelect as never);
+
+    setup();
 
     return () => {
-      viewer.camera.moveEnd.removeEventListener(handleCameraMoveEnd);
-      viewer.selectedEntityChanged.removeEventListener(handleEntitySelect as never);
+      cancelled = true;
+      cleanupFn?.();
     };
   }, [handleCameraMoveEnd, onEntitySelect, webglError]);
+
+  useEffect(() => {
+    const viewer = viewerRef.current?.cesiumElement;
+    if (!viewer || viewer.isDestroyed()) return;
+    const entities = viewer.entities.values;
+    for (const entity of entities) {
+      if (entity.path) entity.path.show = { getValue: () => showOrbits } as never;
+      if (entity.label) entity.label.show = { getValue: () => showLabels } as never;
+    }
+  }, [showOrbits, showLabels, czmlData]);
 
   const defaultPosition = cameraPosition
     ? Cartesian3.fromDegrees(
@@ -109,8 +147,8 @@ export default function CesiumGlobe({
     return (
       <div data-testid="cesium-container" className="h-full w-full flex items-center justify-center bg-surface-secondary">
         <div data-testid="cesium-webgl-error" className="text-center space-y-2 p-6">
-          <p className="text-text-primary font-medium">3D globe unavailable</p> {/* TODO: i18n */}
-          <p className="text-text-secondary text-sm">WebGL is not supported or disabled in this browser.</p> {/* TODO: i18n */}
+          <p className="text-text-primary font-medium">{t("globe3d.globe.webglUnavailable")}</p>
+          <p className="text-text-secondary text-sm">{t("globe3d.globe.webglHint")}</p>
         </div>
       </div>
     );

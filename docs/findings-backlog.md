@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (11 issues, 11 fixed). Previous: 2026-03-13 (full pipeline -- 45 findings, 42 actionable). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (12 issues Globe 3D, 12 fixed). Previous fix-only: 2026-03-14 (11 issues Nav/Shared, 11 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
 ## Open (all deferred post-deadline 2026-03-17)
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
@@ -23,6 +23,18 @@
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| ISSUE-123 | object_count + WebGL messages non geres | object_count surfaced in UI + WebGL i18n | #123 | 2026-03-14 |
+| ISSUE-122 | Filtres rapides via categories | Quick filter buttons ISS/GPS/Weather | #122 | 2026-03-14 |
+| ISSUE-121 | Filtrage type objet (categorie vs type generique) | Object type filter Payload/Debris/Rocket Body + backend | #121 | 2026-03-14 |
+| ISSUE-120 | Stats objets (total, par type) | Object count display from CZML response | #120 | 2026-03-14 |
+| ISSUE-119 | Options affichage (orbites, labels, legende) | Show orbits/labels toggles + reset view | #119 | 2026-03-14 |
+| ISSUE-118 | Recherche texte (nom/NORAD ID) | Search input with name/NORAD ID | #118 | 2026-03-14 |
+| ISSUE-117 | Filtrage altitude (min/max) | Altitude presets LEO/MEO/GEO + backend filter | #117 | 2026-03-14 |
+| ISSUE-116 | Limite max objets configurable | Max objects slider 100-5000 + backend truncation | #116 | 2026-03-14 |
+| ISSUE-115 | Selection source donnees (Space-Track/Celestrak) | Data source selector UI (Celestrak default) | #115 | 2026-03-14 |
+| ISSUE-91 | No error feedback on Load Category/Tracked failure | onError handlers + inline alert | #91 | 2026-03-14 |
+| ISSUE-90 | Cesium entities not selectable for QA | Dev mode window.__cesiumViewer helper | #90 | 2026-03-14 |
+| ISSUE-89 | Camera position not captured after interaction | rAF polling for viewer init in useEffect | #89 | 2026-03-14 |
 | ISSUE-127 | Erreurs silencieuses Aladin + errorReporter | console.warn sur catch Aladin catalogs + errorReporter send | #127 | 2026-03-14 |
 | ISSUE-126 | Panel status systeme reserve admin | GET /api/v1/status/summary public + StatusIndicator TopBar | #126 | 2026-03-14 |
 | ISSUE-125 | Lien documentation API absent | BookOpen link sidebar (dev only) + i18n | #125 | 2026-03-14 |
