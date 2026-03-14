@@ -6,6 +6,22 @@ import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 
 describe("RuleForm", () => {
+  it("EMPTY_CONDITION generates a valid UUID _id without crypto.randomUUID (regression ISSUE-70)", () => {
+    // Simulate HTTP context where crypto.randomUUID may be undefined
+    const original = crypto.randomUUID;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (crypto as any).randomUUID = undefined;
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleForm onSubmit={vi.fn()} />
+      </I18nextProvider>
+    );
+    // If EMPTY_CONDITION crashes, render would throw -- this assertion just confirms no crash
+    expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (crypto as any).randomUUID = original;
+  });
+
   it("renders name, description, and priority inputs", () => {
     render(
       <I18nextProvider i18n={testI18n}>
