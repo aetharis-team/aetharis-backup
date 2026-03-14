@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (10 issues Discovery Engine, 8 fixed). Previous fix-only: 2026-03-14 (8 issues Cosmic Queries, 8 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (6 issues Launch Risk, 6 fixed). Previous fix-only: 2026-03-14 (10 issues Discovery Engine, 8 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
 ## Open (all deferred post-deadline 2026-03-17)
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
