@@ -11,6 +11,7 @@ from fakeredis.aioredis import FakeRedis
 
 from backend.shared.cache import RedisCache
 from backend.shared.data_sources.health import (
+    VIZIER_TIMEOUT,
     DataSourceHealthChecker,
     HealthStatus,
 )
@@ -230,6 +231,31 @@ class TestCheckVizier:
 
         assert result.healthy is False
         assert "timed out" in result.error
+
+    async def test_uses_vizier_specific_timeout_above_10s(
+        self, checker: DataSourceHealthChecker
+    ) -> None:
+        """VizieR TAP responds in ~13s -- timeout must be > CHECK_TIMEOUT (regression ISSUE-79)."""
+        assert VIZIER_TIMEOUT > 10.0
+
+        captured: list[float] = []
+
+        def make_client(timeout: float = 0.0, **_kwargs: object) -> AsyncMock:
+            captured.append(timeout)
+            mock_client = AsyncMock()
+            mock_client.get.return_value = AsyncMock(status_code=200)
+            ctx = AsyncMock()
+            ctx.__aenter__ = AsyncMock(return_value=mock_client)
+            ctx.__aexit__ = AsyncMock(return_value=False)
+            return ctx
+
+        with patch(
+            "backend.shared.data_sources.health.httpx.AsyncClient",
+            side_effect=make_client,
+        ):
+            await checker.check_vizier()
+
+        assert captured and captured[0] >= VIZIER_TIMEOUT
 
 
 # -- check_all ----------------------------------------------------------------
