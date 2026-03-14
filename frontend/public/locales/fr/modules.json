@@ -18,6 +18,7 @@
       "raError": "AD doit etre entre 0-360",
       "decError": "Dec doit etre entre -90 et 90",
       "radiusError": "Le rayon doit etre entre 0.001-5",
+      "sourceLimit": "Limite de sources",
       "queryFailed": "Requete echouee :"
     },
     "results": {
@@ -30,6 +31,7 @@
     },
     "anomalies": {
       "empty": "Lancez une recherche et obtenez des resultats pour detecter les anomalies.",
+      "sigmaThreshold": "Seuil sigma",
       "detect": "Detecter les anomalies",
       "totalSources": "Sources totales",
       "withAnomalies": "Avec anomalies",
@@ -66,7 +68,10 @@
       "save": "Sauvegarder",
       "removeFavorite": "Retirer des favoris",
       "addFavorite": "Ajouter aux favoris",
-      "load": "Charger"
+      "load": "Charger",
+      "delete": "Supprimer",
+      "searchPlaceholder": "Filtrer l'historique...",
+      "clickToRename": "Cliquer pour renommer"
     },
     "nameResolver": {
       "label": "Nom d'objet (SIMBAD)",
@@ -77,7 +82,8 @@
     "coordinates": {
       "ra": "AD (deg)",
       "dec": "Dec (deg)",
-      "radius": "Rayon (deg)"
+      "radius": "Rayon (deg)",
+      "radiusExact": "Valeur exacte du rayon en degres"
     },
     "table": {
       "noResults": "Aucun resultat",
@@ -92,6 +98,9 @@
       "errorLink": "Ouvrir Aladin Lite en externe",
       "noWebGL2": "WebGL2 n'est pas disponible dans votre navigateur. Le visualiseur de ciel ne peut pas etre affiche.",
       "noWebGL2Link": "Ouvrir Aladin Lite en externe",
+      "surveyLabel": "Survey",
+      "projectionLabel": "Projection",
+      "grid": "Grille",
       "surveyDSS": "DSS2",
       "survey2MASS": "2MASS",
       "showAll": "Tout afficher",
@@ -99,6 +108,14 @@
       "sources": "sources",
       "fov": "CDV",
       "truncated": "Affichage des {{max}} premieres sources sur {{total}}"
+    },
+    "sourceDetail": {
+      "title": "Details de la source",
+      "coordinates": "Coordonnees",
+      "magnitudes": "Magnitudes",
+      "otherFields": "Autres donnees",
+      "moreFields": "champs supplementaires",
+      "anomalies": "anomalies"
     }
   },
   "discoveryEngine": {

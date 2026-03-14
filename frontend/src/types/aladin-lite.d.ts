@@ -62,6 +62,8 @@ declare module "aladin-lite" {
     getRaDec(): [number, number];
     setBaseImageLayer(surveyId: string): void;
     getBaseImageLayer(): unknown;
+    setProjection(projection: string): void;
+    setCooGrid(options: { enabled: boolean; color?: string; labelSize?: number }): void;
     on(event: "objectClicked", callback: ((object: AladinSource | null, xy: { x: number; y: number }) => void) | null): void;
     on(event: "objectHovered", callback: ((object: AladinSource | null, xy: { x: number; y: number }) => void) | null): void;
     on(event: "positionChanged", callback: ((position: { ra: number; dec: number }) => void) | null): void;

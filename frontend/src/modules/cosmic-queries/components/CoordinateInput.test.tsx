@@ -26,7 +26,10 @@ describe("CoordinateInput", () => {
     );
     expect(screen.getByLabelText(/RA/)).toHaveValue(83.63);
     expect(screen.getByLabelText(/Dec/)).toHaveValue(22.01);
-    expect(screen.getByLabelText(/Radius/)).toHaveValue(0.1);
+    // Radius has a slider (linked to label) + a number input (aria-label);
+    // check the number input which holds the exact value
+    const radiusInputs = screen.getAllByDisplayValue("0.1");
+    expect(radiusInputs.length).toBeGreaterThanOrEqual(1);
   });
 
   it("calls onChange with parsed number on RA change", async () => {

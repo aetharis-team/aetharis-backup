@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "@/shared/components";
 import { useAladinViewer } from "../hooks/useAladinViewer";
 import type { AladinSource } from "aladin-lite";
-import type { AladinSourceData, SourceAnomalyInfo, SurveyId, AnomalySeverity } from "../types";
+import type { AladinSourceData, SourceAnomalyInfo, SurveyId, ProjectionId, AnomalySeverity } from "../types";
 
 const MAX_SOURCES = 500;
 
@@ -19,6 +19,8 @@ interface AladinViewerProps {
   dec: number;
   fov?: number;
   survey: SurveyId;
+  projection?: ProjectionId;
+  showGrid?: boolean;
   sources: AladinSourceData[];
   anomalyMap: Map<string, SourceAnomalyInfo> | null;
   selectedSourceId: string | null;
@@ -32,6 +34,8 @@ export default function AladinViewer({
   dec,
   fov = 0.5,
   survey,
+  projection,
+  showGrid,
   sources,
   anomalyMap,
   selectedSourceId,
@@ -50,6 +54,8 @@ export default function AladinViewer({
     dec,
     fov,
     survey,
+    projection,
+    showGrid,
   });
 
   // Set up event listeners once ready

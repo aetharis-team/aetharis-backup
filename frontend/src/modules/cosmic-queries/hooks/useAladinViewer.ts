@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect, useCallback } from "react";
 import type { AladinInstance } from "aladin-lite";
-import type { SurveyId } from "../types";
+import type { ProjectionId, SurveyId } from "../types";
 
 export type AladinStatus = "idle" | "loading" | "ready" | "error" | "no-webgl2";
 
@@ -10,6 +10,8 @@ interface UseAladinViewerOptions {
   dec: number;
   fov?: number;
   survey: SurveyId;
+  projection?: ProjectionId;
+  showGrid?: boolean;
 }
 
 interface UseAladinViewerReturn {
@@ -39,6 +41,8 @@ export function useAladinViewer({
   dec,
   fov = 0.5,
   survey,
+  projection,
+  showGrid,
 }: UseAladinViewerOptions): UseAladinViewerReturn {
   const aladinRef = useRef<AladinInstance | null>(null);
   const [status, setStatus] = useState<AladinStatus>("idle");
@@ -111,6 +115,22 @@ export function useAladinViewer({
     if (status !== "ready" || !aladinRef.current) return;
     aladinRef.current.setBaseImageLayer(survey);
   }, [survey, status]);
+
+  // Sync projection changes
+  useEffect(() => {
+    if (status !== "ready" || !aladinRef.current || !projection) return;
+    try {
+      aladinRef.current.setProjection(projection);
+    } catch { /* method may not exist in older Aladin versions */ }
+  }, [projection, status]);
+
+  // Sync grid toggle
+  useEffect(() => {
+    if (status !== "ready" || !aladinRef.current || showGrid === undefined) return;
+    try {
+      aladinRef.current.setCooGrid({ enabled: showGrid, color: "rgba(255,255,255,0.3)" });
+    } catch { /* method may not exist in older Aladin versions */ }
+  }, [showGrid, status]);
 
   const gotoRaDec = useCallback((targetRa: number, targetDec: number) => {
     aladinRef.current?.gotoRaDec(targetRa, targetDec);

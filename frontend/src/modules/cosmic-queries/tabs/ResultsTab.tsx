@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import ResultsTable from "../components/ResultsTable";
+import SourceDetailPanel from "../components/SourceDetailPanel";
 import SkyViewPanel from "../components/SkyViewPanel";
 import type { QueryResponse, AnomalyResponse, AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
 
@@ -127,6 +128,16 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
   const aladinSources = useMemo(() => mapToAladinSources(data), [data]);
   const anomalyMap = useMemo(() => buildAnomalyMap(anomalyResult), [anomalyResult]);
 
+  const selectedSource = useMemo(() => {
+    if (!selectedSourceId) return null;
+    return data.find((row) => findSourceId(row) === selectedSourceId) ?? null;
+  }, [data, selectedSourceId]);
+
+  const selectedAnomalyInfo = useMemo(() => {
+    if (!selectedSourceId || !anomalyMap) return null;
+    return anomalyMap.get(selectedSourceId) ?? null;
+  }, [selectedSourceId, anomalyMap]);
+
   if (!queryResults) {
     return (
       <p className="text-sm text-text-tertiary">
@@ -165,12 +176,24 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
         />
       )}
 
-      {/* Table */}
-      <ResultsTable
-        data={data}
-        selectedSourceId={selectedSourceId}
-        onRowClick={handleRowClick}
-      />
+      {/* Table + Detail panel */}
+      <div className="flex gap-4">
+        <div className="min-w-0 flex-1">
+          <ResultsTable
+            data={data}
+            selectedSourceId={selectedSourceId}
+            onRowClick={handleRowClick}
+          />
+        </div>
+        {selectedSourceId && (
+          <SourceDetailPanel
+            source={selectedSource}
+            sourceId={selectedSourceId}
+            anomalyInfo={selectedAnomalyInfo}
+            onClose={() => setSelectedSourceId(null)}
+          />
+        )}
+      </div>
     </div>
   );
 }

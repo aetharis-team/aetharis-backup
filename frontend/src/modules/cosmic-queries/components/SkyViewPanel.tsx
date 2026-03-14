@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect, lazy, Suspense } from "react"
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "motion/react";
 import { LoadingSpinner } from "@/shared/components";
-import type { AladinSourceData, SourceAnomalyInfo, SurveyId } from "../types";
+import type { AladinSourceData, SourceAnomalyInfo, SurveyId, ProjectionId } from "../types";
 
 const AladinViewer = lazy(() => import("./AladinViewer"));
 
@@ -61,6 +61,8 @@ export default function SkyViewPanel({
   const [isOpen, setIsOpen] = useState(() => loadStoredState().isOpen);
   const [height, setHeight] = useState(() => loadStoredState().height);
   const [survey, setSurvey] = useState<SurveyId>("P/DSS2/color");
+  const [projection, setProjection] = useState<ProjectionId>("SIN");
+  const [showGrid, setShowGrid] = useState(false);
   const [showAnomaliesOnly, setShowAnomaliesOnly] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [viewerPosition, setViewerPosition] = useState({ ra, dec, fov: 0.5 });
@@ -153,29 +155,40 @@ export default function SkyViewPanel({
           >
             <div style={{ height }} className="relative flex flex-col">
               {/* Controls overlay (top) */}
-              <div className="absolute top-0 right-0 left-0 z-10 flex items-center justify-between px-3 py-1.5 backdrop-blur-sm bg-obsidian/80">
-                <div className="flex gap-1">
-                  <button
-                    onClick={() => setSurvey("P/DSS2/color")}
-                    className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
-                      survey === "P/DSS2/color"
-                        ? "bg-stellar/20 text-stellar"
-                        : "text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    {t("cosmicQueries.skyView.surveyDSS")}
-                  </button>
-                  <button
-                    onClick={() => setSurvey("P/2MASS/color")}
-                    className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
-                      survey === "P/2MASS/color"
-                        ? "bg-stellar/20 text-stellar"
-                        : "text-text-secondary hover:text-text-primary"
-                    }`}
-                  >
-                    {t("cosmicQueries.skyView.survey2MASS")}
-                  </button>
-                </div>
+              <div className="absolute top-0 right-0 left-0 z-10 flex items-center gap-2 px-3 py-1.5 backdrop-blur-sm bg-obsidian/80">
+                <select
+                  value={survey}
+                  onChange={(e) => setSurvey(e.target.value as SurveyId)}
+                  className="rounded border border-graphite bg-obsidian px-1.5 py-0.5 text-xs text-text-primary focus:border-stellar focus:outline-none"
+                  aria-label={t("cosmicQueries.skyView.surveyLabel")}
+                >
+                  <option value="P/DSS2/color">DSS2</option>
+                  <option value="P/2MASS/color">2MASS</option>
+                  <option value="P/allWISE/color">AllWISE</option>
+                  <option value="P/SDSS9/color">SDSS9</option>
+                  <option value="P/PanSTARRS/DR1/color-z-zg-g">Pan-STARRS</option>
+                </select>
+                <select
+                  value={projection}
+                  onChange={(e) => setProjection(e.target.value as ProjectionId)}
+                  className="rounded border border-graphite bg-obsidian px-1.5 py-0.5 text-xs text-text-primary focus:border-stellar focus:outline-none"
+                  aria-label={t("cosmicQueries.skyView.projectionLabel")}
+                >
+                  <option value="SIN">SIN</option>
+                  <option value="TAN">TAN</option>
+                  <option value="AIT">Aitoff</option>
+                  <option value="MOL">Mollweide</option>
+                  <option value="MER">Mercator</option>
+                </select>
+                <label className="flex items-center gap-1 text-xs text-text-secondary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showGrid}
+                    onChange={(e) => setShowGrid(e.target.checked)}
+                    className="accent-stellar"
+                  />
+                  {t("cosmicQueries.skyView.grid")}
+                </label>
               </div>
 
               {/* Viewer */}
@@ -192,6 +205,8 @@ export default function SkyViewPanel({
                       ra={ra}
                       dec={dec}
                       survey={survey}
+                      projection={projection}
+                      showGrid={showGrid}
                       sources={sources}
                       anomalyMap={anomalyMap}
                       selectedSourceId={selectedSourceId}

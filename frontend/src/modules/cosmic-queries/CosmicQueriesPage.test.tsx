@@ -21,6 +21,8 @@ vi.mock("./api", () => ({
   useToggleFavorite: () => ({ mutate: vi.fn() }),
   useSaveQuery: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteSavedQuery: () => ({ mutate: vi.fn(), isPending: false }),
+  useDeleteHistoryEntry: () => ({ mutate: vi.fn(), isPending: false }),
+  useRenameHistoryEntry: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("react-katex", () => ({

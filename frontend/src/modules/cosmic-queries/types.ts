@@ -135,5 +135,12 @@ export interface SourceAnomalyInfo {
   anomaly_count: number;
 }
 
-export type SurveyId = "P/DSS2/color" | "P/2MASS/color";
+export type SurveyId =
+  | "P/DSS2/color"
+  | "P/2MASS/color"
+  | "P/allWISE/color"
+  | "P/SDSS9/color"
+  | "P/PanSTARRS/DR1/color-z-zg-g";
+
+export type ProjectionId = "SIN" | "TAN" | "AIT" | "MOL" | "MER";
 
