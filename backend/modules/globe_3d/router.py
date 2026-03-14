@@ -58,6 +58,10 @@ async def generate_czml(
         category=body.category,
         propagation_minutes=body.propagation_minutes,
         step_seconds=body.step_seconds,
+        max_objects=body.max_objects,
+        altitude_min=body.altitude_min,
+        altitude_max=body.altitude_max,
+        object_type=body.object_type,
     )
 
 

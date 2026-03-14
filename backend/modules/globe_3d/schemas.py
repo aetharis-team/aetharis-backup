@@ -88,6 +88,11 @@ class CZMLGenerateRequest(BaseModel):
     category: str | None = None
     propagation_minutes: int = Field(90, ge=1, le=1440)
     step_seconds: int = Field(60, ge=1, le=3600)
+    max_objects: int = Field(500, ge=1, le=10000)
+    altitude_min: float | None = Field(None, ge=0)
+    altitude_max: float | None = Field(None, ge=0)
+    object_type: str | None = None
+    source: str = "celestrak"
 
 
 class GroundTrackParams(BaseModel):

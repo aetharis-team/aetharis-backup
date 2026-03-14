@@ -78,9 +78,39 @@ class Globe3DService:
         category: str | None = None,
         propagation_minutes: int = 90,
         step_seconds: int = 60,
+        max_objects: int = 500,
+        altitude_min: float | None = None,
+        altitude_max: float | None = None,
+        object_type: str | None = None,
     ) -> CZMLResponse:
         """Generate CZML data for Cesium visualization."""
         satellites = await self._fetch_satellites(norad_ids, category)
+
+        if object_type:
+            satellites = [
+                s for s in satellites
+                if getattr(s, "object_type", "PAYLOAD").upper() == object_type.upper()
+            ]
+
+        if altitude_min is not None or altitude_max is not None:
+            filtered = []
+            for sat in satellites:
+                try:
+                    info = get_orbit_info(sat.tle_line1, sat.tle_line2)
+                    alt = info.get("altitude_km_approx")
+                    if alt is None:
+                        continue
+                    if altitude_min is not None and alt < altitude_min:
+                        continue
+                    if altitude_max is not None and alt > altitude_max:
+                        continue
+                    filtered.append(sat)
+                except Exception:
+                    continue
+            satellites = filtered
+
+        if len(satellites) > max_objects:
+            satellites = satellites[:max_objects]
 
         if not satellites:
             return CZMLResponse(

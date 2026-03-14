@@ -17,6 +17,11 @@ export interface CZMLGenerateRequest {
   category?: string;
   propagation_minutes?: number;
   step_seconds?: number;
+  max_objects?: number;
+  altitude_min?: number;
+  altitude_max?: number;
+  object_type?: string;
+  source?: string;
 }
 
 export interface TrackedObjectCreate {

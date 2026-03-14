@@ -1,7 +1,13 @@
 {
   "cosmicQueries": {
     "title": "Cosmic Queries",
-    "tabs": { "search": "Search", "results": "Results", "anomalies": "Anomalies", "history": "History", "options": "Options" },
+    "tabs": {
+      "search": "Search",
+      "results": "Results",
+      "anomalies": "Anomalies",
+      "history": "History",
+      "options": "Options"
+    },
     "search": {
       "catalogSearch": "Catalog Search",
       "crossMatch": "Cross-match",
@@ -97,7 +103,13 @@
   },
   "discoveryEngine": {
     "title": "Discovery Engine",
-    "tabs": { "scan": "Scan", "pois": "POIs", "rules": "Rules", "stats": "Stats", "options": "Options" },
+    "tabs": {
+      "scan": "Scan",
+      "pois": "POIs",
+      "rules": "Rules",
+      "stats": "Stats",
+      "options": "Options"
+    },
     "scan": {
       "sourcesScanned": "Sources scanned",
       "anomaliesFound": "Anomalies found",
@@ -176,7 +188,12 @@
   },
   "launchRisk": {
     "title": "Launch Risk",
-    "tabs": { "config": "Config", "results": "Results", "windows": "Windows", "options": "Options" },
+    "tabs": {
+      "config": "Config",
+      "results": "Results",
+      "windows": "Windows",
+      "options": "Options"
+    },
     "config": {
       "launchDate": "Launch Date/Time (optional)",
       "assessRisk": "Assess Risk",
@@ -259,7 +276,11 @@
   },
   "globe3d": {
     "title": "Globe 3D",
-    "tabs": { "globe": "Globe", "tracked": "Tracked", "views": "Views" },
+    "tabs": {
+      "globe": "Globe",
+      "tracked": "Tracked",
+      "views": "Views"
+    },
     "globe": {
       "loadCategory": "Load Category",
       "loadTracked": "Load Tracked",
@@ -273,7 +294,35 @@
       "noaa": "NOAA",
       "gpsOperational": "GPS Operational",
       "galileo": "Galileo",
-      "debrisCosmos": "Debris (Cosmos-2251)"
+      "debrisCosmos": "Debris (Cosmos-2251)",
+      "webglUnavailable": "3D globe unavailable",
+      "webglHint": "WebGL is not supported or disabled in this browser.",
+      "loadCategoryError": "Failed to load category data. Please try again.",
+      "loadTrackedError": "Failed to load tracked objects. Please try again.",
+      "objectsLoaded": "{{count}} objects loaded",
+      "maxObjects": "Max objects",
+      "quickISS": "ISS",
+      "quickGPS": "GPS",
+      "quickWeather": "Weather",
+      "searchPlaceholder": "Search by name or NORAD ID...",
+      "objectType": "Object type",
+      "typeAll": "All types",
+      "typePayload": "Payload",
+      "typeDebris": "Debris",
+      "typeRocketBody": "Rocket Body",
+      "altitudeFilter": "Altitude (km)",
+      "altitudeAll": "All",
+      "altitudeLEO": "LEO (<2000)",
+      "altitudeMEO": "MEO (2000-35786)",
+      "altitudeGEO": "GEO (~35786)",
+      "dataSource": "Data source",
+      "sourceCelestrak": "Celestrak",
+      "sourceSpacetrack": "Space-Track",
+      "sourceCustom": "Custom TLE",
+      "spacetrackCredentials": "Space-Track credentials required",
+      "showOrbits": "Show orbits",
+      "showLabels": "Show labels",
+      "resetView": "Reset view"
     },
     "tracked": {
       "title": "Tracked Objects",
