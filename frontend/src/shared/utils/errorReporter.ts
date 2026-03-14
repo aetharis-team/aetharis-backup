@@ -29,7 +29,7 @@ function reportError(error: ClientError): void {
   // In dev, send to backend via apiClient (auth interceptor injects Bearer token)
   if (isDev) {
     apiClient.post("/debug/client-errors", error).catch(() => {
-      // Silently ignore -- we don't want error reporting to cause more errors
+      console.warn("[ErrorReporter] Failed to send error report");
     });
   }
 }

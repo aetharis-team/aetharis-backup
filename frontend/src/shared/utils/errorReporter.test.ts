@@ -24,14 +24,17 @@ if (typeof PromiseRejectionEvent === "undefined") {
 
 describe("errorReporter", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
+  let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
 
   beforeEach(() => {
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.clearAllMocks();
   });
 
   afterEach(() => {
     consoleErrorSpy.mockRestore();
+    consoleWarnSpy.mockRestore();
   });
 
   describe("dev mode -- apiClient.post is used", () => {
@@ -98,7 +101,7 @@ describe("errorReporter", () => {
       );
     });
 
-    it("fails silently when apiClient.post rejects (no auth context)", async () => {
+    it("warns to console when apiClient.post rejects (no auth context)", async () => {
       vi.mocked(apiClient.post).mockRejectedValue(new Error("401 Unauthorized"));
 
       const { initErrorReporter } = await import("./errorReporter");
@@ -113,13 +116,18 @@ describe("errorReporter", () => {
       // Must not throw synchronously
       expect(() => window.dispatchEvent(event)).not.toThrow();
 
-      // Flush microtasks -- rejection is swallowed by .catch()
+      // Flush microtasks -- rejection is caught by .catch() and logged as warn
       await new Promise((r) => setTimeout(r, 0));
 
-      // console.error called for the original error, not for the 401
+      // console.error called for the original error
       expect(consoleErrorSpy).toHaveBeenCalledWith(
         expect.stringContaining("[ErrorReporter]"),
         expect.any(String),
+      );
+
+      // console.warn called because the send failed
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        "[ErrorReporter] Failed to send error report",
       );
     });
 
