@@ -110,7 +110,8 @@
       "decPlaceholder": "-90 a 90",
       "radiusDeg": "Rayon (deg)",
       "matchExternal": "Correspondance catalogues externes",
-      "submit": "Scanner"
+      "submit": "Scanner",
+      "error": "Echec du scan. Veuillez reessayer."
     },
     "pois": {
       "filterStatus": "Filtrer par statut",
