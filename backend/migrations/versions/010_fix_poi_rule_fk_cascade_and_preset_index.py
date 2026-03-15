@@ -28,9 +28,7 @@ def upgrade() -> None:
 
     if dialect == "postgresql":
         # Drop existing FK constraint (name from original migration)
-        op.drop_constraint(
-            "de_pois_rule_id_fkey", "de_pois", type_="foreignkey"
-        )
+        op.drop_constraint("de_pois_rule_id_fkey", "de_pois", type_="foreignkey")
         op.create_foreign_key(
             "de_pois_rule_id_fkey",
             "de_pois",
@@ -54,9 +52,7 @@ def downgrade() -> None:
     if dialect == "postgresql":
         op.drop_index("uq_de_rule_preset_name", table_name="de_discovery_rules")
 
-        op.drop_constraint(
-            "de_pois_rule_id_fkey", "de_pois", type_="foreignkey"
-        )
+        op.drop_constraint("de_pois_rule_id_fkey", "de_pois", type_="foreignkey")
         op.create_foreign_key(
             "de_pois_rule_id_fkey",
             "de_pois",

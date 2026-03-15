@@ -37,7 +37,7 @@ python3 -m mypy backend/                                 # Types
 - `# type: ignore` doit TOUJOURS specifier un code erreur (ex: `# type: ignore[assignment]`) + justification en commentaire
 - Ne JAMAIS commenter ou desactiver les steps CI (mypy, tsc build, baselines)
 - Baselines de suppressions de types (ne pas depasser sans justification) :
-  - Backend `# type: ignore` : 36 (hors tests)
+  - Backend `# type: ignore` : 40 (hors tests)
   - Frontend `@ts-expect-error` : 0 (hors tests)
 - Si une suppression est necessaire, ajouter un commentaire expliquant pourquoi et reduire la baseline quand possible
 

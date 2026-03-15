@@ -132,14 +132,14 @@ class TestFiltering:
         rows = result.scalars().all()
         assert len(rows) == 2
 
-    async def test_filter_by_site_and_orbit(
-        self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    async def test_filter_by_site_and_orbit(self, test_session: AsyncSession, user_id: uuid.UUID):
         test_session.add(_make_assessment(user_id, launch_site="Kourou (CSG)", target_orbit="GEO"))
         test_session.add(
             _make_assessment(user_id, launch_site="Kourou (CSG)", target_orbit="LEO (400km)")
         )
-        test_session.add(_make_assessment(user_id, launch_site="Vandenberg", target_orbit="SSO (600km)"))
+        test_session.add(
+            _make_assessment(user_id, launch_site="Vandenberg", target_orbit="SSO (600km)")
+        )
         await test_session.commit()
 
         result = await test_session.execute(

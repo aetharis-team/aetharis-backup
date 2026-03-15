@@ -133,9 +133,7 @@ class TestQueryHistoryCRUD:
         await test_session.refresh(entry)
         assert entry.result_summary is None
 
-    async def test_is_archived_defaults_false(
-        self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    async def test_is_archived_defaults_false(self, test_session: AsyncSession, user_id: uuid.UUID):
         entry = QueryHistory(
             user_id=user_id,
             catalog_type="single",
@@ -247,9 +245,7 @@ class TestSavedQueryCRUD:
         with pytest.raises(Exception):  # noqa: B017
             await test_session.flush()
 
-    async def test_same_name_different_users(
-        self, test_session: AsyncSession, make_user: Callable
-    ):
+    async def test_same_name_different_users(self, test_session: AsyncSession, make_user: Callable):
         uid1 = await make_user()
         uid2 = await make_user()
         for uid in [uid1, uid2]:

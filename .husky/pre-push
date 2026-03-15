@@ -1,0 +1,16 @@
+#!/bin/sh
+
+cd "$(git rev-parse --show-toplevel)"
+
+# Determine changed files vs origin/main
+CHANGED=$(git diff origin/main...HEAD --name-only 2>/dev/null || git diff HEAD~1 --name-only)
+
+# Backend tests (if backend files changed)
+if echo "$CHANGED" | grep -q "^backend/"; then
+  .venv/bin/python3 -m pytest backend/tests/ -x --tb=short -q || exit 1
+fi
+
+# Frontend tests (if frontend files changed)
+if echo "$CHANGED" | grep -q "^frontend/"; then
+  cd frontend && npx vitest run || exit 1
+fi

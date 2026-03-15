@@ -47,9 +47,7 @@ class TestQueryHistoryTable:
         }
         assert expected.issubset(cols)
 
-    async def test_default_is_favorite_false(
-        self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    async def test_default_is_favorite_false(self, test_session: AsyncSession, user_id: uuid.UUID):
         from backend.modules.cosmic_queries.models import QueryHistory
 
         entry = QueryHistory(

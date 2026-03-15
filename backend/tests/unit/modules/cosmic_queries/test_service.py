@@ -360,9 +360,7 @@ class TestInterpretQuery:
             assert result["radius_deg"] == 0.5
             assert result["resolved_coords"] is None
 
-    async def test_interpret_llm_unavailable_fallback(
-        self, service_no_llm: CatalogService
-    ):
+    async def test_interpret_llm_unavailable_fallback(self, service_no_llm: CatalogService):
         """Without LLM, falls back to regex parsing."""
         result = await service_no_llm.interpret_query("Show me NGC 224")
         assert result["success"] is True

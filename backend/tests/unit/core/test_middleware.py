@@ -519,9 +519,7 @@ class TestTierEnforcementDetails:
         tracker = _make_mock_usage_tracker()
         client = TestClient(_make_tier_app(usage_tracker=tracker))
         user_uuid = "550e8400-e29b-41d4-a716-446655440000"
-        token = create_access_token(
-            "user@example.com", SECRET, role="user", user_id=user_uuid
-        )
+        token = create_access_token("user@example.com", SECRET, role="user", user_id=user_uuid)
         client.get(
             "/api/v1/modules/cosmic-queries/ask",
             headers={"Authorization": f"Bearer {token}"},

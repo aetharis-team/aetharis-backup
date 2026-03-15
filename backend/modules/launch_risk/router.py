@@ -250,7 +250,9 @@ async def list_assessments(
 
     from backend.modules.launch_risk.models import RiskAssessment
 
-    count_q = select(func.count()).select_from(RiskAssessment).where(RiskAssessment.user_id == user.id)
+    count_q = (
+        select(func.count()).select_from(RiskAssessment).where(RiskAssessment.user_id == user.id)
+    )
     total = (await db.execute(count_q)).scalar() or 0
 
     q = (
@@ -308,7 +310,9 @@ async def get_assessment(
         if isinstance(r, dict) and "key" in r:
             structured_recs.append(RecommendationSchema(**r).model_dump())
         else:
-            structured_recs.append({"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"})
+            structured_recs.append(
+                {"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"}
+            )
 
     return {
         "id": str(row.id),
@@ -347,10 +351,12 @@ async def delete_assessment(
     except ValueError as exc:
         raise NotFoundError("Invalid assessment ID") from exc
 
-    q = sql_delete(RiskAssessment).where(RiskAssessment.id == uid, RiskAssessment.user_id == user.id)
+    q = sql_delete(RiskAssessment).where(
+        RiskAssessment.id == uid, RiskAssessment.user_id == user.id
+    )
     result = await db.execute(q)
     await db.commit()
-    if result.rowcount == 0:  # type: ignore[union-attr]  # SQLAlchemy CursorResult always has rowcount
+    if result.rowcount == 0:  # type: ignore[attr-defined]  # SQLAlchemy CursorResult always has rowcount
         raise NotFoundError("Assessment not found")
 
 
@@ -371,7 +377,9 @@ async def assess_risk(
 
     if body.target_orbit == "custom":
         if body.custom_altitude_km is None or body.custom_inclination_deg is None:
-            raise NotFoundError("Custom orbit requires custom_altitude_km and custom_inclination_deg")
+            raise NotFoundError(
+                "Custom orbit requires custom_altitude_km and custom_inclination_deg"
+            )
         alt = body.custom_altitude_km
         orbit_details: dict[str, Any] = {
             "name": "custom",
@@ -398,9 +406,7 @@ async def assess_risk(
     await provider.load("launch_risk")
 
     svc = RiskService(db=db, cache=cache, formulas=provider)
-    space_objects, data_warnings = await svc.fetch_and_filter_orbital_data(
-        orbit_details, launch_dt
-    )
+    space_objects, data_warnings = await svc.fetch_and_filter_orbital_data(orbit_details, launch_dt)
 
     result = RiskService.assess_launch_risk(
         site_details, orbit_details, launch_dt, space_objects, formulas=provider

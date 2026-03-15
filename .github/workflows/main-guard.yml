@@ -1,0 +1,42 @@
+name: Main Guard
+
+on:
+  workflow_run:
+    workflows: ["Backend CI", "Frontend CI"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  alert-on-failure:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create failure issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          EXISTING=$(gh issue list --label "ci-failure" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "CI failed again on main: $WORKFLOW_NAME
+          Run: $RUN_URL
+          Commit: $HEAD_SHA"
+          else
+            gh issue create \
+              --title "CI broken on main: $WORKFLOW_NAME" \
+              --label "priority:high,ci-failure" \
+              --body "## CI Failure on main
+
+          **Workflow:** $WORKFLOW_NAME
+          **Run:** $RUN_URL
+          **Commit:** $HEAD_SHA
+
+          This issue was auto-created because a CI workflow failed on main.
+          Since branch protection is not available (GitHub Free), this is the alert mechanism.
+
+          Fix the CI and close this issue."
+          fi

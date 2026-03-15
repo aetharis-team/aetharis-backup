@@ -209,9 +209,7 @@ async def logout(
             payload = decode_token(aetharis_refresh, settings.secret_key)
             jti = payload.get("jti")
             if jti:
-                await cache.raw_setex(
-                    f"{_JTI_BLACKLIST_PREFIX}{jti}", _JTI_BLACKLIST_TTL, "1"
-                )
+                await cache.raw_setex(f"{_JTI_BLACKLIST_PREFIX}{jti}", _JTI_BLACKLIST_TTL, "1")
         except PyJWTError:
             pass
     clear_refresh_cookie(response)
@@ -225,7 +223,11 @@ async def me(current_user: User = Depends(get_current_user)) -> User:
 
 # -- RGPD endpoints -----------------------------------------------------------
 
-from backend.api.v1.auth_schemas import DeletionResponse, GDPRExportResponse, ProfileUpdateRequest  # noqa: E402
+from backend.api.v1.auth_schemas import (  # noqa: E402
+    DeletionResponse,
+    GDPRExportResponse,
+    ProfileUpdateRequest,
+)
 from backend.core.gdpr_service import GDPRService  # noqa: E402
 
 _gdpr = GDPRService()
@@ -240,7 +242,9 @@ async def export_data(
     return await _gdpr.export_user_data(current_user.id, db)
 
 
-@router.post("/delete-account", response_model=DeletionResponse, dependencies=[Depends(_gdpr_rate_limit)])
+@router.post(
+    "/delete-account", response_model=DeletionResponse, dependencies=[Depends(_gdpr_rate_limit)]
+)
 async def delete_account(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

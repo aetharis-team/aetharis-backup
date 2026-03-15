@@ -259,9 +259,7 @@ async def get_cache_stats(
     return CacheStatsResponse(**stats, key_count=key_count)
 
 
-_VALID_CACHE_SOURCES = frozenset(
-    {"celestrak", "spacetrack", "vizier", "simbad", "vsx", "health"}
-)
+_VALID_CACHE_SOURCES = frozenset({"celestrak", "spacetrack", "vizier", "simbad", "vsx", "health"})
 
 
 @router.post("/cache/clear/{source}", status_code=status.HTTP_204_NO_CONTENT)

@@ -4,10 +4,10 @@ import logging
 from functools import lru_cache
 from typing import Literal
 
-logger = logging.getLogger(__name__)
-
 from pydantic import computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):

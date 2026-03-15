@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-
 from backend.shared.formula_repository import FormulaRepository
 from backend.shared.formula_seed import SEED_FORMULAS, seed_formulas
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
-
 
 
 # ---------------------------------------------------------------------------

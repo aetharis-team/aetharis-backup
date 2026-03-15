@@ -135,7 +135,9 @@ async def revert_formula(
     try:
         await repo.revert_to_version(formula, body.target_version, changed_by=user.id)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Target version not found") from exc
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Target version not found"
+        ) from exc
 
     await db.commit()
     await db.refresh(formula)

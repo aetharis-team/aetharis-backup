@@ -210,8 +210,11 @@ async def scan_region(
     svc = _build_discovery_service(db, cache)
     try:
         result = await svc.scan_region(
-            ra=body.ra, dec=body.dec, radius_deg=body.radius_deg,
-            target=body.target, user_id=user.id,
+            ra=body.ra,
+            dec=body.dec,
+            radius_deg=body.radius_deg,
+            target=body.target,
+            user_id=user.id,
         )
     except (NotFoundError, ServiceUnavailableError):
         raise

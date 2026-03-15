@@ -55,5 +55,3 @@ class UserResponse(BaseModel):
     consented_at: datetime | None = None
     newsletter_opt_in: bool = False
     deletion_requested_at: datetime | None = None
-
-

@@ -290,9 +290,7 @@ class TestCheckVisibility:
             ),
             pytest.raises(ServiceUnavailableError, match="SGP4 propagation failed"),
         ):
-            await svc.check_satellite_visibility(
-                25544, observer_lat=48.86, observer_lon=2.35
-            )
+            await svc.check_satellite_visibility(25544, observer_lat=48.86, observer_lon=2.35)
 
 
 class TestGetOrbitalInfo:
@@ -556,9 +554,7 @@ class TestRegressionISSUE24A:
         mock_result_existing = _MagicMock()
         mock_result_existing.scalar_one_or_none.return_value = existing_view
 
-        mock_db.execute = _AsyncMock(
-            side_effect=[mock_result_empty, mock_result_existing]
-        )
+        mock_db.execute = _AsyncMock(side_effect=[mock_result_empty, mock_result_existing])
         mock_db.add = _MagicMock()
         mock_db.commit = _AsyncMock(
             side_effect=IntegrityError(None, None, Exception("unique violation"))
@@ -594,9 +590,7 @@ class TestRegressionISSUE24A:
         mock_result_existing = _MagicMock()
         mock_result_existing.scalar_one_or_none.return_value = existing_obj
 
-        mock_db.execute = _AsyncMock(
-            side_effect=[mock_result_empty, mock_result_existing]
-        )
+        mock_db.execute = _AsyncMock(side_effect=[mock_result_empty, mock_result_existing])
         mock_db.add = _MagicMock()
         mock_db.commit = _AsyncMock(
             side_effect=IntegrityError(None, None, Exception("unique violation"))
@@ -605,9 +599,7 @@ class TestRegressionISSUE24A:
 
         svc = Globe3DService(db=mock_db, cache=cache)
         with pytest.raises(ConflictError):
-            await svc.track_object(
-                test_user.id, TrackedObjectCreate(norad_id=99001)
-            )
+            await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=99001))
 
         mock_db.rollback.assert_called_once()
 
