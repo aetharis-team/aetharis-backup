@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 
 from backend.core.base_module import ModuleTier
-from backend.modules.launch_risk.router import _get_satellite_position
+from backend.modules.launch_risk.service import RiskService
 
 if TYPE_CHECKING:
     from httpx import AsyncClient
@@ -27,7 +27,7 @@ class TestGetSatellitePosition:
         from datetime import UTC, datetime
 
         dt = datetime(2026, 2, 17, 12, 0, 0, tzinfo=UTC)
-        result = _get_satellite_position(ISS_TLE1, ISS_TLE2, dt)
+        result = RiskService.get_satellite_position(ISS_TLE1, ISS_TLE2, dt)
         assert result is not None
         lat, lon, alt_km = result
         # ISS inclination ~51.6 -> lat within [-52, 52]
@@ -41,7 +41,7 @@ class TestGetSatellitePosition:
         from datetime import UTC, datetime
 
         dt = datetime(2026, 2, 17, 12, 0, 0, tzinfo=UTC)
-        result = _get_satellite_position("INVALID LINE 1", "INVALID LINE 2", dt)
+        result = RiskService.get_satellite_position("INVALID LINE 1", "INVALID LINE 2", dt)
         assert result is None
 
 
@@ -262,8 +262,8 @@ class TestSpaceTrackEndpoints:
 
 
 class TestDataEndpoints:
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
-    @patch("backend.modules.launch_risk.router.get_altitude_from_tle")
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.get_altitude_from_tle")
     async def test_orbital_data(
         self, mock_alt, mock_fetch, lr_client: AsyncClient, lr_auth_headers
     ):

@@ -7,11 +7,9 @@ import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError
-from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
     AnomalyResponse,
@@ -291,21 +289,10 @@ async def get_history(
     search: str | None = Query(default=None, max_length=200),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> list[QueryHistoryResponse]:
-    stmt = (
-        select(QueryHistory)
-        .where(
-            QueryHistory.user_id == user.id,
-            QueryHistory.is_archived == False,  # noqa: E712
-        )
-        .order_by(QueryHistory.created_at.desc())
-        .limit(limit)
-        .offset(offset)
-    )
-    if search:
-        stmt = stmt.where(QueryHistory.display_label.ilike(f"%{search}%"))
-    result = await db.execute(stmt)
-    entries = result.scalars().all()
+    svc = _build_service(db, cache)
+    entries = await svc.list_history(user.id, limit=limit, offset=offset, search=search)
     return [QueryHistoryResponse.model_validate(e, from_attributes=True) for e in entries]
 
 
@@ -314,20 +301,11 @@ async def toggle_favorite(
     entry_id: uuid.UUID,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
-    result = await db.execute(
-        select(QueryHistory).where(
-            QueryHistory.id == entry_id,
-            QueryHistory.user_id == user.id,
-            QueryHistory.is_archived == False,  # noqa: E712
-        )
-    )
-    entry = result.scalar_one_or_none()
-    if not entry:
-        raise NotFoundError("History entry not found")
-    entry.is_favorite = not entry.is_favorite
-    await db.commit()
-    return {"is_favorite": entry.is_favorite}
+    svc = _build_service(db, cache)
+    is_fav = await svc.toggle_favorite(entry_id, user.id)
+    return {"is_favorite": is_fav}
 
 
 @router.delete("/history/{entry_id}", status_code=204)
@@ -335,19 +313,10 @@ async def delete_history_entry(
     entry_id: uuid.UUID,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> None:
-    result = await db.execute(
-        select(QueryHistory).where(
-            QueryHistory.id == entry_id,
-            QueryHistory.user_id == user.id,
-            QueryHistory.is_archived == False,  # noqa: E712
-        )
-    )
-    entry = result.scalar_one_or_none()
-    if not entry:
-        raise NotFoundError("History entry not found")
-    entry.is_archived = True
-    await db.commit()
+    svc = _build_service(db, cache)
+    await svc.archive_history(entry_id, user.id)
 
 
 @router.patch("/history/{entry_id}", response_model=QueryHistoryResponse)
@@ -356,20 +325,10 @@ async def rename_history_entry(
     body: HistoryLabelUpdate,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> QueryHistoryResponse:
-    result = await db.execute(
-        select(QueryHistory).where(
-            QueryHistory.id == entry_id,
-            QueryHistory.user_id == user.id,
-            QueryHistory.is_archived == False,  # noqa: E712
-        )
-    )
-    entry = result.scalar_one_or_none()
-    if not entry:
-        raise NotFoundError("History entry not found")
-    entry.display_label = body.display_label
-    await db.commit()
-    await db.refresh(entry)
+    svc = _build_service(db, cache)
+    entry = await svc.rename_history(entry_id, user.id, body.display_label)
     return QueryHistoryResponse.model_validate(entry, from_attributes=True)
 
 
@@ -380,13 +339,10 @@ async def rename_history_entry(
 async def list_saved_queries(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> list[SavedQueryResponse]:
-    result = await db.execute(
-        select(SavedQuery)
-        .where(SavedQuery.user_id == user.id)
-        .order_by(SavedQuery.created_at.desc())
-    )
-    queries = result.scalars().all()
+    svc = _build_service(db, cache)
+    queries = await svc.list_saved_queries(user.id)
     return [SavedQueryResponse.model_validate(q, from_attributes=True) for q in queries]
 
 
@@ -395,16 +351,12 @@ async def create_saved_query(
     body: SavedQueryCreate,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> SavedQueryResponse:
-    sq = SavedQuery(
-        user_id=user.id,
-        name=body.name,
-        description=body.description,
-        query_params=body.query_params,
+    svc = _build_service(db, cache)
+    sq = await svc.create_saved_query(
+        user.id, name=body.name, description=body.description, query_params=body.query_params
     )
-    db.add(sq)
-    await db.commit()
-    await db.refresh(sq)
     return SavedQueryResponse.model_validate(sq, from_attributes=True)
 
 
@@ -413,15 +365,7 @@ async def delete_saved_query(
     query_id: uuid.UUID,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> None:
-    result = await db.execute(
-        select(SavedQuery).where(
-            SavedQuery.id == query_id,
-            SavedQuery.user_id == user.id,
-        )
-    )
-    sq = result.scalar_one_or_none()
-    if not sq:
-        raise NotFoundError("Saved query not found")
-    await db.delete(sq)
-    await db.commit()
+    svc = _build_service(db, cache)
+    await svc.delete_saved_query(query_id, user.id)

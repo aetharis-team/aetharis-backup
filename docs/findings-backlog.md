@@ -1,28 +1,28 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-14 (2 issues QA misc, 2 fixed). Previous fix-only: 2026-03-14 (6 issues Launch Risk, 6 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-15 (14 deferred findings, 12 fixed, 2 already resolved). Previous fix-only: 2026-03-14 (2 issues QA misc, 2 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
 
-## Open (all deferred post-deadline 2026-03-17)
+## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
 |----|----------|--------|---------|------|-------------|-------|--------|
-| F-252 | MOYEN | arch | scan_region logic in router (extract to service) | backend/modules/discovery_engine/router.py:159-260 | - | 2026-03-14 | defer |
-| F-253 | MOYEN | arch | interpret_poi LLM orchestration in router (extract to service) | backend/modules/discovery_engine/router.py:405-443 | - | 2026-03-14 | defer |
-| F-255 | MOYEN | arch | Router coupling launch_risk (12 imports, inline SGP4) | backend/modules/launch_risk/router.py | - | 2026-03-14 | defer |
-| F-189 | MOYEN | owasp | Aucun lockout par compte -- rate limit IP uniquement (5/min), contournable par r | backend/api/v1/auth.py:93 | - | 2026-03-13 | defer |
-| F-190 | MOYEN | arch | Router execute SQLAlchemy direct (select/add/commit/delete) sans couche service | backend/modules/cosmic_queries/router.py:269-354 | - | 2026-03-13 | defer |
-| F-191 | MOYEN | arch | Router effectue calculs orbitaux sgp4/propagation en appelant shared/ directemen | backend/modules/launch_risk/router.py:349-354 | - | 2026-03-13 | defer |
-| F-192 | MOYEN | arch | 12 imports distincts dans le router (sgp4 + backend.core x2 + backend.modules x3 | backend/modules/launch_risk/router.py | - | 2026-03-13 | defer |
-| F-199 | BAS | arch | Pas de service.py standard -- deviation non documentee | backend/modules/discovery_engine/ | - | 2026-03-13 | defer |
-| F-231 | BAS | correctness | [DISPUTED] anomaly detector silent swallow warnings | backend/modules/cosmic_queries/anomaly_service.py | - | 2026-03-14 | defer |
-| F-139 | MOYEN | correctness | UniqueConstraint NULL semantics preset rules (needs Alembic migration) | backend/modules/discovery_engine/models.py | - | 2026-03-07 | defer |
-| F-140 | BAS | correctness | Cache cannot store None value | backend/shared/cache.py | - | 2026-03-07 | defer |
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 | defer |
-| F-132 | BAS | dep | 8 updates mineures frontend | frontend/package.json | - | 2026-02-19 | defer |
-| F-133 | BAS | dep | Updates patch/minor backend | requirements.txt | - | 2026-02-19 | defer |
-| F-159 | INFO | frontend | console.debug en DEV guard (acceptable) | frontend/src/shared/utils/apiInterceptor.ts | - | 2026-03-07 | defer |
 
 ## Resolved
 | ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
+| F-252 | scan_region logic in router (extract to service) | DiscoveryService.scan_region() | - | 2026-03-15 |
+| F-253 | interpret_poi LLM orchestration in router | DiscoveryService.interpret_poi() | - | 2026-03-15 |
+| F-199 | Pas de service.py standard (discovery_engine) | service.py cree avec DiscoveryService | - | 2026-03-15 |
+| F-255 | Router coupling launch_risk (12 imports, inline SGP4) | Orbital logic moved to RiskService | - | 2026-03-15 |
+| F-191 | Router calculs orbitaux inline | RiskService.get_satellite_position() | - | 2026-03-15 |
+| F-192 | 12 imports distincts router launch_risk | sgp4/orbital imports moved to service | - | 2026-03-15 |
+| F-190 | Router SQLAlchemy direct cosmic_queries | 7 CRUD methods added to CatalogService | - | 2026-03-15 |
+| F-189 | Account lockout manquant | Per-account Redis lockout (5 attempts, 15min TTL) | - | 2026-03-15 |
+| F-139 | UniqueConstraint NULL preset rules | ALREADY_FIXED: migration 010 partial index | - | 2026-03-15 |
+| F-140 | Cache cannot store None value | _MISSING sentinel in get_or_set | - | 2026-03-15 |
+| F-231 | [DISPUTED] anomaly silent swallow warnings | exc_info=True for debuggability (design intentional) | - | 2026-03-15 |
+| F-132 | 8 updates mineures frontend | npm update (20 packages) | - | 2026-03-15 |
+| F-133 | Updates patch/minor backend | requirements-ci.txt regenerated | - | 2026-03-15 |
+| F-159 | console.debug DEV guard | ALREADY_FIXED: guards already present | - | 2026-03-15 |
 | ISSUE-92 | Missing QA test accounts (inactive, pending deletion) | scripts/seed-qa.py idempotent (5 comptes) + credentials chrome-qa | #92 | 2026-03-14 |
 | ISSUE-88 | No redirect when already authenticated on /login | checkSession() au mount Login.tsx + return null pendant isInitializing | #88 | 2026-03-14 |
 | ISSUE-109 | Tags regles non implementes | Tag input Enter/comma dans RuleForm, backend deja OK | #109 | 2026-03-14 |
