@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING, Any
 from sqlalchemy import select
 
 from backend.core.config import get_settings
-from backend.core.exceptions import ConflictError
-from backend.modules.cosmic_queries.models import QueryHistory
+from backend.core.exceptions import ConflictError, NotFoundError
+from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.shared.data_sources.vizier import (
     CATALOGS,
     crossmatch_catalogs,
@@ -317,3 +317,115 @@ class CatalogService:
         await self._db.commit()
         await self._db.refresh(entry)
         return entry
+
+    async def list_history(
+        self,
+        user_id: uuid.UUID,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+        search: str | None = None,
+    ) -> list[QueryHistory]:
+        stmt = (
+            select(QueryHistory)
+            .where(
+                QueryHistory.user_id == user_id,
+                QueryHistory.is_archived == False,  # noqa: E712
+            )
+            .order_by(QueryHistory.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        if search:
+            stmt = stmt.where(QueryHistory.display_label.ilike(f"%{search}%"))
+        result = await self._db.execute(stmt)
+        return list(result.scalars().all())
+
+    async def toggle_favorite(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+        result = await self._db.execute(
+            select(QueryHistory).where(
+                QueryHistory.id == entry_id,
+                QueryHistory.user_id == user_id,
+                QueryHistory.is_archived == False,  # noqa: E712
+            )
+        )
+        entry = result.scalar_one_or_none()
+        if not entry:
+            raise NotFoundError("History entry not found")
+        entry.is_favorite = not entry.is_favorite
+        await self._db.commit()
+        return entry.is_favorite
+
+    async def archive_history(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        result = await self._db.execute(
+            select(QueryHistory).where(
+                QueryHistory.id == entry_id,
+                QueryHistory.user_id == user_id,
+                QueryHistory.is_archived == False,  # noqa: E712
+            )
+        )
+        entry = result.scalar_one_or_none()
+        if not entry:
+            raise NotFoundError("History entry not found")
+        entry.is_archived = True
+        await self._db.commit()
+
+    async def rename_history(
+        self, entry_id: uuid.UUID, user_id: uuid.UUID, label: str
+    ) -> QueryHistory:
+        result = await self._db.execute(
+            select(QueryHistory).where(
+                QueryHistory.id == entry_id,
+                QueryHistory.user_id == user_id,
+                QueryHistory.is_archived == False,  # noqa: E712
+            )
+        )
+        entry = result.scalar_one_or_none()
+        if not entry:
+            raise NotFoundError("History entry not found")
+        entry.display_label = label
+        await self._db.commit()
+        await self._db.refresh(entry)
+        return entry
+
+    # -- Saved queries ---------------------------------------------------------
+
+    async def list_saved_queries(self, user_id: uuid.UUID) -> list[SavedQuery]:
+        result = await self._db.execute(
+            select(SavedQuery)
+            .where(SavedQuery.user_id == user_id)
+            .order_by(SavedQuery.created_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def create_saved_query(
+        self,
+        user_id: uuid.UUID,
+        *,
+        name: str,
+        description: str | None,
+        query_params: dict[str, Any],
+    ) -> SavedQuery:
+        sq = SavedQuery(
+            user_id=user_id,
+            name=name,
+            description=description,
+            query_params=query_params,
+        )
+        self._db.add(sq)
+        await self._db.commit()
+        await self._db.refresh(sq)
+        return sq
+
+    async def delete_saved_query(self, query_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        result = await self._db.execute(
+            select(SavedQuery).where(
+                SavedQuery.id == query_id,
+                SavedQuery.user_id == user_id,
+            )
+        )
+        sq = result.scalar_one_or_none()
+        if not sq:
+            raise NotFoundError("Saved query not found")
+        await self._db.delete(sq)
+        await self._db.commit()

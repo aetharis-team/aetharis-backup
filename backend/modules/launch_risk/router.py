@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
-from sgp4.api import WGS84, Satrec
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError, ServiceUnavailableError
@@ -37,8 +35,6 @@ from backend.modules.launch_risk.service import RiskService
 from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 from backend.shared.formula_provider import FormulaProvider
-from backend.shared.orbital.calculations import get_altitude_from_tle
-from backend.shared.orbital.propagator import datetime_to_jd, teme_to_geodetic
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -182,6 +178,7 @@ async def orbital_data(
     alt_max: float | None = Query(None),
     limit: int = Query(200, ge=1, le=1000),
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> OrbitalDataResponse:
     """Fetch and filter orbital objects by orbit name or altitude range."""
@@ -196,24 +193,16 @@ async def orbital_data(
     else:
         min_alt, max_alt = 200, 2000
 
-    try:
-        satellites = await fetch_tle(cache, category="active", limit=limit)
-    except Exception as exc:
-        logger.error("Failed to fetch TLE data: %s", exc)
+    svc = RiskService(db=db, cache=cache)
+    filtered = await svc.filter_orbital_objects(alt_min=min_alt, alt_max=max_alt, limit=limit)
+
+    if not filtered:
         return OrbitalDataResponse(success=False, objects=[], filtered_count=0, by_type={})
 
-    filtered: list[dict[str, Any]] = []
     by_type: dict[str, int] = {}
-
-    for sat in satellites:
-        alt = get_altitude_from_tle(sat.tle_line2)
-        if alt is not None and min_alt <= alt <= max_alt:
-            obj = sat.to_dict()
-            obj["alt_km"] = round(alt, 1)
-            obj_type = _detect_object_type(sat.name)
-            obj["object_type"] = obj_type
-            by_type[obj_type] = by_type.get(obj_type, 0) + 1
-            filtered.append(obj)
+    for obj in filtered:
+        obj_type = obj.get("object_type", "PAYLOAD")
+        by_type[obj_type] = by_type.get(obj_type, 0) + 1
 
     return OrbitalDataResponse(
         success=True,
@@ -405,45 +394,18 @@ async def assess_risk(
     else:
         launch_dt = datetime.now(UTC)
 
-    space_objects: list[dict[str, Any]] = []
-    data_warnings: list[str] = []
-    try:
-        satellites = await fetch_tle(cache, category="active", limit=200)
-        if not satellites:
-            data_warnings.append("TLE data unavailable: no satellite data returned from Celestrak")
-        f_alt_min = orbit_details["alt_min"]
-        f_alt_max = orbit_details["alt_max"]
-
-        def _propagate_all() -> list[dict[str, Any]]:
-            results: list[dict[str, Any]] = []
-            for sat in satellites:
-                pos = _get_satellite_position(sat.tle_line1, sat.tle_line2, launch_dt)
-                if pos is None:
-                    continue
-                lat, lon, alt_km = pos
-                if (f_alt_min - 150) <= alt_km <= (f_alt_max + 150):
-                    obj = sat.to_dict()
-                    obj["alt_km"] = round(alt_km, 1)
-                    obj["lat"] = round(lat, 4)
-                    obj["lon"] = round(lon, 4)
-                    obj["object_type"] = _detect_object_type(sat.name)
-                    results.append(obj)
-            return results
-
-        loop = asyncio.get_running_loop()
-        space_objects = await loop.run_in_executor(None, _propagate_all)
-    except Exception as exc:
-        logger.warning("Failed to fetch/propagate TLE data for risk assessment: %s", exc)
-        data_warnings.append(f"TLE data unavailable: {exc}")
-
     provider = FormulaProvider(db=db)
     await provider.load("launch_risk")
+
+    svc = RiskService(db=db, cache=cache, formulas=provider)
+    space_objects, data_warnings = await svc.fetch_and_filter_orbital_data(
+        orbit_details, launch_dt
+    )
 
     result = RiskService.assess_launch_risk(
         site_details, orbit_details, launch_dt, space_objects, formulas=provider
     )
 
-    svc = RiskService(db=db, cache=cache, formulas=provider)
     try:
         await svc.save_assessment(
             result=result,
@@ -469,33 +431,3 @@ async def assess_risk(
         density_analysis=result["density_analysis"],
         data_warnings=data_warnings,
     )
-
-
-# -- Helpers ------------------------------------------------------------------
-
-
-def _get_satellite_position(
-    tle1: str,
-    tle2: str,
-    dt: datetime,
-) -> tuple[float, float, float] | None:
-    """Propagate TLE to get (lat, lon, alt_km) at a given time via SGP4."""
-    try:
-        sat = Satrec.twoline2rv(tle1, tle2, WGS84)
-        jd, fr = datetime_to_jd(dt)
-        e, r, _v = sat.sgp4(jd, fr)
-        if e != 0:
-            return None
-        return teme_to_geodetic(r, dt)
-    except Exception:
-        return None
-
-
-def _detect_object_type(name: str) -> str:
-    """Heuristic type detection from satellite name."""
-    upper = name.upper()
-    if " DEB" in upper:
-        return "DEBRIS"
-    if " R/B" in upper:
-        return "ROCKET BODY"
-    return "PAYLOAD"

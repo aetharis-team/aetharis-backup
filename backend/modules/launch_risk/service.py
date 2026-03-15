@@ -6,6 +6,7 @@ Key correction: collision probability scoring uses log-scale (NASA CARA).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 from dataclasses import dataclass
@@ -13,8 +14,12 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+from sgp4.api import WGS84, Satrec
 
 from backend.modules.launch_risk.models import RiskAssessment
+from backend.shared.data_sources.celestrak import fetch_tle
+from backend.shared.orbital.calculations import get_altitude_from_tle
+from backend.shared.orbital.propagator import datetime_to_jd, teme_to_geodetic
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -548,6 +553,108 @@ class RiskService:
             "optimal_windows": optimal_windows,
             "density_analysis": density_analysis,
         }
+
+    # -- Orbital data ----------------------------------------------------------
+
+    @staticmethod
+    def get_satellite_position(
+        tle1: str, tle2: str, dt: datetime
+    ) -> tuple[float, float, float] | None:
+        """Propagate TLE to get (lat, lon, alt_km) at a given time via SGP4."""
+        try:
+            sat = Satrec.twoline2rv(tle1, tle2, WGS84)
+            jd, fr = datetime_to_jd(dt)
+            e, r, _v = sat.sgp4(jd, fr)
+            if e != 0:
+                return None
+            return teme_to_geodetic(r, dt)
+        except Exception:
+            return None
+
+    @staticmethod
+    def detect_object_type(name: str) -> str:
+        """Heuristic type detection from satellite name."""
+        upper = name.upper()
+        if " DEB" in upper:
+            return "DEBRIS"
+        if " R/B" in upper:
+            return "ROCKET BODY"
+        return "PAYLOAD"
+
+    async def fetch_and_filter_orbital_data(
+        self,
+        orbit_details: dict[str, Any],
+        launch_dt: datetime,
+        *,
+        limit: int = 200,
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        """Fetch TLE data and filter/propagate to the target altitude band.
+
+        Returns (space_objects, data_warnings).
+        """
+        data_warnings: list[str] = []
+        try:
+            satellites = await fetch_tle(self._cache, category="active", limit=limit)
+            if not satellites:
+                data_warnings.append(
+                    "TLE data unavailable: no satellite data returned from Celestrak"
+                )
+                return [], data_warnings
+
+            f_alt_min = orbit_details["alt_min"]
+            f_alt_max = orbit_details["alt_max"]
+
+            def _propagate_all() -> list[dict[str, Any]]:
+                results: list[dict[str, Any]] = []
+                for sat in satellites:
+                    pos = RiskService.get_satellite_position(
+                        sat.tle_line1, sat.tle_line2, launch_dt
+                    )
+                    if pos is None:
+                        continue
+                    lat, lon, alt_km = pos
+                    if (f_alt_min - 150) <= alt_km <= (f_alt_max + 150):
+                        obj = sat.to_dict()
+                        obj["alt_km"] = round(alt_km, 1)
+                        obj["lat"] = round(lat, 4)
+                        obj["lon"] = round(lon, 4)
+                        obj["object_type"] = RiskService.detect_object_type(sat.name)
+                        results.append(obj)
+                return results
+
+            loop = asyncio.get_running_loop()
+            space_objects = await loop.run_in_executor(None, _propagate_all)
+            return space_objects, data_warnings
+        except Exception as exc:
+            logger.warning(
+                "Failed to fetch/propagate TLE data for risk assessment: %s", exc
+            )
+            data_warnings.append(f"TLE data unavailable: {exc}")
+            return [], data_warnings
+
+    async def filter_orbital_objects(
+        self,
+        *,
+        alt_min: float,
+        alt_max: float,
+        limit: int = 200,
+    ) -> list[dict[str, Any]]:
+        """Fetch and filter objects by altitude (for orbital-data endpoint)."""
+        try:
+            satellites = await fetch_tle(self._cache, category="active", limit=limit)
+        except Exception as exc:
+            logger.error("Failed to fetch TLE data: %s", exc)
+            return []
+
+        filtered: list[dict[str, Any]] = []
+        for sat in satellites:
+            alt = get_altitude_from_tle(sat.tle_line2)
+            if alt is not None and alt_min <= alt <= alt_max:
+                obj = sat.to_dict()
+                obj["alt_km"] = round(alt, 1)
+                obj["object_type"] = RiskService.detect_object_type(sat.name)
+                filtered.append(obj)
+        return filtered
 
     # -- Persistence ----------------------------------------------------------
 

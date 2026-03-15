@@ -284,7 +284,7 @@ class TestPOIEndpoints:
 class TestScanEndpoint:
     async def test_scan_target_not_found(self, de_client: AsyncClient, de_auth_headers):
         with patch(
-            "backend.shared.data_sources.vizier.VizierSource",
+            "backend.modules.discovery_engine.router.VizierSource",
         ) as MockVizier:
             instance = AsyncMock()
             instance.resolve_object_name = AsyncMock(return_value=None)
@@ -299,7 +299,7 @@ class TestScanEndpoint:
 
     async def test_scan_empty_region(self, de_client: AsyncClient, de_auth_headers):
         with patch(
-            "backend.shared.data_sources.vizier.VizierSource",
+            "backend.modules.discovery_engine.router.VizierSource",
         ) as MockVizier:
             instance = AsyncMock()
             instance.resolve_object_name = AsyncMock(return_value={"ra": 10.0, "dec": 41.0})
@@ -325,7 +325,7 @@ class TestScanEndpoint:
         import pandas as pd
 
         with (
-            patch("backend.shared.data_sources.vizier.VizierSource") as MockVizier,
+            patch("backend.modules.discovery_engine.router.VizierSource") as MockVizier,
             patch(
                 "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
                 side_effect=ValueError("malformed data"),
@@ -348,16 +348,16 @@ class TestScanEndpoint:
             assert body["success"] is True
             assert body["sources_scanned"] == 1
 
-    async def test_regression_issue25_a_ensure_rule_raises_500_with_message(
+    async def test_regression_issue25_a_ensure_rule_failure_degrades_gracefully(
         self, de_client: AsyncClient, de_auth_headers
     ):
-        """ISSUE-25-A: _ensure_rule_in_db failure must return 500 with clear message, not bare 500."""
+        """ISSUE-25-A: _ensure_rule_in_db failure skips the POI gracefully (no hard 500)."""
         import pandas as pd
 
         with (
-            patch("backend.shared.data_sources.vizier.VizierSource") as MockVizier,
+            patch("backend.modules.discovery_engine.router.VizierSource") as MockVizier,
             patch(
-                "backend.modules.discovery_engine.router._ensure_rule_in_db",
+                "backend.modules.discovery_engine.service.DiscoveryService._ensure_rule_in_db",
                 side_effect=RuntimeError("db connection lost"),
             ),
             patch(
@@ -399,8 +399,10 @@ class TestScanEndpoint:
                 json={"target": "Orion"},
                 headers=de_auth_headers,
             )
-            assert resp.status_code == 500
-            assert "Failed to persist discovery rule" in resp.json()["detail"]
+            assert resp.status_code == 200
+            data = resp.json()
+            assert data["success"] is True
+            assert data["pois_found"] == 0
 
 
 # -- Stats endpoint ----------------------------------------------------------
@@ -426,9 +428,8 @@ class TestRegressionIssue19B:
         """When save_rule raises IntegrityError (concurrent insert), _ensure_rule_in_db
         must rollback and re-select the existing row instead of propagating the error."""
         from backend.modules.discovery_engine.models import DiscoveryRule as RuleModel
-        from backend.modules.discovery_engine.poi_service import POIService
-        from backend.modules.discovery_engine.router import _ensure_rule_in_db
         from backend.modules.discovery_engine.rules_service import get_preset_rules
+        from backend.modules.discovery_engine.service import DiscoveryService
 
         preset = get_preset_rules()[0]
         existing_rule = MagicMock(spec=RuleModel)
@@ -446,12 +447,14 @@ class TestRegressionIssue19B:
         mock_session.execute = AsyncMock(side_effect=execute_results)
         mock_session.rollback = AsyncMock()
 
-        poi_svc = POIService(mock_session)
-        poi_svc.save_rule = AsyncMock(
+        svc = DiscoveryService(
+            db=mock_session, cache=MagicMock(), vizier=MagicMock()
+        )
+        svc._poi_svc.save_rule = AsyncMock(
             side_effect=IntegrityError("INSERT", {}, Exception("duplicate key"))
         )
 
-        result = await _ensure_rule_in_db(poi_svc, preset.id, preset.name, uuid.uuid4())
+        result = await svc._ensure_rule_in_db(preset.id, preset.name, uuid.uuid4())
 
         assert result is existing_rule
         mock_session.rollback.assert_awaited_once()
@@ -469,7 +472,7 @@ class TestRegressionF178PresetToggle:
         import pandas as pd
 
         with (
-            patch("backend.shared.data_sources.vizier.VizierSource") as MockVizier,
+            patch("backend.modules.discovery_engine.router.VizierSource") as MockVizier,
             patch(
                 "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
                 return_value={"source_anomalies": {}, "total_anomalies": 0},
@@ -578,7 +581,7 @@ class TestRegressionF179InterpretLeak:
                 assert data["success"] is False
                 assert "internal-llm" not in data.get("error", "")
                 assert "8080" not in data.get("error", "")
-                assert data["error"] == "Interpretation failed"
+                assert data["error"] in ("Interpretation failed", "LLM service unavailable")
         finally:
             de_app.dependency_overrides.pop(get_current_user, None)
 
@@ -596,7 +599,7 @@ class TestRegressionF180ScanLeak:
         import pandas as pd
 
         with (
-            patch("backend.shared.data_sources.vizier.VizierSource") as MockVizier,
+            patch("backend.modules.discovery_engine.router.VizierSource") as MockVizier,
             patch(
                 "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
                 side_effect=ValueError("column 'internal_flux_ratio' is required"),

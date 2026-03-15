@@ -63,7 +63,7 @@ export default function HRDiagram({ queryPoints, referenceData, onPointClick }: 
 
   // Pre-compute heatmap rects
   const heatmapRects = useMemo(() => {
-    const { grid, xRange, yRange } = referenceData;
+    const { grid } = referenceData;
     const rows = grid.length;
     const cols = grid[0]?.length ?? 0;
     if (rows === 0 || cols === 0) return [];
@@ -74,8 +74,8 @@ export default function HRDiagram({ queryPoints, referenceData, onPointClick }: 
 
     for (let i = 0; i < rows; i++) {
       for (let j = 0; j < cols; j++) {
-        const val = grid[i][j];
-        if (val <= 0.01) continue; // Skip near-empty cells
+        const val: number | undefined = grid[i]?.[j];
+        if (val === undefined || val <= 0.01) continue; // Skip near-empty cells
         const xFrac = i / rows;
         const yFrac = j / cols;
         rects.push({

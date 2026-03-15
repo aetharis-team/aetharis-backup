@@ -42,6 +42,34 @@ _register_rate_limit = RateLimitDep("3/minute")
 _refresh_rate_limit = RateLimitDep("10/minute")
 _gdpr_rate_limit = RateLimitDep("3/minute")
 
+_LOCKOUT_PREFIX = "auth:lockout:"
+_LOCKOUT_MAX_ATTEMPTS = 5
+_LOCKOUT_TTL = 15 * 60  # 15 minutes
+
+
+async def _check_account_lockout(cache: RedisCache, email: str) -> None:
+    """Raise 401 if the account is temporarily locked due to repeated failures."""
+    raw = await cache.raw_get(f"{_LOCKOUT_PREFIX}{email}")
+    if raw is not None and int(raw) >= _LOCKOUT_MAX_ATTEMPTS:
+        logger.warning("AUDIT: action=login_locked email=%s", email)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Account temporarily locked. Try again later.",
+        )
+
+
+async def _record_failed_login(cache: RedisCache, email: str) -> None:
+    """Increment failed login counter for the account."""
+    key = f"{_LOCKOUT_PREFIX}{email}"
+    raw = await cache.raw_get(key)
+    count = int(raw) + 1 if raw is not None else 1
+    await cache.raw_setex(key, _LOCKOUT_TTL, str(count))
+
+
+async def _clear_login_failures(cache: RedisCache, email: str) -> None:
+    """Reset failed login counter on successful login."""
+    await cache._redis.delete(f"{_LOCKOUT_PREFIX}{email}")
+
 
 @router.post(
     "/register",
@@ -85,15 +113,21 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
 
 @router.post("/login", response_model=LoginResponse, dependencies=[Depends(_login_rate_limit)])
 async def login(
-    body: LoginRequest, response: Response, db: AsyncSession = Depends(get_db)
+    body: LoginRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> LoginResponse:
     """Authenticate user. Access token in body, refresh token in httpOnly cookie."""
+    await _check_account_lockout(cache, body.email)
     settings = get_settings()
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
     if not user or not user.is_active or not verify_password(body.password, user.hashed_password):
         logger.warning("AUDIT: action=login_failed email=%s", body.email)
+        await _record_failed_login(cache, body.email)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    await _clear_login_failures(cache, body.email)
     refresh_token = create_refresh_token(user.email, settings.secret_key)
     set_refresh_cookie(response, refresh_token)
     return LoginResponse(

@@ -12,6 +12,9 @@ if TYPE_CHECKING:
     from redis.asyncio import Redis
 
 
+_MISSING = object()
+
+
 class RedisCache:
     """Async Redis cache layer.
 
@@ -31,16 +34,23 @@ class RedisCache:
     def _make_key(self, source: str, key: str) -> str:
         return f"{self._prefix}:{source}:{key}"
 
-    async def get(self, source: str, key: str, *, allow_stale: bool = False) -> Any | None:
+    async def get(
+        self, source: str, key: str, *, allow_stale: bool = False, _sentinel: bool = False
+    ) -> Any:
         """Return cached value, or ``None`` if missing / logically expired.
 
         When *allow_stale* is ``True``, a logically-expired but
         physically-present entry is still returned.
+
+        When *_sentinel* is ``True`` (internal use), returns ``_MISSING``
+        instead of ``None`` for actual cache misses, allowing callers to
+        distinguish a cached ``None`` from a miss.
         """
+        miss = _MISSING if _sentinel else None
         raw = await self._redis.get(self._make_key(source, key))
         if raw is None:
             self._misses += 1
-            return None
+            return miss
 
         payload = json.loads(raw)
         value = payload.get("_value")
@@ -48,7 +58,7 @@ class RedisCache:
 
         if not allow_stale and time.time() > expires_at:
             self._misses += 1
-            return None
+            return miss
 
         self._hits += 1
         return value
@@ -105,16 +115,16 @@ class RedisCache:
         When *allow_stale* is ``True`` and the factory raises, fall back
         to a stale cached value if one exists.
         """
-        value = await self.get(source, key)
-        if value is not None:
+        value = await self.get(source, key, _sentinel=True)
+        if value is not _MISSING:
             return value
 
         try:
             value = await factory()
         except Exception:
             if allow_stale:
-                stale = await self.get(source, key, allow_stale=True)
-                if stale is not None:
+                stale = await self.get(source, key, allow_stale=True, _sentinel=True)
+                if stale is not _MISSING:
                     self._misses -= 1  # undo initial miss: stale fallback is a hit
                     return stale
             raise

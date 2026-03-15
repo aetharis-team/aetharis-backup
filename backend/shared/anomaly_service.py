@@ -363,13 +363,13 @@ class AnomalyService:
                 result = detector(df, sigma_threshold)
                 all_anomalies.extend(result)
             except Exception as e:
-                logger.warning("Detector %s failed: %s", name, e)
+                logger.warning("Detector %s failed: %s", name, e, exc_info=True)
 
         if detect_missing:
             try:
                 all_anomalies.extend(self.detect_missing_crossmatch(df))
             except Exception as e:
-                logger.warning("Missing crossmatch detector failed: %s", e)
+                logger.warning("Missing crossmatch detector failed: %s", e, exc_info=True)
 
         # Compute statistics
         by_type: dict[str, int] = {}
