@@ -1,0 +1,14 @@
+#!/bin/sh
+
+# Backend: lint + format check on staged Python files
+if git diff --cached --name-only | grep -q "^backend/"; then
+  cd "$(git rev-parse --show-toplevel)"
+  .venv/bin/ruff check backend/ || exit 1
+  .venv/bin/ruff format --check backend/ || exit 1
+fi
+
+# Frontend: type check on staged TS/TSX files
+if git diff --cached --name-only | grep -q "^frontend/"; then
+  cd "$(git rev-parse --show-toplevel)/frontend"
+  npx tsc --noEmit -p tsconfig.build.json || exit 1
+fi
