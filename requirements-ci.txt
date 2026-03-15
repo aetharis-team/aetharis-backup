@@ -1,4 +1,3 @@
--e git+ssh://git@github.com/aetharis-team/aetharis.git@e0d1c7c974f59c39c944fc1c87beb952f70deccf#egg=aetharis
 aiosqlite==0.22.1
 alembic==1.18.4
 annotated-doc==0.0.4
