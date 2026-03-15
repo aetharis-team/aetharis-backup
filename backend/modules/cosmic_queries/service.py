@@ -189,7 +189,7 @@ class CatalogService:
     # -- Natural language interpretation ----------------------------------------
 
     async def interpret_query(
-        self, query: str, context: dict[str, Any] | None = None
+        self, query: str, _context: dict[str, Any] | None = None
     ) -> dict[str, Any]:
         """Parse a natural-language query into structured search parameters."""
         if self._llm is None:

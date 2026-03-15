@@ -302,7 +302,7 @@ class POIService:
         if description is not None:
             rule.description = description
         if conditions is not None:
-            rule.conditions = conditions
+            rule.conditions = conditions  # type: ignore[assignment]  # SQLAlchemy JSON column accepts list[dict] at runtime
         if priority is not None:
             rule.priority = priority
         if enabled is not None:

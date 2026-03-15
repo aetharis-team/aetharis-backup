@@ -97,7 +97,9 @@ async def test_summary_authenticated_returns_200(
     status_client: AsyncClient, regular_user: User
 ) -> None:
     with (
-        patch("backend.api.v1.status.HealthService.readiness", new_callable=AsyncMock) as mock_health,
+        patch(
+            "backend.api.v1.status.HealthService.readiness", new_callable=AsyncMock
+        ) as mock_health,
         patch(
             "backend.api.v1.status.DataSourceHealthChecker.check_all", new_callable=AsyncMock
         ) as mock_sources,
@@ -128,12 +130,22 @@ async def test_summary_includes_source_statuses(
     from backend.shared.data_sources.health import HealthStatus
 
     fake_statuses = [
-        HealthStatus(source="spacetrack", healthy=True, latency_ms=42.0, last_checked=datetime.now(UTC)),
-        HealthStatus(source="celestrak", healthy=False, latency_ms=None, last_checked=datetime.now(UTC), error="timeout"),
+        HealthStatus(
+            source="spacetrack", healthy=True, latency_ms=42.0, last_checked=datetime.now(UTC)
+        ),
+        HealthStatus(
+            source="celestrak",
+            healthy=False,
+            latency_ms=None,
+            last_checked=datetime.now(UTC),
+            error="timeout",
+        ),
     ]
 
     with (
-        patch("backend.api.v1.status.HealthService.readiness", new_callable=AsyncMock) as mock_health,
+        patch(
+            "backend.api.v1.status.HealthService.readiness", new_callable=AsyncMock
+        ) as mock_health,
         patch(
             "backend.api.v1.status.DataSourceHealthChecker.check_all", new_callable=AsyncMock
         ) as mock_sources,
@@ -159,11 +171,11 @@ async def test_summary_includes_source_statuses(
 
 
 @pytest.mark.anyio
-async def test_summary_degraded_db(
-    status_client: AsyncClient, regular_user: User
-) -> None:
+async def test_summary_degraded_db(status_client: AsyncClient, regular_user: User) -> None:
     with (
-        patch("backend.api.v1.status.HealthService.readiness", new_callable=AsyncMock) as mock_health,
+        patch(
+            "backend.api.v1.status.HealthService.readiness", new_callable=AsyncMock
+        ) as mock_health,
         patch(
             "backend.api.v1.status.DataSourceHealthChecker.check_all", new_callable=AsyncMock
         ) as mock_sources,

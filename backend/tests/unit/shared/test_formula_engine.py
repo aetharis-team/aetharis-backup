@@ -7,8 +7,8 @@ import math
 import pytest
 
 from backend.shared.formula_engine import (
-    MAX_EXPRESSION_LENGTH,
     MAX_EXPONENT_VALUE,
+    MAX_EXPRESSION_LENGTH,
     FormulaDefinition,
     FormulaEngine,
     FormulaEvaluationError,
@@ -208,11 +208,7 @@ class TestFormulaEngineValidate:
         """F-184: validate_expression must timeout on slow expressions."""
         from unittest.mock import patch
 
-        with patch(
-            "backend.shared.formula_engine.EVAL_TIMEOUT_SECONDS", 0.01
-        ):
+        with patch("backend.shared.formula_engine.EVAL_TIMEOUT_SECONDS", 0.01):
             errors = engine.validate_expression("sum(range(10**8))")
         assert len(errors) == 1
         assert "timed out" in errors[0].lower()
-
-

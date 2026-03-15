@@ -348,44 +348,52 @@ class RiskService:
         count_t = _fc(formulas, rk, "count", 50)
 
         if risk_factors.debris_density > debris_t:
-            recommendations.append({
-                "key": "altitudeAdjustment",
-                "text": "Consider altitude adjustment to reduce debris exposure",
-                "urgency": "warning",
-                "type": "avoidance",
-                "delta_v_ms": round(risk_factors.debris_density * 0.15, 1),
-                "timing": "T-2h",
-            })
+            recommendations.append(
+                {
+                    "key": "altitudeAdjustment",
+                    "text": "Consider altitude adjustment to reduce debris exposure",
+                    "urgency": "warning",
+                    "type": "avoidance",
+                    "delta_v_ms": round(risk_factors.debris_density * 0.15, 1),
+                    "timing": "T-2h",
+                }
+            )
 
         if len(close_approaches) > conj_t:
-            recommendations.append({
-                "key": "monitorObjects",
-                "text": f"Monitor {len(close_approaches)} tracked objects with close approach potential",
-                "urgency": "caution",
-                "type": "monitoring",
-                "count": len(close_approaches),
-            })
+            recommendations.append(
+                {
+                    "key": "monitorObjects",
+                    "text": f"Monitor {len(close_approaches)} tracked objects with close approach potential",
+                    "urgency": "caution",
+                    "type": "monitoring",
+                    "count": len(close_approaches),
+                }
+            )
 
         if risk_factors.collision_probability > coll_t:
-            recommendations.append({
-                "key": "conjunctionAssessment",
-                "text": "Recommend detailed conjunction assessment with 18 SDS data",
-                "urgency": "warning",
-                "type": "assessment",
-                "delta_v_ms": round(risk_factors.collision_probability * 0.05, 1),
-                "timing": "T-4h",
-            })
+            recommendations.append(
+                {
+                    "key": "conjunctionAssessment",
+                    "text": "Recommend detailed conjunction assessment with 18 SDS data",
+                    "urgency": "warning",
+                    "type": "assessment",
+                    "delta_v_ms": round(risk_factors.collision_probability * 0.05, 1),
+                    "timing": "T-4h",
+                }
+            )
 
         debris_count = density_analysis.get("debris_count", 0)
         if debris_count > count_t:
-            recommendations.append({
-                "key": "highDebris",
-                "text": "High debris population in target orbit - consider collision avoidance maneuver capability",
-                "urgency": "critical",
-                "type": "avoidance",
-                "delta_v_ms": round(min(debris_count * 0.02, 5.0), 1),
-                "timing": "T-30min",
-            })
+            recommendations.append(
+                {
+                    "key": "highDebris",
+                    "text": "High debris population in target orbit - consider collision avoidance maneuver capability",
+                    "urgency": "critical",
+                    "type": "avoidance",
+                    "delta_v_ms": round(min(debris_count * 0.02, 5.0), 1),
+                    "timing": "T-30min",
+                }
+            )
 
         rlk = "launch_risk.risk_level_thresholds"
         low_t = _fc(formulas, rlk, "low", 20)
@@ -393,34 +401,42 @@ class RiskService:
         high_t = _fc(formulas, rlk, "high", 60)
 
         if overall_score < low_t:
-            recommendations.append({
-                "key": "nominal",
-                "text": "Launch conditions nominal - proceed with standard protocols",
-                "urgency": "nominal",
-                "type": "general",
-            })
+            recommendations.append(
+                {
+                    "key": "nominal",
+                    "text": "Launch conditions nominal - proceed with standard protocols",
+                    "urgency": "nominal",
+                    "type": "general",
+                }
+            )
         elif overall_score < med_t:
-            recommendations.append({
-                "key": "elevatedAwareness",
-                "text": "Elevated awareness recommended - monitor conjunction warnings",
-                "urgency": "caution",
-                "type": "monitoring",
-            })
+            recommendations.append(
+                {
+                    "key": "elevatedAwareness",
+                    "text": "Elevated awareness recommended - monitor conjunction warnings",
+                    "urgency": "caution",
+                    "type": "monitoring",
+                }
+            )
         elif overall_score < high_t:
-            recommendations.append({
-                "key": "windowOptimization",
-                "text": "Consider launch window optimization to reduce risk",
-                "urgency": "warning",
-                "type": "avoidance",
-                "timing": "T-6h",
-            })
+            recommendations.append(
+                {
+                    "key": "windowOptimization",
+                    "text": "Consider launch window optimization to reduce risk",
+                    "urgency": "warning",
+                    "type": "avoidance",
+                    "timing": "T-6h",
+                }
+            )
         else:
-            recommendations.append({
-                "key": "highRisk",
-                "text": "High risk conditions - recommend launch delay for detailed analysis",
-                "urgency": "critical",
-                "type": "assessment",
-            })
+            recommendations.append(
+                {
+                    "key": "highRisk",
+                    "text": "High risk conditions - recommend launch delay for detailed analysis",
+                    "urgency": "critical",
+                    "type": "assessment",
+                }
+            )
 
         return recommendations
 
@@ -626,9 +642,7 @@ class RiskService:
             space_objects = await loop.run_in_executor(None, _propagate_all)
             return space_objects, data_warnings
         except Exception as exc:
-            logger.warning(
-                "Failed to fetch/propagate TLE data for risk assessment: %s", exc
-            )
+            logger.warning("Failed to fetch/propagate TLE data for risk assessment: %s", exc)
             data_warnings.append(f"TLE data unavailable: {exc}")
             return [], data_warnings
 

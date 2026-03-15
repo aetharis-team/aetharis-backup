@@ -556,9 +556,7 @@ class TestResolveObjectName:
 
 
 class TestNonConnectionErrorFallback:
-    async def test_regression_F182_no_cache_raises_unavailable(
-        self, vizier: VizierSource
-    ) -> None:
+    async def test_regression_F182_no_cache_raises_unavailable(self, vizier: VizierSource) -> None:
         """F-182: VizieR down + no stale cache must raise, not return mock data."""
         from backend.core.exceptions import ServiceUnavailableError
 

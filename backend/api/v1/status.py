@@ -73,9 +73,7 @@ async def get_status_summary(
     # Data sources (simplified -- no latency/errors exposed)
     checker = DataSourceHealthChecker(cache=cache)
     source_statuses = await checker.check_all()
-    sources = [
-        SourceStatusSummary(name=s.source, healthy=s.healthy) for s in source_statuses
-    ]
+    sources = [SourceStatusSummary(name=s.source, healthy=s.healthy) for s in source_statuses]
 
     return SystemStatusResponse(
         api=True,

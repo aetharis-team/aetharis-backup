@@ -2,7 +2,6 @@
 
 from unittest.mock import AsyncMock, MagicMock
 
-
 from backend.modules.discovery_engine.matcher_integration import (
     DiscoveryMatcher,
     ExternalMatchResult,

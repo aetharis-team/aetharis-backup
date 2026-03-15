@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
-
 from backend.core.base_module import ModuleTier
 from backend.modules.launch_risk.service import RiskService
 
@@ -483,9 +482,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 404
 
-    async def test_assess_custom_orbit_validation(
-        self, lr_client: AsyncClient, lr_premium_headers
-    ):
+    async def test_assess_custom_orbit_validation(self, lr_client: AsyncClient, lr_premium_headers):
         """Custom altitude/inclination out of bounds returns 422."""
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",

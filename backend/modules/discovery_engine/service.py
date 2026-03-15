@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import math
-import uuid
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -19,6 +18,8 @@ from backend.shared.anomaly_service import AnomalyService
 from backend.shared.formula_provider import FormulaProvider
 
 if TYPE_CHECKING:
+    import uuid
+
     import pandas as pd
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -104,9 +105,7 @@ class DiscoveryService:
             raise NotFoundError("Coordinates or target name required")
         return ra, dec
 
-    async def _query_gaia(
-        self, ra: float, dec: float, radius_deg: float
-    ) -> list[dict[str, Any]]:
+    async def _query_gaia(self, ra: float, dec: float, radius_deg: float) -> list[dict[str, Any]]:
         try:
             gaia_result = await self._vizier.query_catalog(
                 "gaia", ra=ra, dec=dec, radius_deg=radius_deg, limit=500
@@ -126,12 +125,11 @@ class DiscoveryService:
             if isinstance(val, np.ndarray):
                 return val.tolist()
             return val
+
         return {k: _sanitize(v) for k, v in row.items()}
 
     @staticmethod
-    def _detect_anomalies(
-        data: list[dict[str, Any]], provider: FormulaProvider
-    ) -> dict[str, Any]:
+    def _detect_anomalies(data: list[dict[str, Any]], provider: FormulaProvider) -> dict[str, Any]:
         anomaly_svc = AnomalyService(formulas=provider)
         try:
             return anomaly_svc.analyze_crossmatch_data(data)
@@ -181,9 +179,7 @@ class DiscoveryService:
                 logger.error("Failed to create POI %s: %s", pr.source_id, pr, exc_info=True)
         return created
 
-    async def _ensure_rule_in_db(
-        self, preset_id: str, rule_name: str, user_id: uuid.UUID
-    ) -> Any:
+    async def _ensure_rule_in_db(self, preset_id: str, rule_name: str, _user_id: uuid.UUID) -> Any:
         result = await self._db.execute(
             select(RuleModel).where(RuleModel.name == rule_name).limit(1)
         )
@@ -196,8 +192,7 @@ class DiscoveryService:
         if preset is None:
             raise NotFoundError(f"Preset {preset_id} not found")
         conditions = [
-            {"field": c.field, "operator": c.operator, "value": c.value}
-            for c in preset.conditions
+            {"field": c.field, "operator": c.operator, "value": c.value} for c in preset.conditions
         ]
         try:
             return await self._poi_svc.save_rule(

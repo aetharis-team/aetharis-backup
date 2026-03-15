@@ -105,9 +105,7 @@ class TestCheckAndIncrement:
     """UsageTracker.check_and_increment uses atomic Lua script."""
 
     @pytest.mark.asyncio
-    async def test_regression_F145_F167_atomic_quota_check(
-        self, mock_redis: AsyncMock
-    ) -> None:
+    async def test_regression_F145_F167_atomic_quota_check(self, mock_redis: AsyncMock) -> None:
         """check_and_increment uses Redis EVAL (Lua) for atomicity.
 
         Verifies that:
@@ -117,7 +115,9 @@ class TestCheckAndIncrement:
         mock_redis.eval = AsyncMock(return_value=1)
         tracker = UsageTracker(mock_redis)
         with patch("backend.core.usage.get_quota") as mock_quota:
-            mock_quota.return_value = type("Q", (), {"daily_requests": 100, "monthly_requests": 1000})()
+            mock_quota.return_value = type(
+                "Q", (), {"daily_requests": 100, "monthly_requests": 1000}
+            )()
             result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "user")
         assert result is True
         mock_redis.eval.assert_called_once()
@@ -128,7 +128,9 @@ class TestCheckAndIncrement:
         mock_redis.eval = AsyncMock(return_value=0)
         tracker = UsageTracker(mock_redis)
         with patch("backend.core.usage.get_quota") as mock_quota:
-            mock_quota.return_value = type("Q", (), {"daily_requests": 5, "monthly_requests": 100})()
+            mock_quota.return_value = type(
+                "Q", (), {"daily_requests": 5, "monthly_requests": 100}
+            )()
             result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "user")
         assert result is False
 
@@ -141,7 +143,9 @@ class TestCheckAndIncrement:
             patch("backend.core.usage.get_quota") as mock_quota,
             patch("backend.core.usage.logger") as mock_logger,
         ):
-            mock_quota.return_value = type("Q", (), {"daily_requests": 100, "monthly_requests": 1000})()
+            mock_quota.return_value = type(
+                "Q", (), {"daily_requests": 100, "monthly_requests": 1000}
+            )()
             result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "user")
         assert result is False
         mock_logger.warning.assert_called_once()
@@ -159,7 +163,9 @@ class TestCheckAndIncrement:
         """Unlimited quota (-1) skips Lua and increments directly."""
         tracker = UsageTracker(mock_redis)
         with patch("backend.core.usage.get_quota") as mock_quota:
-            mock_quota.return_value = type("Q", (), {"daily_requests": -1, "monthly_requests": -1})()
+            mock_quota.return_value = type(
+                "Q", (), {"daily_requests": -1, "monthly_requests": -1}
+            )()
             result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "admin")
         assert result is True
         mock_redis.incr.assert_called()

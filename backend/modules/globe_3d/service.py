@@ -88,7 +88,8 @@ class Globe3DService:
 
         if object_type:
             satellites = [
-                s for s in satellites
+                s
+                for s in satellites
                 if getattr(s, "object_type", "PAYLOAD").upper() == object_type.upper()
             ]
 
@@ -286,7 +287,9 @@ class Globe3DService:
             raise
         return view
 
-    async def list_views(self, user_id: uuid.UUID, limit: int = 100, offset: int = 0) -> list[SavedView]:
+    async def list_views(
+        self, user_id: uuid.UUID, limit: int = 100, offset: int = 0
+    ) -> list[SavedView]:
         """List all saved views for a user."""
         result = await self._db.execute(
             select(SavedView)
@@ -382,7 +385,9 @@ class Globe3DService:
             raise
         return obj
 
-    async def list_tracked(self, user_id: uuid.UUID, limit: int = 100, offset: int = 0) -> list[TrackedObject]:
+    async def list_tracked(
+        self, user_id: uuid.UUID, limit: int = 100, offset: int = 0
+    ) -> list[TrackedObject]:
         """List all tracked objects for a user."""
         result = await self._db.execute(
             select(TrackedObject)

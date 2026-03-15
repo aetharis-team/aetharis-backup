@@ -8,8 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.shared.formula_provider import FormulaProvider
 
-
-
 # ---------------------------------------------------------------------------
 # TestSeedFallback
 # ---------------------------------------------------------------------------

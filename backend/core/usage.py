@@ -111,7 +111,7 @@ class UsageTracker:
         try:
             # Redis EVAL executes Lua atomically -- no race window between
             # incr and check, and decr rollbacks cannot fail independently.
-            result = await self._redis.eval(  # type: ignore[union-attr]  # _redis checked via enabled property  # noqa: S307
+            result = await self._redis.eval(  # type: ignore[union-attr]  # _redis checked via enabled property
                 _CHECK_AND_INCREMENT_LUA,
                 2,
                 daily_key,

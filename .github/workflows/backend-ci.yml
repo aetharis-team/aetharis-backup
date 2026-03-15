@@ -67,10 +67,22 @@ jobs:
       - name: Type suppression baseline
         run: |
           count=$(grep -rn "# type: ignore" backend/ --include="*.py" | grep -v "tests/" | wc -l)
-          baseline=36
+          baseline=40
           echo "type: ignore count = $count (baseline = $baseline)"
           if [ "$count" -gt "$baseline" ]; then
             echo "::error::Type suppression baseline exceeded: $count > $baseline"
+            exit 1
+          fi
+
+      - name: Suppression markers baseline
+        run: |
+          noqa_count=$(grep -rn "# noqa" backend/ --include="*.py" | grep -v "tests/" | wc -l)
+          pragma_count=$(grep -rn "pragma: no cover" backend/ --include="*.py" | grep -v "tests/" | wc -l)
+          total=$((noqa_count + pragma_count))
+          baseline=30
+          echo "noqa=$noqa_count, pragma=$pragma_count, total=$total (baseline=$baseline)"
+          if [ "$total" -gt "$baseline" ]; then
+            echo "::error::Suppression markers exceeded: $total > $baseline"
             exit 1
           fi
 

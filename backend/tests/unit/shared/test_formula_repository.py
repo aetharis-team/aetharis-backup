@@ -17,7 +17,6 @@ if TYPE_CHECKING:
     from backend.core.models import User
 
 
-
 @pytest.fixture
 def repo(test_session: AsyncSession) -> FormulaRepository:
     return FormulaRepository(test_session)

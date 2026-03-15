@@ -447,9 +447,7 @@ class TestRegressionIssue19B:
         mock_session.execute = AsyncMock(side_effect=execute_results)
         mock_session.rollback = AsyncMock()
 
-        svc = DiscoveryService(
-            db=mock_session, cache=MagicMock(), vizier=MagicMock()
-        )
+        svc = DiscoveryService(db=mock_session, cache=MagicMock(), vizier=MagicMock())
         svc._poi_svc.save_rule = AsyncMock(
             side_effect=IntegrityError("INSERT", {}, Exception("duplicate key"))
         )
@@ -569,7 +567,9 @@ class TestRegressionF179InterpretLeak:
                 ),
                 patch(
                     "backend.shared.llm.client.create_llm_client",
-                    side_effect=ConnectionError("Connection refused to http://internal-llm:8080/v1"),
+                    side_effect=ConnectionError(
+                        "Connection refused to http://internal-llm:8080/v1"
+                    ),
                 ),
             ):
                 resp = await de_client.post(

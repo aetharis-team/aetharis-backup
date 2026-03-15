@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
-
 from backend.core.base_module import ModuleTier
 
 if TYPE_CHECKING:

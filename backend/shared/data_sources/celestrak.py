@@ -25,7 +25,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-CELESTRAK_BASE_URL: str = "https://celestrak.org/NORAD/elements/gp.php"  # fallback, overridden by Settings
+CELESTRAK_BASE_URL: str = (
+    "https://celestrak.org/NORAD/elements/gp.php"  # fallback, overridden by Settings
+)
 CACHE_SOURCE = "celestrak"
 DEFAULT_CACHE_TTL = 21600  # 6h in seconds
 
