@@ -19,6 +19,7 @@ env/
 *.swp
 *.swo
 *~
+pyrightconfig.json
 
 # Testing
 .pytest_cache/
