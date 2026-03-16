@@ -135,7 +135,8 @@ class TestInterpretAnomaly:
             "gaia_g": 14.5,
             "delta_mag": 0.7,
         }
-        await interpret_anomaly(llm, anomaly)
+        result = await interpret_anomaly(llm, anomaly)
+        assert result == "Interpretation"
 
     async def test_error_returns_fallback(self):
         llm = _make_llm(response=None)

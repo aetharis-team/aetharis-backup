@@ -162,6 +162,8 @@ class TestSpaceTrackClientInit:
     async def test_close_no_client(self, client):
         client._client = None
         await client.close()
+        # does not raise: close() must be idempotent when no client is set
+        assert client._client is None
 
     async def test_async_context_manager(self, cache):
         with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:

@@ -112,6 +112,7 @@ class TestDiscoveryRuleModel:
             rule = DiscoveryRule(user_id=await make_user(), name="shared_name", conditions=[])
             test_session.add(rule)
         await test_session.commit()
+        # does not raise: uniqueness constraint is per-user, same name across different users is allowed
 
     async def test_filter_by_enabled(self, test_session: AsyncSession):
         test_session.add(DiscoveryRule(name="on", conditions=[], enabled=True))
