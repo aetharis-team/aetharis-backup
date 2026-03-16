@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("@react-pdf/renderer", () => ({
   Document: ({ children }: { children: React.ReactNode }) => <div data-testid="pdf-document">{children}</div>,
   Page: ({ children }: { children: React.ReactNode }) => <div data-testid="pdf-page">{children}</div>,
-  View: ({ children, style }: { children?: React.ReactNode; style?: unknown }) => <div>{children}</div>,
+  View: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Text: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
   Image: ({ src }: { src: string }) => <img src={src} alt="" />,
   StyleSheet: { create: (s: Record<string, unknown>) => s },
