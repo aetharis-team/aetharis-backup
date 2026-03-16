@@ -238,6 +238,44 @@ class TestCalculateRiskFactors:
         high = RiskService.calculate_risk_factors(density, 0.1, [], 12)
         assert high.collision_probability > low.collision_probability
 
+    def test_regression_F261_zero_divisor_safe(self):
+        """F-261: orbital_congestion_scale.divisor=0 must not raise ZeroDivisionError."""
+        from unittest.mock import MagicMock
+
+        formulas = MagicMock()
+        formulas.get_coefficient.side_effect = lambda _key, param, default: (
+            0 if param == "divisor" else default
+        )
+        density = {"density_per_1000km3": 0.001, "total_objects": 50}
+        factors = RiskService.calculate_risk_factors(density, 1e-5, [], 12, formulas=formulas)
+        # divisor clamped from 0 to 1; 50/1=50, capped at max_score=15
+        assert factors.orbital_congestion == 15
+
+    def test_regression_F262_zero_floor_safe(self):
+        """F-262: collision_prob_scale_log.floor=0 with collision_prob=0 must not raise ValueError."""
+        from unittest.mock import MagicMock
+
+        formulas = MagicMock()
+        formulas.get_coefficient.side_effect = lambda _key, param, default: (
+            0 if param == "floor" else default
+        )
+        density = {"density_per_1000km3": 0.001, "total_objects": 10}
+        # collision_prob=0 combined with floor=0 would cause math.log10(0) -> ValueError
+        factors = RiskService.calculate_risk_factors(density, 0.0, [], 12, formulas=formulas)
+        assert factors.collision_probability >= 0
+
+    def test_regression_F262_negative_floor_safe(self):
+        """F-262: negative floor must not cause math.log10(negative) ValueError."""
+        from unittest.mock import MagicMock
+
+        formulas = MagicMock()
+        formulas.get_coefficient.side_effect = lambda _key, param, default: (
+            -1.0 if param == "floor" else default
+        )
+        density = {"density_per_1000km3": 0.001, "total_objects": 10}
+        factors = RiskService.calculate_risk_factors(density, 0.0, [], 12, formulas=formulas)
+        assert factors.collision_probability >= 0
+
 
 # -- TestGenerateRecommendations ---------------------------------------------
 

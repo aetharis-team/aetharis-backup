@@ -299,6 +299,7 @@ class RiskService:
         # 2. Collision probability (0-30) -- LOG SCALE (NASA CARA correction)
         cp_k = _fc(formulas, "launch_risk.collision_prob_scale_log", "k", 3)
         cp_floor = _fc(formulas, "launch_risk.collision_prob_scale_log", "floor", 1e-10)
+        cp_floor = max(cp_floor, 1e-20)
         cp_max = _fc(formulas, "launch_risk.collision_prob_scale_log", "max_score", 30)
         clamped_prob = max(collision_prob, cp_floor)
         log_val = math.log10(clamped_prob)
@@ -311,6 +312,7 @@ class RiskService:
 
         # 4. Orbital congestion (0-15)
         oc_div = _fc(formulas, "launch_risk.orbital_congestion_scale", "divisor", 10)
+        oc_div = max(oc_div, 1)
         oc_max = _fc(formulas, "launch_risk.orbital_congestion_scale", "max_score", 15)
         total_objects = density_analysis.get("total_objects", 0)
         factors.orbital_congestion = min(total_objects / oc_div, oc_max)
