@@ -6,13 +6,15 @@
     "readOnlyNote": "Your profile information is managed by your administrator.",
     "newsletter": "Subscribe to newsletter",
     "saveNewsletter": "Save",
-    "saved": "Preferences saved"
+    "saved": "Preferences saved",
+    "error": "Profile update failed"
   },
   "export": {
     "heading": "Export my data",
     "description": "Download a JSON file containing all your personal data stored on Aetharis.",
     "button": "Download my data",
-    "downloading": "Downloading..."
+    "downloading": "Downloading...",
+    "error": "Data export failed"
   },
   "deletion": {
     "heading": "Delete my account",
@@ -24,6 +26,8 @@
     "confirm": "Delete my account",
     "cancel": "Cancel",
     "pending": "Your account is scheduled for deletion.",
-    "cancelDeletion": "Cancel deletion"
+    "cancelDeletion": "Cancel deletion",
+    "error": "Account deletion failed",
+    "cancelError": "Could not cancel deletion"
   }
 }
