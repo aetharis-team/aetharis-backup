@@ -149,9 +149,7 @@ class TestGroundTrackEndpoint:
         assert data["norad_id"] == 25544
         assert data["duration_minutes"] == 90
         assert isinstance(data["points"], list)
-        svc.get_ground_track.assert_called_once()
-        call_args = svc.get_ground_track.call_args
-        assert call_args[0][0] == 25544
+        svc.get_ground_track.assert_called_once_with(25544, 90, 60)
 
 
 # -- Visibility endpoint ------------------------------------------------------

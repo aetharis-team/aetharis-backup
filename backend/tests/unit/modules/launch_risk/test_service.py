@@ -202,6 +202,32 @@ class TestCalculateCollisionProbability:
         assert isinstance(approaches, list)
         assert all("distance_km" in a and "norad_id" in a for a in approaches)
 
+    def test_F268_keplerian_conjunction_matches_schema(self):
+        """F-268: close approach dicts must validate against HighRiskObjectSchema."""
+        import numpy as np
+
+        from backend.modules.launch_risk.schemas import HighRiskObjectSchema
+
+        site = _site(lat=28.396, lon=-80.605)
+        orbit = _orbit()
+        trajectory = RiskService.generate_trajectory_points(site, orbit)
+        # Place object at launch site coords, low altitude so it matches early trajectory points
+        valid = [_space_object(name="CLOSE SAT", norad_id=99999, lat=28.4, lon=-80.6, alt_km=5.0)]
+        obj_lats = np.array([o["lat"] for o in valid])
+        obj_lons = np.array([o["lon"] for o in valid])
+        obj_alts = np.array([o["alt_km"] for o in valid])
+        approaches = RiskService._calculate_keplerian_conjunction(
+            trajectory, valid, obj_lats, obj_lons, obj_alts, threshold_km=50.0
+        )
+        assert len(approaches) > 0, "Expected at least one close approach"
+        for a in approaches:
+            schema = HighRiskObjectSchema(**a)
+            assert schema.name == "CLOSE SAT"
+            assert schema.norad_id == 99999
+            assert schema.distance_km > 0
+            assert schema.risk_level in ("critical", "high", "moderate")
+            assert "object_name" not in a, "Stale key 'object_name' must not be present"
+
     def test_probability_increases_with_more_objects(self):
         site = _site(lat=28.396, lon=-80.605)
         orbit = _orbit()
@@ -477,3 +503,114 @@ class TestSaveAssessment:
         assert ra.id is not None
         assert ra.overall_score == 25.0
         assert ra.user_id == user_id
+
+    async def test_F268_roundtrip_with_high_risk_objects(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ):
+        """F-268: save + get assessment with non-empty high_risk_objects validates via Pydantic."""
+        from backend.modules.launch_risk.schemas import AssessmentDetailResponse
+
+        svc = RiskService(db=test_session, cache=AsyncMock())
+        hro = [
+            {
+                "name": "ISS (ZARYA)",
+                "object_type": "PAYLOAD",
+                "norad_id": 25544,
+                "distance_km": 3.5,
+                "object_alt_km": 408.0,
+                "trajectory_alt_km": 395.0,
+                "risk_level": "high",
+            },
+            {
+                "name": "COSMOS 2251 DEB",
+                "object_type": "DEBRIS",
+                "norad_id": 34454,
+                "distance_km": 12.1,
+                "object_alt_km": 410.0,
+                "trajectory_alt_km": 400.0,
+                "risk_level": "moderate",
+            },
+        ]
+        result = {
+            "overall_risk_score": 42.0,
+            "risk_level": "High",
+            "success_probability": 75.0,
+            "collision_probability": 0.05,
+            "conjunction_events": 2,
+            "risk_factors": {
+                "debris_density": 12.0,
+                "collision_probability": 10.0,
+                "conjunction_events": 4.0,
+                "orbital_congestion": 8.0,
+                "temporal": 6.0,
+                "total": 42.0,
+            },
+            "high_risk_objects": hro,
+            "recommendations": [
+                {"key": "nominal", "text": "OK", "urgency": "nominal", "type": "general"}
+            ],
+            "optimal_windows": [],
+            "density_analysis": {"density_per_1000km3": 0.005, "total_objects": 20},
+        }
+        ra = await svc.save_assessment(
+            result=result,
+            user_id=user_id,
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+        )
+        fetched = await svc.get_assessment(str(ra.id), user_id)
+        # Must not raise ValidationError
+        detail = AssessmentDetailResponse(**fetched)
+        assert len(detail.high_risk_objects) == 2
+        assert detail.high_risk_objects[0].name == "ISS (ZARYA)"
+        assert detail.high_risk_objects[1].norad_id == 34454
+
+    async def test_F268_get_assessment_normalizes_legacy_object_name(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ):
+        """F-268: historical data with 'object_name' key is normalized to 'name'."""
+        from backend.modules.launch_risk.schemas import AssessmentDetailResponse
+
+        svc = RiskService(db=test_session, cache=AsyncMock())
+        # Simulate legacy format stored in DB (object_name instead of name)
+        legacy_hro = [
+            {
+                "object_name": "FENGYUN 1C DEB",
+                "object_type": "DEBRIS",
+                "norad_id": 29261,
+                "distance_km": 8.0,
+                "risk_level": "moderate",
+            }
+        ]
+        result = {
+            "overall_risk_score": 30.0,
+            "risk_level": "Medium",
+            "success_probability": 80.0,
+            "collision_probability": 0.01,
+            "conjunction_events": 1,
+            "risk_factors": {
+                "debris_density": 8.0,
+                "collision_probability": 6.0,
+                "conjunction_events": 2.0,
+                "orbital_congestion": 5.0,
+                "temporal": 6.0,
+                "total": 30.0,
+            },
+            "high_risk_objects": legacy_hro,
+            "recommendations": [
+                {"key": "nominal", "text": "OK", "urgency": "nominal", "type": "general"}
+            ],
+            "optimal_windows": [],
+            "density_analysis": {"density_per_1000km3": 0.003, "total_objects": 10},
+        }
+        ra = await svc.save_assessment(
+            result=result,
+            user_id=user_id,
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+        )
+        fetched = await svc.get_assessment(str(ra.id), user_id)
+        # Must not raise ValidationError despite legacy format in DB
+        detail = AssessmentDetailResponse(**fetched)
+        assert len(detail.high_risk_objects) == 1
+        assert detail.high_risk_objects[0].name == "FENGYUN 1C DEB"
