@@ -234,6 +234,23 @@ class TestChatCompletion:
         assert result is None
         assert mock_model.respond.call_count == 3
 
+    async def test_regression_F260_timeout_enforced(self):
+        """F-260: _timeout must be applied to model.respond() via asyncio.wait_for."""
+        import asyncio
+
+        mock_client = AsyncMock()
+        mock_model = AsyncMock()
+
+        async def slow_respond(*args, **kwargs):
+            await asyncio.sleep(999)
+
+        mock_model.respond.side_effect = slow_respond
+        mock_client.llm.model.return_value = mock_model
+
+        llm = LLMClient(client=mock_client, model="test", timeout=1)
+        result = await llm.chat_completion([{"role": "user", "content": "test"}])
+        assert result is None
+
 
 # -- simple_prompt -------------------------------------------------------------
 
