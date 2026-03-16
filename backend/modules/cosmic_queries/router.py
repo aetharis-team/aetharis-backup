@@ -63,6 +63,13 @@ def _build_service(
     return CatalogService(vizier=vizier, cache=cache, db=db, llm=llm)
 
 
+async def _build_anomaly_service(db: AsyncSession) -> AnomalyService:
+    """Build an AnomalyService with loaded formulas."""
+    provider = FormulaProvider(db=db)
+    await provider.load("cosmic_queries")
+    return AnomalyService(formulas=provider)
+
+
 # -- Catalogs ----------------------------------------------------------------
 
 
@@ -249,9 +256,7 @@ async def detect_anomalies(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> AnomalyResponse:
-    provider = FormulaProvider(db=db)
-    await provider.load("cosmic_queries")
-    svc = AnomalyService(formulas=provider)
+    svc = await _build_anomaly_service(db)
     result = svc.analyze_crossmatch_data(
         req.data,
         sigma_threshold=req.sigma_threshold,
