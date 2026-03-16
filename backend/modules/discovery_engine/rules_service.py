@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from backend.modules.discovery_engine.schemas import RulePriority
 
@@ -256,6 +256,15 @@ def get_preset_rules(formulas: FormulaProvider | None = None) -> list[DiscoveryR
     ]
 
 
+class _ConditionContext(NamedTuple):
+    """Parsed values shared across condition evaluators."""
+
+    actual: Any
+    actual_val: float
+    expected: Any
+    exp_f: float
+
+
 # -- Rules Service -----------------------------------------------------------
 
 
@@ -408,69 +417,93 @@ class RulesService:
         field_key = f"{condition.catalog}_{field_name}" if condition.catalog else field_name
         actual = source.get(field_key)
 
-        if operator == "is_null":
-            is_null = (
-                actual is None or actual == "" or (isinstance(actual, float) and math.isnan(actual))
-            )
-            return (is_null, 3.0 if is_null else 0.0)
-
-        if operator == "not_null":
-            is_not_null = (
-                actual is not None
-                and actual != ""
-                and not (isinstance(actual, float) and math.isnan(actual))
-            )
-            return (is_not_null, 2.5 if is_not_null else 0.0)
+        if operator in ("is_null", "not_null"):
+            return self._eval_null_check(operator, actual)
 
         actual_val = _safe_float(actual)
         if actual_val is None:
             return (False, 0.0)
 
-        result = False
-        sigma = 0.0
         exp_f = (
             float(expected)
             if isinstance(expected, (int, float)) and not isinstance(expected, bool)
             else 0.0
         )
+        ctx = _ConditionContext(
+            actual=actual, actual_val=actual_val, expected=expected, exp_f=exp_f
+        )
 
+        if operator in (">", ">=", "<", "<="):
+            return self._eval_comparison(operator, ctx)
+        if operator in ("==", "!="):
+            return self._eval_equality(operator, ctx)
+        if operator == "between":
+            return self._eval_range(ctx)
+
+        return (False, 0.0)
+
+    @staticmethod
+    def _eval_null_check(operator: str, actual: Any) -> tuple[bool, float]:
+        """Evaluate is_null / not_null operators."""
+        is_null = (
+            actual is None or actual == "" or (isinstance(actual, float) and math.isnan(actual))
+        )
+        if operator == "is_null":
+            return (is_null, 3.0 if is_null else 0.0)
+        return (not is_null, 2.5 if not is_null else 0.0)
+
+    @staticmethod
+    def _eval_comparison(operator: str, ctx: _ConditionContext) -> tuple[bool, float]:
+        """Evaluate >, >=, <, <= operators."""
+        result = False
+        sigma = 0.0
         if operator == ">":
-            result = actual_val > exp_f
-            if result and exp_f > 0:
-                sigma = (actual_val - exp_f) / max(exp_f * 0.1, 1)
+            result = ctx.actual_val > ctx.exp_f
+            if result and ctx.exp_f > 0:
+                sigma = (ctx.actual_val - ctx.exp_f) / max(ctx.exp_f * 0.1, 1)
         elif operator == ">=":
-            result = actual_val >= exp_f
-            if result and exp_f > 0:
-                sigma = (actual_val - exp_f) / max(exp_f * 0.1, 1)
+            result = ctx.actual_val >= ctx.exp_f
+            if result and ctx.exp_f > 0:
+                sigma = (ctx.actual_val - ctx.exp_f) / max(ctx.exp_f * 0.1, 1)
         elif operator == "<":
-            result = actual_val < exp_f
-            if result and exp_f != 0:
-                sigma = (exp_f - actual_val) / max(abs(exp_f) * 0.1, 1)
+            result = ctx.actual_val < ctx.exp_f
+            if result and ctx.exp_f != 0:
+                sigma = (ctx.exp_f - ctx.actual_val) / max(abs(ctx.exp_f) * 0.1, 1)
         elif operator == "<=":
-            result = actual_val <= exp_f
-            if result and exp_f != 0:
-                sigma = (exp_f - actual_val) / max(abs(exp_f) * 0.1, 1)
-        elif operator == "==":
-            if isinstance(expected, bool):
+            result = ctx.actual_val <= ctx.exp_f
+            if result and ctx.exp_f != 0:
+                sigma = (ctx.exp_f - ctx.actual_val) / max(abs(ctx.exp_f) * 0.1, 1)
+        return (result, max(sigma, 0))
+
+    @staticmethod
+    def _eval_equality(operator: str, ctx: _ConditionContext) -> tuple[bool, float]:
+        """Evaluate == / != operators."""
+        if operator == "==":
+            if isinstance(ctx.expected, bool):
                 result = (
-                    bool(actual_val) == expected if actual_val is not None else actual == expected
+                    bool(ctx.actual_val) == ctx.expected
+                    if ctx.actual_val is not None
+                    else ctx.actual == ctx.expected
                 )
             else:
-                result = abs(actual_val - exp_f) < 0.001
-            sigma = 3.0 if result else 0.0
-        elif operator == "!=":
-            result = abs(actual_val - exp_f) >= 0.001
-            sigma = 3.0 if result else 0.0
-        elif operator == "between":
-            if isinstance(expected, (list, tuple)) and len(expected) == 2:
-                lo, hi = float(expected[0]), float(expected[1])
-                result = lo <= actual_val <= hi
-                if result:
-                    center = (lo + hi) / 2
-                    half_range = (hi - lo) / 2
-                    sigma = abs(actual_val - center) / max(half_range * 0.3, 1)
+                result = abs(ctx.actual_val - ctx.exp_f) < 0.001
+            return (result, 3.0 if result else 0.0)
+        # !=
+        result = abs(ctx.actual_val - ctx.exp_f) >= 0.001
+        return (result, 3.0 if result else 0.0)
 
-        return (result, max(sigma, 0))
+    @staticmethod
+    def _eval_range(ctx: _ConditionContext) -> tuple[bool, float]:
+        """Evaluate between operator."""
+        if isinstance(ctx.expected, (list, tuple)) and len(ctx.expected) == 2:
+            lo, hi = float(ctx.expected[0]), float(ctx.expected[1])
+            result = lo <= ctx.actual_val <= hi
+            if result:
+                center = (lo + hi) / 2
+                half_range = (hi - lo) / 2
+                sigma = abs(ctx.actual_val - center) / max(half_range * 0.3, 1)
+                return (True, max(sigma, 0))
+        return (False, 0.0)
 
 
 def _safe_float(value: Any) -> float | None:
