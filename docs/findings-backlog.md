@@ -1,15 +1,61 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-15 (14 deferred findings, 12 fixed, 2 already resolved). Previous fix-only: 2026-03-14 (2 issues QA misc, 2 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-16 (full pipeline -- 67 raw, 53 deduped, 50 confirmed, 3 refuted). Previous: 2026-03-14 (full -- 44 findings, 28 fixed). Last-Scan-Commit: chore/quality-health
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
 |----|----------|--------|---------|------|-------------|-------|--------|
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 | defer |
+| F-268 | MOYEN | endpoint | `GET /assessments` returns `dict[str, Any]` with no response_model; future inter | backend/modules/launch_risk/router.py | - | 2026-03-16 | defer |
+| F-269 | MOYEN | endpoint | `GET /assessments/{id}` returns raw dict containing `risk_factors`, `high_risk_o | backend/modules/launch_risk/router.py | - | 2026-03-16 | defer |
+| F-282 | MOYEN | arch | `detect_anomalies` instantiates `FormulaProvider`+`AnomalyService` in router, cr | backend/modules/cosmic_queries/router.py | - | 2026-03-16 | defer |
+| F-290 | MOYEN | complexity | React PDF component at 330 lines with complex nested structure | frontend/src/modules/cosmic-queries/components/pdf/ReportDocument.tsx | - | 2026-03-16 | defer |
+| F-291 | MOYEN | complexity | Search tab at 312 lines mixing query input + result display + pagination (mixed  | frontend/src/modules/cosmic-queries/tabs/SearchTab.tsx | - | 2026-03-16 | defer |
+| F-284 | BAS | arch | Direct `fetch()` call to static asset bypasses the `api/` abstraction layer esta | frontend/src/modules/cosmic-queries/hooks/useHRReferenceData.ts | - | 2026-03-16 | defer |
+| F-292 | BAS | complexity | `_evaluate_condition()` at 73 lines with sequential if/elif chain for condition  | backend/modules/discovery_engine/rules_service.py | - | 2026-03-16 | defer |
+| F-294 | BAS | complexity | SkyViewPanel at 270 lines combining D3 visualization + Aladin interaction + stat | frontend/src/modules/cosmic-queries/components/SkyViewPanel.tsx | - | 2026-03-16 | defer |
+| F-306 | BAS | testquality | Mock:assert ratio 4.5:1 (128 mocks : 28 asserts); `test_create_view` uses 10 moc | backend/tests/unit/modules/globe_3d/test_router.py | - | 2026-03-16 | defer |
 
 ## Resolved
-| ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
-| F-252 | scan_region logic in router (extract to service) | DiscoveryService.scan_region() | - | 2026-03-15 |
+| F-260 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-261 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-262 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-266 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-267 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-263 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-264 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-265 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-270 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-272 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-273 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-274 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-275 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-276 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-277 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-278 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-279 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-280 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-281 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-283 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-285 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-286 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-287 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-288 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-289 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-295 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-296 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-297 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-308 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-271 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-298 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-299 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-300 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-301 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-302 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-303 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-304 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-305 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-309 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
 | F-253 | interpret_poi LLM orchestration in router | DiscoveryService.interpret_poi() | - | 2026-03-15 |
 | F-199 | Pas de service.py standard (discovery_engine) | service.py cree avec DiscoveryService | - | 2026-03-15 |
 | F-255 | Router coupling launch_risk (12 imports, inline SGP4) | Orbital logic moved to RiskService | - | 2026-03-15 |
