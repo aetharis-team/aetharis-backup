@@ -5,18 +5,18 @@
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
 |----|----------|--------|---------|------|-------------|-------|--------|
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 | defer |
-| F-268 | MOYEN | endpoint | `GET /assessments` returns `dict[str, Any]` with no response_model; future inter | backend/modules/launch_risk/router.py | - | 2026-03-16 | defer |
-| F-269 | MOYEN | endpoint | `GET /assessments/{id}` returns raw dict containing `risk_factors`, `high_risk_o | backend/modules/launch_risk/router.py | - | 2026-03-16 | defer |
-| F-282 | MOYEN | arch | `detect_anomalies` instantiates `FormulaProvider`+`AnomalyService` in router, cr | backend/modules/cosmic_queries/router.py | - | 2026-03-16 | defer |
-| F-290 | MOYEN | complexity | React PDF component at 330 lines with complex nested structure | frontend/src/modules/cosmic-queries/components/pdf/ReportDocument.tsx | - | 2026-03-16 | defer |
-| F-291 | MOYEN | complexity | Search tab at 312 lines mixing query input + result display + pagination (mixed  | frontend/src/modules/cosmic-queries/tabs/SearchTab.tsx | - | 2026-03-16 | defer |
-| F-284 | BAS | arch | Direct `fetch()` call to static asset bypasses the `api/` abstraction layer esta | frontend/src/modules/cosmic-queries/hooks/useHRReferenceData.ts | - | 2026-03-16 | defer |
-| F-292 | BAS | complexity | `_evaluate_condition()` at 73 lines with sequential if/elif chain for condition  | backend/modules/discovery_engine/rules_service.py | - | 2026-03-16 | defer |
-| F-294 | BAS | complexity | SkyViewPanel at 270 lines combining D3 visualization + Aladin interaction + stat | frontend/src/modules/cosmic-queries/components/SkyViewPanel.tsx | - | 2026-03-16 | defer |
-| F-306 | BAS | testquality | Mock:assert ratio 4.5:1 (128 mocks : 28 asserts); `test_create_view` uses 10 moc | backend/tests/unit/modules/globe_3d/test_router.py | - | 2026-03-16 | defer |
 
 ## Resolved
 |----|---------|-----------|-------------|----------|
+| F-268 | Return typed AssessmentHistoryResponse instead of raw dict | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-269 | Return typed AssessmentDetailResponse instead of raw dict | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-282 | Extract _build_anomaly_service factory in cosmic_queries router | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-284 | By design: fetch() correct for static assets, apiClient adds /api/v1/ prefix | won't fix 2026-03-16 | - | 2026-03-16 |
+| F-290 | Split ReportDocument into reportStyles + ReportDataPage + ReportAnalysisPage | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-291 | Extract CrossmatchOptions component from SearchTab | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-292 | Split _evaluate_condition into _eval_null_check/_eval_comparison/_eval_equality/_eval_range | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-294 | Extract usePanelResize hook from SkyViewPanel | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-306 | Mock fixtures in conftest + enriched assertions, mock:assert ratio reduced | refactoring 2026-03-16 | - | 2026-03-16 |
 | F-260 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
 | F-261 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
 | F-262 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
