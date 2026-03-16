@@ -1,4 +1,4 @@
-"""Seed data for the 26 shared formulas.
+"""Seed data for the 27 shared formulas (15 launch_risk, 12 others).
 
 Default values match EXACTLY the magic numbers currently hardcoded in:
 - backend/shared/anomaly_service.py
