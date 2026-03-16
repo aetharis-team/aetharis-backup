@@ -9,12 +9,15 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import uuid as uuid_mod
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from sgp4.api import WGS84, Satrec
+from sqlalchemy import delete as sql_delete
+from sqlalchemy import func, select
 
 from backend.modules.launch_risk.models import RiskAssessment
 from backend.shared.data_sources.celestrak import fetch_tle
@@ -25,6 +28,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.shared.cache import RedisCache
+    from backend.shared.data_sources.spacetrack import SpaceTrackClient
     from backend.shared.formula_provider import FormulaProvider
 
 logger = logging.getLogger(__name__)
@@ -671,6 +675,129 @@ class RiskService:
                 obj["object_type"] = RiskService.detect_object_type(sat.name)
                 filtered.append(obj)
         return filtered
+
+    # -- Persistence ----------------------------------------------------------
+
+    # -- Assessment CRUD -------------------------------------------------------
+
+    async def list_assessments(
+        self, user_id: Any, *, limit: int = 20, offset: int = 0
+    ) -> tuple[list[dict[str, Any]], int]:
+        """List past risk assessments for a user. Returns (items, total)."""
+        count_q = (
+            select(func.count())
+            .select_from(RiskAssessment)
+            .where(RiskAssessment.user_id == user_id)
+        )
+        total = (await self._db.execute(count_q)).scalar() or 0
+
+        q = (
+            select(RiskAssessment)
+            .where(RiskAssessment.user_id == user_id)
+            .order_by(RiskAssessment.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        rows = (await self._db.execute(q)).scalars().all()
+
+        items = [
+            {
+                "id": str(row.id),
+                "launch_site": row.launch_site,
+                "target_orbit": row.target_orbit,
+                "overall_score": row.overall_score,
+                "risk_level": row.risk_level,
+                "created_at": row.created_at.isoformat(),
+            }
+            for row in rows
+        ]
+        return items, total
+
+    async def get_assessment(self, assessment_id: str, user_id: Any) -> dict[str, Any]:
+        """Get a specific past assessment by ID."""
+        from backend.modules.launch_risk.schemas import RecommendationSchema
+
+        try:
+            uid = uuid_mod.UUID(assessment_id)
+        except ValueError as exc:
+            from backend.core.exceptions import NotFoundError
+
+            raise NotFoundError("Invalid assessment ID") from exc
+
+        q = select(RiskAssessment).where(
+            RiskAssessment.id == uid, RiskAssessment.user_id == user_id
+        )
+        row = (await self._db.execute(q)).scalar_one_or_none()
+        if row is None:
+            from backend.core.exceptions import NotFoundError
+
+            raise NotFoundError("Assessment not found")
+
+        recs = row.recommendations or []
+        structured_recs = []
+        for r in recs:
+            if isinstance(r, dict) and "key" in r:
+                structured_recs.append(RecommendationSchema(**r).model_dump())
+            else:
+                structured_recs.append(
+                    {"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"}
+                )
+
+        return {
+            "id": str(row.id),
+            "launch_site": row.launch_site,
+            "target_orbit": row.target_orbit,
+            "created_at": row.created_at.isoformat(),
+            "overall_score": row.overall_score,
+            "risk_level": row.risk_level,
+            "success_probability": row.success_probability,
+            "collision_probability": row.collision_probability,
+            "conjunction_events": row.conjunction_events,
+            "risk_factors": row.risk_factors,
+            "high_risk_objects": row.high_risk_objects,
+            "recommendations": structured_recs,
+            "optimal_windows": row.optimal_windows,
+            "density_analysis": row.density_analysis,
+            "data_warnings": [],
+        }
+
+    async def delete_assessment(self, assessment_id: str, user_id: Any) -> None:
+        """Delete a past assessment."""
+        from backend.core.exceptions import NotFoundError
+
+        try:
+            uid = uuid_mod.UUID(assessment_id)
+        except ValueError as exc:
+            raise NotFoundError("Invalid assessment ID") from exc
+
+        q = sql_delete(RiskAssessment).where(
+            RiskAssessment.id == uid, RiskAssessment.user_id == user_id
+        )
+        result = await self._db.execute(q)
+        await self._db.commit()
+        if result.rowcount == 0:  # type: ignore[attr-defined]  # SQLAlchemy CursorResult always has rowcount
+            raise NotFoundError("Assessment not found")
+
+    # -- SpaceTrack wrappers ---------------------------------------------------
+
+    @staticmethod
+    def get_spacetrack_status(client: SpaceTrackClient) -> dict[str, Any]:
+        """Check SpaceTrack API availability."""
+        try:
+            return {"available": client.is_configured()}
+        except Exception:
+            return {"available": False}
+
+    @staticmethod
+    async def get_spacetrack_objects(
+        client: SpaceTrackClient, *, limit: int = 200
+    ) -> dict[str, Any]:
+        """Fetch tracked objects from SpaceTrack."""
+        objects = await client.fetch_all_objects(limit_per_type=limit)
+        return {
+            "count": len(objects),
+            "objects": [o.to_dict() for o in objects],
+        }
 
     # -- Persistence ----------------------------------------------------------
 

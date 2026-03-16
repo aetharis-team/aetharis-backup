@@ -140,12 +140,8 @@ async def spacetrack_status(
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Check SpaceTrack API availability."""
-    try:
-        client = SpaceTrackClient(cache=cache)
-        available = client.is_configured()
-        return {"available": available}
-    except Exception:
-        return {"available": False}
+    client = SpaceTrackClient(cache=cache)
+    return RiskService.get_spacetrack_status(client)
 
 
 @router.get("/spacetrack/objects", response_model=SpaceTrackObjectsResponse)
@@ -160,11 +156,7 @@ async def spacetrack_objects(
         raise ServiceUnavailableError("SpaceTrack API not configured")
 
     try:
-        objects = await client.fetch_all_objects(limit_per_type=limit)
-        return {
-            "count": len(objects),
-            "objects": [o.to_dict() for o in objects],
-        }
+        return await RiskService.get_spacetrack_objects(client, limit=limit)
     except Exception as exc:
         logger.error("Failed to fetch SpaceTrack objects: %s", exc)
         raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
@@ -244,42 +236,14 @@ async def data_sources_status(
 async def list_assessments(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=10000),
 ) -> dict[str, Any]:
     """List past risk assessments for the current user."""
-    from sqlalchemy import func, select
-
-    from backend.modules.launch_risk.models import RiskAssessment
-
-    count_q = (
-        select(func.count()).select_from(RiskAssessment).where(RiskAssessment.user_id == user.id)
-    )
-    total = (await db.execute(count_q)).scalar() or 0
-
-    q = (
-        select(RiskAssessment)
-        .where(RiskAssessment.user_id == user.id)
-        .order_by(RiskAssessment.created_at.desc())
-        .limit(limit)
-        .offset(offset)
-    )
-    rows = (await db.execute(q)).scalars().all()
-
-    return {
-        "items": [
-            {
-                "id": str(row.id),
-                "launch_site": row.launch_site,
-                "target_orbit": row.target_orbit,
-                "overall_score": row.overall_score,
-                "risk_level": row.risk_level,
-                "created_at": row.created_at.isoformat(),
-            }
-            for row in rows
-        ],
-        "total": total,
-    }
+    svc = RiskService(db=db, cache=cache)
+    items, total = await svc.list_assessments(user.id, limit=limit, offset=offset)
+    return {"items": items, "total": total}
 
 
 @router.get("/assessments/{assessment_id}", response_model=AssessmentDetailResponse)
@@ -287,52 +251,11 @@ async def get_assessment(
     assessment_id: str,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Get a specific past assessment by ID."""
-    import uuid
-
-    from sqlalchemy import select
-
-    from backend.modules.launch_risk.models import RiskAssessment
-    from backend.modules.launch_risk.schemas import RecommendationSchema
-
-    try:
-        uid = uuid.UUID(assessment_id)
-    except ValueError as exc:
-        raise NotFoundError("Invalid assessment ID") from exc
-
-    q = select(RiskAssessment).where(RiskAssessment.id == uid, RiskAssessment.user_id == user.id)
-    row = (await db.execute(q)).scalar_one_or_none()
-    if row is None:
-        raise NotFoundError("Assessment not found")
-
-    recs = row.recommendations or []
-    structured_recs = []
-    for r in recs:
-        if isinstance(r, dict) and "key" in r:
-            structured_recs.append(RecommendationSchema(**r).model_dump())
-        else:
-            structured_recs.append(
-                {"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"}
-            )
-
-    return {
-        "id": str(row.id),
-        "launch_site": row.launch_site,
-        "target_orbit": row.target_orbit,
-        "created_at": row.created_at.isoformat(),
-        "overall_score": row.overall_score,
-        "risk_level": row.risk_level,
-        "success_probability": row.success_probability,
-        "collision_probability": row.collision_probability,
-        "conjunction_events": row.conjunction_events,
-        "risk_factors": row.risk_factors,
-        "high_risk_objects": row.high_risk_objects,
-        "recommendations": structured_recs,
-        "optimal_windows": row.optimal_windows,
-        "density_analysis": row.density_analysis,
-        "data_warnings": [],
-    }
+    svc = RiskService(db=db, cache=cache)
+    return await svc.get_assessment(assessment_id, user.id)
 
 
 @router.delete("/assessments/{assessment_id}", status_code=204)
@@ -340,26 +263,11 @@ async def delete_assessment(
     assessment_id: str,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> None:
     """Delete a past assessment."""
-    import uuid
-
-    from sqlalchemy import delete as sql_delete
-
-    from backend.modules.launch_risk.models import RiskAssessment
-
-    try:
-        uid = uuid.UUID(assessment_id)
-    except ValueError as exc:
-        raise NotFoundError("Invalid assessment ID") from exc
-
-    q = sql_delete(RiskAssessment).where(
-        RiskAssessment.id == uid, RiskAssessment.user_id == user.id
-    )
-    result = await db.execute(q)
-    await db.commit()
-    if result.rowcount == 0:  # type: ignore[attr-defined]  # SQLAlchemy CursorResult always has rowcount
-        raise NotFoundError("Assessment not found")
+    svc = RiskService(db=db, cache=cache)
+    await svc.delete_assessment(assessment_id, user.id)
 
 
 # -- Risk assessment ----------------------------------------------------------
