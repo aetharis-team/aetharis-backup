@@ -28,14 +28,14 @@ function loadStoredState(): StoredState {
           : DEFAULT_HEIGHT,
       };
     }
-  } catch { /* ignore */ }
+  } catch { /* localStorage may be unavailable (private browsing, storage quota full) — panel state falls back to defaults */ }
   return { isOpen: false, height: DEFAULT_HEIGHT };
 }
 
 function saveStoredState(state: StoredState) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch { /* ignore */ }
+  } catch { /* localStorage may be unavailable (private browsing, storage quota full) — state not persisted, harmless */ }
 }
 
 interface SkyViewPanelProps {
