@@ -35,12 +35,6 @@ export interface UserFormulaOverrideResponse {
   updated_at: string;
 }
 
-export interface FormulaPreviewResponse {
-  result: number;
-  expression: string;
-  variables: Record<string, unknown>;
-}
-
 export interface FormulaVersionResponse {
   id: string;
   formula_id: string;
@@ -94,18 +88,6 @@ export async function deleteUserOverride(key: string): Promise<void> {
   await apiClient.delete(
     `/formulas/by-key/${encodeURIComponent(key)}/my-override`,
   );
-}
-
-export async function previewFormula(
-  key: string,
-  variables: Record<string, unknown>,
-  expressionOverride?: string,
-): Promise<FormulaPreviewResponse> {
-  const { data } = await apiClient.post<FormulaPreviewResponse>(
-    `/formulas/by-key/${encodeURIComponent(key)}/preview`,
-    { variables, expression_override: expressionOverride },
-  );
-  return data;
 }
 
 export async function fetchFormulaVersions(
