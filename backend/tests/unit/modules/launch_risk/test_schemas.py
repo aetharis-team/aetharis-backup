@@ -339,3 +339,25 @@ class TestRegressionResponseModels:
         route = self._get_route(router, "/spacetrack/objects")
         assert route is not None
         assert route.response_model is not None
+
+    def test_regression_F268_assessments_list_has_response_model(self):
+        from backend.modules.launch_risk.router import router
+        from backend.modules.launch_risk.schemas import AssessmentHistoryResponse
+
+        route = self._get_route(router, "/assessments")
+        assert route is not None
+        assert route.response_model is AssessmentHistoryResponse
+
+    def test_regression_F269_assessment_detail_has_response_model(self):
+        from backend.modules.launch_risk.router import router
+        from backend.modules.launch_risk.schemas import AssessmentDetailResponse
+
+        routes = [
+            r
+            for r in router.routes
+            if hasattr(r, "path")
+            and r.path == "/assessments/{assessment_id}"
+            and "GET" in getattr(r, "methods", set())
+        ]
+        assert len(routes) == 1
+        assert routes[0].response_model is AssessmentDetailResponse
