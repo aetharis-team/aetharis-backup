@@ -185,6 +185,26 @@ class TestGenerateCZML:
         assert resp.object_count == 0
         assert len(resp.czml) >= 1  # at least the document packet
 
+    async def test_regression_F289_propagate_satellites_extracted(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """F-289: _propagate_satellites builds cartographic arrays independently."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with patch(
+            "backend.modules.globe_3d.service.propagate_orbit",
+            new_callable=AsyncMock,
+            return_value=[
+                {"time": "t", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66},
+            ],
+        ):
+            result = await svc._propagate_satellites([sat], hours_ahead=2, step_minutes=1)
+
+        assert len(result) == 1
+        assert "trajectory" in result[0]
+        assert result[0]["trajectory"] == [0.0, 20.0, 10.0, 408000.0]
+
 
 class TestGetGroundTrack:
     async def test_ground_track_returns_points(self, test_session: AsyncSession, cache: RedisCache):
