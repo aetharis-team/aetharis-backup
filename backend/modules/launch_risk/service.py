@@ -236,7 +236,7 @@ class RiskService:
                 risk_level = "critical" if dist_km < 1 else "high" if dist_km < 5 else "moderate"
                 close_approaches.append(
                     {
-                        "object_name": valid_objects[idx].get("name", "Unknown"),
+                        "name": valid_objects[idx].get("name", "Unknown"),
                         "object_type": valid_objects[idx].get("object_type", "Unknown"),
                         "norad_id": valid_objects[idx].get("norad_id", 0),
                         "distance_km": round(dist_km, 2),
@@ -767,6 +767,14 @@ class RiskService:
                     {"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"}
                 )
 
+        # Normalize high_risk_objects: historical data may use "object_name" instead of "name"
+        raw_hro = row.high_risk_objects or []
+        normalized_hro = []
+        for obj in raw_hro:
+            if isinstance(obj, dict) and "object_name" in obj and "name" not in obj:
+                obj = {**obj, "name": obj.pop("object_name")}
+            normalized_hro.append(obj)
+
         return {
             "id": str(row.id),
             "launch_site": row.launch_site,
@@ -778,7 +786,7 @@ class RiskService:
             "collision_probability": row.collision_probability,
             "conjunction_events": row.conjunction_events,
             "risk_factors": row.risk_factors,
-            "high_risk_objects": row.high_risk_objects,
+            "high_risk_objects": normalized_hro,
             "recommendations": structured_recs,
             "optimal_windows": row.optimal_windows,
             "density_analysis": row.density_analysis,

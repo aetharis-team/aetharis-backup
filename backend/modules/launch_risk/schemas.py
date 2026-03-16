@@ -53,6 +53,8 @@ class HighRiskObjectSchema(BaseModel):
     distance_km: float
     risk_level: str
     object_type: str | None = None
+    object_alt_km: float | None = None
+    trajectory_alt_km: float | None = None
 
 
 class LaunchSiteSchema(BaseModel):
