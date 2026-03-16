@@ -58,6 +58,32 @@ class TestPresetRules:
         for r in presets:
             assert len(r.tags) > 0
 
+    def test_regression_F287_preset_defs_data_structure(self):
+        """F-287: Rule definitions stored as data structure, factory builds them."""
+        from backend.modules.discovery_engine.rules_service import _PRESET_RULE_DEFS
+
+        assert len(_PRESET_RULE_DEFS) == 6
+        for rule_def in _PRESET_RULE_DEFS:
+            assert "id" in rule_def
+            assert "name" in rule_def
+            assert "conditions" in rule_def
+            assert isinstance(rule_def["conditions"], list)
+
+    def test_regression_F287_build_condition_with_formulas(self):
+        """F-287: _build_condition resolves formula values."""
+        from unittest.mock import MagicMock
+
+        from backend.modules.discovery_engine.rules_service import _build_condition
+
+        formulas = MagicMock()
+        formulas.get_coefficient.return_value = 42.0
+        cond = _build_condition(
+            {"field": "parallax", "operator": ">", "formula_key": "k", "param": "p", "default": 10},
+            formulas,
+        )
+        assert cond.value == 42.0
+        assert cond.field == "parallax"
+
 
 # -- Scoring -----------------------------------------------------------------
 
