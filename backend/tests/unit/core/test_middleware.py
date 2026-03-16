@@ -626,6 +626,43 @@ class TestAuthEndpointRateLimits:
         assert isinstance(_register_rate_limit, RateLimitDep)
 
 
+# -- _get_client_ip proxy trust (F-267) ---------------------------------------
+
+
+class TestGetClientIpProxyTrust:
+    """F-267: _get_client_ip must only trust X-Forwarded-For from trusted proxies."""
+
+    def test_regression_F267_untrusted_proxy_ignores_forwarded_header(self) -> None:
+        """Untrusted peer IP must not honour X-Forwarded-For."""
+        from backend.core.middleware import _get_client_ip
+
+        request = MagicMock()
+        request.headers = {"x-forwarded-for": "1.2.3.4, 10.0.0.1"}
+        request.client.host = "203.0.113.50"  # untrusted peer
+        ip = _get_client_ip(request)
+        assert ip == "203.0.113.50"
+
+    def test_regression_F267_trusted_proxy_honours_forwarded_header(self) -> None:
+        """Trusted peer IP (loopback) must honour X-Forwarded-For."""
+        from backend.core.middleware import _get_client_ip
+
+        request = MagicMock()
+        request.headers = {"x-forwarded-for": "1.2.3.4, 127.0.0.1"}
+        request.client.host = "127.0.0.1"
+        ip = _get_client_ip(request)
+        assert ip == "1.2.3.4"
+
+    def test_regression_F267_no_forwarded_header_returns_peer(self) -> None:
+        """No X-Forwarded-For header must return peer IP."""
+        from backend.core.middleware import _get_client_ip
+
+        request = MagicMock()
+        request.headers = {}
+        request.client.host = "10.0.0.5"
+        ip = _get_client_ip(request)
+        assert ip == "10.0.0.5"
+
+
 # -- Debug router conditional mounting ----------------------------------------
 
 

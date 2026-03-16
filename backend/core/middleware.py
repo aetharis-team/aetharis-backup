@@ -207,15 +207,35 @@ def install_rate_limiting(
     app.add_middleware(SlowAPIMiddleware)
 
 
+def _is_trusted_proxy(peer_ip: str) -> bool:
+    """Check if peer IP is in the trusted proxies CIDR list."""
+    import ipaddress
+
+    settings = get_settings()
+    try:
+        addr = ipaddress.ip_address(peer_ip)
+    except ValueError:
+        return False
+    for cidr in settings.trusted_proxies:
+        try:
+            if addr in ipaddress.ip_network(cidr, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def _get_client_ip(request: Request) -> str:
-    """Extract real client IP, respecting X-Forwarded-For behind reverse proxy."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip:
-        return real_ip.strip()
-    return request.client.host if request.client else "unknown"
+    """Extract real client IP, respecting X-Forwarded-For only from trusted proxies."""
+    peer_ip = request.client.host if request.client else "unknown"
+    if peer_ip != "unknown" and _is_trusted_proxy(peer_ip):
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+        real_ip = request.headers.get("x-real-ip")
+        if real_ip:
+            return real_ip.strip()
+    return peer_ip
 
 
 class RateLimitDep:

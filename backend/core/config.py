@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     celestrak_base_url: str = "https://celestrak.org/NORAD/elements/gp.php"
     external_api_timeout: int = 120
 
+    # Trusted proxies (CIDR list for X-Forwarded-For validation)
+    trusted_proxies: list[str] = ["127.0.0.0/8", "::1/128"]
+
     # Rate limiting
     rate_limit_default: str = "100/minute"
     rate_limit_application: str = "5000/hour"
