@@ -17,6 +17,8 @@ from backend.modules.launch_risk.config import (
     get_site_details,
 )
 from backend.modules.launch_risk.schemas import (
+    AssessmentDetailResponse,
+    AssessmentHistoryResponse,
     DataSourcesStatusResponse,
     LaunchSiteSchema,
     LaunchSitesResponse,
@@ -238,12 +240,12 @@ async def data_sources_status(
 # -- Assessment history -------------------------------------------------------
 
 
-@router.get("/assessments")
+@router.get("/assessments", response_model=AssessmentHistoryResponse)
 async def list_assessments(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=10000),
 ) -> dict[str, Any]:
     """List past risk assessments for the current user."""
     from sqlalchemy import func, select
@@ -280,7 +282,7 @@ async def list_assessments(
     }
 
 
-@router.get("/assessments/{assessment_id}")
+@router.get("/assessments/{assessment_id}", response_model=AssessmentDetailResponse)
 async def get_assessment(
     assessment_id: str,
     user: User = Depends(get_current_user),

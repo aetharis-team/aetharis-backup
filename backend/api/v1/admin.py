@@ -65,7 +65,7 @@ def _require_admin(current_user: User = Depends(get_current_user)) -> User:
 async def list_users(
     role: str | None = Query(None),
     limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=10000),
     admin: User = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> UserListResponse:
@@ -172,7 +172,7 @@ async def get_pipeline_status(
 async def get_pipeline_history(
     source: str | None = Query(None),
     limit: int = Query(20, ge=1, le=100),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=10000),
     admin: User = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> PipelineHistoryResponse:

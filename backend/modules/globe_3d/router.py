@@ -115,7 +115,7 @@ async def get_orbital_info(
 @router.get("/views", response_model=list[SavedViewResponse])
 async def list_views(
     limit: int = Query(default=100, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
@@ -184,7 +184,7 @@ async def delete_view(
 @router.get("/tracked", response_model=list[TrackedObjectResponse])
 async def list_tracked(
     limit: int = Query(default=100, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
