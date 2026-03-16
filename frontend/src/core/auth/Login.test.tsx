@@ -131,4 +131,10 @@ describe("Login", () => {
     const { container } = renderLogin();
     expect(container.querySelector("form")).toBeNull();
   });
+
+  it("displays inactive user message", () => {
+    mockAuthStore({ error: "Inactive user" });
+    renderLogin();
+    expect(screen.getByText("Account is inactive")).toBeInTheDocument();
+  });
 });

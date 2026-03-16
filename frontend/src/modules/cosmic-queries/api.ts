@@ -141,6 +141,7 @@ export function useDetectAnomalies() {
       const { data } = await apiClient.post<AnomalyResponse>(`${BASE}/anomalies`, req);
       return data;
     },
+    meta: { handlesError: true },
   });
 }
 
@@ -153,6 +154,7 @@ export function useInterpretAnomaly() {
       );
       return data;
     },
+    meta: { handlesError: true },
   });
 }
 

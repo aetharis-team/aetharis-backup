@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useAssessmentHistory, useDeleteAssessment } from "../api";
 import type { AssessmentHistoryItem } from "../types";
 
@@ -86,7 +87,7 @@ export default function HistoryTab({ onLoad }: HistoryTabProps) {
           key={item.id}
           item={item}
           onLoad={onLoad}
-          onDelete={(id) => deleteMutation.mutate(id)}
+          onDelete={(id) => deleteMutation.mutate(id, { onError: () => toast.error(t("launchRisk.history.deleteError")) })}
         />
       ))}
     </div>

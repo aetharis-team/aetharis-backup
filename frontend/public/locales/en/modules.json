@@ -48,6 +48,7 @@
       "empty": "Run a search and get results first to detect anomalies.",
       "sigmaThreshold": "Sigma threshold",
       "detect": "Detect Anomalies",
+      "detectError": "Anomaly detection failed",
       "totalSources": "Total sources",
       "withAnomalies": "With anomalies",
       "totalAnomalies": "Total anomalies",
@@ -201,6 +202,7 @@
       "details": "Details",
       "interpret": "Interpret",
       "interpretError": "Interpretation failed. Please try again.",
+      "updateError": "Status update failed",
       "statusLabels": {
         "new": "New",
         "reviewed": "Reviewed",
@@ -275,7 +277,11 @@
       "loading": "Loading history...",
       "score": "Score",
       "load": "Load",
-      "delete": "Delete"
+      "delete": "Delete",
+      "deleteError": "Could not delete assessment"
+    },
+    "assess": {
+      "error": "Risk assessment failed"
     },
     "config": {
       "launchDate": "Launch Date/Time (optional)",

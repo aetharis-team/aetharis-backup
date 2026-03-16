@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { FormulaParameterPanel, LoadingSpinner, Tabs } from "@/shared/components";
 import { useSites, useOrbits, useAssessRisk, useAssessmentDetail } from "./api";
 import ConfigTab from "./tabs/ConfigTab";
@@ -36,6 +37,7 @@ export default function LaunchRiskPage() {
         setSelectedHistoryId(null);
         setActiveTab("results");
       },
+      onError: () => toast.error(t("launchRisk.assess.error")),
     });
   }
 

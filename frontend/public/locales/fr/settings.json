@@ -6,13 +6,15 @@
     "readOnlyNote": "Vos informations de profil sont gerees par votre administrateur.",
     "newsletter": "S'abonner a la newsletter",
     "saveNewsletter": "Sauvegarder",
-    "saved": "Preferences sauvegardees"
+    "saved": "Preferences sauvegardees",
+    "error": "La mise a jour du profil a echoue"
   },
   "export": {
     "heading": "Exporter mes donnees",
     "description": "Telechargez un fichier JSON contenant toutes vos donnees personnelles stockees sur Aetharis.",
     "button": "Telecharger mes donnees",
-    "downloading": "Telechargement..."
+    "downloading": "Telechargement...",
+    "error": "L'export des donnees a echoue"
   },
   "deletion": {
     "heading": "Supprimer mon compte",
@@ -24,6 +26,8 @@
     "confirm": "Supprimer mon compte",
     "cancel": "Annuler",
     "pending": "Votre compte est programme pour suppression.",
-    "cancelDeletion": "Annuler la suppression"
+    "cancelDeletion": "Annuler la suppression",
+    "error": "La suppression du compte a echoue",
+    "cancelError": "Impossible d'annuler la suppression"
   }
 }

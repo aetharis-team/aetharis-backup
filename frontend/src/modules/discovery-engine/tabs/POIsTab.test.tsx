@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import POIsTab from "./POIsTab";
 import { I18nextProvider } from "react-i18next";
+import { Toaster } from "sonner";
 import { testI18n } from "@/test/test-utils";
 
 const mockUsePOIs = vi.fn();
@@ -108,5 +110,24 @@ describe("POIsTab", () => {
     expect(mockUsePOIs).toHaveBeenCalledWith(
       expect.objectContaining({ status: "reviewed" }),
     );
+  });
+
+  it("shows toast on status update failure", async () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockUpdateStatus.mutate = vi.fn((_payload: unknown, opts?: { onError?: (e: Error) => void }) => {
+      opts?.onError?.(new Error("Server Error"));
+    });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <Toaster />
+        <POIsTab />
+      </I18nextProvider>
+    );
+    // Target the POI card status select (not the filter dropdown)
+    const poiStatusSelects = screen.getAllByLabelText(/^Status$/i);
+    await user.selectOptions(poiStatusSelects[0]!, "reviewed");
+    expect(toastSpy).toHaveBeenCalledWith("Status update failed");
+    toastSpy.mockRestore();
   });
 });

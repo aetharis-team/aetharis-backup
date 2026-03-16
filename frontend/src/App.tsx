@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, Navigate, Outlet } from "react-router";
+import { Toaster } from "sonner";
 import { useAuthStore } from "@/store/auth";
 import { useModuleStore } from "@/store/modules";
 import Login from "@/core/auth/Login";
@@ -58,6 +59,7 @@ function ShellWrapper() {
 export default function App() {
   return (
     <ErrorBoundary fullScreen>
+    <Toaster position="bottom-right" theme="dark" richColors />
     <CookieBanner />
     <Routes>
       <Route path="/login" element={<Login />} />

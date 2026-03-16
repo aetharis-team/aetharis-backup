@@ -48,6 +48,7 @@
       "empty": "Lancez une recherche et obtenez des resultats pour detecter les anomalies.",
       "sigmaThreshold": "Seuil sigma",
       "detect": "Detecter les anomalies",
+      "detectError": "La detection d'anomalies a echoue",
       "totalSources": "Sources totales",
       "withAnomalies": "Avec anomalies",
       "totalAnomalies": "Anomalies totales",
@@ -201,6 +202,7 @@
       "details": "Details",
       "interpret": "Interpreter",
       "interpretError": "Echec de l'interpretation. Veuillez reessayer.",
+      "updateError": "La mise a jour du statut a echoue",
       "statusLabels": {
         "new": "Nouveau",
         "reviewed": "Examine",
@@ -275,7 +277,11 @@
       "loading": "Chargement de l'historique...",
       "score": "Score",
       "load": "Charger",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "deleteError": "Impossible de supprimer l'evaluation"
+    },
+    "assess": {
+      "error": "L'evaluation du risque a echoue"
     },
     "config": {
       "launchDate": "Date/Heure de lancement (optionnel)",

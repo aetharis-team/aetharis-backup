@@ -7,6 +7,7 @@ export function useExportData() {
       const { data } = await apiClient.get("/auth/export");
       return data;
     },
+    meta: { handlesError: true },
   });
 }
 
@@ -15,6 +16,7 @@ export function useDeleteAccount() {
     mutationFn: async () => {
       await apiClient.post("/auth/delete-account");
     },
+    meta: { handlesError: true },
   });
 }
 
@@ -23,6 +25,7 @@ export function useCancelDeletion() {
     mutationFn: async () => {
       await apiClient.post("/auth/cancel-deletion");
     },
+    meta: { handlesError: true },
   });
 }
 
@@ -32,5 +35,6 @@ export function useUpdateProfile() {
       const { data } = await apiClient.patch("/auth/profile", payload);
       return data;
     },
+    meta: { handlesError: true },
   });
 }

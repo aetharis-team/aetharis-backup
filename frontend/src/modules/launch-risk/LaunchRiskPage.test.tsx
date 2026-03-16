@@ -4,8 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { I18nextProvider } from "react-i18next";
+import { toast, Toaster } from "sonner";
 import { testI18n } from "@/test/test-utils";
 import LaunchRiskPage from "./LaunchRiskPage";
+
+const mockAssessMutate = vi.fn();
 
 vi.mock("./api", () => ({
   useSites: () => ({
@@ -16,7 +19,7 @@ vi.mock("./api", () => ({
     data: { orbits: [{ name: "LEO (400km)", alt_min: 350, alt_max: 450, typical_inc: 51.6, description: "Low Earth Orbit", use_cases: ["ISS"] }], count: 1 },
     isLoading: false,
   }),
-  useAssessRisk: () => ({ mutate: vi.fn(), isPending: false }),
+  useAssessRisk: () => ({ mutate: mockAssessMutate, isPending: false }),
   useDataSources: () => ({
     data: { celestrak: { available: true, categories: 10 }, spacetrack: { available: false } },
     isLoading: false,
@@ -44,6 +47,7 @@ function createWrapper() {
     return (
       <I18nextProvider i18n={testI18n}>
         <QueryClientProvider client={qc}>
+          <Toaster />
           <MemoryRouter>{children}</MemoryRouter>
         </QueryClientProvider>
       </I18nextProvider>
@@ -90,5 +94,21 @@ describe("LaunchRiskPage", () => {
     await user.click(screen.getByRole("tab", { name: "Options" }));
     expect(screen.getByRole("tab", { name: "Options" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText(/no formulas/i)).toBeInTheDocument();
+  });
+
+  it("shows toast on assess failure", async () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockAssessMutate.mockImplementation((_req: unknown, opts?: { onError?: (e: Error) => void }) => {
+      opts?.onError?.(new Error("Server Error"));
+    });
+    const user = userEvent.setup();
+    render(<LaunchRiskPage />, { wrapper: createWrapper() });
+    // Select site and orbit to enable the assess button
+    await user.selectOptions(screen.getByLabelText("Launch Site"), "Kourou (CSG)");
+    await user.selectOptions(screen.getByLabelText("Target Orbit"), "LEO (400km)");
+    await user.click(screen.getByRole("button", { name: /assess risk/i }));
+    expect(toastSpy).toHaveBeenCalledWith("Risk assessment failed");
+    toastSpy.mockRestore();
+    mockAssessMutate.mockReset();
   });
 });

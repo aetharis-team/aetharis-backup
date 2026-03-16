@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { LoadingSpinner } from "@/shared/components";
 import { usePOIs, useUpdatePOIStatus, useInterpretPOI } from "../api";
 import type { POIResponse, POIStatus } from "../types";
@@ -31,9 +32,12 @@ export default function POIsTab() {
 
   const handleStatusChange = useCallback(
     (poiId: string, status: POIStatus) => {
-      updateStatus.mutate({ poiId, body: { status } });
+      updateStatus.mutate(
+        { poiId, body: { status } },
+        { onError: () => toast.error(t("discoveryEngine.pois.updateError")) },
+      );
     },
-    [updateStatus],
+    [updateStatus, t],
   );
 
   const handleInterpret = useCallback(
@@ -45,6 +49,7 @@ export default function POIsTab() {
             setInterpretError(response.error ?? t("discoveryEngine.pois.interpretError"));
           }
         },
+        onError: () => setInterpretError(t("discoveryEngine.pois.interpretError")),
       });
     },
     [interpretMutation, t],

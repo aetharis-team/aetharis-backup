@@ -87,6 +87,7 @@ export function useAssessRisk() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: launchRiskKeys.history() });
     },
+    meta: { handlesError: true },
   });
 }
 
@@ -99,5 +100,6 @@ export function useDeleteAssessment() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: launchRiskKeys.history() });
     },
+    meta: { handlesError: true },
   });
 }
