@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
@@ -36,6 +37,7 @@ export default function SettingsPage() {
         a.click();
         URL.revokeObjectURL(url);
       },
+      onError: () => toast.error(t("export.error")),
     });
   }
 
@@ -54,6 +56,7 @@ export default function SettingsPage() {
           setNewsletterDirty(false);
           fetchUser();
         },
+        onError: () => toast.error(t("profile.error")),
       },
     );
   }
@@ -65,6 +68,7 @@ export default function SettingsPage() {
         setShowDeleteModal(false);
         void logout();
       },
+      onError: () => toast.error(t("deletion.error")),
     });
   }
 
@@ -73,6 +77,7 @@ export default function SettingsPage() {
       onSuccess: () => {
         fetchUser();
       },
+      onError: () => toast.error(t("deletion.cancelError")),
     });
   }
 

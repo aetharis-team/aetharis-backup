@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button, LoadingSpinner } from "@/shared/components";
 import AnomalyCard from "../components/AnomalyCard";
 import { useDetectAnomalies, useInterpretAnomaly, useLLMStatus } from "../api";
@@ -41,9 +42,10 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
           setInterpretations({});
           onAnomalyResult?.(response);
         },
+        onError: () => toast.error(t("cosmicQueries.anomalies.detectError")),
       },
     );
-  }, [data, detectMutation, sigmaThreshold, detectPhotometric, detectAstrometric, detectColor, detectMissing]);
+  }, [data, detectMutation, sigmaThreshold, detectPhotometric, detectAstrometric, detectColor, detectMissing, t]);
 
   const handleInterpret = useCallback(
     (index: number, anomaly: Record<string, unknown>) => {
@@ -56,6 +58,7 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
             setInterpretError(response.error ?? t("cosmicQueries.anomalies.interpretError"));
           }
         },
+        onError: () => setInterpretError(t("cosmicQueries.anomalies.interpretError")),
       });
     },
     [interpretMutation, t],

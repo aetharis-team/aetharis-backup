@@ -140,6 +140,7 @@ export function useUpdatePOIStatus() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
     },
+    meta: { handlesError: true },
   });
 }
 
@@ -153,6 +154,7 @@ export function useInterpretPOI() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
     },
+    meta: { handlesError: true },
   });
 }
 
