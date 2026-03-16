@@ -147,6 +147,21 @@ class TestFormulaEngineSecurity:
         with pytest.raises(FormulaEvaluationError, match="Exponent too large"):
             engine.evaluate(f"2**{MAX_EXPONENT_VALUE + 1}", {})
 
+    def test_regression_F264_pow_large_exponent_bounded(self, engine: FormulaEngine) -> None:
+        """F-264: pow(base, huge_exp) must be rejected before computation starts."""
+        with pytest.raises(FormulaEvaluationError, match="Exponent too large"):
+            engine.evaluate(f"pow(2, {MAX_EXPONENT_VALUE + 1})", {})
+
+    def test_regression_F264_pow_normal_use_allowed(self, engine: FormulaEngine) -> None:
+        """F-264: pow() with reasonable exponents still works."""
+        result = engine.evaluate("pow(2, 10)", {})
+        assert result == 1024
+
+    def test_regression_F264_pow_at_limit(self, engine: FormulaEngine) -> None:
+        """F-264: pow() at exactly MAX_EXPONENT_VALUE is allowed."""
+        result = engine.evaluate(f"pow(2, {MAX_EXPONENT_VALUE})", {})
+        assert result == 2**MAX_EXPONENT_VALUE
+
 
 # ---------------------------------------------------------------------------
 # FormulaEngine.evaluate -- erreurs
