@@ -18,6 +18,7 @@ from backend.modules.launch_risk.config import (
 )
 from backend.modules.launch_risk.schemas import (
     AssessmentDetailResponse,
+    AssessmentHistoryItem,
     AssessmentHistoryResponse,
     DataSourcesStatusResponse,
     LaunchSiteSchema,
@@ -239,11 +240,14 @@ async def list_assessments(
     cache: RedisCache = Depends(get_cache),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0, le=10000),
-) -> dict[str, Any]:
+) -> AssessmentHistoryResponse:
     """List past risk assessments for the current user."""
     svc = RiskService(db=db, cache=cache)
     items, total = await svc.list_assessments(user.id, limit=limit, offset=offset)
-    return {"items": items, "total": total}
+    return AssessmentHistoryResponse(
+        items=[AssessmentHistoryItem(**i) for i in items],
+        total=total,
+    )
 
 
 @router.get("/assessments/{assessment_id}", response_model=AssessmentDetailResponse)
@@ -252,10 +256,11 @@ async def get_assessment(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-) -> dict[str, Any]:
+) -> AssessmentDetailResponse:
     """Get a specific past assessment by ID."""
     svc = RiskService(db=db, cache=cache)
-    return await svc.get_assessment(assessment_id, user.id)
+    result = await svc.get_assessment(assessment_id, user.id)
+    return AssessmentDetailResponse(**result)
 
 
 @router.delete("/assessments/{assessment_id}", status_code=204)
