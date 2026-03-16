@@ -125,7 +125,7 @@ class TestLogin:
     async def test_login_inactive_user_returns_401(
         self, test_client: AsyncClient, test_session: AsyncSession, test_user: User
     ) -> None:
-        """SEC: inactive user gets same 401 as invalid credentials (no enumeration)."""
+        """Inactive user with correct password gets 401 Inactive user."""
         test_user.is_active = False
         test_session.add(test_user)
         await test_session.commit()
@@ -134,6 +134,58 @@ class TestLogin:
             json={"email": "testuser@example.com", "password": "testpass123"},
         )
         assert resp.status_code == 401
+        assert resp.json()["detail"] == "Inactive user"
+
+    async def test_login_inactive_user_wrong_password_returns_invalid_credentials(
+        self, test_client: AsyncClient, test_session: AsyncSession, test_user: User
+    ) -> None:
+        """Inactive user + wrong password -> 401 Invalid credentials (anti-enumeration)."""
+        test_user.is_active = False
+        test_session.add(test_user)
+        await test_session.commit()
+        resp = await test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "testuser@example.com", "password": "wrongpassword"},
+        )
+        assert resp.status_code == 401
+        assert resp.json()["detail"] == "Invalid credentials"
+
+    async def test_login_inactive_user_correct_password_does_not_increment_lockout(
+        self,
+        test_client: AsyncClient,
+        test_session: AsyncSession,
+        test_user: User,
+        fake_redis: FakeRedis,
+    ) -> None:
+        """Inactive + correct password -> lockout counter NOT incremented."""
+        test_user.is_active = False
+        test_session.add(test_user)
+        await test_session.commit()
+        await test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "testuser@example.com", "password": "testpass123"},
+        )
+        raw = await fake_redis.get("auth:lockout:testuser@example.com")
+        assert raw is None
+
+    async def test_login_inactive_user_wrong_password_increments_lockout(
+        self,
+        test_client: AsyncClient,
+        test_session: AsyncSession,
+        test_user: User,
+        fake_redis: FakeRedis,
+    ) -> None:
+        """Inactive + wrong password -> lockout counter IS incremented."""
+        test_user.is_active = False
+        test_session.add(test_user)
+        await test_session.commit()
+        await test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "testuser@example.com", "password": "wrongpassword"},
+        )
+        raw = await fake_redis.get("auth:lockout:testuser@example.com")
+        assert raw is not None
+        assert int(raw) >= 1
 
 
 class TestRefresh:
