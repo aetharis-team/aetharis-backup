@@ -34,6 +34,18 @@ function reportError(error: ClientError): void {
   }
 }
 
+export function report(err: unknown): void {
+  const e = err instanceof Error ? err : new Error(String(err));
+  reportError({
+    message: e.message,
+    stack: e.stack,
+    type: "error",
+    timestamp: new Date().toISOString(),
+    url: window.location.href,
+    userAgent: navigator.userAgent,
+  });
+}
+
 export function initErrorReporter(): void {
   window.addEventListener("error", (event: ErrorEvent) => {
     reportError({

@@ -125,26 +125,35 @@ class Globe3DService:
                 object_count=0,
             )
 
-        # Propagate orbits and build satellite dicts for CZML
-        sat_dicts: list[dict[str, Any]] = []
         hours_ahead = propagation_minutes / 60.0
         hours_ahead_ceil = math.ceil(hours_ahead) or 1
         step_minutes = step_seconds / 60.0
         step_minutes_int = max(1, int(step_minutes))
 
+        sat_dicts = await self._propagate_satellites(satellites, hours_ahead_ceil, step_minutes_int)
+
+        czml_packets = generate_czml(sat_dicts, hours_ahead=hours_ahead_ceil)
+        return CZMLResponse(czml=czml_packets, object_count=len(sat_dicts))
+
+    async def _propagate_satellites(
+        self,
+        satellites: list[Any],
+        hours_ahead: int,
+        step_minutes: int,
+    ) -> list[dict[str, Any]]:
+        """Propagate orbits and build satellite dicts with cartographic arrays."""
+        sat_dicts: list[dict[str, Any]] = []
         for sat in satellites:
             try:
                 trajectory = await propagate_orbit(
                     sat.tle_line1,
                     sat.tle_line2,
-                    hours_ahead=hours_ahead_ceil,
-                    step_minutes=step_minutes_int,
+                    hours_ahead=hours_ahead,
+                    step_minutes=step_minutes,
                 )
-                # Build cartographic degrees array for CZML
-                # Format: [time_offset_s, lon, lat, alt_m, ...] (quads for Lagrange interpolation)
                 cartographic: list[float] = []
                 for i, pt in enumerate(trajectory):
-                    time_offset = i * step_minutes_int * 60.0
+                    time_offset = i * step_minutes * 60.0
                     cartographic.extend([time_offset, pt["lon"], pt["lat"], pt["alt_km"] * 1000])
 
                 sat_dict = sat.to_dict()
@@ -158,9 +167,7 @@ class Globe3DService:
                     sat.norad_id,
                     exc,
                 )
-
-        czml_packets = generate_czml(sat_dicts, hours_ahead=hours_ahead_ceil)
-        return CZMLResponse(czml=czml_packets, object_count=len(sat_dicts))
+        return sat_dicts
 
     async def get_ground_track(
         self,

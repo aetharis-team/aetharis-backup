@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+from unittest.mock import MagicMock
 
 import pytest
 from fakeredis.aioredis import FakeRedis
@@ -83,3 +84,121 @@ def g3d_premium_headers(g3d_premium_user) -> dict[str, str]:
     settings = get_settings()
     token = create_access_token(g3d_premium_user.email, settings.secret_key)
     return {"Authorization": f"Bearer {token}"}
+
+
+# -- Mock response factories --------------------------------------------------
+
+
+def _make_mock(**attrs: Any) -> MagicMock:
+    """Build a MagicMock with attributes set from kwargs."""
+    m = MagicMock()
+    for k, v in attrs.items():
+        setattr(m, k, v)
+    return m
+
+
+@pytest.fixture
+def mock_czml_response():
+    """Factory: CZML response mock."""
+
+    def _factory(object_count: int = 1) -> MagicMock:
+        czml = [{"id": "document"}] + [{"id": f"sat_{i}"} for i in range(object_count)]
+        return _make_mock(czml=czml, object_count=object_count)
+
+    return _factory
+
+
+@pytest.fixture
+def mock_view_response():
+    """Factory: GlobeView response mock."""
+
+    def _factory(**overrides: Any) -> MagicMock:
+        defaults = {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "user_id": "00000000-0000-0000-0000-000000000002",
+            "name": "Test",
+            "description": None,
+            "camera_position": {"longitude": 0, "latitude": 0, "height": 1000},
+            "camera_orientation": None,
+            "tracked_object_ids": None,
+            "filters": None,
+            "is_default": False,
+            "created_at": "2026-01-01T00:00:00",
+            "updated_at": None,
+        }
+        defaults.update(overrides)
+        return _make_mock(**defaults)
+
+    return _factory
+
+
+@pytest.fixture
+def mock_tracked_response():
+    """Factory: TrackedObject response mock."""
+
+    def _factory(**overrides: Any) -> MagicMock:
+        defaults = {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "user_id": "00000000-0000-0000-0000-000000000002",
+            "norad_id": 25544,
+            "custom_label": None,
+            "custom_color": None,
+            "notes": None,
+            "is_favorite": False,
+            "created_at": "2026-01-01T00:00:00",
+        }
+        defaults.update(overrides)
+        return _make_mock(**defaults)
+
+    return _factory
+
+
+@pytest.fixture
+def mock_ground_track_response():
+    """Factory: GroundTrack response mock."""
+
+    def _factory(norad_id: int = 25544) -> MagicMock:
+        return _make_mock(norad_id=norad_id, points=[], duration_minutes=90)
+
+    return _factory
+
+
+@pytest.fixture
+def mock_visibility_response():
+    """Factory: Visibility response mock."""
+
+    def _factory(**overrides: Any) -> MagicMock:
+        defaults = {
+            "norad_id": 25544,
+            "altitude_deg": 45.2,
+            "azimuth_deg": 135.6,
+            "distance_km": 450.2,
+            "is_visible": True,
+        }
+        defaults.update(overrides)
+        return _make_mock(**defaults)
+
+    return _factory
+
+
+@pytest.fixture
+def mock_orbital_info_response():
+    """Factory: OrbitalInfo response mock."""
+
+    def _factory(**overrides: Any) -> MagicMock:
+        defaults = {
+            "norad_id": 25544,
+            "orbit_type": "LEO",
+            "inclination_deg": 51.64,
+            "eccentricity": 0.0001402,
+            "period_minutes": 92.87,
+            "altitude_km_approx": 408.0,
+            "raan_deg": 213.58,
+            "arg_perigee_deg": 304.25,
+            "mean_motion_rev_day": 15.49,
+            "error": None,
+        }
+        defaults.update(overrides)
+        return _make_mock(**defaults)
+
+    return _factory

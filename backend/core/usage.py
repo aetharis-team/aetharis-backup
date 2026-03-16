@@ -64,16 +64,22 @@ class UsageTracker:
         return f"{_PREFIX}:{user_id}:{module}:{month}"
 
     async def increment(self, user_id: str, module: str) -> None:
-        """Increment daily and monthly counters for a user/module."""
+        """Increment daily and monthly counters for a user/module.
+
+        Uses a Redis pipeline (MULTI/EXEC) so all 4 commands are atomic.
+        A connection drop mid-pipeline rolls back all commands, preventing
+        orphan keys with no TTL.
+        """
         try:
             daily_key = self._daily_key(user_id, module)
             monthly_key = self._monthly_key(user_id, module)
 
-            await self._redis.incr(daily_key)
-            await self._redis.expire(daily_key, _DAILY_TTL)
-
-            await self._redis.incr(monthly_key)
-            await self._redis.expire(monthly_key, _MONTHLY_TTL)
+            async with self._redis.pipeline(transaction=True) as pipe:
+                pipe.incr(daily_key)
+                pipe.expire(daily_key, _DAILY_TTL)
+                pipe.incr(monthly_key)
+                pipe.expire(monthly_key, _MONTHLY_TTL)
+                await pipe.execute()
         except Exception:
             logger.warning("Failed to increment usage for %s/%s", user_id, module)
 

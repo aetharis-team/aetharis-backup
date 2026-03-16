@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-14 (full pipeline -- 44 findings, 28 fixed). Fix-only: 2026-03-15 (14 deferred findings, 12 fixed, 2 already resolved). Previous fix-only: 2026-03-14 (2 issues QA misc, 2 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-13
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-16 (full pipeline -- 67 raw, 53 deduped, 50 confirmed, 3 refuted). Previous: 2026-03-14 (full -- 44 findings, 28 fixed). Last-Scan-Commit: chore/quality-health
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
@@ -7,9 +7,55 @@
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 | defer |
 
 ## Resolved
-| ID | Summary | Resolution | GitHub Issue | Resolved |
 |----|---------|-----------|-------------|----------|
-| F-252 | scan_region logic in router (extract to service) | DiscoveryService.scan_region() | - | 2026-03-15 |
+| F-268 | Return typed AssessmentHistoryResponse instead of raw dict | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-269 | Return typed AssessmentDetailResponse instead of raw dict | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-282 | Extract _build_anomaly_service factory in cosmic_queries router | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-284 | By design: fetch() correct for static assets, apiClient adds /api/v1/ prefix | won't fix 2026-03-16 | - | 2026-03-16 |
+| F-290 | Split ReportDocument into reportStyles + ReportDataPage + ReportAnalysisPage | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-291 | Extract CrossmatchOptions component from SearchTab | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-292 | Split _evaluate_condition into _eval_null_check/_eval_comparison/_eval_equality/_eval_range | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-294 | Extract usePanelResize hook from SkyViewPanel | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-306 | Mock fixtures in conftest + enriched assertions, mock:assert ratio reduced | refactoring 2026-03-16 | - | 2026-03-16 |
+| F-260 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-261 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-262 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-266 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-267 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-263 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-264 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-265 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-270 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-272 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-273 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-274 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-275 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-276 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-277 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-278 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-279 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-280 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-281 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-283 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-285 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-286 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-287 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-288 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-289 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-295 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-296 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-297 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-308 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-271 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-298 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-299 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-300 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-301 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-302 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-303 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-304 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-305 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
+| F-309 | (fixed by bug-pipeline) | bug-pipeline 2026-03-16 | - | 2026-03-16 |
 | F-253 | interpret_poi LLM orchestration in router | DiscoveryService.interpret_poi() | - | 2026-03-15 |
 | F-199 | Pas de service.py standard (discovery_engine) | service.py cree avec DiscoveryService | - | 2026-03-15 |
 | F-255 | Router coupling launch_risk (12 imports, inline SGP4) | Orbital logic moved to RiskService | - | 2026-03-15 |

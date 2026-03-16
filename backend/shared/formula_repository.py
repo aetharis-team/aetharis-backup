@@ -112,8 +112,8 @@ class FormulaRepository:
         name: str | None = None,
         description: str | None = None,
         category: str | None = None,
-        validity_range_min: float | None = _SENTINEL,  # type: ignore[assignment]
-        validity_range_max: float | None = _SENTINEL,  # type: ignore[assignment]
+        validity_range_min: float | None = _SENTINEL,  # type: ignore[assignment]  # sentinel pattern uses object() as default marker, incompatible with float|None annotation
+        validity_range_max: float | None = _SENTINEL,  # type: ignore[assignment]  # sentinel pattern uses object() as default marker, incompatible with float|None annotation
         source: str | None = None,
         change_summary: str = "",
         changed_by: uuid.UUID | None = None,

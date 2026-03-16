@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -11,29 +11,43 @@ from backend.core.usage import UsageTracker
 
 @pytest.fixture
 def mock_redis() -> AsyncMock:
-    """Fake Redis client that stores values in a dict."""
+    """Fake Redis client that stores values in a dict.
+
+    Supports both direct calls (get_usage) and pipeline context (increment).
+    """
     store: dict[str, int] = {}
     ttls: dict[str, int] = {}
+
+    def _make_incr(target_store: dict[str, int]):
+        def _incr(key: str) -> int:
+            target_store[key] = target_store.get(key, 0) + 1
+            return target_store[key]
+
+        return _incr
+
+    def _make_expire(target_ttls: dict[str, int]):
+        def _expire(key: str, ttl: int) -> bool:
+            target_ttls[key] = ttl
+            return True
+
+        return _expire
+
     r = AsyncMock()
+    r.incr = AsyncMock(side_effect=_make_incr(store))
+    r.get = AsyncMock(side_effect=lambda key: str(store[key]).encode() if key in store else None)
+    r.expire = AsyncMock(side_effect=_make_expire(ttls))
+    r.ttl = AsyncMock(side_effect=lambda key: ttls.get(key, -1))
 
-    async def _incr(key: str) -> int:
-        store[key] = store.get(key, 0) + 1
-        return store[key]
+    # Pipeline mock: buffers commands and executes them on execute()
+    pipe_mock = MagicMock()
+    pipe_mock.incr = MagicMock(side_effect=_make_incr(store))
+    pipe_mock.expire = MagicMock(side_effect=_make_expire(ttls))
+    pipe_mock.execute = AsyncMock(return_value=[])
+    pipe_mock.__aenter__ = AsyncMock(return_value=pipe_mock)
+    pipe_mock.__aexit__ = AsyncMock(return_value=False)
+    r.pipeline = MagicMock(return_value=pipe_mock)
+    r._pipe_mock = pipe_mock
 
-    async def _get(key: str) -> int | None:
-        val = store.get(key)
-        return str(val).encode() if val is not None else None
-
-    async def _expire(key: str, ttl: int) -> None:
-        ttls[key] = ttl
-
-    async def _ttl(key: str) -> int:
-        return ttls.get(key, -1)
-
-    r.incr = AsyncMock(side_effect=_incr)
-    r.get = AsyncMock(side_effect=_get)
-    r.expire = AsyncMock(side_effect=_expire)
-    r.ttl = AsyncMock(side_effect=_ttl)
     r._store = store
     r._ttls = ttls
     return r
@@ -52,8 +66,8 @@ class TestIncrement:
         self, tracker: UsageTracker, mock_redis: AsyncMock
     ) -> None:
         await tracker.increment("user123", "cosmic_queries")
-        # Should call incr twice (daily + monthly)
-        assert mock_redis.incr.call_count == 2
+        pipe = mock_redis._pipe_mock
+        assert pipe.incr.call_count == 2
 
     @pytest.mark.asyncio
     async def test_increment_twice_returns_two(
@@ -61,7 +75,8 @@ class TestIncrement:
     ) -> None:
         await tracker.increment("user123", "cosmic_queries")
         await tracker.increment("user123", "cosmic_queries")
-        assert mock_redis.incr.call_count == 4  # 2 calls per increment
+        pipe = mock_redis._pipe_mock
+        assert pipe.incr.call_count == 4  # 2 calls per increment
 
 
 class TestGetUsage:
@@ -87,15 +102,16 @@ class TestTTL:
     @pytest.mark.asyncio
     async def test_daily_key_ttl(self, tracker: UsageTracker, mock_redis: AsyncMock) -> None:
         await tracker.increment("user123", "cosmic_queries")
-        # Check expire was called with ~2 days for daily key
-        calls = mock_redis.expire.call_args_list
-        daily_ttl = [c for c in calls if "2" in str(c.args[1]) or c.args[1] >= 172800]
+        pipe = mock_redis._pipe_mock
+        calls = pipe.expire.call_args_list
+        daily_ttl = [c for c in calls if c.args[1] >= 172800]
         assert len(daily_ttl) >= 1
 
     @pytest.mark.asyncio
     async def test_monthly_key_ttl(self, tracker: UsageTracker, mock_redis: AsyncMock) -> None:
         await tracker.increment("user123", "cosmic_queries")
-        calls = mock_redis.expire.call_args_list
+        pipe = mock_redis._pipe_mock
+        calls = pipe.expire.call_args_list
         # Monthly TTL should be ~35 days = 3024000 seconds
         monthly_ttl = [c for c in calls if c.args[1] >= 2592000]
         assert len(monthly_ttl) >= 1
@@ -160,7 +176,7 @@ class TestCheckAndIncrement:
 
     @pytest.mark.asyncio
     async def test_check_and_increment_unlimited(self, mock_redis: AsyncMock) -> None:
-        """Unlimited quota (-1) skips Lua and increments directly."""
+        """Unlimited quota (-1) skips Lua and increments via pipeline."""
         tracker = UsageTracker(mock_redis)
         with patch("backend.core.usage.get_quota") as mock_quota:
             mock_quota.return_value = type(
@@ -168,7 +184,24 @@ class TestCheckAndIncrement:
             )()
             result = await tracker.check_and_increment("user-uuid", "cosmic_queries", "admin")
         assert result is True
-        mock_redis.incr.assert_called()
+        mock_redis.pipeline.assert_called()
+
+
+class TestIncrementAtomicity:
+    """F-263: increment() must use a Redis pipeline (atomic INCR+EXPIRE)."""
+
+    @pytest.mark.asyncio
+    async def test_regression_F263_increment_uses_pipeline(self, mock_redis: AsyncMock) -> None:
+        """increment() must send all commands in a single pipeline (MULTI/EXEC),
+        not as separate awaits that can be interrupted by a connection drop."""
+        tracker = UsageTracker(mock_redis)
+        await tracker.increment("user123", "cosmic_queries")
+
+        mock_redis.pipeline.assert_called_once_with(transaction=True)
+        pipe = mock_redis._pipe_mock
+        assert pipe.incr.call_count == 2
+        assert pipe.expire.call_count == 2
+        pipe.execute.assert_awaited_once()
 
 
 class TestFailClosed:
@@ -176,7 +209,7 @@ class TestFailClosed:
 
     @pytest.mark.asyncio
     async def test_increment_redis_down(self, mock_redis: AsyncMock) -> None:
-        mock_redis.incr = AsyncMock(side_effect=ConnectionError("Redis down"))
+        mock_redis.pipeline = MagicMock(side_effect=ConnectionError("Redis down"))
         tracker = UsageTracker(mock_redis)
         with patch("backend.core.usage.logger") as mock_logger:
             await tracker.increment("user123", "cosmic_queries")

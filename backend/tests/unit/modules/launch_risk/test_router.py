@@ -495,3 +495,43 @@ class TestAssessEndpoint:
             headers=lr_premium_headers,
         )
         assert resp.status_code == 422
+
+    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    async def test_F268_assess_with_close_approaches(
+        self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
+    ):
+        """F-268: POST /assess with TLEs generating close approaches returns valid high_risk_objects."""
+        # Create multiple satellites at positions near the Cape Canaveral trajectory
+        mock_sats = []
+        for name, norad_id in [
+            ("CLOSE SAT A", 90001),
+            ("CLOSE SAT B", 90002),
+            ("CLOSE SAT C", 90003),
+        ]:
+            sat = MagicMock()
+            sat.name = name
+            sat.norad_id = norad_id
+            sat.tle_line1 = ISS_TLE1
+            sat.tle_line2 = ISS_TLE2
+            sat.to_dict.return_value = {
+                "name": name,
+                "norad_id": norad_id,
+                "tle_line1": ISS_TLE1,
+                "tle_line2": ISS_TLE2,
+            }
+            mock_sats.append(sat)
+        mock_fetch.return_value = mock_sats
+
+        resp = await lr_client.post(
+            f"{MODULE_PREFIX}/assess",
+            json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
+            headers=lr_premium_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        # Verify high_risk_objects items have "name" (not "object_name")
+        for obj in data["high_risk_objects"]:
+            assert "name" in obj, "Expected 'name' key in high_risk_objects item"
+            assert "object_name" not in obj, "Stale 'object_name' key must not be present"
+            assert "distance_km" in obj
+            assert "risk_level" in obj

@@ -63,6 +63,13 @@ def _build_service(
     return CatalogService(vizier=vizier, cache=cache, db=db, llm=llm)
 
 
+async def _build_anomaly_service(db: AsyncSession) -> AnomalyService:
+    """Build an AnomalyService with loaded formulas."""
+    provider = FormulaProvider(db=db)
+    await provider.load("cosmic_queries")
+    return AnomalyService(formulas=provider)
+
+
 # -- Catalogs ----------------------------------------------------------------
 
 
@@ -116,7 +123,7 @@ async def query_multi(
     dec: float = Query(..., ge=-90, le=90),
     radius: float = Query(0.1, ge=0.001, le=5.0),
     limit: int = Query(500, ge=1, le=10000),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=10000),
     catalogs: list[str] = Query(default=["gaia"]),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -155,7 +162,7 @@ async def query_catalog(
     dec: float = Query(..., ge=-90, le=90),
     radius: float = Query(0.1, ge=0.001, le=5.0),
     limit: int = Query(500, ge=1, le=10000),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
@@ -189,7 +196,7 @@ async def crossmatch(
     dec: float = Query(..., ge=-90, le=90),
     radius: float = Query(0.1, ge=0.001, le=5.0),
     limit: int = Query(500, ge=1, le=5000),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=10000),
     max_sep_arcsec: float = Query(2.0, ge=0.5, le=10.0),
     include_2mass: bool = Query(True),
     include_sdss: bool = Query(False),
@@ -249,9 +256,7 @@ async def detect_anomalies(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> AnomalyResponse:
-    provider = FormulaProvider(db=db)
-    await provider.load("cosmic_queries")
-    svc = AnomalyService(formulas=provider)
+    svc = await _build_anomaly_service(db)
     result = svc.analyze_crossmatch_data(
         req.data,
         sigma_threshold=req.sigma_threshold,
@@ -297,7 +302,7 @@ async def llm_status(
 @router.get("/history", response_model=list[QueryHistoryResponse])
 async def get_history(
     limit: int = Query(default=100, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=10000),
     search: str | None = Query(default=None, max_length=200),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

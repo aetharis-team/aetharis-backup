@@ -37,6 +37,13 @@ EVAL_TIMEOUT_SECONDS = 2.0
 _EXPONENT_RE = re.compile(r"\*\*\s*\(?(-?\d+)\)?")
 
 
+def _bounded_pow(base: float, exp: float) -> float:
+    """pow() wrapper that rejects exponents above MAX_EXPONENT_VALUE."""
+    if abs(exp) > MAX_EXPONENT_VALUE:
+        raise ValueError(f"Exponent too large ({int(exp)} > {MAX_EXPONENT_VALUE})")
+    return float(pow(base, exp))
+
+
 def _check_exponent_bounds(expression: str) -> str | None:
     """Return an error message if an exponent literal exceeds MAX_EXPONENT_VALUE."""
     for match in _EXPONENT_RE.finditer(expression):
@@ -64,6 +71,7 @@ class FormulaEngine:
             raise FormulaEvaluationError(exp_err)
 
         interp = Interpreter(minimal=True)
+        interp.symtable["pow"] = _bounded_pow
         for name, val in variables.items():
             interp.symtable[name] = val
         interp.readonly_symbols = set(variables.keys())
@@ -88,6 +96,7 @@ class FormulaEngine:
         if exp_err:
             return [exp_err]
         interp = Interpreter(minimal=True)
+        interp.symtable["pow"] = _bounded_pow
         with ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(interp, expression)
             try:

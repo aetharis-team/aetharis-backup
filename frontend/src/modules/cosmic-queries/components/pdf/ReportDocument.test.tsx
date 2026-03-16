@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("@react-pdf/renderer", () => ({
   Document: ({ children }: { children: React.ReactNode }) => <div data-testid="pdf-document">{children}</div>,
   Page: ({ children }: { children: React.ReactNode }) => <div data-testid="pdf-page">{children}</div>,
-  View: ({ children, style }: { children?: React.ReactNode; style?: unknown }) => <div>{children}</div>,
+  View: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   Text: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
   Image: ({ src }: { src: string }) => <img src={src} alt="" />,
   StyleSheet: { create: (s: Record<string, unknown>) => s },
@@ -70,5 +70,37 @@ describe("ReportDocument", () => {
     };
     render(<ReportDocument {...propsWithImage} />);
     expect(screen.getByText("Sky View")).toBeInTheDocument();
+  });
+
+  it("renders all metadata fields when provided", () => {
+    const fullMetadata = {
+      ...minimalProps,
+      metadata: {
+        catalog: "gaia",
+        target: "M31",
+        ra: 10.6847,
+        dec: 41.2687,
+        radius: 0.5,
+        resultCount: 42,
+        date: "2026-03-16",
+        user: "test@example.com",
+      },
+    };
+    render(<ReportDocument {...fullMetadata} />);
+    expect(screen.getByText("gaia")).toBeInTheDocument();
+    expect(screen.getByText("M31")).toBeInTheDocument();
+    expect(screen.getByText("10.6847")).toBeInTheDocument();
+    expect(screen.getByText("41.2687")).toBeInTheDocument();
+    expect(screen.getByText("0.5 deg")).toBeInTheDocument();
+    expect(screen.getByText("test@example.com")).toBeInTheDocument();
+  });
+
+  it("renders HR diagram when provided", () => {
+    const propsWithHR = {
+      ...minimalProps,
+      hrDiagramImage: "data:image/png;base64,hr123",
+    };
+    render(<ReportDocument {...propsWithHR} />);
+    expect(screen.getByText("HR Diagram")).toBeInTheDocument();
   });
 });

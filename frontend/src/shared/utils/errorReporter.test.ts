@@ -3,7 +3,7 @@ import { apiClient } from "@/api/client";
 
 vi.mock("@/api/client", () => ({
   apiClient: {
-    post: vi.fn(),
+    post: vi.fn().mockResolvedValue({ data: {} }),
   },
 }));
 
@@ -22,6 +22,11 @@ if (typeof PromiseRejectionEvent === "undefined") {
     PromiseRejectionEventPolyfill;
 }
 
+// Track event listeners so we can clean up between tests (initErrorReporter
+// adds window listeners that cannot be removed otherwise).
+const trackedListeners: Array<{ type: string; fn: EventListenerOrEventListenerObject }> = [];
+const originalAddEventListener = window.addEventListener.bind(window);
+
 describe("errorReporter", () => {
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
   let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
@@ -30,11 +35,23 @@ describe("errorReporter", () => {
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.clearAllMocks();
+
+    vi.spyOn(window, "addEventListener").mockImplementation(
+      (type: string, fn: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+        trackedListeners.push({ type, fn });
+        originalAddEventListener(type, fn, options);
+      },
+    );
   });
 
   afterEach(() => {
     consoleErrorSpy.mockRestore();
     consoleWarnSpy.mockRestore();
+    // Remove all listeners registered by initErrorReporter
+    for (const { type, fn } of trackedListeners) {
+      window.removeEventListener(type, fn);
+    }
+    trackedListeners.length = 0;
   });
 
   describe("dev mode -- apiClient.post is used", () => {
@@ -179,6 +196,235 @@ describe("errorReporter", () => {
       expect(apiClient.post).toHaveBeenCalledWith("/debug/client-errors", expect.any(Object));
 
       fetchSpy.mockRestore();
+    });
+  });
+
+  describe("report() direct calls", () => {
+    beforeEach(() => {
+      vi.stubEnv("DEV", true);
+      vi.resetModules();
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("Error instance: uses err.message and err.stack", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+
+      const { report } = await import("./errorReporter");
+      const err = new Error("direct error");
+      report(err);
+
+      await Promise.resolve();
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/debug/client-errors",
+        expect.objectContaining({
+          message: "direct error",
+          stack: expect.stringContaining("direct error"),
+          type: "error",
+        }),
+      );
+    });
+
+    it("non-Error value (string): wraps via new Error(String(err))", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+
+      const { report } = await import("./errorReporter");
+      report("string failure");
+
+      await Promise.resolve();
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/debug/client-errors",
+        expect.objectContaining({
+          message: "string failure",
+          type: "error",
+        }),
+      );
+    });
+  });
+
+  describe("prod mode (!isDev)", () => {
+    beforeEach(() => {
+      vi.stubEnv("DEV", false);
+      vi.resetModules();
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("report(): console.error called, apiClient.post NOT called", async () => {
+      const { report } = await import("./errorReporter");
+      report(new Error("prod error"));
+
+      await Promise.resolve();
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("[ErrorReporter]"),
+        expect.any(String),
+      );
+      expect(apiClient.post).not.toHaveBeenCalled();
+    });
+
+    it("initErrorReporter + error event: logs but no POST", async () => {
+      const { initErrorReporter } = await import("./errorReporter");
+      initErrorReporter();
+
+      window.dispatchEvent(
+        new ErrorEvent("error", { message: "prod event", error: new Error("prod event") }),
+      );
+
+      await Promise.resolve();
+
+      expect(consoleErrorSpy).toHaveBeenCalled();
+      expect(apiClient.post).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("null/undefined edge cases", () => {
+    beforeEach(() => {
+      vi.stubEnv("DEV", true);
+      vi.resetModules();
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("error event with event.error = null: falls back to event.message", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+
+      const { initErrorReporter } = await import("./errorReporter");
+      initErrorReporter();
+
+      window.dispatchEvent(
+        new ErrorEvent("error", { message: "fallback msg", error: null }),
+      );
+
+      await Promise.resolve();
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/debug/client-errors",
+        expect.objectContaining({
+          message: "fallback msg",
+          stack: undefined,
+        }),
+      );
+    });
+
+    it("error event with error.stack undefined: stack absent in payload", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+
+      const { initErrorReporter } = await import("./errorReporter");
+      initErrorReporter();
+
+      const err = { message: "no stack" };
+      window.dispatchEvent(new ErrorEvent("error", { message: "no stack", error: err }));
+
+      await Promise.resolve();
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/debug/client-errors",
+        expect.objectContaining({
+          message: "no stack",
+          stack: undefined,
+        }),
+      );
+    });
+
+    it("unhandledrejection with reason.stack undefined", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+
+      const { initErrorReporter } = await import("./errorReporter");
+      initErrorReporter();
+
+      const reason = { message: "no stack reason" };
+      window.dispatchEvent(
+        new PromiseRejectionEvent("unhandledrejection", {
+          promise: Promise.resolve(),
+          reason,
+        }),
+      );
+
+      await Promise.resolve();
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/debug/client-errors",
+        expect.objectContaining({
+          message: "no stack reason",
+          stack: undefined,
+        }),
+      );
+    });
+
+    it("unhandledrejection with non-object reason (string): String(reason) path", async () => {
+      vi.mocked(apiClient.post).mockResolvedValue({ data: {} });
+
+      const { initErrorReporter } = await import("./errorReporter");
+      initErrorReporter();
+
+      window.dispatchEvent(
+        new PromiseRejectionEvent("unhandledrejection", {
+          promise: Promise.resolve(),
+          reason: "raw string rejection",
+        }),
+      );
+
+      await Promise.resolve();
+
+      expect(apiClient.post).toHaveBeenCalledWith(
+        "/debug/client-errors",
+        expect.objectContaining({
+          message: "raw string rejection",
+          stack: undefined,
+        }),
+      );
+    });
+  });
+
+  describe("stack formatting in console.error", () => {
+    beforeEach(() => {
+      vi.stubEnv("DEV", true);
+      vi.resetModules();
+    });
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("stack defined: second arg is newline + stack", async () => {
+      const { report } = await import("./errorReporter");
+      const err = new Error("with stack");
+
+      report(err);
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "[ErrorReporter] error: with stack",
+        expect.stringMatching(/^\n/),
+      );
+    });
+
+    it("stack undefined: second arg is empty string", async () => {
+      // report() wraps non-Error values in new Error(), which always has a stack.
+      // To test the stack-undefined branch, use initErrorReporter + error event
+      // with event.error = null (so event.error?.stack is undefined).
+      const { initErrorReporter } = await import("./errorReporter");
+      initErrorReporter();
+
+      window.dispatchEvent(
+        new ErrorEvent("error", { message: "no stack", error: null }),
+      );
+
+      await Promise.resolve();
+
+      // event.error is null, so stack is undefined -> empty string
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "[ErrorReporter] error: no stack",
+        "",
+      );
     });
   });
 });

@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
+import { report } from "@/shared/utils/errorReporter";
 import type { AnomalyResponse } from "../types";
 
 interface PDFExportButtonProps {
@@ -81,7 +82,7 @@ export default function PDFExportButton({
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      console.error("PDF export failed:", err);
+      report(err);
     } finally {
       setIsExporting(false);
     }

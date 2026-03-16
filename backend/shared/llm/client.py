@@ -83,7 +83,10 @@ class LLMClient:
 
         for attempt in range(max_retries):
             try:
-                result = await model.respond(chat, config=config)
+                result = await asyncio.wait_for(
+                    model.respond(chat, config=config),
+                    timeout=self._timeout,
+                )
                 return extract_response_content(result.content)
             except (LMStudioClientError, LMStudioTimeoutError) as e:
                 if attempt < max_retries - 1:
@@ -103,6 +106,14 @@ class LLMClient:
                         exc_info=True,
                     )
                     return None
+            except TimeoutError:
+                logger.error(
+                    "LLM inference timed out after %ds (attempt %d/%d)",
+                    self._timeout,
+                    attempt + 1,
+                    max_retries,
+                )
+                return None
             except Exception as e:
                 logger.error(
                     "LLM chat completion failed (non-transient): %s",

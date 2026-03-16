@@ -62,7 +62,7 @@ async def get_status_summary(
     llm_model: str | None = None
     if lms_client is not None:
         try:
-            loaded = await lms_client.llm.list_loaded()  # type: ignore[attr-defined]
+            loaded = await lms_client.llm.list_loaded()  # type: ignore[attr-defined]  # lmstudio SDK has no type stubs; attr-defined suppressed
             if loaded:
                 llm_model = getattr(loaded[0], "identifier", None) or getattr(
                     loaded[0], "model_key", None

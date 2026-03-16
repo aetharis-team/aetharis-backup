@@ -7,7 +7,7 @@ import {
 } from "@/api/formulas";
 import { formulaKeys } from "./useFormulas";
 
-export const adminFormulaKeys = {
+const adminFormulaKeys = {
   all: () => [...formulaKeys.all, "admin"] as const,
   versions: (key: string) => [...adminFormulaKeys.all(), "versions", key] as const,
 };

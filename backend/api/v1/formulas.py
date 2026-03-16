@@ -52,7 +52,7 @@ async def _get_formula_or_404(key: str, db: AsyncSession) -> tuple[Formula, Form
 async def list_formulas(
     module: str | None = Query(None),
     category: str | None = Query(None),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=10000),
     limit: int = Query(50, ge=1, le=200),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

@@ -79,6 +79,6 @@ function customRender(ui: ReactElement, options?: Omit<RenderOptions, "wrapper">
   return render(ui, { wrapper: AllProviders, ...options });
 }
 
-export { customRender as render, createTestQueryClient, testI18n };
+export { customRender as render, testI18n };
 export { screen, waitFor, within } from "@testing-library/react";
 export { default as userEvent } from "@testing-library/user-event";

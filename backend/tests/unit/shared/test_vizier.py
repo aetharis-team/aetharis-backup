@@ -574,3 +574,39 @@ class TestMockFallback:
         assert isinstance(result, pd.DataFrame)
         # VizieR should NOT have been called
         mock_vizier_cls.return_value.query_region.assert_not_called()
+
+
+class TestRegressionF286SharedHelper:
+    """F-286: catalog queries use shared _query_single_catalog helper."""
+
+    def test_catalog_configs_covers_all_catalogs(self):
+        for key in CATALOGS:
+            assert key in VizierSource._CATALOG_CONFIGS, f"Missing config for {key}"
+
+    def test_catalog_configs_have_required_keys(self):
+        for key, config in VizierSource._CATALOG_CONFIGS.items():
+            assert "columns" in config, f"{key} missing columns"
+            assert "rename" in config, f"{key} missing rename"
+
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_single_catalog_sdss(self, mock_vizier_cls, vizier: VizierSource) -> None:
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "RA_ICRS": [180.0],
+                "DE_ICRS": [45.0],
+                "umag": [18.0],
+                "gmag": [17.0],
+                "rmag": [16.5],
+                "imag": [16.0],
+                "zmag": [15.8],
+                "e_umag": [0.05],
+                "e_gmag": [0.03],
+                "e_rmag": [0.02],
+                "e_imag": [0.02],
+                "e_zmag": [0.03],
+                "objID": [123456],
+            }
+        )
+        result = await vizier._query_single_catalog("sdss", 180.0, 45.0)
+        assert "sdss_u" in result.columns
+        assert result.iloc[0]["catalog"] == "sdss"

@@ -86,6 +86,16 @@ jobs:
             exit 1
           fi
 
+      - name: Phantom tests baseline
+        run: |
+          count=$(python3 scripts/check-phantom-tests.py --count-only)
+          baseline=3
+          echo "phantom tests = $count (baseline = $baseline)"
+          if [ "$count" -gt "$baseline" ]; then
+            echo "::error::Phantom tests exceeded: $count > $baseline"
+            exit 1
+          fi
+
       - name: Pytest
         env:
           DATABASE_URL: postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis_test

@@ -1,42 +1,11 @@
-import { useState, useRef, useCallback, useEffect, lazy, Suspense } from "react";
+import { useState, useCallback, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "motion/react";
 import { LoadingSpinner } from "@/shared/components";
 import type { AladinSourceData, SourceAnomalyInfo, SurveyId, ProjectionId } from "../types";
+import { usePanelResize } from "../hooks/usePanelResize";
 
 const AladinViewer = lazy(() => import("./AladinViewer"));
-
-const STORAGE_KEY = "aetharis:skyview";
-const DEFAULT_HEIGHT = 350;
-const MIN_HEIGHT = 200;
-const MAX_HEIGHT = 600;
-
-interface StoredState {
-  isOpen: boolean;
-  height: number;
-}
-
-function loadStoredState(): StoredState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<StoredState>;
-      return {
-        isOpen: typeof parsed.isOpen === "boolean" ? parsed.isOpen : false,
-        height: typeof parsed.height === "number"
-          ? Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, parsed.height))
-          : DEFAULT_HEIGHT,
-      };
-    }
-  } catch { /* ignore */ }
-  return { isOpen: false, height: DEFAULT_HEIGHT };
-}
-
-function saveStoredState(state: StoredState) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch { /* ignore */ }
-}
 
 interface SkyViewPanelProps {
   ra: number;
@@ -58,61 +27,18 @@ export default function SkyViewPanel({
   onPositionChange,
 }: SkyViewPanelProps) {
   const { t } = useTranslation("modules");
-  const [isOpen, setIsOpen] = useState(() => loadStoredState().isOpen);
-  const [height, setHeight] = useState(() => loadStoredState().height);
+  const { isOpen, height, hasOpened, handleToggle, handleDragStart, handleDragDoubleClick } = usePanelResize({
+    storageKey: "aetharis:skyview",
+    defaultHeight: 350,
+    min: 200,
+    max: 600,
+  });
+
   const [survey, setSurvey] = useState<SurveyId>("P/DSS2/color");
   const [projection, setProjection] = useState<ProjectionId>("SIN");
   const [showGrid, setShowGrid] = useState(false);
   const [showAnomaliesOnly, setShowAnomaliesOnly] = useState(false);
-  const [hasOpened, setHasOpened] = useState(false);
   const [viewerPosition, setViewerPosition] = useState({ ra, dec, fov: 0.5 });
-
-  const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);
-
-  // Track if panel has ever been opened (for lazy loading)
-  useEffect(() => {
-    if (isOpen && !hasOpened) {
-      setHasOpened(true);
-    }
-  }, [isOpen, hasOpened]);
-
-  // Persist open/height state
-  useEffect(() => {
-    saveStoredState({ isOpen, height });
-  }, [isOpen, height]);
-
-  const handleToggle = useCallback(() => {
-    setIsOpen((prev) => !prev);
-  }, []);
-
-  // Resize drag handlers
-  const handleDragStart = useCallback(
-    (e: React.MouseEvent) => {
-      e.preventDefault();
-      dragRef.current = { startY: e.clientY, startHeight: height };
-
-      const handleDragMove = (moveEvent: MouseEvent) => {
-        if (!dragRef.current) return;
-        const delta = moveEvent.clientY - dragRef.current.startY;
-        const newHeight = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, dragRef.current.startHeight + delta));
-        setHeight(newHeight);
-      };
-
-      const handleDragEnd = () => {
-        dragRef.current = null;
-        document.removeEventListener("mousemove", handleDragMove);
-        document.removeEventListener("mouseup", handleDragEnd);
-      };
-
-      document.addEventListener("mousemove", handleDragMove);
-      document.addEventListener("mouseup", handleDragEnd);
-    },
-    [height],
-  );
-
-  const handleDragDoubleClick = useCallback(() => {
-    setHeight(DEFAULT_HEIGHT);
-  }, []);
 
   const handlePositionChange = useCallback(
     (newRa: number, newDec: number, newFov: number) => {

@@ -104,7 +104,7 @@ def _poi_to_response(poi: Any) -> POIResponse:
 @router.get("/rules", response_model=list[DiscoveryRuleResponse])
 async def list_rules(
     limit: int = Query(default=100, le=500),
-    offset: int = Query(default=0, ge=0),
+    offset: int = Query(default=0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[DiscoveryRuleResponse]:
@@ -241,7 +241,7 @@ async def list_pois(
     order_by: str = Query("score", pattern=r"^(score|created_at|source_id)$"),
     descending: bool = Query(True),
     limit: int = Query(50, ge=1, le=500),
-    offset: int = Query(0, ge=0),
+    offset: int = Query(0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> POIListResponse:

@@ -9,12 +9,15 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import uuid as uuid_mod
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from sgp4.api import WGS84, Satrec
+from sqlalchemy import delete as sql_delete
+from sqlalchemy import func, select
 
 from backend.modules.launch_risk.models import RiskAssessment
 from backend.shared.data_sources.celestrak import fetch_tle
@@ -25,6 +28,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.shared.cache import RedisCache
+    from backend.shared.data_sources.spacetrack import SpaceTrackClient
     from backend.shared.formula_provider import FormulaProvider
 
 logger = logging.getLogger(__name__)
@@ -210,6 +214,40 @@ class RiskService:
     # -- Collision probability ------------------------------------------------
 
     @staticmethod
+    def _calculate_keplerian_conjunction(
+        trajectory: list[dict[str, Any]],
+        valid_objects: list[dict[str, Any]],
+        obj_lats: np.ndarray,
+        obj_lons: np.ndarray,
+        obj_alts: np.ndarray,
+        threshold_km: float,
+    ) -> list[dict[str, Any]]:
+        """Vectorized Keplerian conjunction scan along a trajectory."""
+        close_approaches: list[dict[str, Any]] = []
+        for pt in trajectory:
+            lat_diffs = np.abs(obj_lats - pt["lat"]) * 111
+            lon_diffs = np.abs(obj_lons - pt["lon"]) * 111 * np.cos(np.radians(pt["lat"]))
+            alt_diffs = np.abs(obj_alts - pt["alt_km"])
+            distances = np.sqrt(lat_diffs**2 + lon_diffs**2 + alt_diffs**2)
+
+            close_idx = np.where(distances < threshold_km)[0]
+            for idx in close_idx:
+                dist_km = _safe_float(distances[idx])
+                risk_level = "critical" if dist_km < 1 else "high" if dist_km < 5 else "moderate"
+                close_approaches.append(
+                    {
+                        "name": valid_objects[idx].get("name", "Unknown"),
+                        "object_type": valid_objects[idx].get("object_type", "Unknown"),
+                        "norad_id": valid_objects[idx].get("norad_id", 0),
+                        "distance_km": round(dist_km, 2),
+                        "object_alt_km": round(_safe_float(valid_objects[idx].get("alt_km")), 0),
+                        "trajectory_alt_km": round(_safe_float(pt["alt_km"]), 0),
+                        "risk_level": risk_level,
+                    }
+                )
+        return close_approaches
+
+    @staticmethod
     def calculate_collision_probability(
         launch_site: dict[str, Any],
         target_orbit: dict[str, Any],
@@ -235,29 +273,9 @@ class RiskService:
         obj_alts = np.array([o["alt_km"] for o in valid])
 
         trajectory = RiskService.generate_trajectory_points(launch_site, target_orbit)
-        close_approaches: list[dict[str, Any]] = []
-
-        for pt in trajectory:
-            lat_diffs = np.abs(obj_lats - pt["lat"]) * 111
-            lon_diffs = np.abs(obj_lons - pt["lon"]) * 111 * np.cos(np.radians(pt["lat"]))
-            alt_diffs = np.abs(obj_alts - pt["alt_km"])
-            distances = np.sqrt(lat_diffs**2 + lon_diffs**2 + alt_diffs**2)
-
-            close_idx = np.where(distances < threshold_km)[0]
-            for idx in close_idx:
-                dist_km = _safe_float(distances[idx])
-                risk_level = "critical" if dist_km < 1 else "high" if dist_km < 5 else "moderate"
-                close_approaches.append(
-                    {
-                        "object_name": valid[idx].get("name", "Unknown"),
-                        "object_type": valid[idx].get("object_type", "Unknown"),
-                        "norad_id": valid[idx].get("norad_id", 0),
-                        "distance_km": round(dist_km, 2),
-                        "object_alt_km": round(_safe_float(valid[idx].get("alt_km")), 0),
-                        "trajectory_alt_km": round(_safe_float(pt["alt_km"]), 0),
-                        "risk_level": risk_level,
-                    }
-                )
+        close_approaches = RiskService._calculate_keplerian_conjunction(
+            trajectory, valid, obj_lats, obj_lons, obj_alts, threshold_km
+        )
 
         # Deduplicate by NORAD ID (keep closest)
         close_approaches.sort(key=lambda x: x["distance_km"])
@@ -299,6 +317,7 @@ class RiskService:
         # 2. Collision probability (0-30) -- LOG SCALE (NASA CARA correction)
         cp_k = _fc(formulas, "launch_risk.collision_prob_scale_log", "k", 3)
         cp_floor = _fc(formulas, "launch_risk.collision_prob_scale_log", "floor", 1e-10)
+        cp_floor = max(cp_floor, 1e-20)
         cp_max = _fc(formulas, "launch_risk.collision_prob_scale_log", "max_score", 30)
         clamped_prob = max(collision_prob, cp_floor)
         log_val = math.log10(clamped_prob)
@@ -311,6 +330,7 @@ class RiskService:
 
         # 4. Orbital congestion (0-15)
         oc_div = _fc(formulas, "launch_risk.orbital_congestion_scale", "divisor", 10)
+        oc_div = max(oc_div, 1)
         oc_max = _fc(formulas, "launch_risk.orbital_congestion_scale", "max_score", 15)
         total_objects = density_analysis.get("total_objects", 0)
         factors.orbital_congestion = min(total_objects / oc_div, oc_max)
@@ -331,16 +351,14 @@ class RiskService:
     # -- Recommendations ------------------------------------------------------
 
     @staticmethod
-    def generate_recommendations(
+    def _check_threshold_recommendations(
         risk_factors: _RiskFactors,
         density_analysis: dict[str, Any],
         close_approaches: list[dict[str, Any]],
-        overall_score: float,
-        formulas: FormulaProvider | None = None,
+        formulas: FormulaProvider | None,
     ) -> list[dict[str, Any]]:
-        """Generate structured safety recommendations based on analysis."""
-        recommendations: list[dict[str, Any]] = []
-
+        """Check factor thresholds and emit specific recommendations."""
+        recs: list[dict[str, Any]] = []
         rk = "launch_risk.rec_thresholds"
         debris_t = _fc(formulas, rk, "debris", 15)
         conj_t = _fc(formulas, rk, "conj", 5)
@@ -348,7 +366,7 @@ class RiskService:
         count_t = _fc(formulas, rk, "count", 50)
 
         if risk_factors.debris_density > debris_t:
-            recommendations.append(
+            recs.append(
                 {
                     "key": "altitudeAdjustment",
                     "text": "Consider altitude adjustment to reduce debris exposure",
@@ -360,7 +378,7 @@ class RiskService:
             )
 
         if len(close_approaches) > conj_t:
-            recommendations.append(
+            recs.append(
                 {
                     "key": "monitorObjects",
                     "text": f"Monitor {len(close_approaches)} tracked objects with close approach potential",
@@ -371,7 +389,7 @@ class RiskService:
             )
 
         if risk_factors.collision_probability > coll_t:
-            recommendations.append(
+            recs.append(
                 {
                     "key": "conjunctionAssessment",
                     "text": "Recommend detailed conjunction assessment with 18 SDS data",
@@ -384,7 +402,7 @@ class RiskService:
 
         debris_count = density_analysis.get("debris_count", 0)
         if debris_count > count_t:
-            recommendations.append(
+            recs.append(
                 {
                     "key": "highDebris",
                     "text": "High debris population in target orbit - consider collision avoidance maneuver capability",
@@ -395,49 +413,61 @@ class RiskService:
                 }
             )
 
+        return recs
+
+    @staticmethod
+    def _get_risk_level_recommendation(
+        overall_score: float,
+        formulas: FormulaProvider | None,
+    ) -> dict[str, Any]:
+        """Return a single recommendation based on overall risk level."""
         rlk = "launch_risk.risk_level_thresholds"
         low_t = _fc(formulas, rlk, "low", 20)
         med_t = _fc(formulas, rlk, "medium", 40)
         high_t = _fc(formulas, rlk, "high", 60)
 
         if overall_score < low_t:
-            recommendations.append(
-                {
-                    "key": "nominal",
-                    "text": "Launch conditions nominal - proceed with standard protocols",
-                    "urgency": "nominal",
-                    "type": "general",
-                }
-            )
-        elif overall_score < med_t:
-            recommendations.append(
-                {
-                    "key": "elevatedAwareness",
-                    "text": "Elevated awareness recommended - monitor conjunction warnings",
-                    "urgency": "caution",
-                    "type": "monitoring",
-                }
-            )
-        elif overall_score < high_t:
-            recommendations.append(
-                {
-                    "key": "windowOptimization",
-                    "text": "Consider launch window optimization to reduce risk",
-                    "urgency": "warning",
-                    "type": "avoidance",
-                    "timing": "T-6h",
-                }
-            )
-        else:
-            recommendations.append(
-                {
-                    "key": "highRisk",
-                    "text": "High risk conditions - recommend launch delay for detailed analysis",
-                    "urgency": "critical",
-                    "type": "assessment",
-                }
-            )
+            return {
+                "key": "nominal",
+                "text": "Launch conditions nominal - proceed with standard protocols",
+                "urgency": "nominal",
+                "type": "general",
+            }
+        if overall_score < med_t:
+            return {
+                "key": "elevatedAwareness",
+                "text": "Elevated awareness recommended - monitor conjunction warnings",
+                "urgency": "caution",
+                "type": "monitoring",
+            }
+        if overall_score < high_t:
+            return {
+                "key": "windowOptimization",
+                "text": "Consider launch window optimization to reduce risk",
+                "urgency": "warning",
+                "type": "avoidance",
+                "timing": "T-6h",
+            }
+        return {
+            "key": "highRisk",
+            "text": "High risk conditions - recommend launch delay for detailed analysis",
+            "urgency": "critical",
+            "type": "assessment",
+        }
 
+    @staticmethod
+    def generate_recommendations(
+        risk_factors: _RiskFactors,
+        density_analysis: dict[str, Any],
+        close_approaches: list[dict[str, Any]],
+        overall_score: float,
+        formulas: FormulaProvider | None = None,
+    ) -> list[dict[str, Any]]:
+        """Generate structured safety recommendations based on analysis."""
+        recommendations = RiskService._check_threshold_recommendations(
+            risk_factors, density_analysis, close_approaches, formulas
+        )
+        recommendations.append(RiskService._get_risk_level_recommendation(overall_score, formulas))
         return recommendations
 
     # -- Optimal windows ------------------------------------------------------
@@ -669,6 +699,137 @@ class RiskService:
                 obj["object_type"] = RiskService.detect_object_type(sat.name)
                 filtered.append(obj)
         return filtered
+
+    # -- Persistence ----------------------------------------------------------
+
+    # -- Assessment CRUD -------------------------------------------------------
+
+    async def list_assessments(
+        self, user_id: Any, *, limit: int = 20, offset: int = 0
+    ) -> tuple[list[dict[str, Any]], int]:
+        """List past risk assessments for a user. Returns (items, total)."""
+        count_q = (
+            select(func.count())
+            .select_from(RiskAssessment)
+            .where(RiskAssessment.user_id == user_id)
+        )
+        total = (await self._db.execute(count_q)).scalar() or 0
+
+        q = (
+            select(RiskAssessment)
+            .where(RiskAssessment.user_id == user_id)
+            .order_by(RiskAssessment.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        rows = (await self._db.execute(q)).scalars().all()
+
+        items = [
+            {
+                "id": str(row.id),
+                "launch_site": row.launch_site,
+                "target_orbit": row.target_orbit,
+                "overall_score": row.overall_score,
+                "risk_level": row.risk_level,
+                "created_at": row.created_at.isoformat(),
+            }
+            for row in rows
+        ]
+        return items, total
+
+    async def get_assessment(self, assessment_id: str, user_id: Any) -> dict[str, Any]:
+        """Get a specific past assessment by ID."""
+        from backend.modules.launch_risk.schemas import RecommendationSchema
+
+        try:
+            uid = uuid_mod.UUID(assessment_id)
+        except ValueError as exc:
+            from backend.core.exceptions import NotFoundError
+
+            raise NotFoundError("Invalid assessment ID") from exc
+
+        q = select(RiskAssessment).where(
+            RiskAssessment.id == uid, RiskAssessment.user_id == user_id
+        )
+        row = (await self._db.execute(q)).scalar_one_or_none()
+        if row is None:
+            from backend.core.exceptions import NotFoundError
+
+            raise NotFoundError("Assessment not found")
+
+        recs = row.recommendations or []
+        structured_recs = []
+        for r in recs:
+            if isinstance(r, dict) and "key" in r:
+                structured_recs.append(RecommendationSchema(**r).model_dump())
+            else:
+                structured_recs.append(
+                    {"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"}
+                )
+
+        # Normalize high_risk_objects: historical data may use "object_name" instead of "name"
+        raw_hro = row.high_risk_objects or []
+        normalized_hro = []
+        for obj in raw_hro:
+            if isinstance(obj, dict) and "object_name" in obj and "name" not in obj:
+                obj = {**obj, "name": obj.pop("object_name")}
+            normalized_hro.append(obj)
+
+        return {
+            "id": str(row.id),
+            "launch_site": row.launch_site,
+            "target_orbit": row.target_orbit,
+            "created_at": row.created_at.isoformat(),
+            "overall_score": row.overall_score,
+            "risk_level": row.risk_level,
+            "success_probability": row.success_probability,
+            "collision_probability": row.collision_probability,
+            "conjunction_events": row.conjunction_events,
+            "risk_factors": row.risk_factors,
+            "high_risk_objects": normalized_hro,
+            "recommendations": structured_recs,
+            "optimal_windows": row.optimal_windows,
+            "density_analysis": row.density_analysis,
+            "data_warnings": [],
+        }
+
+    async def delete_assessment(self, assessment_id: str, user_id: Any) -> None:
+        """Delete a past assessment."""
+        from backend.core.exceptions import NotFoundError
+
+        try:
+            uid = uuid_mod.UUID(assessment_id)
+        except ValueError as exc:
+            raise NotFoundError("Invalid assessment ID") from exc
+
+        q = sql_delete(RiskAssessment).where(
+            RiskAssessment.id == uid, RiskAssessment.user_id == user_id
+        )
+        result = await self._db.execute(q)
+        await self._db.commit()
+        if result.rowcount == 0:  # type: ignore[attr-defined]  # SQLAlchemy CursorResult always has rowcount
+            raise NotFoundError("Assessment not found")
+
+    # -- SpaceTrack wrappers ---------------------------------------------------
+
+    @staticmethod
+    def get_spacetrack_status(client: SpaceTrackClient) -> dict[str, Any]:
+        """Check SpaceTrack API availability."""
+        try:
+            return {"available": client.is_configured()}
+        except Exception:
+            return {"available": False}
+
+    @staticmethod
+    async def get_spacetrack_objects(
+        client: SpaceTrackClient, *, limit: int = 200
+    ) -> dict[str, Any]:
+        """Fetch tracked objects from SpaceTrack."""
+        objects = await client.fetch_all_objects(limit_per_type=limit)
+        return {
+            "count": len(objects),
+            "objects": [o.to_dict() for o in objects],
+        }
 
     # -- Persistence ----------------------------------------------------------
 

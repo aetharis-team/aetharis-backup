@@ -144,9 +144,9 @@ class SimbadCatalogSource(ExternalCatalogSource):
         return await loop.run_in_executor(None, _sync)
 
     def _parse_table(self, table: object) -> list[ExternalMatch]:
-        columns = table.columns  # type: ignore[attr-defined]
+        columns = table.columns  # type: ignore[attr-defined]  # astropy Table has no type stubs; runtime attribute access required
         matches: list[ExternalMatch] = []
-        for row in table:  # type: ignore[attr-defined]
+        for row in table:  # type: ignore[attr-defined]  # astropy Table has no type stubs; runtime iteration required
             try:
                 match = self._parse_row(row, columns)
                 if match is not None:
@@ -157,33 +157,33 @@ class SimbadCatalogSource(ExternalCatalogSource):
 
     @staticmethod
     def _parse_row(row: object, columns: object) -> ExternalMatch | None:
-        main_id = str(row["MAIN_ID"]).strip()  # type: ignore[index]
+        main_id = str(row["MAIN_ID"]).strip()  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
 
-        if "RA_d" in columns:  # type: ignore[operator]
-            row_ra = float(row["RA_d"])  # type: ignore[index]
-        elif "ra" in columns:  # type: ignore[operator]
-            row_ra = float(row["ra"])  # type: ignore[index]
+        if "RA_d" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+            row_ra = float(row["RA_d"])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
+        elif "ra" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+            row_ra = float(row["ra"])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
         else:
             return None
 
-        if "DEC_d" in columns:  # type: ignore[operator]
-            row_dec = float(row["DEC_d"])  # type: ignore[index]
-        elif "dec" in columns:  # type: ignore[operator]
-            row_dec = float(row["dec"])  # type: ignore[index]
+        if "DEC_d" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+            row_dec = float(row["DEC_d"])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
+        elif "dec" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+            row_dec = float(row["dec"])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
         else:
             return None
 
         obj_type: str | None = None
-        if "OTYPES" in columns:  # type: ignore[operator]
-            obj_type = str(row["OTYPES"]).strip()  # type: ignore[index]
-        elif "OTYPE" in columns:  # type: ignore[operator]
-            obj_type = str(row["OTYPE"]).strip()  # type: ignore[index]
+        if "OTYPES" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+            obj_type = str(row["OTYPES"]).strip()  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
+        elif "OTYPE" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+            obj_type = str(row["OTYPE"]).strip()  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
 
         mag: float | None = None
         for mag_col in ("FLUX_V", "FLUX_B"):
-            if mag_col in columns:  # type: ignore[operator]
+            if mag_col in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
                 try:
-                    val = float(row[mag_col])  # type: ignore[index]
+                    val = float(row[mag_col])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
                     if val == val:  # not NaN
                         mag = val
                         break

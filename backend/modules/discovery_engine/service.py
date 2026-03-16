@@ -150,9 +150,14 @@ class DiscoveryService:
         self, poi_results: list[Any], user_id: uuid.UUID, region: str | None
     ) -> list[Any]:
         created: list[Any] = []
+        rule_cache: dict[str, Any] = {}
         for pr in poi_results:
             try:
-                db_rule = await self._ensure_rule_in_db(pr.rule_id, pr.rule_name, user_id)
+                if pr.rule_name in rule_cache:
+                    db_rule = rule_cache[pr.rule_name]
+                else:
+                    db_rule = await self._ensure_rule_in_db(pr.rule_id, pr.rule_name, user_id)
+                    rule_cache[pr.rule_name] = db_rule
             except Exception as exc:
                 logger.error("Failed to ensure rule %s in DB: %s", pr.rule_id, exc, exc_info=True)
                 await self._db.rollback()

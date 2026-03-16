@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import math
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from backend.modules.discovery_engine.schemas import RulePriority
 
@@ -117,109 +117,152 @@ def _fc(formulas: FormulaProvider | None, key: str, param: str, default: Any) ->
     return default
 
 
+_PRESET_RULE_DEFS: list[dict[str, Any]] = [
+    {
+        "id": "preset_wd",
+        "name": "White Dwarf Hunt",
+        "description": "Find nearby white dwarf candidates based on parallax and blue colors",
+        "conditions": [
+            {
+                "field": "parallax",
+                "operator": ">",
+                "formula_key": "discovery_engine.white_dwarf_hunt",
+                "param": "parallax_min",
+                "default": 20,
+            },
+            {
+                "field": "bp_rp",
+                "operator": "<",
+                "formula_key": "discovery_engine.white_dwarf_hunt",
+                "param": "bp_rp_max",
+                "default": 0.5,
+            },
+            {
+                "field": "phot_g_mean_mag",
+                "operator": ">",
+                "formula_key": "discovery_engine.white_dwarf_hunt",
+                "param": "g_mag_min",
+                "default": 10,
+            },
+        ],
+        "priority": RulePriority.HIGH,
+        "tags": ["stellar", "white_dwarf", "nearby"],
+    },
+    {
+        "id": "preset_red",
+        "name": "Red Outliers",
+        "description": "Find extremely red objects (cool stars, dusty sources, distant galaxies)",
+        "conditions": [
+            {
+                "field": "bp_rp",
+                "operator": ">",
+                "formula_key": "discovery_engine.red_outliers",
+                "param": "bp_rp_min",
+                "default": 4.5,
+            },
+        ],
+        "priority": RulePriority.MEDIUM,
+        "tags": ["color", "red", "cool"],
+    },
+    {
+        "id": "preset_phot",
+        "name": "Photometric Mismatch",
+        "description": "Sources with significant photometric discordances between catalogs",
+        "conditions": [
+            {
+                "field": "_photometric_sigma",
+                "operator": ">",
+                "formula_key": "discovery_engine.photometric_mismatch",
+                "param": "sigma_threshold",
+                "default": 5,
+            },
+        ],
+        "priority": RulePriority.HIGH,
+        "tags": ["anomaly", "photometry", "variable"],
+    },
+    {
+        "id": "preset_miss",
+        "name": "Missing Crossmatch",
+        "description": "Bright Gaia sources without expected 2MASS counterpart",
+        "conditions": [
+            {
+                "field": "phot_g_mean_mag",
+                "operator": "<",
+                "formula_key": "discovery_engine.missing_crossmatch",
+                "param": "g_mag_max",
+                "default": 14,
+            },
+            {"field": "j_mag", "operator": "is_null"},
+        ],
+        "priority": RulePriority.MEDIUM,
+        "tags": ["anomaly", "missing", "crossmatch"],
+    },
+    {
+        "id": "preset_hpm",
+        "name": "High Proper Motion",
+        "description": "Stars with high proper motion (fast-moving, likely nearby)",
+        "conditions": [
+            {
+                "field": "_pm_total",
+                "operator": ">",
+                "formula_key": "discovery_engine.high_proper_motion",
+                "param": "pm_total_min",
+                "default": 200,
+            },
+        ],
+        "priority": RulePriority.MEDIUM,
+        "tags": ["kinematic", "nearby", "proper_motion"],
+    },
+    {
+        "id": "preset_color",
+        "name": "Color Outliers",
+        "description": "Objects with unusual colors outside normal stellar locus",
+        "conditions": [
+            {"field": "_color_outlier", "operator": "==", "value": True},
+        ],
+        "priority": RulePriority.LOW,
+        "tags": ["color", "outlier", "unusual"],
+    },
+]
+
+
+def _build_condition(cond_def: dict[str, Any], formulas: FormulaProvider | None) -> RuleCondition:
+    """Build a RuleCondition from a definition dict, resolving formula values."""
+    if "formula_key" in cond_def:
+        value = _fc(formulas, cond_def["formula_key"], cond_def["param"], cond_def["default"])
+    else:
+        value = cond_def.get("value")
+    return RuleCondition(
+        field=cond_def["field"],
+        operator=cond_def["operator"],
+        value=value,
+        catalog=cond_def.get("catalog"),
+    )
+
+
 def get_preset_rules(formulas: FormulaProvider | None = None) -> list[DiscoveryRule]:
     """Return the 6 built-in preset discovery rules."""
     return [
         DiscoveryRule(
-            id="preset_wd",
-            name="White Dwarf Hunt",
-            description="Find nearby white dwarf candidates based on parallax and blue colors",
-            conditions=[
-                RuleCondition(
-                    field="parallax",
-                    operator=">",
-                    value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "parallax_min", 20),
-                ),
-                RuleCondition(
-                    field="bp_rp",
-                    operator="<",
-                    value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "bp_rp_max", 0.5),
-                ),
-                RuleCondition(
-                    field="phot_g_mean_mag",
-                    operator=">",
-                    value=_fc(formulas, "discovery_engine.white_dwarf_hunt", "g_mag_min", 10),
-                ),
-            ],
-            priority=RulePriority.HIGH,
+            id=rule_def["id"],
+            name=rule_def["name"],
+            description=rule_def["description"],
+            conditions=[_build_condition(c, formulas) for c in rule_def["conditions"]],
+            priority=rule_def["priority"],
             is_preset=True,
-            tags=["stellar", "white_dwarf", "nearby"],
-        ),
-        DiscoveryRule(
-            id="preset_red",
-            name="Red Outliers",
-            description="Find extremely red objects (cool stars, dusty sources, distant galaxies)",
-            conditions=[
-                RuleCondition(
-                    field="bp_rp",
-                    operator=">",
-                    value=_fc(formulas, "discovery_engine.red_outliers", "bp_rp_min", 4.5),
-                ),
-            ],
-            priority=RulePriority.MEDIUM,
-            is_preset=True,
-            tags=["color", "red", "cool"],
-        ),
-        DiscoveryRule(
-            id="preset_phot",
-            name="Photometric Mismatch",
-            description="Sources with significant photometric discordances between catalogs",
-            conditions=[
-                RuleCondition(
-                    field="_photometric_sigma",
-                    operator=">",
-                    value=_fc(
-                        formulas, "discovery_engine.photometric_mismatch", "sigma_threshold", 5
-                    ),
-                ),
-            ],
-            priority=RulePriority.HIGH,
-            is_preset=True,
-            tags=["anomaly", "photometry", "variable"],
-        ),
-        DiscoveryRule(
-            id="preset_miss",
-            name="Missing Crossmatch",
-            description="Bright Gaia sources without expected 2MASS counterpart",
-            conditions=[
-                RuleCondition(
-                    field="phot_g_mean_mag",
-                    operator="<",
-                    value=_fc(formulas, "discovery_engine.missing_crossmatch", "g_mag_max", 14),
-                ),
-                RuleCondition(field="j_mag", operator="is_null", value=None),
-            ],
-            priority=RulePriority.MEDIUM,
-            is_preset=True,
-            tags=["anomaly", "missing", "crossmatch"],
-        ),
-        DiscoveryRule(
-            id="preset_hpm",
-            name="High Proper Motion",
-            description="Stars with high proper motion (fast-moving, likely nearby)",
-            conditions=[
-                RuleCondition(
-                    field="_pm_total",
-                    operator=">",
-                    value=_fc(formulas, "discovery_engine.high_proper_motion", "pm_total_min", 200),
-                ),
-            ],
-            priority=RulePriority.MEDIUM,
-            is_preset=True,
-            tags=["kinematic", "nearby", "proper_motion"],
-        ),
-        DiscoveryRule(
-            id="preset_color",
-            name="Color Outliers",
-            description="Objects with unusual colors outside normal stellar locus",
-            conditions=[
-                RuleCondition(field="_color_outlier", operator="==", value=True),
-            ],
-            priority=RulePriority.LOW,
-            is_preset=True,
-            tags=["color", "outlier", "unusual"],
-        ),
+            tags=rule_def["tags"],
+        )
+        for rule_def in _PRESET_RULE_DEFS
     ]
+
+
+class _ConditionContext(NamedTuple):
+    """Parsed values shared across condition evaluators."""
+
+    actual: Any
+    actual_val: float
+    expected: Any
+    exp_f: float
 
 
 # -- Rules Service -----------------------------------------------------------
@@ -374,69 +417,93 @@ class RulesService:
         field_key = f"{condition.catalog}_{field_name}" if condition.catalog else field_name
         actual = source.get(field_key)
 
-        if operator == "is_null":
-            is_null = (
-                actual is None or actual == "" or (isinstance(actual, float) and math.isnan(actual))
-            )
-            return (is_null, 3.0 if is_null else 0.0)
-
-        if operator == "not_null":
-            is_not_null = (
-                actual is not None
-                and actual != ""
-                and not (isinstance(actual, float) and math.isnan(actual))
-            )
-            return (is_not_null, 2.5 if is_not_null else 0.0)
+        if operator in ("is_null", "not_null"):
+            return self._eval_null_check(operator, actual)
 
         actual_val = _safe_float(actual)
         if actual_val is None:
             return (False, 0.0)
 
-        result = False
-        sigma = 0.0
         exp_f = (
             float(expected)
             if isinstance(expected, (int, float)) and not isinstance(expected, bool)
             else 0.0
         )
+        ctx = _ConditionContext(
+            actual=actual, actual_val=actual_val, expected=expected, exp_f=exp_f
+        )
 
+        if operator in (">", ">=", "<", "<="):
+            return self._eval_comparison(operator, ctx)
+        if operator in ("==", "!="):
+            return self._eval_equality(operator, ctx)
+        if operator == "between":
+            return self._eval_range(ctx)
+
+        return (False, 0.0)
+
+    @staticmethod
+    def _eval_null_check(operator: str, actual: Any) -> tuple[bool, float]:
+        """Evaluate is_null / not_null operators."""
+        is_null = (
+            actual is None or actual == "" or (isinstance(actual, float) and math.isnan(actual))
+        )
+        if operator == "is_null":
+            return (is_null, 3.0 if is_null else 0.0)
+        return (not is_null, 2.5 if not is_null else 0.0)
+
+    @staticmethod
+    def _eval_comparison(operator: str, ctx: _ConditionContext) -> tuple[bool, float]:
+        """Evaluate >, >=, <, <= operators."""
+        result = False
+        sigma = 0.0
         if operator == ">":
-            result = actual_val > exp_f
-            if result and exp_f > 0:
-                sigma = (actual_val - exp_f) / max(exp_f * 0.1, 1)
+            result = ctx.actual_val > ctx.exp_f
+            if result and ctx.exp_f > 0:
+                sigma = (ctx.actual_val - ctx.exp_f) / max(ctx.exp_f * 0.1, 1)
         elif operator == ">=":
-            result = actual_val >= exp_f
-            if result and exp_f > 0:
-                sigma = (actual_val - exp_f) / max(exp_f * 0.1, 1)
+            result = ctx.actual_val >= ctx.exp_f
+            if result and ctx.exp_f > 0:
+                sigma = (ctx.actual_val - ctx.exp_f) / max(ctx.exp_f * 0.1, 1)
         elif operator == "<":
-            result = actual_val < exp_f
-            if result and exp_f != 0:
-                sigma = (exp_f - actual_val) / max(abs(exp_f) * 0.1, 1)
+            result = ctx.actual_val < ctx.exp_f
+            if result and ctx.exp_f != 0:
+                sigma = (ctx.exp_f - ctx.actual_val) / max(abs(ctx.exp_f) * 0.1, 1)
         elif operator == "<=":
-            result = actual_val <= exp_f
-            if result and exp_f != 0:
-                sigma = (exp_f - actual_val) / max(abs(exp_f) * 0.1, 1)
-        elif operator == "==":
-            if isinstance(expected, bool):
+            result = ctx.actual_val <= ctx.exp_f
+            if result and ctx.exp_f != 0:
+                sigma = (ctx.exp_f - ctx.actual_val) / max(abs(ctx.exp_f) * 0.1, 1)
+        return (result, max(sigma, 0))
+
+    @staticmethod
+    def _eval_equality(operator: str, ctx: _ConditionContext) -> tuple[bool, float]:
+        """Evaluate == / != operators."""
+        if operator == "==":
+            if isinstance(ctx.expected, bool):
                 result = (
-                    bool(actual_val) == expected if actual_val is not None else actual == expected
+                    bool(ctx.actual_val) == ctx.expected
+                    if ctx.actual_val is not None
+                    else ctx.actual == ctx.expected
                 )
             else:
-                result = abs(actual_val - exp_f) < 0.001
-            sigma = 3.0 if result else 0.0
-        elif operator == "!=":
-            result = abs(actual_val - exp_f) >= 0.001
-            sigma = 3.0 if result else 0.0
-        elif operator == "between":
-            if isinstance(expected, (list, tuple)) and len(expected) == 2:
-                lo, hi = float(expected[0]), float(expected[1])
-                result = lo <= actual_val <= hi
-                if result:
-                    center = (lo + hi) / 2
-                    half_range = (hi - lo) / 2
-                    sigma = abs(actual_val - center) / max(half_range * 0.3, 1)
+                result = abs(ctx.actual_val - ctx.exp_f) < 0.001
+            return (result, 3.0 if result else 0.0)
+        # !=
+        result = abs(ctx.actual_val - ctx.exp_f) >= 0.001
+        return (result, 3.0 if result else 0.0)
 
-        return (result, max(sigma, 0))
+    @staticmethod
+    def _eval_range(ctx: _ConditionContext) -> tuple[bool, float]:
+        """Evaluate between operator."""
+        if isinstance(ctx.expected, (list, tuple)) and len(ctx.expected) == 2:
+            lo, hi = float(ctx.expected[0]), float(ctx.expected[1])
+            result = lo <= ctx.actual_val <= hi
+            if result:
+                center = (lo + hi) / 2
+                half_range = (hi - lo) / 2
+                sigma = abs(ctx.actual_val - center) / max(half_range * 0.3, 1)
+                return (True, max(sigma, 0))
+        return (False, 0.0)
 
 
 def _safe_float(value: Any) -> float | None:
