@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
+import { toast, Toaster } from "sonner";
 import { testI18n } from "@/test/test-utils";
 import AnomaliesTab from "./AnomaliesTab";
 
@@ -21,7 +22,10 @@ function createWrapper() {
   return function Wrapper({ children }: { children: React.ReactNode }) {
     return (
       <I18nextProvider i18n={testI18n}>
-        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+        <QueryClientProvider client={qc}>
+          <Toaster />
+          {children}
+        </QueryClientProvider>
       </I18nextProvider>
     );
   };
@@ -101,5 +105,17 @@ describe("AnomaliesTab", () => {
     render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });
     expect(screen.getByRole("status")).toBeInTheDocument();
     mockDetectMutation.isPending = false;
+  });
+
+  it("shows toast on detect failure", async () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockDetectMutation.mutate = vi.fn((_req, opts) => {
+      opts?.onError?.(new Error("Server Error"));
+    });
+    const user = userEvent.setup();
+    render(<AnomaliesTab data={mockData} />, { wrapper: createWrapper() });
+    await user.click(screen.getByRole("button", { name: /detect anomalies/i }));
+    expect(toastSpy).toHaveBeenCalledWith("Anomaly detection failed");
+    toastSpy.mockRestore();
   });
 });

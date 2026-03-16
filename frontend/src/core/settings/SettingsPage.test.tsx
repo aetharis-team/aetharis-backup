@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router";
 import { I18nextProvider } from "react-i18next";
+import { toast, Toaster } from "sonner";
 import { testI18n } from "@/test/test-utils";
 import SettingsPage from "./SettingsPage";
 
@@ -47,6 +48,7 @@ function renderPage() {
   return render(
     <I18nextProvider i18n={testI18n}>
       <QueryClientProvider client={qc}>
+        <Toaster />
         <MemoryRouter>
           <SettingsPage />
         </MemoryRouter>
@@ -190,5 +192,59 @@ describe("SettingsPage", () => {
     renderPage();
     await user.click(screen.getByText("Cancel deletion"));
     expect(mockCancelMutate).toHaveBeenCalled();
+  });
+
+  it("shows toast on export failure", async () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockExportMutate.mockImplementation((_: unknown, opts?: { onError?: (e: Error) => void }) => {
+      opts?.onError?.(new Error("Server Error"));
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByText("Download my data"));
+    expect(toastSpy).toHaveBeenCalledWith("Data export failed");
+    toastSpy.mockRestore();
+  });
+
+  it("shows toast on profile update failure", async () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockUpdateMutate.mockImplementation((_: unknown, opts?: { onError?: (e: Error) => void }) => {
+      opts?.onError?.(new Error("Server Error"));
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByText("Save"));
+    expect(toastSpy).toHaveBeenCalledWith("Profile update failed");
+    toastSpy.mockRestore();
+  });
+
+  it("shows toast on delete account failure", async () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockDeleteMutate.mockImplementation((_: unknown, opts?: { onError?: (e: Error) => void }) => {
+      opts?.onError?.(new Error("Server Error"));
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByText("Delete my account", { selector: "button" }));
+    const input = screen.getByPlaceholderText("Type DELETE");
+    await user.type(input, "DELETE");
+    const confirmBtn = screen.getByText("Delete my account", { selector: "[data-testid='modal-content'] button" });
+    await user.click(confirmBtn);
+    expect(toastSpy).toHaveBeenCalledWith("Account deletion failed");
+    toastSpy.mockRestore();
+  });
+
+  it("shows toast on cancel deletion failure", async () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockUser.deletion_requested_at = "2026-02-15T00:00:00Z";
+    mockCancelMutate.mockImplementation((_: unknown, opts?: { onError?: (e: Error) => void }) => {
+      opts?.onError?.(new Error("Server Error"));
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByText("Cancel deletion"));
+    expect(toastSpy).toHaveBeenCalledWith("Could not cancel deletion");
+    toastSpy.mockRestore();
   });
 });
