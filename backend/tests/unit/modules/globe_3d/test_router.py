@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 from backend.core.base_module import ModuleTier
 
@@ -88,16 +88,12 @@ class TestAuthRequired:
 
 
 class TestCZMLEndpoint:
-    async def test_czml_by_norad_ids(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_resp = MagicMock()
-        mock_resp.czml = [{"id": "document"}, {"id": "sat_25544"}]
-        mock_resp.object_count = 1
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_czml_by_norad_ids(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_czml_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.generate_czml.return_value = mock_resp
+            svc.generate_czml.return_value = mock_czml_response(object_count=1)
             mock_build.return_value = svc
 
             resp = await g3d_client.post(
@@ -109,17 +105,15 @@ class TestCZMLEndpoint:
         assert resp.status_code == 200
         data = resp.json()
         assert data["object_count"] == 1
+        assert len(data["czml"]) == 2
+        svc.generate_czml.assert_called_once()
 
-    async def test_czml_by_category(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_resp = MagicMock()
-        mock_resp.czml = [{"id": "document"}]
-        mock_resp.object_count = 0
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_czml_by_category(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_czml_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.generate_czml.return_value = mock_resp
+            svc.generate_czml.return_value = mock_czml_response(object_count=0)
             mock_build.return_value = svc
 
             resp = await g3d_client.post(
@@ -129,23 +123,20 @@ class TestCZMLEndpoint:
             )
 
         assert resp.status_code == 200
+        assert resp.json()["object_count"] == 0
+        svc.generate_czml.assert_called_once()
 
 
 # -- Ground track endpoints ---------------------------------------------------
 
 
 class TestGroundTrackEndpoint:
-    async def test_ground_track(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_resp = MagicMock()
-        mock_resp.norad_id = 25544
-        mock_resp.points = []
-        mock_resp.duration_minutes = 90
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_ground_track(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_ground_track_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.get_ground_track.return_value = mock_resp
+            svc.get_ground_track.return_value = mock_ground_track_response()
             mock_build.return_value = svc
 
             resp = await g3d_client.get(
@@ -154,26 +145,25 @@ class TestGroundTrackEndpoint:
             )
 
         assert resp.status_code == 200
-        assert resp.json()["norad_id"] == 25544
+        data = resp.json()
+        assert data["norad_id"] == 25544
+        assert data["duration_minutes"] == 90
+        assert isinstance(data["points"], list)
+        svc.get_ground_track.assert_called_once()
+        call_args = svc.get_ground_track.call_args
+        assert call_args[0][0] == 25544
 
 
 # -- Visibility endpoint ------------------------------------------------------
 
 
 class TestVisibilityEndpoint:
-    async def test_visibility(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_resp = MagicMock()
-        mock_resp.norad_id = 25544
-        mock_resp.altitude_deg = 45.2
-        mock_resp.azimuth_deg = 135.6
-        mock_resp.distance_km = 450.2
-        mock_resp.is_visible = True
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_visibility(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_visibility_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.check_satellite_visibility.return_value = mock_resp
+            svc.check_satellite_visibility.return_value = mock_visibility_response()
             mock_build.return_value = svc
 
             resp = await g3d_client.post(
@@ -183,31 +173,24 @@ class TestVisibilityEndpoint:
             )
 
         assert resp.status_code == 200
-        assert resp.json()["is_visible"] is True
+        data = resp.json()
+        assert data["is_visible"] is True
+        assert data["norad_id"] == 25544
+        assert data["altitude_deg"] == 45.2
+        assert data["distance_km"] == 450.2
+        svc.check_satellite_visibility.assert_called_once()
 
 
 # -- Orbital info endpoint ----------------------------------------------------
 
 
 class TestOrbitalInfoEndpoint:
-    async def test_orbital_info(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_resp = MagicMock()
-        mock_resp.norad_id = 25544
-        mock_resp.orbit_type = "LEO"
-        mock_resp.inclination_deg = 51.64
-        mock_resp.eccentricity = 0.0001402
-        mock_resp.period_minutes = 92.87
-        mock_resp.altitude_km_approx = 408.0
-        mock_resp.raan_deg = 213.58
-        mock_resp.arg_perigee_deg = 304.25
-        mock_resp.mean_motion_rev_day = 15.49
-        mock_resp.error = None
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_orbital_info(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_orbital_info_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.get_orbital_info.return_value = mock_resp
+            svc.get_orbital_info.return_value = mock_orbital_info_response()
             mock_build.return_value = svc
 
             resp = await g3d_client.get(
@@ -216,32 +199,24 @@ class TestOrbitalInfoEndpoint:
             )
 
         assert resp.status_code == 200
-        assert resp.json()["orbit_type"] == "LEO"
+        data = resp.json()
+        assert data["orbit_type"] == "LEO"
+        assert data["norad_id"] == 25544
+        assert data["inclination_deg"] == 51.64
+        assert data["period_minutes"] == 92.87
+        svc.get_orbital_info.assert_called_once_with(25544)
 
 
 # -- Views CRUD endpoints ----------------------------------------------------
 
 
 class TestViewsEndpoints:
-    async def test_create_view(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_view = MagicMock()
-        mock_view.id = "00000000-0000-0000-0000-000000000001"
-        mock_view.user_id = "00000000-0000-0000-0000-000000000002"
-        mock_view.name = "Test"
-        mock_view.description = None
-        mock_view.camera_position = {"longitude": 0, "latitude": 0, "height": 1000}
-        mock_view.camera_orientation = None
-        mock_view.tracked_object_ids = None
-        mock_view.filters = None
-        mock_view.is_default = False
-        mock_view.created_at = "2026-01-01T00:00:00"
-        mock_view.updated_at = None
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_create_view(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_view_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.create_view.return_value = mock_view
+            svc.create_view.return_value = mock_view_response(name="Test")
             mock_build.return_value = svc
 
             resp = await g3d_client.post(
@@ -254,11 +229,13 @@ class TestViewsEndpoints:
             )
 
         assert resp.status_code == 201
+        data = resp.json()
+        assert data["name"] == "Test"
+        assert data["camera_position"] == {"longitude": 0, "latitude": 0, "height": 1000}
+        svc.create_view.assert_called_once()
 
     async def test_list_views(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
             svc.list_views.return_value = []
             mock_build.return_value = svc
@@ -269,26 +246,15 @@ class TestViewsEndpoints:
             )
 
         assert resp.status_code == 200
+        assert resp.json() == []
+        svc.list_views.assert_called_once()
 
-    async def test_get_view(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_view = MagicMock()
-        mock_view.id = "00000000-0000-0000-0000-000000000001"
-        mock_view.user_id = "00000000-0000-0000-0000-000000000002"
-        mock_view.name = "Test"
-        mock_view.description = None
-        mock_view.camera_position = {"longitude": 0, "latitude": 0, "height": 1000}
-        mock_view.camera_orientation = None
-        mock_view.tracked_object_ids = None
-        mock_view.filters = None
-        mock_view.is_default = False
-        mock_view.created_at = "2026-01-01T00:00:00"
-        mock_view.updated_at = None
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_get_view(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_view_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.get_view.return_value = mock_view
+            svc.get_view.return_value = mock_view_response()
             mock_build.return_value = svc
 
             resp = await g3d_client.get(
@@ -297,11 +263,13 @@ class TestViewsEndpoints:
             )
 
         assert resp.status_code == 200
+        data = resp.json()
+        assert data["name"] == "Test"
+        assert data["is_default"] is False
+        svc.get_view.assert_called_once()
 
     async def test_delete_view(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
             svc.delete_view.return_value = None
             mock_build.return_value = svc
@@ -312,6 +280,7 @@ class TestViewsEndpoints:
             )
 
         assert resp.status_code == 204
+        svc.delete_view.assert_called_once()
 
 
 # -- Tracked object endpoints -------------------------------------------------
@@ -319,9 +288,7 @@ class TestViewsEndpoints:
 
 class TestTrackedEndpoints:
     async def test_list_tracked(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
             svc.list_tracked.return_value = []
             mock_build.return_value = svc
@@ -332,23 +299,15 @@ class TestTrackedEndpoints:
             )
 
         assert resp.status_code == 200
+        assert resp.json() == []
+        svc.list_tracked.assert_called_once()
 
-    async def test_track_object(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_obj = MagicMock()
-        mock_obj.id = "00000000-0000-0000-0000-000000000001"
-        mock_obj.user_id = "00000000-0000-0000-0000-000000000002"
-        mock_obj.norad_id = 25544
-        mock_obj.custom_label = None
-        mock_obj.custom_color = None
-        mock_obj.notes = None
-        mock_obj.is_favorite = False
-        mock_obj.created_at = "2026-01-01T00:00:00"
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_track_object(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_tracked_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.track_object.return_value = mock_obj
+            svc.track_object.return_value = mock_tracked_response(norad_id=25544)
             mock_build.return_value = svc
 
             resp = await g3d_client.post(
@@ -358,11 +317,13 @@ class TestTrackedEndpoints:
             )
 
         assert resp.status_code == 201
+        data = resp.json()
+        assert data["norad_id"] == 25544
+        assert data["is_favorite"] is False
+        svc.track_object.assert_called_once()
 
     async def test_untrack_object(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
             svc.untrack_object.return_value = None
             mock_build.return_value = svc
@@ -373,17 +334,14 @@ class TestTrackedEndpoints:
             )
 
         assert resp.status_code == 204
+        svc.untrack_object.assert_called_once()
 
-    async def test_tracked_czml(self, g3d_client: AsyncClient, g3d_premium_headers: dict):
-        mock_resp = MagicMock()
-        mock_resp.czml = [{"id": "document"}]
-        mock_resp.object_count = 0
-
-        with patch(
-            "backend.modules.globe_3d.router._build_service",
-        ) as mock_build:
+    async def test_tracked_czml(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_czml_response
+    ):
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
             svc = AsyncMock()
-            svc.get_tracked_czml.return_value = mock_resp
+            svc.get_tracked_czml.return_value = mock_czml_response(object_count=0)
             mock_build.return_value = svc
 
             resp = await g3d_client.post(
@@ -392,3 +350,5 @@ class TestTrackedEndpoints:
             )
 
         assert resp.status_code == 200
+        assert resp.json()["object_count"] == 0
+        svc.get_tracked_czml.assert_called_once()
