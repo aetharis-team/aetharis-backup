@@ -97,12 +97,12 @@ class Settings(BaseSettings):
             raise ValueError("Wildcard CORS origin (*) is not allowed in production")
         return self
 
-    @computed_field  # type: ignore[prop-decorator]
+    @computed_field  # type: ignore[prop-decorator]  # Pydantic v2 @computed_field incompatible with mypy prop-decorator check
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.cors_origins_str.split(",") if o.strip()]
 
-    @computed_field  # type: ignore[prop-decorator]
+    @computed_field  # type: ignore[prop-decorator]  # Pydantic v2 @computed_field incompatible with mypy prop-decorator check
     @property
     def is_spacetrack_configured(self) -> bool:
         return bool(self.spacetrack_user and self.spacetrack_password)

@@ -392,7 +392,7 @@ async def assess_risk(
             "use_cases": [],
         }
     else:
-        orbit_details = get_orbit_details(body.target_orbit)  # type: ignore[assignment]
+        orbit_details = get_orbit_details(body.target_orbit)  # type: ignore[assignment]  # get_orbit_details return type is broader than OrbitDetails assignment target
         if orbit_details is None:
             raise NotFoundError(f"Unknown target orbit: {body.target_orbit}")
 

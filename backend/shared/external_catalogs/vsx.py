@@ -131,18 +131,18 @@ class VSXCatalogSource(ExternalCatalogSource):
         return await loop.run_in_executor(None, _sync)
 
     def _parse_table(self, table: object) -> list[ExternalMatch]:
-        columns = table.columns  # type: ignore[attr-defined]
+        columns = table.columns  # type: ignore[attr-defined]  # astropy Table has no type stubs; runtime attribute access required
         matches: list[ExternalMatch] = []
 
-        for row in table:  # type: ignore[attr-defined]
+        for row in table:  # type: ignore[attr-defined]  # astropy Table has no type stubs; runtime iteration required
             try:
-                name = str(row["Name"]).strip()  # type: ignore[index]
-                row_ra = float(row["RAJ2000"])  # type: ignore[index]
-                row_dec = float(row["DEJ2000"])  # type: ignore[index]
+                name = str(row["Name"]).strip()  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
+                row_ra = float(row["RAJ2000"])  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
+                row_dec = float(row["DEJ2000"])  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
 
                 var_type: str | None = None
                 if "Type" in columns:
-                    val = str(row["Type"]).strip()  # type: ignore[index]
+                    val = str(row["Type"]).strip()  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
                     if val and val != "--":
                         var_type = val
 
@@ -150,14 +150,14 @@ class VSXCatalogSource(ExternalCatalogSource):
                 for mag_col in ("max", "min"):
                     if mag_col in columns:
                         try:
-                            mag_val = float(row[mag_col])  # type: ignore[index]
+                            mag_val = float(row[mag_col])  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
                             if mag_val == mag_val:  # not NaN
                                 mag = mag_val
                                 break
                         except (ValueError, TypeError):
                             pass
 
-                oid = str(row["OID"]) if "OID" in columns else name  # type: ignore[index]
+                oid = str(row["OID"]) if "OID" in columns else name  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
 
                 matches.append(
                     ExternalMatch(
