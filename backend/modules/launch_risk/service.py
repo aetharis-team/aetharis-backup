@@ -214,6 +214,40 @@ class RiskService:
     # -- Collision probability ------------------------------------------------
 
     @staticmethod
+    def _calculate_keplerian_conjunction(
+        trajectory: list[dict[str, Any]],
+        valid_objects: list[dict[str, Any]],
+        obj_lats: np.ndarray,
+        obj_lons: np.ndarray,
+        obj_alts: np.ndarray,
+        threshold_km: float,
+    ) -> list[dict[str, Any]]:
+        """Vectorized Keplerian conjunction scan along a trajectory."""
+        close_approaches: list[dict[str, Any]] = []
+        for pt in trajectory:
+            lat_diffs = np.abs(obj_lats - pt["lat"]) * 111
+            lon_diffs = np.abs(obj_lons - pt["lon"]) * 111 * np.cos(np.radians(pt["lat"]))
+            alt_diffs = np.abs(obj_alts - pt["alt_km"])
+            distances = np.sqrt(lat_diffs**2 + lon_diffs**2 + alt_diffs**2)
+
+            close_idx = np.where(distances < threshold_km)[0]
+            for idx in close_idx:
+                dist_km = _safe_float(distances[idx])
+                risk_level = "critical" if dist_km < 1 else "high" if dist_km < 5 else "moderate"
+                close_approaches.append(
+                    {
+                        "object_name": valid_objects[idx].get("name", "Unknown"),
+                        "object_type": valid_objects[idx].get("object_type", "Unknown"),
+                        "norad_id": valid_objects[idx].get("norad_id", 0),
+                        "distance_km": round(dist_km, 2),
+                        "object_alt_km": round(_safe_float(valid_objects[idx].get("alt_km")), 0),
+                        "trajectory_alt_km": round(_safe_float(pt["alt_km"]), 0),
+                        "risk_level": risk_level,
+                    }
+                )
+        return close_approaches
+
+    @staticmethod
     def calculate_collision_probability(
         launch_site: dict[str, Any],
         target_orbit: dict[str, Any],
@@ -239,29 +273,9 @@ class RiskService:
         obj_alts = np.array([o["alt_km"] for o in valid])
 
         trajectory = RiskService.generate_trajectory_points(launch_site, target_orbit)
-        close_approaches: list[dict[str, Any]] = []
-
-        for pt in trajectory:
-            lat_diffs = np.abs(obj_lats - pt["lat"]) * 111
-            lon_diffs = np.abs(obj_lons - pt["lon"]) * 111 * np.cos(np.radians(pt["lat"]))
-            alt_diffs = np.abs(obj_alts - pt["alt_km"])
-            distances = np.sqrt(lat_diffs**2 + lon_diffs**2 + alt_diffs**2)
-
-            close_idx = np.where(distances < threshold_km)[0]
-            for idx in close_idx:
-                dist_km = _safe_float(distances[idx])
-                risk_level = "critical" if dist_km < 1 else "high" if dist_km < 5 else "moderate"
-                close_approaches.append(
-                    {
-                        "object_name": valid[idx].get("name", "Unknown"),
-                        "object_type": valid[idx].get("object_type", "Unknown"),
-                        "norad_id": valid[idx].get("norad_id", 0),
-                        "distance_km": round(dist_km, 2),
-                        "object_alt_km": round(_safe_float(valid[idx].get("alt_km")), 0),
-                        "trajectory_alt_km": round(_safe_float(pt["alt_km"]), 0),
-                        "risk_level": risk_level,
-                    }
-                )
+        close_approaches = RiskService._calculate_keplerian_conjunction(
+            trajectory, valid, obj_lats, obj_lons, obj_alts, threshold_km
+        )
 
         # Deduplicate by NORAD ID (keep closest)
         close_approaches.sort(key=lambda x: x["distance_km"])
@@ -337,16 +351,14 @@ class RiskService:
     # -- Recommendations ------------------------------------------------------
 
     @staticmethod
-    def generate_recommendations(
+    def _check_threshold_recommendations(
         risk_factors: _RiskFactors,
         density_analysis: dict[str, Any],
         close_approaches: list[dict[str, Any]],
-        overall_score: float,
-        formulas: FormulaProvider | None = None,
+        formulas: FormulaProvider | None,
     ) -> list[dict[str, Any]]:
-        """Generate structured safety recommendations based on analysis."""
-        recommendations: list[dict[str, Any]] = []
-
+        """Check factor thresholds and emit specific recommendations."""
+        recs: list[dict[str, Any]] = []
         rk = "launch_risk.rec_thresholds"
         debris_t = _fc(formulas, rk, "debris", 15)
         conj_t = _fc(formulas, rk, "conj", 5)
@@ -354,7 +366,7 @@ class RiskService:
         count_t = _fc(formulas, rk, "count", 50)
 
         if risk_factors.debris_density > debris_t:
-            recommendations.append(
+            recs.append(
                 {
                     "key": "altitudeAdjustment",
                     "text": "Consider altitude adjustment to reduce debris exposure",
@@ -366,7 +378,7 @@ class RiskService:
             )
 
         if len(close_approaches) > conj_t:
-            recommendations.append(
+            recs.append(
                 {
                     "key": "monitorObjects",
                     "text": f"Monitor {len(close_approaches)} tracked objects with close approach potential",
@@ -377,7 +389,7 @@ class RiskService:
             )
 
         if risk_factors.collision_probability > coll_t:
-            recommendations.append(
+            recs.append(
                 {
                     "key": "conjunctionAssessment",
                     "text": "Recommend detailed conjunction assessment with 18 SDS data",
@@ -390,7 +402,7 @@ class RiskService:
 
         debris_count = density_analysis.get("debris_count", 0)
         if debris_count > count_t:
-            recommendations.append(
+            recs.append(
                 {
                     "key": "highDebris",
                     "text": "High debris population in target orbit - consider collision avoidance maneuver capability",
@@ -401,49 +413,61 @@ class RiskService:
                 }
             )
 
+        return recs
+
+    @staticmethod
+    def _get_risk_level_recommendation(
+        overall_score: float,
+        formulas: FormulaProvider | None,
+    ) -> dict[str, Any]:
+        """Return a single recommendation based on overall risk level."""
         rlk = "launch_risk.risk_level_thresholds"
         low_t = _fc(formulas, rlk, "low", 20)
         med_t = _fc(formulas, rlk, "medium", 40)
         high_t = _fc(formulas, rlk, "high", 60)
 
         if overall_score < low_t:
-            recommendations.append(
-                {
-                    "key": "nominal",
-                    "text": "Launch conditions nominal - proceed with standard protocols",
-                    "urgency": "nominal",
-                    "type": "general",
-                }
-            )
-        elif overall_score < med_t:
-            recommendations.append(
-                {
-                    "key": "elevatedAwareness",
-                    "text": "Elevated awareness recommended - monitor conjunction warnings",
-                    "urgency": "caution",
-                    "type": "monitoring",
-                }
-            )
-        elif overall_score < high_t:
-            recommendations.append(
-                {
-                    "key": "windowOptimization",
-                    "text": "Consider launch window optimization to reduce risk",
-                    "urgency": "warning",
-                    "type": "avoidance",
-                    "timing": "T-6h",
-                }
-            )
-        else:
-            recommendations.append(
-                {
-                    "key": "highRisk",
-                    "text": "High risk conditions - recommend launch delay for detailed analysis",
-                    "urgency": "critical",
-                    "type": "assessment",
-                }
-            )
+            return {
+                "key": "nominal",
+                "text": "Launch conditions nominal - proceed with standard protocols",
+                "urgency": "nominal",
+                "type": "general",
+            }
+        if overall_score < med_t:
+            return {
+                "key": "elevatedAwareness",
+                "text": "Elevated awareness recommended - monitor conjunction warnings",
+                "urgency": "caution",
+                "type": "monitoring",
+            }
+        if overall_score < high_t:
+            return {
+                "key": "windowOptimization",
+                "text": "Consider launch window optimization to reduce risk",
+                "urgency": "warning",
+                "type": "avoidance",
+                "timing": "T-6h",
+            }
+        return {
+            "key": "highRisk",
+            "text": "High risk conditions - recommend launch delay for detailed analysis",
+            "urgency": "critical",
+            "type": "assessment",
+        }
 
+    @staticmethod
+    def generate_recommendations(
+        risk_factors: _RiskFactors,
+        density_analysis: dict[str, Any],
+        close_approaches: list[dict[str, Any]],
+        overall_score: float,
+        formulas: FormulaProvider | None = None,
+    ) -> list[dict[str, Any]]:
+        """Generate structured safety recommendations based on analysis."""
+        recommendations = RiskService._check_threshold_recommendations(
+            risk_factors, density_analysis, close_approaches, formulas
+        )
+        recommendations.append(RiskService._get_risk_level_recommendation(overall_score, formulas))
         return recommendations
 
     # -- Optimal windows ------------------------------------------------------

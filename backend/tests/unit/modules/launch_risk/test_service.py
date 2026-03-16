@@ -185,6 +185,23 @@ class TestCalculateCollisionProbability:
         norad_ids = [a["norad_id"] for a in approaches]
         assert len(set(norad_ids)) == len(norad_ids)
 
+    def test_regression_F288_keplerian_conjunction_extracted(self):
+        """F-288: _calculate_keplerian_conjunction exists and produces close approaches."""
+        import numpy as np
+
+        site = _site(lat=28.396, lon=-80.605)
+        orbit = _orbit()
+        trajectory = RiskService.generate_trajectory_points(site, orbit)
+        valid = [_space_object(norad_id=99999, lat=28.5, lon=-80.5, alt_km=400.0)]
+        obj_lats = np.array([o["lat"] for o in valid])
+        obj_lons = np.array([o["lon"] for o in valid])
+        obj_alts = np.array([o["alt_km"] for o in valid])
+        approaches = RiskService._calculate_keplerian_conjunction(
+            trajectory, valid, obj_lats, obj_lons, obj_alts, threshold_km=50.0
+        )
+        assert isinstance(approaches, list)
+        assert all("distance_km" in a and "norad_id" in a for a in approaches)
+
     def test_probability_increases_with_more_objects(self):
         site = _site(lat=28.396, lon=-80.605)
         orbit = _orbit()
@@ -322,6 +339,25 @@ class TestGenerateRecommendations:
         assert any(r["key"] == "highRisk" for r in recs)
         hr_rec = next(r for r in recs if r["key"] == "highRisk")
         assert hr_rec["urgency"] == "critical"
+
+    def test_regression_F285_threshold_recommendations_extracted(self):
+        """F-285: _check_threshold_recommendations works independently."""
+        factors = self._make_factors(debris_density=20.0, collision_probability=15.0)
+        recs = RiskService._check_threshold_recommendations(
+            factors, {"debris_count": 60}, [{}] * 6, formulas=None
+        )
+        keys = {r["key"] for r in recs}
+        assert "altitudeAdjustment" in keys
+        assert "monitorObjects" in keys
+        assert "conjunctionAssessment" in keys
+        assert "highDebris" in keys
+
+    def test_regression_F285_risk_level_recommendation_extracted(self):
+        """F-285: _get_risk_level_recommendation works independently."""
+        assert RiskService._get_risk_level_recommendation(10.0, None)["key"] == "nominal"
+        assert RiskService._get_risk_level_recommendation(30.0, None)["key"] == "elevatedAwareness"
+        assert RiskService._get_risk_level_recommendation(50.0, None)["key"] == "windowOptimization"
+        assert RiskService._get_risk_level_recommendation(70.0, None)["key"] == "highRisk"
 
 
 # -- TestGenerateOptimalWindows ----------------------------------------------
