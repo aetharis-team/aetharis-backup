@@ -4,7 +4,7 @@ import jwt
 
 from backend.core.security import create_access_token, decode_token
 
-SECRET = "test-secret-key-for-unit-tests"
+SECRET = "test-secret-key-for-unit-tests-ok"
 
 
 # -- JWT role tests -----------------------------------------------------------

@@ -38,7 +38,9 @@ class TestLifespanLmsUnavailable:
                 "backend.core.database.create_async_engine_from_url",
                 return_value=mock_engine,
             ),
-            patch("sqlalchemy.ext.asyncio.async_sessionmaker"),
+            patch(
+                "backend.shared.formula_seed.seed_formulas", new_callable=AsyncMock, return_value=0
+            ),
             patch(
                 "lmstudio.AsyncClient.__aenter__",
                 side_effect=ConnectionError("LMS unreachable"),
@@ -90,7 +92,9 @@ class TestLifespanTleWarmup:
                 "backend.core.database.create_async_engine_from_url",
                 return_value=mock_engine,
             ),
-            patch("sqlalchemy.ext.asyncio.async_sessionmaker"),
+            patch(
+                "backend.shared.formula_seed.seed_formulas", new_callable=AsyncMock, return_value=0
+            ),
             patch(
                 "backend.core.deps.get_cache",
                 new_callable=AsyncMock,
@@ -130,7 +134,9 @@ class TestLifespanTleWarmup:
                 "backend.core.database.create_async_engine_from_url",
                 return_value=mock_engine,
             ),
-            patch("sqlalchemy.ext.asyncio.async_sessionmaker"),
+            patch(
+                "backend.shared.formula_seed.seed_formulas", new_callable=AsyncMock, return_value=0
+            ),
             patch(
                 "backend.core.deps.get_cache",
                 new_callable=AsyncMock,

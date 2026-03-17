@@ -18,7 +18,7 @@ from backend.core.middleware import (
 )
 from backend.core.security import create_access_token
 
-SECRET = "test-secret-key-for-unit-tests"
+SECRET = "test-secret-key-for-unit-tests-ok"
 
 
 def _make_test_app() -> FastAPI:

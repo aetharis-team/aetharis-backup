@@ -16,7 +16,7 @@ from backend.core.security import (
     hash_password,
 )
 
-SECRET = "test-secret-key-for-unit-tests"
+SECRET = "test-secret-key-for-unit-tests-ok"
 
 
 class TestGetDb:

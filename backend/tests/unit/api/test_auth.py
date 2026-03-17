@@ -196,10 +196,8 @@ class TestRefresh:
     ) -> None:
         """SEC-1: refresh reads token from cookie, returns new access token."""
         refresh = create_refresh_token(test_user.email, SECRET)
-        resp = await test_client.post(
-            "/api/v1/auth/refresh",
-            cookies={REFRESH_COOKIE_NAME: refresh},
-        )
+        test_client.cookies.set(REFRESH_COOKIE_NAME, refresh)
+        resp = await test_client.post("/api/v1/auth/refresh")
         assert resp.status_code == 200
         data = resp.json()
         assert "access_token" in data
@@ -209,10 +207,8 @@ class TestRefresh:
     ) -> None:
         """SEC-1: refresh must rotate the refresh cookie."""
         refresh = create_refresh_token(test_user.email, SECRET)
-        resp = await test_client.post(
-            "/api/v1/auth/refresh",
-            cookies={REFRESH_COOKIE_NAME: refresh},
-        )
+        test_client.cookies.set(REFRESH_COOKIE_NAME, refresh)
+        resp = await test_client.post("/api/v1/auth/refresh")
         assert REFRESH_COOKIE_NAME in resp.cookies
 
     async def test_refresh_returns_access_token_in_body(
@@ -220,10 +216,8 @@ class TestRefresh:
     ) -> None:
         """SEC-1: refresh body has access_token only, no refresh_token."""
         refresh = create_refresh_token(test_user.email, SECRET)
-        resp = await test_client.post(
-            "/api/v1/auth/refresh",
-            cookies={REFRESH_COOKIE_NAME: refresh},
-        )
+        test_client.cookies.set(REFRESH_COOKIE_NAME, refresh)
+        resp = await test_client.post("/api/v1/auth/refresh")
         data = resp.json()
         assert "access_token" in data
         assert "refresh_token" not in data
@@ -234,20 +228,16 @@ class TestRefresh:
         assert resp.status_code == 401
 
     async def test_refresh_invalid_token_401(self, test_client: AsyncClient) -> None:
-        resp = await test_client.post(
-            "/api/v1/auth/refresh",
-            cookies={REFRESH_COOKIE_NAME: "invalid.token.here"},
-        )
+        test_client.cookies.set(REFRESH_COOKIE_NAME, "invalid.token.here")
+        resp = await test_client.post("/api/v1/auth/refresh")
         assert resp.status_code == 401
 
     async def test_refresh_with_access_token_401(
         self, test_client: AsyncClient, test_user: User
     ) -> None:
         access = create_access_token(test_user.email, SECRET)
-        resp = await test_client.post(
-            "/api/v1/auth/refresh",
-            cookies={REFRESH_COOKIE_NAME: access},
-        )
+        test_client.cookies.set(REFRESH_COOKIE_NAME, access)
+        resp = await test_client.post("/api/v1/auth/refresh")
         assert resp.status_code == 401
 
 
@@ -276,10 +266,10 @@ class TestLogout:
         """F-168: logout must blacklist the refresh token JTI so it cannot be reused."""
         refresh = create_refresh_token(test_user.email, SECRET)
         access = create_access_token(test_user.email, SECRET)
+        test_client.cookies.set(REFRESH_COOKIE_NAME, refresh)
         resp = await test_client.post(
             "/api/v1/auth/logout",
             headers={"Authorization": f"Bearer {access}"},
-            cookies={REFRESH_COOKIE_NAME: refresh},
         )
         assert resp.status_code == 204
         # Verify the JTI was blacklisted in Redis
@@ -288,10 +278,8 @@ class TestLogout:
         blacklisted = await fake_redis.get(f"jti:blacklist:{jti}")
         assert blacklisted is not None
         # Verify the blacklisted token is rejected on refresh
-        resp2 = await test_client.post(
-            "/api/v1/auth/refresh",
-            cookies={REFRESH_COOKIE_NAME: refresh},
-        )
+        test_client.cookies.set(REFRESH_COOKIE_NAME, refresh)
+        resp2 = await test_client.post("/api/v1/auth/refresh")
         assert resp2.status_code == 401
 
 

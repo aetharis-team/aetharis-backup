@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
 
     # Security
-    secret_key: str = "dev-secret-change-in-production"
+    secret_key: str = "dev-secret-change-in-production-ok"
     refresh_token_expire_days: int = 7
     cookie_secure: bool = False  # True in production (behind TLS)
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
@@ -74,12 +74,12 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_secret_key(self) -> "Settings":
         if self.app_env == "production":
-            if self.secret_key == "dev-secret-change-in-production":
+            if self.secret_key == "dev-secret-change-in-production-ok":
                 raise ValueError("Secret key must be changed in production")
             if len(self.secret_key) < 32:
                 raise ValueError("Secret key must be at least 32 characters in production")
         elif self.app_env != "development":
-            if self.secret_key == "dev-secret-change-in-production":
+            if self.secret_key == "dev-secret-change-in-production-ok":
                 logger.warning("SECURITY: using default secret_key in %s environment", self.app_env)
         return self
 
