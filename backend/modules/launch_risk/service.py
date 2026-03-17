@@ -19,8 +19,11 @@ from sgp4.api import WGS84, Satrec
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import func, select
 
+from backend.core.exceptions import ServiceUnavailableError
 from backend.modules.launch_risk.models import RiskAssessment
-from backend.shared.data_sources.celestrak import fetch_tle
+from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
+from backend.shared.data_sources.spacetrack import SpaceTrackClient
+from backend.shared.formula_provider import FormulaProvider
 from backend.shared.orbital.calculations import get_altitude_from_tle
 from backend.shared.orbital.propagator import datetime_to_jd, teme_to_geodetic
 
@@ -28,8 +31,6 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.shared.cache import RedisCache
-    from backend.shared.data_sources.spacetrack import SpaceTrackClient
-    from backend.shared.formula_provider import FormulaProvider
 
 logger = logging.getLogger(__name__)
 
@@ -812,24 +813,63 @@ class RiskService:
 
     # -- SpaceTrack wrappers ---------------------------------------------------
 
-    @staticmethod
-    def get_spacetrack_status(client: SpaceTrackClient) -> dict[str, Any]:
+    def get_spacetrack_status(self) -> dict[str, Any]:
         """Check SpaceTrack API availability."""
         try:
+            client = SpaceTrackClient(cache=self._cache)
             return {"available": client.is_configured()}
         except Exception:
             return {"available": False}
 
-    @staticmethod
-    async def get_spacetrack_objects(
-        client: SpaceTrackClient, *, limit: int = 200
-    ) -> dict[str, Any]:
+    async def get_spacetrack_objects(self, *, limit: int = 200) -> dict[str, Any]:
         """Fetch tracked objects from SpaceTrack."""
-        objects = await client.fetch_all_objects(limit_per_type=limit)
+        client = SpaceTrackClient(cache=self._cache)
+        if not client.is_configured():
+            raise ServiceUnavailableError("SpaceTrack API not configured")
+        try:
+            objects = await client.fetch_all_objects(limit_per_type=limit)
+        except Exception as exc:
+            logger.error("Failed to fetch SpaceTrack objects: %s", exc)
+            raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
+        return {"count": len(objects), "objects": [o.to_dict() for o in objects]}
+
+    # -- TLE / data sources ----------------------------------------------------
+
+    async def load_formulas(self, module: str = "launch_risk") -> None:
+        """Load formula coefficients into this service instance."""
+        provider = FormulaProvider(db=self._db)
+        await provider.load(module)
+        self._formulas = provider
+
+    @property
+    def formulas(self) -> FormulaProvider | None:
+        return self._formulas
+
+    async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
+        """Fetch TLE satellite data for a category via Celestrak."""
+        try:
+            satellites = await fetch_tle(self._cache, category=category, limit=limit)
+        except Exception as exc:
+            logger.error("Failed to fetch TLE data for %s: %s", category, exc)
+            raise ServiceUnavailableError("TLE data temporarily unavailable") from exc
         return {
-            "count": len(objects),
-            "objects": [o.to_dict() for o in objects],
+            "category": category,
+            "count": len(satellites),
+            "satellites": [s.to_dict() for s in satellites],
         }
+
+    def get_data_sources_status(self) -> dict[str, dict[str, Any]]:
+        """Status of all external data sources."""
+        celestrak_info: dict[str, Any] = {
+            "available": True,
+            "categories": len(TLE_CATEGORIES),
+        }
+        try:
+            client = SpaceTrackClient(cache=self._cache)
+            spacetrack_info: dict[str, Any] = {"available": client.is_configured()}
+        except Exception:
+            spacetrack_info = {"available": False}
+        return {"celestrak": celestrak_info, "spacetrack": spacetrack_info}
 
     # -- Persistence ----------------------------------------------------------
 

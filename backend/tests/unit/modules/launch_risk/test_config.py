@@ -5,6 +5,7 @@ from backend.modules.launch_risk.config import (
     TARGET_ORBITS,
     get_orbit_details,
     get_site_details,
+    resolve_orbit_details,
 )
 
 
@@ -50,3 +51,30 @@ class TestTargetOrbits:
 
     def test_get_orbit_details_not_found(self):
         assert get_orbit_details("Nonexistent") is None
+
+
+class TestResolveOrbitDetails:
+    """resolve_orbit_details -- named + custom orbits."""
+
+    def test_named_orbit(self):
+        result = resolve_orbit_details("LEO (400km)")
+        assert result is not None
+        assert result["name"] == "LEO (400km)"
+        assert result["alt_min"] == 350
+
+    def test_custom_orbit(self):
+        result = resolve_orbit_details("custom", 800.0, 98.7)
+        assert result is not None
+        assert result["name"] == "custom"
+        assert result["alt_min"] == 750
+        assert result["alt_max"] == 850
+        assert result["typical_inc"] == 98.7
+        assert "800" in result["description"]
+
+    def test_custom_missing_params(self):
+        assert resolve_orbit_details("custom") is None
+        assert resolve_orbit_details("custom", 800.0, None) is None
+        assert resolve_orbit_details("custom", None, 98.7) is None
+
+    def test_unknown_orbit(self):
+        assert resolve_orbit_details("Nonexistent") is None

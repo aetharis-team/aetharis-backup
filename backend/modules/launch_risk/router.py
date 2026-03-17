@@ -9,12 +9,13 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, Depends, Query
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import NotFoundError, ServiceUnavailableError
+from backend.core.exceptions import NotFoundError
 from backend.modules.launch_risk.config import (
     LAUNCH_SITES,
     TARGET_ORBITS,
     get_orbit_details,
     get_site_details,
+    resolve_orbit_details,
 )
 from backend.modules.launch_risk.schemas import (
     AssessmentDetailResponse,
@@ -35,9 +36,7 @@ from backend.modules.launch_risk.schemas import (
     TLEDataResponse,
 )
 from backend.modules.launch_risk.service import RiskService
-from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
-from backend.shared.data_sources.spacetrack import SpaceTrackClient
-from backend.shared.formula_provider import FormulaProvider
+from backend.shared.data_sources.celestrak import TLE_CATEGORIES
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -114,22 +113,14 @@ async def tle_by_category(
     category: str,
     limit: int = Query(100, ge=1, le=500),
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Fetch TLE satellite data for a category."""
     if category not in TLE_CATEGORIES:
         raise NotFoundError(f"TLE category '{category}' not found")
-
-    try:
-        satellites = await fetch_tle(cache, category=category, limit=limit)
-        return {
-            "category": category,
-            "count": len(satellites),
-            "satellites": [s.to_dict() for s in satellites],
-        }
-    except Exception as exc:
-        logger.error("Failed to fetch TLE data for %s: %s", category, exc)
-        raise ServiceUnavailableError("TLE data temporarily unavailable") from exc
+    svc = RiskService(db=db, cache=cache)
+    return await svc.get_tle_by_category(category=category, limit=limit)
 
 
 # -- SpaceTrack ---------------------------------------------------------------
@@ -138,29 +129,24 @@ async def tle_by_category(
 @router.get("/spacetrack/status", response_model=SpaceTrackStatusResponse)
 async def spacetrack_status(
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Check SpaceTrack API availability."""
-    client = SpaceTrackClient(cache=cache)
-    return RiskService.get_spacetrack_status(client)
+    svc = RiskService(db=db, cache=cache)
+    return svc.get_spacetrack_status()
 
 
 @router.get("/spacetrack/objects", response_model=SpaceTrackObjectsResponse)
 async def spacetrack_objects(
     limit: int = Query(200, ge=1, le=1000),
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Fetch tracked objects from SpaceTrack."""
-    client = SpaceTrackClient(cache=cache)
-    if not client.is_configured():
-        raise ServiceUnavailableError("SpaceTrack API not configured")
-
-    try:
-        return await RiskService.get_spacetrack_objects(client, limit=limit)
-    except Exception as exc:
-        logger.error("Failed to fetch SpaceTrack objects: %s", exc)
-        raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
+    svc = RiskService(db=db, cache=cache)
+    return await svc.get_spacetrack_objects(limit=limit)
 
 
 # -- Combined orbital data ----------------------------------------------------
@@ -210,24 +196,13 @@ async def orbital_data(
 @router.get("/data-sources/status", response_model=DataSourcesStatusResponse)
 async def data_sources_status(
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> DataSourcesStatusResponse:
     """Status of all data sources."""
-    celestrak_info: dict[str, Any] = {
-        "available": True,
-        "categories": len(TLE_CATEGORIES),
-    }
-
-    try:
-        st_client = SpaceTrackClient(cache=cache)
-        spacetrack_info: dict[str, Any] = {"available": st_client.is_configured()}
-    except Exception:
-        spacetrack_info = {"available": False}
-
-    return DataSourcesStatusResponse(
-        celestrak=celestrak_info,
-        spacetrack=spacetrack_info,
-    )
+    svc = RiskService(db=db, cache=cache)
+    status = svc.get_data_sources_status()
+    return DataSourcesStatusResponse(**status)
 
 
 # -- Assessment history -------------------------------------------------------
@@ -290,24 +265,15 @@ async def assess_risk(
     if site_details is None:
         raise NotFoundError(f"Unknown launch site: {body.launch_site}")
 
-    if body.target_orbit == "custom":
-        if body.custom_altitude_km is None or body.custom_inclination_deg is None:
-            raise NotFoundError(
-                "Custom orbit requires custom_altitude_km and custom_inclination_deg"
-            )
-        alt = body.custom_altitude_km
-        orbit_details: dict[str, Any] = {
-            "name": "custom",
-            "alt_min": alt - 50,
-            "alt_max": alt + 50,
-            "typical_inc": body.custom_inclination_deg,
-            "description": f"Custom orbit at {alt:.0f} km, {body.custom_inclination_deg:.1f} deg",
-            "use_cases": [],
-        }
-    else:
-        orbit_details = get_orbit_details(body.target_orbit)  # type: ignore[assignment]  # get_orbit_details return type is broader than OrbitDetails assignment target
-        if orbit_details is None:
-            raise NotFoundError(f"Unknown target orbit: {body.target_orbit}")
+    if body.target_orbit == "custom" and (
+        body.custom_altitude_km is None or body.custom_inclination_deg is None
+    ):
+        raise NotFoundError("Custom orbit requires custom_altitude_km and custom_inclination_deg")
+    orbit_details = resolve_orbit_details(
+        body.target_orbit, body.custom_altitude_km, body.custom_inclination_deg
+    )
+    if orbit_details is None:
+        raise NotFoundError(f"Unknown target orbit: {body.target_orbit}")
 
     if body.launch_datetime:
         try:
@@ -317,14 +283,12 @@ async def assess_risk(
     else:
         launch_dt = datetime.now(UTC)
 
-    provider = FormulaProvider(db=db)
-    await provider.load("launch_risk")
-
-    svc = RiskService(db=db, cache=cache, formulas=provider)
+    svc = RiskService(db=db, cache=cache)
+    await svc.load_formulas()
     space_objects, data_warnings = await svc.fetch_and_filter_orbital_data(orbit_details, launch_dt)
 
     result = RiskService.assess_launch_risk(
-        site_details, orbit_details, launch_dt, space_objects, formulas=provider
+        site_details, orbit_details, launch_dt, space_objects, formulas=svc.formulas
     )
 
     try:
