@@ -142,3 +142,23 @@ def get_orbit_details(orbit_name: str) -> dict[str, Any] | None:
     if orbit:
         return {"name": orbit_name, **orbit}
     return None
+
+
+def resolve_orbit_details(
+    target_orbit: str,
+    custom_altitude_km: float | None = None,
+    custom_inclination_deg: float | None = None,
+) -> dict[str, Any] | None:
+    """Resolve orbit details by name or from custom parameters."""
+    if target_orbit == "custom":
+        if custom_altitude_km is None or custom_inclination_deg is None:
+            return None
+        return {
+            "name": "custom",
+            "alt_min": custom_altitude_km - 50,
+            "alt_max": custom_altitude_km + 50,
+            "typical_inc": custom_inclination_deg,
+            "description": f"Custom orbit at {custom_altitude_km:.0f} km, {custom_inclination_deg:.1f} deg",
+            "use_cases": [],
+        }
+    return get_orbit_details(target_orbit)

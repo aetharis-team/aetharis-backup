@@ -200,11 +200,13 @@ class TestTLEEndpoints:
         assert "categories" in data
         assert len(data["categories"]) > 0
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
-    async def test_tle_by_category(self, mock_fetch, lr_client: AsyncClient, lr_auth_headers):
-        mock_sat = MagicMock()
-        mock_sat.to_dict.return_value = {"name": "ISS", "norad_id": 25544}
-        mock_fetch.return_value = [mock_sat]
+    @patch.object(RiskService, "get_tle_by_category", new_callable=AsyncMock)
+    async def test_tle_by_category(self, mock_method, lr_client: AsyncClient, lr_auth_headers):
+        mock_method.return_value = {
+            "category": "active",
+            "count": 1,
+            "satellites": [{"name": "ISS", "norad_id": 25544}],
+        }
 
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/active", headers=lr_auth_headers)
         assert resp.status_code == 200
@@ -216,9 +218,11 @@ class TestTLEEndpoints:
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/nonexistent", headers=lr_auth_headers)
         assert resp.status_code == 404
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
-    async def test_tle_fetch_error(self, mock_fetch, lr_client: AsyncClient, lr_auth_headers):
-        mock_fetch.side_effect = Exception("Connection failed")
+    @patch.object(RiskService, "get_tle_by_category", new_callable=AsyncMock)
+    async def test_tle_fetch_error(self, mock_method, lr_client: AsyncClient, lr_auth_headers):
+        from backend.core.exceptions import ServiceUnavailableError
+
+        mock_method.side_effect = ServiceUnavailableError("TLE data temporarily unavailable")
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/active", headers=lr_auth_headers)
         assert resp.status_code == 503
 
@@ -233,7 +237,7 @@ class TestSpaceTrackEndpoints:
         data = resp.json()
         assert "available" in data
 
-    @patch("backend.modules.launch_risk.router.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
     async def test_objects_not_configured(self, mock_cls, lr_client: AsyncClient, lr_auth_headers):
         mock_client = MagicMock()
         mock_client.is_configured.return_value = False
@@ -242,7 +246,7 @@ class TestSpaceTrackEndpoints:
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/objects", headers=lr_auth_headers)
         assert resp.status_code == 503
 
-    @patch("backend.modules.launch_risk.router.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
     async def test_objects_success(self, mock_cls, lr_client: AsyncClient, lr_auth_headers):
         mock_obj = MagicMock()
         mock_obj.to_dict.return_value = {"name": "OBJ", "norad_id": 12345}
@@ -294,7 +298,7 @@ class TestDataEndpoints:
 
 
 class TestAssessEndpoint:
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_premium_user_success(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
@@ -311,7 +315,7 @@ class TestAssessEndpoint:
         assert "risk_level" in data
         assert data["risk_level"] in {"Low", "Medium", "High", "Critical"}
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_admin_user_bypass(self, mock_fetch, lr_client: AsyncClient, lr_admin_headers):
         mock_fetch.return_value = []
 
@@ -322,7 +326,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 200
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_unknown_site_404(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -331,7 +335,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 404
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_unknown_orbit_404(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -340,7 +344,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 404
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_with_launch_datetime(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
@@ -357,7 +361,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 200
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_assess_saves_to_db(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
         mock_fetch.return_value = []
 
@@ -371,7 +375,7 @@ class TestAssessEndpoint:
         assert data["success_probability"] >= 50
         assert data["success_probability"] <= 99.5
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_assess_uses_real_positions(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
@@ -401,7 +405,7 @@ class TestAssessEndpoint:
                 # Real propagated coords, not faked from site
                 assert obj.get("distance_km") is not None
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_assess_data_warnings_on_tle_failure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
@@ -418,7 +422,7 @@ class TestAssessEndpoint:
         assert len(data["data_warnings"]) > 0
         assert "TLE data unavailable" in data["data_warnings"][0]
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_assess_response_structure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
@@ -444,7 +448,7 @@ class TestAssessEndpoint:
         assert isinstance(data["optimal_windows"], list)
         assert isinstance(data["high_risk_objects"], list)
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_assess_custom_orbit(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
@@ -465,7 +469,7 @@ class TestAssessEndpoint:
         data = resp.json()
         assert data["risk_level"] in ("Low", "Medium", "High", "Critical")
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_assess_custom_orbit_missing_params(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
@@ -496,7 +500,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 422
 
-    @patch("backend.modules.launch_risk.router.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
     async def test_F268_assess_with_close_approaches(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):

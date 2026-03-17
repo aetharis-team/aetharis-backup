@@ -2,8 +2,9 @@
 
 import uuid
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.modules.launch_risk.service import RiskService
@@ -614,3 +615,151 @@ class TestSaveAssessment:
         detail = AssessmentDetailResponse(**fetched)
         assert len(detail.high_risk_objects) == 1
         assert detail.high_risk_objects[0].name == "FENGYUN 1C DEB"
+
+
+# -- TestGetTleByCategory ----------------------------------------------------
+
+
+class TestGetTleByCategory:
+    """Service-level TLE fetching."""
+
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
+    async def test_success(self, mock_fetch):
+        mock_sat = MagicMock()
+        mock_sat.to_dict.return_value = {"name": "ISS", "norad_id": 25544}
+        mock_fetch.return_value = [mock_sat]
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.get_tle_by_category("active", 100)
+        assert result["category"] == "active"
+        assert result["count"] == 1
+        assert result["satellites"] == [{"name": "ISS", "norad_id": 25544}]
+
+    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
+    async def test_error_raises_service_unavailable(self, mock_fetch):
+        from backend.core.exceptions import ServiceUnavailableError
+
+        mock_fetch.side_effect = Exception("Connection failed")
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        with pytest.raises(ServiceUnavailableError):
+            await svc.get_tle_by_category("active", 100)
+
+
+# -- TestGetSpaceTrackStatus -------------------------------------------------
+
+
+class TestGetSpaceTrackStatus:
+    """Service-level SpaceTrack status."""
+
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    def test_configured(self, mock_cls):
+        mock_client = MagicMock()
+        mock_client.is_configured.return_value = True
+        mock_cls.return_value = mock_client
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = svc.get_spacetrack_status()
+        assert result == {"available": True}
+
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    def test_not_configured(self, mock_cls):
+        mock_client = MagicMock()
+        mock_client.is_configured.return_value = False
+        mock_cls.return_value = mock_client
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = svc.get_spacetrack_status()
+        assert result == {"available": False}
+
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    def test_exception_returns_unavailable(self, mock_cls):
+        mock_cls.side_effect = Exception("Init failed")
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = svc.get_spacetrack_status()
+        assert result == {"available": False}
+
+
+# -- TestGetSpaceTrackObjects ------------------------------------------------
+
+
+class TestGetSpaceTrackObjects:
+    """Service-level SpaceTrack object fetching."""
+
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    async def test_success(self, mock_cls):
+        mock_obj = MagicMock()
+        mock_obj.to_dict.return_value = {"name": "OBJ", "norad_id": 12345}
+        mock_client = MagicMock()
+        mock_client.is_configured.return_value = True
+        mock_client.fetch_all_objects = AsyncMock(return_value=[mock_obj])
+        mock_cls.return_value = mock_client
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.get_spacetrack_objects(limit=100)
+        assert result["count"] == 1
+        assert result["objects"] == [{"name": "OBJ", "norad_id": 12345}]
+
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    async def test_not_configured_raises(self, mock_cls):
+        from backend.core.exceptions import ServiceUnavailableError
+
+        mock_client = MagicMock()
+        mock_client.is_configured.return_value = False
+        mock_cls.return_value = mock_client
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        with pytest.raises(ServiceUnavailableError):
+            await svc.get_spacetrack_objects()
+
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    async def test_fetch_error_raises(self, mock_cls):
+        from backend.core.exceptions import ServiceUnavailableError
+
+        mock_client = MagicMock()
+        mock_client.is_configured.return_value = True
+        mock_client.fetch_all_objects = AsyncMock(side_effect=Exception("Timeout"))
+        mock_cls.return_value = mock_client
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        with pytest.raises(ServiceUnavailableError):
+            await svc.get_spacetrack_objects()
+
+
+# -- TestLoadFormulas --------------------------------------------------------
+
+
+class TestLoadFormulas:
+    """Service-level formula loading."""
+
+    @patch("backend.modules.launch_risk.service.FormulaProvider")
+    async def test_load_formulas(self, mock_cls):
+        mock_provider = MagicMock()
+        mock_provider.load = AsyncMock()
+        mock_cls.return_value = mock_provider
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        assert svc.formulas is None
+        await svc.load_formulas()
+        assert svc.formulas is mock_provider
+        mock_provider.load.assert_awaited_once_with("launch_risk")
+
+
+# -- TestGetDataSourcesStatus ------------------------------------------------
+
+
+class TestGetDataSourcesStatus:
+    """Service-level data sources status."""
+
+    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    def test_returns_both_sources(self, mock_cls):
+        mock_client = MagicMock()
+        mock_client.is_configured.return_value = True
+        mock_cls.return_value = mock_client
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = svc.get_data_sources_status()
+        assert "celestrak" in result
+        assert "spacetrack" in result
+        assert result["celestrak"]["available"] is True
+        assert result["spacetrack"]["available"] is True
+        assert result["celestrak"]["categories"] > 0
