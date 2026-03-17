@@ -5,6 +5,7 @@ import type { Viewer as CesiumViewer } from "cesium";
 import {
   Ion,
   Cartesian3,
+  ConstantProperty,
   Math as CesiumMath,
   OpenStreetMapImageryProvider,
   ImageryLayer,
@@ -130,8 +131,8 @@ export default function CesiumGlobe({
     if (!viewer || viewer.isDestroyed()) return;
     const entities = viewer.entities.values;
     for (const entity of entities) {
-      if (entity.path) entity.path.show = { getValue: () => showOrbits } as never;
-      if (entity.label) entity.label.show = { getValue: () => showLabels } as never;
+      if (entity.path) entity.path.show = new ConstantProperty(showOrbits);
+      if (entity.label) entity.label.show = new ConstantProperty(showLabels);
     }
   }, [showOrbits, showLabels, czmlData]);
 

@@ -221,11 +221,32 @@ class SpaceTrackClient:
     async def fetch_active_payloads(self, limit: int = 500) -> list[SpaceObject]:
         return await self.fetch_tle_by_type("PAYLOAD", limit)
 
-    async def fetch_all_objects(self, limit_per_type: int = 300) -> list[SpaceObject]:
+    async def fetch_all_objects(
+        self, limit_per_type: int = 300, total_timeout: float = 120.0
+    ) -> list[SpaceObject]:
+        async def _fetch(obj_type: str) -> list[SpaceObject]:
+            return await self.fetch_tle_by_type(obj_type, limit_per_type)
+
+        try:
+            results = await asyncio.wait_for(
+                asyncio.gather(
+                    _fetch("PAYLOAD"),
+                    _fetch("ROCKET BODY"),
+                    _fetch("DEBRIS"),
+                    return_exceptions=True,
+                ),
+                timeout=total_timeout,
+            )
+        except TimeoutError:
+            logger.warning("fetch_all_objects timed out after %.0fs", total_timeout)
+            return []
+
         all_objects: list[SpaceObject] = []
-        for obj_type in ["PAYLOAD", "ROCKET BODY", "DEBRIS"]:
-            objects = await self.fetch_tle_by_type(obj_type, limit_per_type)
-            all_objects.extend(objects)
+        for i, result in enumerate(results):
+            if isinstance(result, BaseException):
+                logger.warning("fetch_all_objects: type %d failed: %s", i, result)
+            else:
+                all_objects.extend(result)
         return all_objects
 
     async def fetch_comprehensive_catalog(

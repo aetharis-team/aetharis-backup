@@ -97,7 +97,7 @@ function buildAnomalyMap(anomalyResult: AnomalyResponse | null | undefined): Map
 export default function ResultsTab({ searchResults, crossmatchResults, anomalyResult, onDetectAnomalies }: ResultsTabProps) {
   const { t } = useTranslation("modules");
   const queryResults = crossmatchResults ?? searchResults;
-  const data = queryResults?.data ?? [];
+  const data = useMemo(() => queryResults?.data ?? [], [queryResults?.data]);
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
 
   const handleExport = useCallback(() => {

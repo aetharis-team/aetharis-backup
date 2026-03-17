@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface Coordinates {
@@ -11,6 +11,26 @@ interface CoordinateInputProps {
   value: Coordinates;
   onChange: (coords: Coordinates) => void;
   errors?: { ra?: string; dec?: string; radius?: string };
+}
+
+function RadiusDisplay({ degrees }: { degrees: number }) {
+  let display: string;
+  let unit: string;
+  if (degrees < 1 / 60) {
+    display = (degrees * 3600).toFixed(1);
+    unit = "arcsec";
+  } else if (degrees < 1) {
+    display = (degrees * 60).toFixed(2);
+    unit = "arcmin";
+  } else {
+    display = degrees.toFixed(3);
+    unit = "deg";
+  }
+  return (
+    <span className="w-24 text-right font-data text-sm text-text-primary">
+      {display} <span className="text-text-tertiary">{unit}</span>
+    </span>
+  );
 }
 
 export default function CoordinateInput({ value, onChange, errors }: CoordinateInputProps) {
@@ -39,28 +59,6 @@ export default function CoordinateInput({ value, onChange, errors }: CoordinateI
     },
     [value, onChange],
   );
-
-  const RadiusDisplay = useMemo(() => {
-    return function RadiusDisplayInner({ degrees }: { degrees: number }) {
-      let display: string;
-      let unit: string;
-      if (degrees < 1 / 60) {
-        display = (degrees * 3600).toFixed(1);
-        unit = "arcsec";
-      } else if (degrees < 1) {
-        display = (degrees * 60).toFixed(2);
-        unit = "arcmin";
-      } else {
-        display = degrees.toFixed(3);
-        unit = "deg";
-      }
-      return (
-        <span className="w-24 text-right font-data text-sm text-text-primary">
-          {display} <span className="text-text-tertiary">{unit}</span>
-        </span>
-      );
-    };
-  }, []);
 
   return (
     <div className="grid grid-cols-3 gap-4">

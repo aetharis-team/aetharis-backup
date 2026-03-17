@@ -6,6 +6,7 @@ to eliminate duplication.  Enriched types added for Phase 4.
 
 from __future__ import annotations
 
+import math
 import re
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
@@ -86,6 +87,10 @@ class FormulaEngine:
         if interp.error:
             msgs = [err.get_error()[1] for err in interp.error]
             raise FormulaEvaluationError("; ".join(msgs))
+
+        # Guard against ** operator bypassing _bounded_pow (F-312)
+        if isinstance(result, float) and (math.isinf(result) or math.isnan(result)):
+            raise FormulaEvaluationError("Result is infinite or NaN")
         return result
 
     def validate_expression(self, expression: str) -> list[str]:

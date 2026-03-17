@@ -29,6 +29,8 @@ export interface HighRiskObject {
   distance_km: number;
   risk_level: string;
   object_type?: string;
+  object_alt_km?: number;
+  trajectory_alt_km?: number;
 }
 
 export interface LaunchSite {

@@ -621,3 +621,29 @@ class TestRegressionF180ScanLeak:
             body = resp.json()
             assert body["success"] is True
             assert "internal_flux_ratio" not in str(body)
+
+
+# -- Regression: F-310 (LLM init failure silent) ----------------------------
+
+
+class TestRegressionF310LLMInitLogging:
+    """F-310: LLM client factory must log failure at debug level."""
+
+    def test_regression_F310_discovery_llm_init_failure_logged(self) -> None:
+        from backend.modules.discovery_engine.router import _build_discovery_service
+
+        mock_db = MagicMock()
+        mock_cache = MagicMock()
+
+        with (
+            patch(
+                "backend.shared.llm.client.create_llm_client",
+                side_effect=RuntimeError("bad config"),
+            ),
+            patch("backend.core.config.get_settings"),
+            patch("backend.modules.discovery_engine.router.VizierSource"),
+            patch("backend.modules.discovery_engine.router.logger") as mock_logger,
+        ):
+            _build_discovery_service(db=mock_db, cache=mock_cache)
+            mock_logger.debug.assert_called_once()
+            assert "bad config" in str(mock_logger.debug.call_args)
