@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner } from "@/shared/components";
 import CoordinateInput from "../components/CoordinateInput";
 import CatalogSelector from "../components/CatalogSelector";
-import CrossmatchOptions, { defaultCrossmatchOptions, crossmatchCatalogLabels } from "../components/CrossmatchOptions";
+import CrossmatchOptions from "../components/CrossmatchOptions";
 import NameResolver from "../components/NameResolver";
 import NLQueryInput from "../components/NLQueryInput";
 import { useCatalogs, useQueryCatalog, useCrossmatch, useLLMStatus } from "../api";
+import { defaultCrossmatchOptions, crossmatchCatalogLabels } from "../types";
 import type { QueryResponse, CrossmatchParams, InterpretQueryResponse } from "../types";
 
 type SearchMode = "search" | "crossmatch";

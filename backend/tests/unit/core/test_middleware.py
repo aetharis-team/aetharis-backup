@@ -70,18 +70,22 @@ def _make_tier_app(
     *,
     registry: MagicMock | None = None,
     usage_tracker: AsyncMock | None = None,
+    api_key_resolver: object | None = None,
 ) -> FastAPI:
     """App with TierEnforcementMiddleware for testing."""
     app = FastAPI()
     reg = registry or _make_mock_registry()
     tracker = usage_tracker or _make_mock_usage_tracker()
 
-    app.add_middleware(
-        TierEnforcementMiddleware,
-        registry=reg,
-        secret_key=SECRET,
-        usage_tracker=tracker,
-    )
+    kwargs: dict = {
+        "registry": reg,
+        "secret_key": SECRET,
+        "usage_tracker": tracker,
+    }
+    if api_key_resolver is not None:
+        kwargs["api_key_resolver"] = api_key_resolver
+
+    app.add_middleware(TierEnforcementMiddleware, **kwargs)
 
     @app.get("/api/v1/modules/cosmic-queries/ask")
     async def cosmic_ask() -> dict:
@@ -702,3 +706,79 @@ class TestDebugRouterConditional:
             app = create_app()
             routes = [r.path for r in app.routes if hasattr(r, "path")]
             assert not any("/debug" in r for r in routes)
+
+
+# -- API key tier enforcement (F-316) -----------------------------------------
+
+
+async def _mock_api_key_resolver(api_key: str) -> tuple[str, str] | None:
+    """Test resolver: maps known API keys to (role, user_id)."""
+    keys = {
+        "user-api-key": ("user", "user-uuid-123"),
+        "premium-api-key": ("premium", "premium-uuid-456"),
+        "admin-api-key": ("admin", "admin-uuid-789"),
+    }
+    return keys.get(api_key)
+
+
+class TestTierEnforcementApiKey:
+    """F-316: X-API-Key auth must enforce tier and quota checks."""
+
+    def test_regression_F316_api_key_user_premium_module_403(self) -> None:
+        """API key user on premium module must get 403."""
+        client = TestClient(_make_tier_app(api_key_resolver=_mock_api_key_resolver))
+        resp = client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"X-API-Key": "user-api-key"},
+        )
+        assert resp.status_code == 403
+        assert "Premium subscription required" in resp.json()["detail"]
+
+    def test_regression_F316_api_key_premium_user_passes(self) -> None:
+        """API key premium user on premium module must get 200."""
+        client = TestClient(_make_tier_app(api_key_resolver=_mock_api_key_resolver))
+        resp = client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"X-API-Key": "premium-api-key"},
+        )
+        assert resp.status_code == 200
+
+    def test_regression_F316_api_key_enforces_quota(self) -> None:
+        """API key auth must trigger quota check."""
+        tracker = _make_mock_usage_tracker(over_quota=True)
+        client = TestClient(
+            _make_tier_app(
+                usage_tracker=tracker,
+                api_key_resolver=_mock_api_key_resolver,
+            )
+        )
+        resp = client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"X-API-Key": "user-api-key"},
+        )
+        assert resp.status_code == 429
+        assert "Quota exceeded" in resp.json()["detail"]
+
+    def test_regression_F316_api_key_increments_usage(self) -> None:
+        """API key auth must increment usage on allowed requests."""
+        tracker = _make_mock_usage_tracker(over_quota=False)
+        client = TestClient(
+            _make_tier_app(
+                usage_tracker=tracker,
+                api_key_resolver=_mock_api_key_resolver,
+            )
+        )
+        client.get(
+            "/api/v1/modules/cosmic-queries/ask",
+            headers={"X-API-Key": "user-api-key"},
+        )
+        tracker.check_and_increment.assert_called_once()
+
+    def test_regression_F316_invalid_api_key_passthrough(self) -> None:
+        """Invalid API key must pass through (endpoint handles 401)."""
+        client = TestClient(_make_tier_app(api_key_resolver=_mock_api_key_resolver))
+        resp = client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"X-API-Key": "invalid-key"},
+        )
+        assert resp.status_code == 200  # Passthrough, endpoint handles auth

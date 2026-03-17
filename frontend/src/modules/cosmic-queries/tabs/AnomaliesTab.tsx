@@ -45,7 +45,7 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
         onError: () => toast.error(t("cosmicQueries.anomalies.detectError")),
       },
     );
-  }, [data, detectMutation, sigmaThreshold, detectPhotometric, detectAstrometric, detectColor, detectMissing, t]);
+  }, [data, detectMutation, sigmaThreshold, detectPhotometric, detectAstrometric, detectColor, detectMissing, t, onAnomalyResult]);
 
   const handleInterpret = useCallback(
     (index: number, anomaly: Record<string, unknown>) => {

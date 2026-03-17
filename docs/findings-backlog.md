@@ -1,13 +1,56 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-16 (full pipeline -- 67 raw, 53 deduped, 50 confirmed, 3 refuted). Previous: 2026-03-14 (full -- 44 findings, 28 fixed). Last-Scan-Commit: chore/quality-health
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-17 (full pipeline --no-browser -- 61 raw, 48 deduped, 44 confirmed, 4 refuted, 10 fixed). Previous: 2026-03-16 (full -- 67 raw, 53 deduped, 50 confirmed, 3 refuted). Last-Scan-Commit: fix/bug-pipeline-2026-03-17
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
 |----|----------|--------|---------|------|-------------|-------|--------|
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 | defer |
+| F-324 | MOYEN | arch | assess_risk builds orbit_details inline in router | backend/modules/launch_risk/router.py | - | 2026-03-17 | backlog-refactor |
+| F-325 | MOYEN | arch | tle_by_category calls fetch_tle directly | backend/modules/launch_risk/router.py | - | 2026-03-17 | backlog-refactor |
+| F-326 | MOYEN | arch | spacetrack endpoints instantiate client in router | backend/modules/launch_risk/router.py | - | 2026-03-17 | backlog-refactor |
+| F-327 | MOYEN | arch | batch_create_pois business logic in router | backend/modules/discovery_engine/router.py | - | 2026-03-17 | backlog-refactor |
+| F-328 | MOYEN | arch | get_stats inline aggregation in handler | backend/modules/discovery_engine/router.py | - | 2026-03-17 | backlog-refactor |
+| F-329 | MOYEN | arch | 12 imports in launch_risk/service.py | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog-refactor |
+| F-331 | MOYEN | complexity | 879 lines, 21+ methods monolithic RiskService | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog-refactor |
+| F-332 | MOYEN | complexity | vizier.py 701 lines, 11 near-identical wrappers | backend/shared/data_sources/vizier.py | - | 2026-03-17 | backlog-refactor |
+| F-333 | MOYEN | complexity | rules_service.py 517 lines monolithic | backend/modules/discovery_engine/rules_service.py | - | 2026-03-17 | backlog-refactor |
+| F-334 | MOYEN | complexity | poi_service.py 474 lines | backend/modules/discovery_engine/poi_service.py | - | 2026-03-17 | backlog-refactor |
+| F-335 | MOYEN | complexity | _cached_query 3-4 nesting levels | backend/shared/data_sources/vizier.py | - | 2026-03-17 | backlog-refactor |
+| F-336 | MOYEN | complexity | _check_threshold_recommendations 4 if-blocks | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog-refactor |
+| F-337 | MOYEN | complexity | generate_optimal_windows 3-4 nesting | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog-refactor |
+| F-313 | BAS | correctness | LIKE wildcards unescaped in user search | backend/modules/cosmic_queries/service.py | - | 2026-03-17 | backlog |
+| F-314 | BAS | correctness | Silent except in CZML altitude filter | backend/modules/globe_3d/service.py | - | 2026-03-17 | backlog |
+| F-315 | BAS | owasp | Login timing side-channel | backend/api/v1/auth.py | - | 2026-03-17 | backlog |
+| F-318 | BAS | endpoint | cancel-deletion missing rate limit | backend/api/v1/auth.py | - | 2026-03-17 | backlog |
+| F-319 | BAS | endpoint | job_id sans validation format | backend/api/v1/admin.py | - | 2026-03-17 | backlog |
+| F-320 | BAS | endpoint | Path params sans max_length | backend/modules/cosmic_queries/router.py | - | 2026-03-17 | backlog |
+| F-330 | BAS | dep | 23/24 deps sans upper bound | pyproject.toml | - | 2026-03-17 | backlog |
+| F-338 | BAS | complexity | get_assessment 2 normalization blocks similaires | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog |
+| F-339 | BAS | complexity | crossmatch_catalogs 3-level nesting | backend/shared/data_sources/vizier.py | - | 2026-03-17 | backlog |
+| F-340 | BAS | complexity | generate_trajectory_points 4-level nesting | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog |
+| F-343 | BAS | deadcode | useSystemStatus.ts export non utilise | frontend/src/core/layout/useSystemStatus.ts | - | 2026-03-17 | backlog |
+| F-344 | BAS | deadcode | usePOI export mort | frontend/src/modules/discovery-engine/api.ts | - | 2026-03-17 | backlog |
+| F-345 | BAS | deadcode | useDeletePOI export mort | frontend/src/modules/discovery-engine/api.ts | - | 2026-03-17 | backlog |
+| F-346 | BAS | deadcode | ParameterSlider barrel export inutilise | frontend/src/shared/components/index.ts | - | 2026-03-17 | backlog |
+| F-347 | BAS | deadcode | AladinStatus type jamais importe | frontend/src/modules/cosmic-queries/hooks/useAladinViewer.ts | - | 2026-03-17 | backlog |
+| F-348 | BAS | testquality | Test sans assertion explicite | backend/tests/unit/modules/discovery_engine/test_models.py | - | 2026-03-17 | backlog |
+| F-349 | BAS | testquality | Mock:assert ratio 8.0 | backend/tests/unit/modules/discovery_engine/test_discovery_service.py | - | 2026-03-17 | backlog |
+| F-350 | BAS | testquality | Mock:assert ratio 21.5 | backend/tests/unit/core/test_lifespan.py | - | 2026-03-17 | backlog |
+| F-355 | BAS | frontend | DiagramTab non-component export | frontend/src/modules/cosmic-queries/tabs/DiagramTab.tsx | - | 2026-03-17 | backlog |
+| F-322 | BAS | typesafety | as unknown sans justification | frontend/src/modules/globe-3d/components/CesiumGlobe.tsx | - | 2026-03-17 | backlog |
 
 ## Resolved
 |----|---------|-----------|-------------|----------|
+| F-316 | X-API-Key bypasses TierEnforcementMiddleware | bug-pipeline 2026-03-17 | test_regression_F316_* (5 tests) | 2026-03-17 |
+| F-323 | HighRiskObject TS type missing backend fields | bug-pipeline 2026-03-17 | tsc build | 2026-03-17 |
+| F-351 | RadiusDisplay useMemo recreated each render | bug-pipeline 2026-03-17 | vitest | 2026-03-17 |
+| F-354 | AnomaliesTab handleDetect stale closure | bug-pipeline 2026-03-17 | test_regression_F354_* | 2026-03-17 |
+| F-310 | LLM client factory silently swallows exceptions | bug-pipeline 2026-03-17 | test_regression_F310_* | 2026-03-17 |
+| F-311 | SpaceTrack fetch_all_objects 540s sequential | bug-pipeline 2026-03-17 | - | 2026-03-17 |
+| F-312 | Formula engine variable exponent bypass | bug-pipeline 2026-03-17 | - | 2026-03-17 |
+| F-352 | CrossmatchOptions constants break fast refresh | bug-pipeline 2026-03-17 | vitest | 2026-03-17 |
+| F-356 | ResultsTab ?? [] unstable array reference | bug-pipeline 2026-03-17 | vitest | 2026-03-17 |
+| F-357 | CesiumGlobe entity mutation via as never | bug-pipeline 2026-03-17 | vitest | 2026-03-17 |
 | F-268 | Return typed AssessmentHistoryResponse instead of raw dict | refactoring 2026-03-16 | - | 2026-03-16 |
 | F-269 | Return typed AssessmentDetailResponse instead of raw dict | refactoring 2026-03-16 | - | 2026-03-16 |
 | F-282 | Extract _build_anomaly_service factory in cosmic_queries router | refactoring 2026-03-16 | - | 2026-03-16 |

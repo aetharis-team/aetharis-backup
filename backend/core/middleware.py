@@ -9,6 +9,9 @@ import time
 import uuid
 from typing import TYPE_CHECKING, Any
 
+if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from jwt.exceptions import PyJWTError
@@ -113,11 +116,13 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         registry: ModuleRegistry,
         secret_key: str | None = None,
         usage_tracker: UsageTracker | None = None,
+        api_key_resolver: Callable[[str], Awaitable[tuple[str, str] | None]] | None = None,
     ) -> None:
         super().__init__(app)
         self._registry = registry
         self._secret_key = secret_key or get_settings().secret_key
         self._usage_tracker = usage_tracker
+        self._api_key_resolver = api_key_resolver
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         # Skip OPTIONS preflight
@@ -129,24 +134,31 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         if module_name is None:
             return await call_next(request)
 
-        # Decode JWT (without DB hit)
+        # Resolve auth context: JWT or API key
         auth_header = request.headers.get("authorization", "")
         if not auth_header.startswith("Bearer "):
-            return await call_next(request)
+            # Try API key resolution for tier/quota enforcement
+            api_key = request.headers.get("x-api-key")
+            if not api_key or not self._api_key_resolver:
+                return await call_next(request)
+            resolved = await self._api_key_resolver(api_key)
+            if resolved is None:
+                return await call_next(request)
+            role, user_id = resolved
+        else:
+            token = auth_header[7:]
+            try:
+                payload = decode_token(token, self._secret_key)
+            except PyJWTError:
+                return await call_next(request)
+            except Exception as exc:
+                logger.error(
+                    "Unexpected error decoding token in TierEnforcement: %s", type(exc).__name__
+                )
+                return self._json_response(500, {"detail": "Internal server error"})
 
-        token = auth_header[7:]
-        try:
-            payload = decode_token(token, self._secret_key)
-        except PyJWTError:
-            return await call_next(request)
-        except Exception as exc:
-            logger.error(
-                "Unexpected error decoding token in TierEnforcement: %s", type(exc).__name__
-            )
-            return self._json_response(500, {"detail": "Internal server error"})
-
-        role: str = payload.get("role", "user")
-        user_id: str = payload.get("user_id") or payload.get("sub", "")
+            role = payload.get("role", "user")
+            user_id = payload.get("user_id") or payload.get("sub", "")
 
         # Check module tier
         module = self._registry.get(module_name)
@@ -260,6 +272,47 @@ class RateLimitDep:
             raise HTTPException(status_code=429, detail="Rate limit exceeded")
 
 
+async def _resolve_api_key_for_tier(api_key: str) -> tuple[str, str] | None:
+    """Resolve an API key to (role, user_id) for tier enforcement.
+
+    Uses the lazy engine singleton from deps -- available after app startup.
+    Returns None if the key is invalid, expired, or DB is unreachable.
+    """
+    from datetime import UTC, datetime
+
+    from sqlalchemy import or_, select
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    from backend.core.deps import _get_engine
+    from backend.core.models import ApiKey, User
+    from backend.core.security import hash_api_key
+
+    try:
+        engine = _get_engine()
+        maker = async_sessionmaker(engine, expire_on_commit=False)
+        async with maker() as session:
+            now = datetime.now(UTC)
+            key_hash = hash_api_key(api_key)
+            result = await session.execute(
+                select(ApiKey).where(
+                    ApiKey.key_hash == key_hash,
+                    ApiKey.is_active.is_(True),
+                    or_(ApiKey.expires_at.is_(None), ApiKey.expires_at > now),
+                )
+            )
+            row = result.scalar_one_or_none()
+            if not row:
+                return None
+            user_result = await session.execute(select(User).where(User.id == row.user_id))
+            user = user_result.scalar_one_or_none()
+            if not user or not user.is_active:
+                return None
+            return (user.role, str(user.id))
+    except Exception:
+        logger.debug("API key resolution failed in TierEnforcement")
+        return None
+
+
 def install_middleware(
     app: FastAPI,
     *,
@@ -292,6 +345,7 @@ def install_middleware(
             TierEnforcementMiddleware,
             registry=registry,
             usage_tracker=usage_tracker,
+            api_key_resolver=_resolve_api_key_for_tier,
         )
 
     # Request logging (after tier enforcement, before request ID)

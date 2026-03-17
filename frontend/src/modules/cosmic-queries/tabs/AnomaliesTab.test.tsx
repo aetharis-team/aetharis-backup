@@ -107,6 +107,31 @@ describe("AnomaliesTab", () => {
     mockDetectMutation.isPending = false;
   });
 
+  it("calls updated onAnomalyResult after prop change (regression F-354)", async () => {
+    const mockResult = {
+      total_sources: 2, sources_with_anomalies: 1, total_anomalies: 1,
+      anomaly_rate: 50.0, top_anomalies: [], source_anomalies: {},
+    };
+    mockDetectMutation.mutate = vi.fn((_req, opts) => {
+      opts?.onSuccess?.(mockResult);
+    });
+    const firstCallback = vi.fn();
+    const secondCallback = vi.fn();
+    const Wrapper = createWrapper();
+    const { rerender } = render(
+      <Wrapper><AnomaliesTab data={mockData} onAnomalyResult={firstCallback} /></Wrapper>,
+    );
+    // Re-render with a new callback
+    rerender(
+      <Wrapper><AnomaliesTab data={mockData} onAnomalyResult={secondCallback} /></Wrapper>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /detect anomalies/i }));
+    // The NEW callback must be called, not the old one
+    expect(secondCallback).toHaveBeenCalledWith(mockResult);
+    expect(firstCallback).not.toHaveBeenCalled();
+  });
+
   it("shows toast on detect failure", async () => {
     const toastSpy = vi.spyOn(toast, "error");
     mockDetectMutation.mutate = vi.fn((_req, opts) => {
