@@ -448,7 +448,7 @@ class TestRegressionIssue19B:
         mock_session.rollback = AsyncMock()
 
         svc = DiscoveryService(db=mock_session, cache=MagicMock(), vizier=MagicMock())
-        svc._poi_svc.save_rule = AsyncMock(
+        svc._rule_repo.save_rule = AsyncMock(
             side_effect=IntegrityError("INSERT", {}, Exception("duplicate key"))
         )
 

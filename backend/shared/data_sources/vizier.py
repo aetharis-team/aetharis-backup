@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from functools import partial
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 import astropy.units as u
 import numpy as np
@@ -17,6 +17,11 @@ import pandas as pd
 from astropy.coordinates import SkyCoord, match_coordinates_sky
 from astroquery.simbad import Simbad
 from astroquery.vizier import Vizier
+
+from backend.shared.data_sources.vizier_catalogs import (
+    CATALOG_CONFIGS,
+    CATALOGS,
+)
 
 if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
@@ -30,89 +35,6 @@ CACHE_SOURCE = "vizier"
 DEFAULT_RADIUS_DEG = 0.1
 DEFAULT_ROW_LIMIT = 1000
 DEFAULT_CACHE_TTL = 86400  # 24h in seconds
-
-CATALOGS = {
-    "gaia": "I/355/gaiadr3",
-    "2mass": "II/246/out",
-    "sdss": "V/154/sdss16",
-    "allwise": "II/328/allwise",
-    "panstarrs": "II/349/ps1",
-    "hipparcos": "I/239/hip_main",
-    "apass": "II/336/apass9",
-    "galex": "II/335/galex_ais",
-    "rosat": "IX/10A/1rxs",
-}
-
-CATALOG_INFO: dict[str, dict[str, Any]] = {
-    "gaia": {
-        "name": "Gaia DR3",
-        "description": "ESA Gaia - positions, parallaxes, proper motions, photometry",
-        "bands": ["G", "BP", "RP"],
-        "wavelength": "optical",
-        "coverage": "all-sky",
-    },
-    "2mass": {
-        "name": "2MASS",
-        "description": "Two Micron All Sky Survey - near-infrared photometry",
-        "bands": ["J", "H", "K"],
-        "wavelength": "near-infrared (1.2-2.2 um)",
-        "coverage": "all-sky",
-    },
-    "sdss": {
-        "name": "SDSS DR16",
-        "description": "Sloan Digital Sky Survey - optical photometry",
-        "bands": ["u", "g", "r", "i", "z"],
-        "wavelength": "optical",
-        "coverage": "northern sky (14,555 sq deg)",
-    },
-    "allwise": {
-        "name": "AllWISE",
-        "description": "Wide-field Infrared Survey Explorer - mid-infrared",
-        "bands": ["W1", "W2", "W3", "W4"],
-        "wavelength": "mid-infrared (3.4-22 um)",
-        "coverage": "all-sky",
-    },
-    "panstarrs": {
-        "name": "Pan-STARRS DR1",
-        "description": "Panoramic Survey Telescope - optical photometry",
-        "bands": ["g", "r", "i", "z", "y"],
-        "wavelength": "optical",
-        "coverage": "dec > -30 deg",
-    },
-    "hipparcos": {
-        "name": "Hipparcos",
-        "description": "ESA Hipparcos - high precision astrometry for bright stars",
-        "bands": ["Hp", "BT", "VT"],
-        "wavelength": "optical",
-        "coverage": "all-sky (bright stars)",
-    },
-    "apass": {
-        "name": "APASS DR9",
-        "description": "AAVSO Photometric All-Sky Survey",
-        "bands": ["B", "V", "g", "r", "i"],
-        "wavelength": "optical",
-        "coverage": "all-sky",
-    },
-    "galex": {
-        "name": "GALEX AIS",
-        "description": "Galaxy Evolution Explorer - UV photometry",
-        "bands": ["FUV", "NUV"],
-        "wavelength": "ultraviolet",
-        "coverage": "all-sky",
-    },
-    "rosat": {
-        "name": "ROSAT",
-        "description": "ROSAT All-Sky Survey - X-ray sources",
-        "bands": ["X-ray"],
-        "wavelength": "X-ray",
-        "coverage": "all-sky",
-    },
-}
-
-
-def get_available_catalogs() -> dict[str, dict[str, Any]]:
-    """Return catalog metadata."""
-    return CATALOG_INFO
 
 
 class SimbadError(Exception):
@@ -133,6 +55,8 @@ class VizierSource:
     def _cache_key(self, catalog: str, ra: float, dec: float, radius: float, limit: int) -> str:
         return f"{catalog}:{ra}:{dec}:{radius}:{limit}"
 
+    # -- Caching ---------------------------------------------------------------
+
     async def _cached_query(
         self,
         catalog: str,
@@ -145,16 +69,22 @@ class VizierSource:
         """Execute a VizieR query with Redis caching and stale fallback."""
         key = self._cache_key(catalog, ra, dec, radius, limit)
 
-        # Check cache
         cached = await self._cache.get(CACHE_SOURCE, key)
         if cached is not None:
             return pd.DataFrame(cached)
 
-        # Mock data mode
         if self._use_mock_data:
             return _generate_mock_data(catalog, ra, dec, limit)
 
-        # Query VizieR (astroquery is sync, run in thread)
+        return await self._execute_and_cache(catalog, key, query_func)
+
+    async def _execute_and_cache(
+        self,
+        catalog: str,
+        key: str,
+        query_func: partial[pd.DataFrame],
+    ) -> pd.DataFrame:
+        """Run the VizieR query, cache on success, fall back to stale on error."""
         try:
             result = await self._query_vizier(query_func)
 
@@ -187,260 +117,6 @@ class VizierSource:
 
     # -- Catalog query methods ------------------------------------------------
 
-    # Per-catalog configuration: VizieR columns, rename mapping, and optional post-processing.
-    _CATALOG_CONFIGS: ClassVar[dict[str, dict[str, Any]]] = {
-        "gaia": {
-            "columns": [
-                "Source",
-                "RA_ICRS",
-                "DE_ICRS",
-                "Plx",
-                "e_Plx",
-                "pmRA",
-                "pmDE",
-                "Gmag",
-                "BPmag",
-                "RPmag",
-                "BP-RP",
-                "RV",
-                "Teff",
-                "logg",
-            ],
-            "rename": {
-                "Source": "source_id",
-                "RA_ICRS": "ra",
-                "DE_ICRS": "dec",
-                "Plx": "parallax",
-                "e_Plx": "parallax_error",
-                "pmRA": "pmra",
-                "pmDE": "pmdec",
-                "Gmag": "phot_g_mean_mag",
-                "BPmag": "phot_bp_mean_mag",
-                "RPmag": "phot_rp_mean_mag",
-                "BP-RP": "bp_rp",
-                "RV": "radial_velocity",
-                "Teff": "teff_gspphot",
-                "logg": "logg_gspphot",
-            },
-        },
-        "2mass": {
-            "columns": [
-                "RAJ2000",
-                "DEJ2000",
-                "Jmag",
-                "e_Jmag",
-                "Hmag",
-                "e_Hmag",
-                "Kmag",
-                "e_Kmag",
-                "2MASS",
-            ],
-            "rename": {
-                "RAJ2000": "ra",
-                "DEJ2000": "dec",
-                "Jmag": "j_mag",
-                "e_Jmag": "j_mag_err",
-                "Hmag": "h_mag",
-                "e_Hmag": "h_mag_err",
-                "Kmag": "k_mag",
-                "e_Kmag": "k_mag_err",
-                "2MASS": "tmass_id",
-            },
-        },
-        "sdss": {
-            "columns": [
-                "RA_ICRS",
-                "DE_ICRS",
-                "umag",
-                "gmag",
-                "rmag",
-                "imag",
-                "zmag",
-                "e_umag",
-                "e_gmag",
-                "e_rmag",
-                "e_imag",
-                "e_zmag",
-                "objID",
-            ],
-            "rename": {
-                "RA_ICRS": "ra",
-                "DE_ICRS": "dec",
-                "umag": "sdss_u",
-                "gmag": "sdss_g",
-                "rmag": "sdss_r",
-                "imag": "sdss_i",
-                "zmag": "sdss_z",
-                "e_umag": "sdss_u_err",
-                "e_gmag": "sdss_g_err",
-                "e_rmag": "sdss_r_err",
-                "e_imag": "sdss_i_err",
-                "e_zmag": "sdss_z_err",
-                "objID": "sdss_id",
-            },
-        },
-        "allwise": {
-            "columns": [
-                "AllWISE",
-                "RAJ2000",
-                "DEJ2000",
-                "W1mag",
-                "e_W1mag",
-                "W2mag",
-                "e_W2mag",
-                "W3mag",
-                "e_W3mag",
-                "W4mag",
-                "e_W4mag",
-                "Jmag",
-                "Hmag",
-                "Kmag",
-            ],
-            "rename": {
-                "AllWISE": "allwise_id",
-                "RAJ2000": "ra",
-                "DEJ2000": "dec",
-                "W1mag": "w1_mag",
-                "e_W1mag": "w1_mag_err",
-                "W2mag": "w2_mag",
-                "e_W2mag": "w2_mag_err",
-                "W3mag": "w3_mag",
-                "e_W3mag": "w3_mag_err",
-                "W4mag": "w4_mag",
-                "e_W4mag": "w4_mag_err",
-                "Jmag": "wise_j_mag",
-                "Hmag": "wise_h_mag",
-                "Kmag": "wise_k_mag",
-            },
-        },
-        "panstarrs": {
-            "columns": [
-                "objID",
-                "RAJ2000",
-                "DEJ2000",
-                "gmag",
-                "e_gmag",
-                "rmag",
-                "e_rmag",
-                "imag",
-                "e_imag",
-                "zmag",
-                "e_zmag",
-                "ymag",
-                "e_ymag",
-            ],
-            "rename": {
-                "objID": "ps1_id",
-                "RAJ2000": "ra",
-                "DEJ2000": "dec",
-                "gmag": "ps_g",
-                "e_gmag": "ps_g_err",
-                "rmag": "ps_r",
-                "e_rmag": "ps_r_err",
-                "imag": "ps_i",
-                "e_imag": "ps_i_err",
-                "zmag": "ps_z",
-                "e_zmag": "ps_z_err",
-                "ymag": "ps_y",
-                "e_ymag": "ps_y_err",
-            },
-        },
-        "galex": {
-            "columns": ["objID", "RAJ2000", "DEJ2000", "FUVmag", "e_FUVmag", "NUVmag", "e_NUVmag"],
-            "rename": {
-                "objID": "galex_id",
-                "RAJ2000": "ra",
-                "DEJ2000": "dec",
-                "FUVmag": "fuv_mag",
-                "e_FUVmag": "fuv_mag_err",
-                "NUVmag": "nuv_mag",
-                "e_NUVmag": "nuv_mag_err",
-            },
-        },
-        "apass": {
-            "columns": [
-                "recno",
-                "RAJ2000",
-                "DEJ2000",
-                "Bmag",
-                "e_Bmag",
-                "Vmag",
-                "e_Vmag",
-                "g'mag",
-                "e_g'mag",
-                "r'mag",
-                "e_r'mag",
-                "i'mag",
-                "e_i'mag",
-            ],
-            "rename": {
-                "recno": "apass_id",
-                "RAJ2000": "ra",
-                "DEJ2000": "dec",
-                "Bmag": "apass_b",
-                "e_Bmag": "apass_b_err",
-                "Vmag": "apass_v",
-                "e_Vmag": "apass_v_err",
-                "g'mag": "apass_g",
-                "e_g'mag": "apass_g_err",
-                "r'mag": "apass_r",
-                "e_r'mag": "apass_r_err",
-                "i'mag": "apass_i",
-                "e_i'mag": "apass_i_err",
-            },
-        },
-        "hipparcos": {
-            "columns": [
-                "HIP",
-                "RAhms",
-                "DEdms",
-                "RArad",
-                "DErad",
-                "Vmag",
-                "Plx",
-                "e_Plx",
-                "pmRA",
-                "pmDE",
-                "B-V",
-                "SpType",
-            ],
-            "rename": {
-                "HIP": "hip_id",
-                "RAhms": "ra_hms",
-                "DEdms": "dec_dms",
-                "Vmag": "hip_vmag",
-                "Plx": "hip_parallax",
-                "e_Plx": "hip_parallax_err",
-                "pmRA": "hip_pmra",
-                "pmDE": "hip_pmdec",
-                "B-V": "hip_bv",
-                "SpType": "spectral_type",
-            },
-            "post_process": "_post_process_hipparcos",
-        },
-        "rosat": {
-            "columns": ["1RXS", "RAJ2000", "DEJ2000", "Count", "e_Count", "HR1", "HR2", "Extent"],
-            "rename": {
-                "1RXS": "rosat_id",
-                "RAJ2000": "ra",
-                "DEJ2000": "dec",
-                "Count": "xray_count",
-                "e_Count": "xray_count_err",
-                "HR1": "hardness_ratio1",
-                "HR2": "hardness_ratio2",
-                "Extent": "extent",
-            },
-        },
-    }
-
-    @staticmethod
-    def _post_process_hipparcos(df: pd.DataFrame) -> pd.DataFrame:
-        """Convert Hipparcos RArad/DErad from radians to degrees."""
-        if "RArad" in df.columns and "DErad" in df.columns:
-            df["ra"] = np.degrees(df["RArad"])
-            df["dec"] = np.degrees(df["DErad"])
-        return df
-
     def _build_catalog_query(
         self,
         catalog_key: str,
@@ -450,10 +126,10 @@ class VizierSource:
         limit: int,
     ) -> partial[pd.DataFrame]:
         """Build a sync query function for the given catalog configuration."""
-        config = self._CATALOG_CONFIGS[catalog_key]
+        config = CATALOG_CONFIGS[catalog_key]
         columns = config["columns"]
         rename_map = config["rename"]
-        post_process_name = config.get("post_process")
+        post_fn = config.get("post_process")
         vizier_catalog = CATALOGS[catalog_key]
 
         def _impl() -> pd.DataFrame:
@@ -463,8 +139,7 @@ class VizierSource:
             if not result:
                 return pd.DataFrame()
             df = result[0].to_pandas()
-            if post_process_name:
-                post_fn = getattr(VizierSource, post_process_name)
+            if post_fn:
                 df = post_fn(df)
             df = df.rename(columns=rename_map)
             df["catalog"] = catalog_key
@@ -484,87 +159,6 @@ class VizierSource:
         query_func = self._build_catalog_query(catalog_key, ra, dec, radius_deg, limit)
         return await self._cached_query(catalog_key, query_func, ra, dec, radius_deg, limit)
 
-    async def query_gaia(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("gaia", ra, dec, radius_deg, limit)
-
-    async def query_2mass(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("2mass", ra, dec, radius_deg, limit)
-
-    async def query_sdss(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("sdss", ra, dec, radius_deg, limit)
-
-    async def query_allwise(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("allwise", ra, dec, radius_deg, limit)
-
-    async def query_panstarrs(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("panstarrs", ra, dec, radius_deg, limit)
-
-    async def query_galex(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("galex", ra, dec, radius_deg, limit)
-
-    async def query_apass(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("apass", ra, dec, radius_deg, limit)
-
-    async def query_hipparcos(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("hipparcos", ra, dec, radius_deg, limit)
-
-    async def query_rosat(
-        self,
-        ra: float,
-        dec: float,
-        radius_deg: float = DEFAULT_RADIUS_DEG,
-        limit: int = DEFAULT_ROW_LIMIT,
-    ) -> pd.DataFrame:
-        return await self._query_single_catalog("rosat", ra, dec, radius_deg, limit)
-
     # -- Routing / multi-catalog -----------------------------------------------
 
     async def query_catalog(
@@ -575,21 +169,10 @@ class VizierSource:
         radius_deg: float = DEFAULT_RADIUS_DEG,
         limit: int = DEFAULT_ROW_LIMIT,
     ) -> pd.DataFrame:
-        query_funcs = {
-            "gaia": self.query_gaia,
-            "2mass": self.query_2mass,
-            "sdss": self.query_sdss,
-            "allwise": self.query_allwise,
-            "panstarrs": self.query_panstarrs,
-            "galex": self.query_galex,
-            "apass": self.query_apass,
-            "hipparcos": self.query_hipparcos,
-            "rosat": self.query_rosat,
-        }
-        func = query_funcs.get(catalog_name.lower())
-        if func is None:
+        key = catalog_name.lower()
+        if key not in CATALOGS:
             return pd.DataFrame()
-        return await func(ra, dec, radius_deg, limit)
+        return await self._query_single_catalog(key, ra, dec, radius_deg, limit)
 
     async def query_multiple_catalogs(
         self,

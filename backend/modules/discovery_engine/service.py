@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.core.exceptions import ForbiddenError, NotFoundError, ServiceUnavailableError
 from backend.modules.discovery_engine.models import DiscoveryRule as RuleModel
 from backend.modules.discovery_engine.poi_service import POIService
+from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.rules_service import RulesService, get_preset_rules
 from backend.shared.anomaly_service import AnomalyService
 from backend.shared.formula_provider import FormulaProvider
@@ -48,6 +49,7 @@ class DiscoveryService:
         self._vizier = vizier
         self._llm = llm
         self._poi_svc = POIService(db)
+        self._rule_repo = RuleRepository(db)
 
     # -- Scan pipeline ---------------------------------------------------------
 
@@ -208,7 +210,7 @@ class DiscoveryService:
                 db_rule = await self._ensure_rule_in_db(item.rule_id, item.rule_name, user_id)
                 rule_id = db_rule.id
             else:
-                rule = await self._poi_svc.get_rule(rule_id)
+                rule = await self._rule_repo.get_rule(rule_id)
                 if rule and rule.user_id is not None and rule.user_id != user_id:
                     raise ForbiddenError("Not allowed to use this rule")
 
@@ -248,7 +250,7 @@ class DiscoveryService:
             {"field": c.field, "operator": c.operator, "value": c.value} for c in preset.conditions
         ]
         try:
-            return await self._poi_svc.save_rule(
+            return await self._rule_repo.save_rule(
                 name=rule_name,
                 conditions=conditions,
                 priority=preset.priority.value,

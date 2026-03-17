@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError, ServiceUnavailableError
 from backend.modules.discovery_engine.poi_service import POIService
+from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.schemas import (
     BatchCreateResponse,
     BatchPOICreate,
@@ -110,8 +111,8 @@ async def list_rules(
     db: AsyncSession = Depends(get_db),
 ) -> list[DiscoveryRuleResponse]:
     """List all rules (preset + custom)."""
-    svc = POIService(db)
-    db_rules = await svc.list_rules(user_id=user.id, limit=limit, offset=offset)
+    repo = RuleRepository(db)
+    db_rules = await repo.list_rules(user_id=user.id, limit=limit, offset=offset)
     return [DiscoveryRuleResponse.model_validate(r, from_attributes=True) for r in db_rules]
 
 
@@ -122,8 +123,8 @@ async def create_rule(
     db: AsyncSession = Depends(get_db),
 ) -> DiscoveryRuleResponse:
     """Create a custom discovery rule."""
-    svc = POIService(db)
-    rule = await svc.save_rule(
+    repo = RuleRepository(db)
+    rule = await repo.save_rule(
         user_id=user.id,
         name=body.name,
         description=body.description,
@@ -141,15 +142,15 @@ async def toggle_rule(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Toggle a rule's enabled state."""
-    svc = POIService(db)
-    rule = await svc.get_rule(rule_id)
+    repo = RuleRepository(db)
+    rule = await repo.get_rule(rule_id)
     if not rule:
         raise NotFoundError("Rule not found")
     if rule.user_id is None and user.role != "admin":
         raise NotFoundError("Rule not found")
     if rule.user_id is not None and rule.user_id != user.id:
         raise NotFoundError("Rule not found")
-    new_state = await svc.toggle_rule(rule_id)
+    new_state = await repo.toggle_rule(rule_id)
     return {"enabled": new_state}
 
 
@@ -161,15 +162,15 @@ async def update_rule(
     db: AsyncSession = Depends(get_db),
 ) -> DiscoveryRuleResponse:
     """Update a custom discovery rule (presets cannot be edited)."""
-    svc = POIService(db)
-    rule = await svc.get_rule(rule_id)
+    repo = RuleRepository(db)
+    rule = await repo.get_rule(rule_id)
     if not rule:
         raise NotFoundError("Rule not found")
     if rule.is_preset:
         raise HTTPException(status_code=403, detail="Preset rules cannot be edited")
     if rule.user_id != user.id:
         raise NotFoundError("Rule not found")
-    updated = await svc.update_rule(
+    updated = await repo.update_rule(
         rule_id,
         name=body.name,
         description=body.description,
@@ -188,13 +189,13 @@ async def delete_rule(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Delete a custom rule (presets cannot be deleted)."""
-    svc = POIService(db)
-    rule = await svc.get_rule(rule_id)
+    repo = RuleRepository(db)
+    rule = await repo.get_rule(rule_id)
     if not rule or rule.is_preset:
         raise NotFoundError("Rule not found or is a preset")
     if rule.user_id != user.id:
         raise NotFoundError("Rule not found or is a preset")
-    await svc.delete_rule(rule_id)
+    await repo.delete_rule(rule_id)
 
 
 # -- Scan --------------------------------------------------------------------
@@ -344,8 +345,9 @@ async def get_stats(
 ) -> POIStatsResponse:
     """Get discovery statistics."""
     svc = POIService(db)
+    repo = RuleRepository(db)
     stats = await svc.get_poi_stats(user.id)
-    rule_stats = await svc.get_rule_stats(user.id)
+    rule_stats = await repo.get_rule_stats(user.id)
     return POIStatsResponse(
         total=stats["total"],
         by_status=stats["by_status"],

@@ -12,7 +12,8 @@ from sqlalchemy import select
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.shared.data_sources.celestrak import fetch_all_categories
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
-from backend.shared.data_sources.vizier import CATALOGS, VizierSource
+from backend.shared.data_sources.vizier import VizierSource
+from backend.shared.data_sources.vizier_catalogs import CATALOGS
 
 if TYPE_CHECKING:
     from collections.abc import Callable

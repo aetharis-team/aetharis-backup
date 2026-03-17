@@ -12,9 +12,9 @@ from sqlalchemy import select
 from backend.core.config import get_settings
 from backend.core.exceptions import ConflictError, NotFoundError
 from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
-from backend.shared.data_sources.vizier import (
+from backend.shared.data_sources.vizier import crossmatch_catalogs
+from backend.shared.data_sources.vizier_catalogs import (
     CATALOGS,
-    crossmatch_catalogs,
     get_available_catalogs,
 )
 from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly

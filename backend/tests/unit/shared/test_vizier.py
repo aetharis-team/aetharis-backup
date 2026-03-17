@@ -11,11 +11,14 @@ from fakeredis.aioredis import FakeRedis
 
 from backend.shared.cache import RedisCache
 from backend.shared.data_sources.vizier import (
-    CATALOG_INFO,
-    CATALOGS,
     SimbadError,
     VizierSource,
     crossmatch_catalogs,
+)
+from backend.shared.data_sources.vizier_catalogs import (
+    CATALOG_CONFIGS,
+    CATALOG_INFO,
+    CATALOGS,
     get_available_catalogs,
 )
 
@@ -74,7 +77,7 @@ class TestCacheHitMiss:
         await vizier._cache.set("vizier", "gaia:180.0:45.0:0.1:1000", cached, ttl=3600)
 
         with patch.object(vizier, "_query_vizier") as mock_q:
-            result = await vizier.query_gaia(180.0, 45.0, 0.1, 1000)
+            result = await vizier.query_catalog("gaia", 180.0, 45.0, 0.1, 1000)
         assert isinstance(result, pd.DataFrame)
         assert len(result) == 1
         mock_q.assert_not_called()
@@ -82,7 +85,7 @@ class TestCacheHitMiss:
     async def test_cache_miss_calls_vizier(self, vizier: VizierSource) -> None:
         with patch.object(vizier, "_query_vizier") as mock_q:
             mock_q.return_value = pd.DataFrame({"ra": [180.0], "dec": [45.0]})
-            result = await vizier.query_gaia(180.0, 45.0)
+            result = await vizier.query_catalog("gaia", 180.0, 45.0)
         assert not result.empty
         mock_q.assert_called_once()
 
@@ -111,7 +114,7 @@ class TestQueryGaia:
                 "logg": [4.4],
             }
         )
-        result = await vizier.query_gaia(180.0, 45.0, 0.1, 100)
+        result = await vizier.query_catalog("gaia", 180.0, 45.0, 0.1, 100)
         assert "source_id" in result.columns
         assert "ra" in result.columns
         assert result.iloc[0]["catalog"] == "gaia"
@@ -119,7 +122,7 @@ class TestQueryGaia:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_gaia_empty(self, mock_vizier_cls, vizier: VizierSource) -> None:
         mock_vizier_cls.return_value.query_region.return_value = []
-        result = await vizier.query_gaia(180.0, 45.0)
+        result = await vizier.query_catalog("gaia", 180.0, 45.0)
         assert result.empty
 
 
@@ -139,7 +142,7 @@ class TestQuery2mass:
                 "2MASS": ["J12000000+4500000"],
             }
         )
-        result = await vizier.query_2mass(180.0, 45.0)
+        result = await vizier.query_catalog("2mass", 180.0, 45.0)
         assert "j_mag" in result.columns
         assert "tmass_id" in result.columns
         assert result.iloc[0]["catalog"] == "2mass"
@@ -165,7 +168,7 @@ class TestQuerySdss:
                 "objID": [1237648720693755904],
             }
         )
-        result = await vizier.query_sdss(180.0, 45.0)
+        result = await vizier.query_catalog("sdss", 180.0, 45.0)
         assert "sdss_g" in result.columns
         assert result.iloc[0]["catalog"] == "sdss"
 
@@ -191,7 +194,7 @@ class TestQueryAllwise:
                 "Kmag": [12.5],
             }
         )
-        result = await vizier.query_allwise(180.0, 45.0)
+        result = await vizier.query_catalog("allwise", 180.0, 45.0)
         assert "allwise_id" in result.columns
         assert "w1_mag" in result.columns
         assert result.iloc[0]["catalog"] == "allwise"
@@ -217,7 +220,7 @@ class TestQueryPanstarrs:
                 "e_ymag": [0.02],
             }
         )
-        result = await vizier.query_panstarrs(180.0, 45.0)
+        result = await vizier.query_catalog("panstarrs", 180.0, 45.0)
         assert "ps1_id" in result.columns
         assert result.iloc[0]["catalog"] == "panstarrs"
 
@@ -236,7 +239,7 @@ class TestQueryGalex:
                 "e_NUVmag": [0.08],
             }
         )
-        result = await vizier.query_galex(180.0, 45.0)
+        result = await vizier.query_catalog("galex", 180.0, 45.0)
         assert "fuv_mag" in result.columns
         assert result.iloc[0]["catalog"] == "galex"
 
@@ -261,7 +264,7 @@ class TestQueryApass:
                 "e_i'mag": [0.02],
             }
         )
-        result = await vizier.query_apass(180.0, 45.0)
+        result = await vizier.query_catalog("apass", 180.0, 45.0)
         assert "apass_b" in result.columns
         assert result.iloc[0]["catalog"] == "apass"
 
@@ -285,7 +288,7 @@ class TestQueryHipparcos:
                 "SpType": ["G2V"],
             }
         )
-        result = await vizier.query_hipparcos(180.0, 45.0)
+        result = await vizier.query_catalog("hipparcos", 180.0, 45.0)
         assert "hip_id" in result.columns
         assert abs(result.iloc[0]["ra"] - 180.0) < 0.01
         assert result.iloc[0]["catalog"] == "hipparcos"
@@ -306,7 +309,7 @@ class TestQueryRosat:
                 "Extent": [0],
             }
         )
-        result = await vizier.query_rosat(180.0, 45.0)
+        result = await vizier.query_catalog("rosat", 180.0, 45.0)
         assert "rosat_id" in result.columns
         assert "xray_count" in result.columns
         assert result.iloc[0]["catalog"] == "rosat"
@@ -335,7 +338,7 @@ class TestStaleCacheFallback:
         await vizier._cache._redis.set(raw_key, json.dumps(payload))
 
         mock_vizier_cls.return_value.query_region.side_effect = Exception("timeout")
-        result = await vizier.query_gaia(180.0, 45.0, 0.1, 1000)
+        result = await vizier.query_catalog("gaia", 180.0, 45.0, 0.1, 1000)
         assert len(result) == 1
         assert result.iloc[0]["source_id"] == "stale"
 
@@ -563,14 +566,14 @@ class TestNonConnectionErrorFallback:
         with patch.object(vizier, "_query_vizier") as mock_q:
             mock_q.side_effect = RuntimeError("parse error")
             with pytest.raises(ServiceUnavailableError, match="VizieR temporarily unavailable"):
-                await vizier.query_gaia(180.0, 45.0)
+                await vizier.query_catalog("gaia", 180.0, 45.0)
 
 
 class TestMockFallback:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_mock_mode_returns_data(self, mock_vizier_cls, cache: RedisCache) -> None:
         vizier = VizierSource(cache=cache, use_mock_data=True)
-        result = await vizier.query_gaia(180.0, 45.0)
+        result = await vizier.query_catalog("gaia", 180.0, 45.0)
         assert isinstance(result, pd.DataFrame)
         # VizieR should NOT have been called
         mock_vizier_cls.return_value.query_region.assert_not_called()
@@ -581,10 +584,10 @@ class TestRegressionF286SharedHelper:
 
     def test_catalog_configs_covers_all_catalogs(self):
         for key in CATALOGS:
-            assert key in VizierSource._CATALOG_CONFIGS, f"Missing config for {key}"
+            assert key in CATALOG_CONFIGS, f"Missing config for {key}"
 
     def test_catalog_configs_have_required_keys(self):
-        for key, config in VizierSource._CATALOG_CONFIGS.items():
+        for key, config in CATALOG_CONFIGS.items():
             assert "columns" in config, f"{key} missing columns"
             assert "rename" in config, f"{key} missing rename"
 
