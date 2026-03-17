@@ -13,7 +13,7 @@ from backend.core.middleware import TierEnforcementMiddleware
 from backend.core.models import User
 from backend.core.security import create_access_token
 
-SECRET = "test-secret-key-for-unit-tests"
+SECRET = "test-secret-key-for-unit-tests-ok"
 
 
 def _make_mock_registry() -> MagicMock:

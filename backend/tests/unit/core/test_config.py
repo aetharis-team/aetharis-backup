@@ -168,7 +168,7 @@ class TestSecretKeyValidation:
 
     def test_default_secret_key_ok_in_dev(self) -> None:
         settings = Settings(_env_file=None, app_env="development")
-        assert settings.secret_key == "dev-secret-change-in-production"
+        assert settings.secret_key == "dev-secret-change-in-production-ok"
 
     def test_default_secret_key_rejected_in_prod(self) -> None:
         with pytest.raises(ValueError):

@@ -10,7 +10,7 @@ from fakeredis.aioredis import FakeRedis
 from backend.core.security import create_access_token
 from backend.shared.cache import RedisCache
 
-SECRET = "test-secret-key"
+SECRET = "test-secret-key-at-least-32-chars!"
 
 
 @pytest.fixture

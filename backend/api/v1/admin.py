@@ -100,7 +100,7 @@ async def update_user_role(
     """Update a user's role (ADMIN only)."""
     if body.role not in [r.value for r in UserRole]:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Invalid role: {body.role}",
         )
 

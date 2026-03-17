@@ -17,7 +17,7 @@ from backend.core.security import (
     verify_password,
 )
 
-SECRET = "test-secret-key-for-unit-tests"
+SECRET = "test-secret-key-for-unit-tests-ok"
 
 
 class TestPasswordHashing:

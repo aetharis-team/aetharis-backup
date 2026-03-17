@@ -111,7 +111,7 @@ async def preview_formula(
     except Exception as exc:
         logger.warning("Formula evaluation error for %s: %s", formula_key, exc)
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Formula evaluation failed",
         ) from exc
 
@@ -159,7 +159,7 @@ async def update_formula(
         errors = engine.validate_expression(body.expression)
         if errors:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Invalid expression: {'; '.join(errors)}",
             )
 
