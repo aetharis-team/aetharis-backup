@@ -97,17 +97,19 @@ class TestPersistPoisCaching:
 # -- Batch create POIs (F-327) -----------------------------------------------
 
 
-def _build_svc() -> tuple[DiscoveryService, AsyncMock, MagicMock]:
-    """Build a DiscoveryService with mocked dependencies, return (svc, db, poi_svc)."""
+def _build_svc() -> tuple[DiscoveryService, AsyncMock, MagicMock, MagicMock]:
+    """Build a DiscoveryService with mocked dependencies, return (svc, db, poi_svc, rule_repo)."""
     db = AsyncMock()
     cache = MagicMock()
     vizier = MagicMock()
     svc = DiscoveryService(db=db, cache=cache, vizier=vizier)
     poi_svc = MagicMock()
     poi_svc.create_poi = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
-    poi_svc.get_rule = AsyncMock(return_value=None)
     svc._poi_svc = poi_svc
-    return svc, db, poi_svc
+    rule_repo = MagicMock()
+    rule_repo.get_rule = AsyncMock(return_value=None)
+    svc._rule_repo = rule_repo
+    return svc, db, poi_svc, rule_repo
 
 
 class TestBatchCreatePois:
@@ -116,23 +118,23 @@ class TestBatchCreatePois:
     @pytest.mark.asyncio
     async def test_batch_create_with_valid_uuid_rule_id(self):
         """UUID-format rule_id -> lookup via get_rule, ownership OK."""
-        svc, _db, poi_svc = _build_svc()
+        svc, _db, _poi_svc, rule_repo = _build_svc()
         rule_uuid = uuid.uuid4()
         user_id = uuid.uuid4()
         owned_rule = MagicMock(user_id=user_id)
-        poi_svc.get_rule = AsyncMock(return_value=owned_rule)
+        rule_repo.get_rule = AsyncMock(return_value=owned_rule)
 
         item = _make_batch_item(rule_id=str(rule_uuid))
         result = await svc.batch_create_pois(items=[item], user_id=user_id)
 
         assert result["created"] == 1
         assert result["failed"] == 0
-        poi_svc.get_rule.assert_awaited_once_with(rule_uuid)
+        rule_repo.get_rule.assert_awaited_once_with(rule_uuid)
 
     @pytest.mark.asyncio
     async def test_batch_create_with_short_rule_id(self):
         """Short rule_id (preset string) -> _ensure_rule_in_db path."""
-        svc, _db, _poi_svc = _build_svc()
+        svc, _db, _poi_svc, _rule_repo = _build_svc()
         user_id = uuid.uuid4()
         fake_rule = MagicMock(id=uuid.uuid4())
         svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
@@ -146,7 +148,7 @@ class TestBatchCreatePois:
     @pytest.mark.asyncio
     async def test_batch_create_invalid_uuid_fallback(self):
         """Long string that is NOT a valid UUID -> fallback to _ensure_rule_in_db."""
-        svc, _db, _poi_svc = _build_svc()
+        svc, _db, _poi_svc, _rule_repo = _build_svc()
         user_id = uuid.uuid4()
         fake_rule = MagicMock(id=uuid.uuid4())
         svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
@@ -160,12 +162,12 @@ class TestBatchCreatePois:
     @pytest.mark.asyncio
     async def test_batch_create_forbidden_rule(self):
         """Rule owned by another user -> ForbiddenError."""
-        svc, _db, poi_svc = _build_svc()
+        svc, _db, _poi_svc, rule_repo = _build_svc()
         user_id = uuid.uuid4()
         other_user = uuid.uuid4()
         rule_uuid = uuid.uuid4()
         foreign_rule = MagicMock(user_id=other_user)
-        poi_svc.get_rule = AsyncMock(return_value=foreign_rule)
+        rule_repo.get_rule = AsyncMock(return_value=foreign_rule)
 
         item = _make_batch_item(rule_id=str(rule_uuid))
         with pytest.raises(ForbiddenError):
@@ -174,7 +176,7 @@ class TestBatchCreatePois:
     @pytest.mark.asyncio
     async def test_batch_create_failure_rollback(self):
         """Exception in create_poi -> rollback + continue."""
-        svc, db, poi_svc = _build_svc()
+        svc, db, poi_svc, _rule_repo = _build_svc()
         user_id = uuid.uuid4()
         fake_rule = MagicMock(id=uuid.uuid4())
         svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
@@ -190,7 +192,7 @@ class TestBatchCreatePois:
     @pytest.mark.asyncio
     async def test_batch_create_partial_success(self):
         """3 items, 1 fails -> created=2, failed=1."""
-        svc, _db, poi_svc = _build_svc()
+        svc, _db, poi_svc, _rule_repo = _build_svc()
         user_id = uuid.uuid4()
         fake_rule = MagicMock(id=uuid.uuid4())
         svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)

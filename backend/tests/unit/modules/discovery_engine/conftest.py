@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from backend.core.config import get_settings
 from backend.core.models import User, UserRole
 from backend.core.security import create_access_token, hash_password
+from backend.modules.discovery_engine.models import DiscoveryRule
 from backend.shared.cache import RedisCache
 
 
@@ -83,3 +84,13 @@ def de_admin_headers(de_admin_user) -> dict[str, str]:
     settings = get_settings()
     token = create_access_token(de_admin_user.email, settings.secret_key)
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+async def db_rule(test_session: AsyncSession) -> DiscoveryRule:
+    """Create a rule in DB for POI FK references."""
+    rule = DiscoveryRule(name="test_rule", conditions=[], priority="medium")
+    test_session.add(rule)
+    await test_session.commit()
+    await test_session.refresh(rule)
+    return rule

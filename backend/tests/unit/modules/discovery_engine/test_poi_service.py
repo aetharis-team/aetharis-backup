@@ -1,4 +1,4 @@
-"""Tests for POIService -- CRUD, batch, filtering, stats, rules, external."""
+"""Tests for POIService -- CRUD, batch, filtering, stats, external."""
 
 import uuid
 from unittest.mock import patch
@@ -15,16 +15,6 @@ from backend.modules.discovery_engine.poi_service import POIService
 async def svc(test_session: AsyncSession) -> POIService:
     """POIService bound to test session."""
     return POIService(test_session)
-
-
-@pytest.fixture
-async def db_rule(test_session: AsyncSession) -> DiscoveryRule:
-    """Create a rule in DB for POI FK references."""
-    rule = DiscoveryRule(name="test_rule", conditions=[], priority="medium")
-    test_session.add(rule)
-    await test_session.commit()
-    await test_session.refresh(rule)
-    return rule
 
 
 # -- POI CRUD ---------------------------------------------------------------
@@ -354,72 +344,6 @@ class TestStats:
         assert stats["avg_score"] == 70.0
 
 
-# -- Rules DB CRUD ----------------------------------------------------------
-
-
-class TestRulesDB:
-    """Rules persistence in database."""
-
-    async def test_save_rule(self, svc: POIService, user_id: uuid.UUID):
-        rule = await svc.save_rule(
-            user_id=user_id,
-            name="custom_1",
-            conditions=[{"field": "bp_rp", "operator": ">", "value": 4.5}],
-            priority="high",
-            tags=["test"],
-        )
-        assert rule.id is not None
-        assert rule.name == "custom_1"
-
-    async def test_get_rule(self, svc: POIService, user_id: uuid.UUID):
-        rule = await svc.save_rule(
-            user_id=user_id,
-            name="r1",
-            conditions=[],
-            priority="medium",
-        )
-        fetched = await svc.get_rule(rule.id)
-        assert fetched is not None
-        assert fetched.name == "r1"
-
-    async def test_get_rule_not_found(self, svc: POIService):
-        assert await svc.get_rule(uuid.uuid4()) is None
-
-    async def test_list_rules(self, svc: POIService, user_id: uuid.UUID):
-        await svc.save_rule(user_id=user_id, name="r1", conditions=[])
-        await svc.save_rule(user_id=user_id, name="r2", conditions=[])
-        rules = await svc.list_rules(user_id=user_id)
-        assert len(rules) == 2
-
-    async def test_list_rules_includes_global(self, svc: POIService, user_id: uuid.UUID):
-        await svc.save_rule(user_id=None, name="global", conditions=[], is_preset=True)
-        await svc.save_rule(user_id=user_id, name="personal", conditions=[])
-        rules = await svc.list_rules(user_id=user_id)
-        assert len(rules) == 2
-
-    async def test_toggle_rule(self, svc: POIService, user_id: uuid.UUID):
-        rule = await svc.save_rule(user_id=user_id, name="r1", conditions=[])
-        new_state = await svc.toggle_rule(rule.id)
-        assert new_state is False
-        new_state = await svc.toggle_rule(rule.id)
-        assert new_state is True
-
-    async def test_toggle_not_found(self, svc: POIService):
-        assert await svc.toggle_rule(uuid.uuid4()) is None
-
-    async def test_delete_custom_rule(self, svc: POIService, user_id: uuid.UUID):
-        rule = await svc.save_rule(user_id=user_id, name="r1", conditions=[])
-        assert await svc.delete_rule(rule.id) is True
-        assert await svc.get_rule(rule.id) is None
-
-    async def test_delete_preset_blocked(self, svc: POIService):
-        rule = await svc.save_rule(name="preset", conditions=[], is_preset=True)
-        assert await svc.delete_rule(rule.id) is False
-
-    async def test_delete_not_found(self, svc: POIService):
-        assert await svc.delete_rule(uuid.uuid4()) is False
-
-
 # -- External POI + matching ------------------------------------------------
 
 
@@ -532,52 +456,3 @@ class TestExternalPOI:
         matches = await svc.get_matches_for_poi(poi.id)
         assert len(matches) == 1
         assert matches[0].external_poi.name == "M2"
-
-
-# -- Rule stats (F-328) -----------------------------------------------------
-
-
-class TestRuleStats:
-    """F-328: POIService.get_rule_stats aggregates rule counts."""
-
-    async def test_get_rule_stats_empty(self, svc: POIService, user_id: uuid.UUID):
-        stats = await svc.get_rule_stats(user_id)
-        assert stats["total"] == 0
-        assert stats["enabled"] == 0
-        assert stats["preset_count"] == 0
-        assert stats["custom_count"] == 0
-
-    async def test_get_rule_stats_with_data(self, svc: POIService, user_id: uuid.UUID):
-        """2 presets (1 enabled, 1 disabled) + 1 custom enabled."""
-        await svc.save_rule(name="preset_a", conditions=[], is_preset=True)
-        preset_b = await svc.save_rule(name="preset_b", conditions=[], is_preset=True)
-        await svc.toggle_rule(preset_b.id)  # disable
-        await svc.save_rule(user_id=user_id, name="custom_1", conditions=[])
-
-        stats = await svc.get_rule_stats(user_id)
-        assert stats["total"] == 3
-        assert stats["enabled"] == 2  # preset_a + custom_1
-        assert stats["preset_count"] == 2
-        assert stats["custom_count"] == 1
-
-
-# -- Regression: ISSUE-24-D list_rules pagination ----------------------------
-
-
-class TestRegressionISSUE24D:
-    """ISSUE-24-D: list_rules accepts limit/offset params."""
-
-    async def test_regression_ISSUE24D_list_rules_pagination(
-        self, svc: POIService, user_id: uuid.UUID
-    ):
-        """list_rules must respect limit/offset parameters."""
-        for i in range(5):
-            await svc.save_rule(user_id=user_id, name=f"rule_{i}", conditions=[])
-
-        page1 = await svc.list_rules(user_id=user_id, limit=2, offset=0)
-        page2 = await svc.list_rules(user_id=user_id, limit=2, offset=2)
-        all_rules = await svc.list_rules(user_id=user_id, limit=100, offset=0)
-
-        assert len(page1) == 2
-        assert len(page2) == 2
-        assert len(all_rules) == 5
