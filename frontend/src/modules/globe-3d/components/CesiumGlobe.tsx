@@ -110,10 +110,28 @@ export default function CesiumGlobe({
       };
       viewer.selectedEntityChanged.addEventListener(handleEntitySelect as never);
 
+      // Pause rendering when tab is hidden (CesiumGS #11989)
+      const handleVisibility = () => {
+        if (viewer.isDestroyed()) return;
+        if (document.visibilityState === "hidden") {
+          viewer.clock.shouldAnimate = false;
+        } else {
+          viewer.clock.shouldAnimate = true;
+          viewer.scene.requestRender();
+        }
+      };
+      document.addEventListener("visibilitychange", handleVisibility);
+
       cleanupFn = () => {
+        document.removeEventListener("visibilitychange", handleVisibility);
         if (!viewer.isDestroyed()) {
           viewer.camera.moveEnd.removeEventListener(handleCameraMoveEnd);
           viewer.selectedEntityChanged.removeEventListener(handleEntitySelect as never);
+          // Release WebGL context before Resium destroys viewer (CesiumGS #11533)
+          const gl =
+            viewer.canvas.getContext("webgl2") ??
+            viewer.canvas.getContext("webgl");
+          gl?.getExtension("WEBGL_lose_context")?.loseContext();
         }
       };
     };
@@ -134,6 +152,7 @@ export default function CesiumGlobe({
       if (entity.path) entity.path.show = new ConstantProperty(showOrbits);
       if (entity.label) entity.label.show = new ConstantProperty(showLabels);
     }
+    viewer.scene.requestRender();
   }, [showOrbits, showLabels, czmlData]);
 
   const defaultPosition = cameraPosition
@@ -159,7 +178,10 @@ export default function CesiumGlobe({
     <div data-testid="cesium-container" className="h-full w-full relative">
       <Viewer
         ref={viewerRef as React.RefObject<CesiumViewerRef & Record<string, unknown>>}
-        full
+        full={false}
+        style={{ width: "100%", height: "100%" }}
+        requestRenderMode
+        maximumRenderTimeChange={Infinity}
         timeline={false}
         animation={false}
         homeButton={false}
