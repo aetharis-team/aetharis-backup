@@ -3,6 +3,11 @@ import { render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 
+// Force no-token path so module-level override of fromWorldImagery executes
+vi.hoisted(() => {
+  import.meta.env.VITE_CESIUM_ION_TOKEN = "";
+});
+
 vi.mock("resium", () => ({
   Viewer: ({ children }: { children?: React.ReactNode }) => (
     <div data-testid="cesium-viewer">{children}</div>
