@@ -534,6 +534,33 @@ class TestExternalPOI:
         assert matches[0].external_poi.name == "M2"
 
 
+# -- Rule stats (F-328) -----------------------------------------------------
+
+
+class TestRuleStats:
+    """F-328: POIService.get_rule_stats aggregates rule counts."""
+
+    async def test_get_rule_stats_empty(self, svc: POIService, user_id: uuid.UUID):
+        stats = await svc.get_rule_stats(user_id)
+        assert stats["total"] == 0
+        assert stats["enabled"] == 0
+        assert stats["preset_count"] == 0
+        assert stats["custom_count"] == 0
+
+    async def test_get_rule_stats_with_data(self, svc: POIService, user_id: uuid.UUID):
+        """2 presets (1 enabled, 1 disabled) + 1 custom enabled."""
+        await svc.save_rule(name="preset_a", conditions=[], is_preset=True)
+        preset_b = await svc.save_rule(name="preset_b", conditions=[], is_preset=True)
+        await svc.toggle_rule(preset_b.id)  # disable
+        await svc.save_rule(user_id=user_id, name="custom_1", conditions=[])
+
+        stats = await svc.get_rule_stats(user_id)
+        assert stats["total"] == 3
+        assert stats["enabled"] == 2  # preset_a + custom_1
+        assert stats["preset_count"] == 2
+        assert stats["custom_count"] == 1
+
+
 # -- Regression: ISSUE-24-D list_rules pagination ----------------------------
 
 

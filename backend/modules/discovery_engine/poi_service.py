@@ -217,6 +217,19 @@ class POIService:
             "high_priority": high_priority,
         }
 
+    async def get_rule_stats(self, user_id: uuid_mod.UUID) -> dict[str, int]:
+        """Aggregate rule counts (total, enabled, preset, custom) for a user."""
+        rules = await self.list_rules(user_id=user_id)
+        preset_count = sum(1 for r in rules if r.is_preset)
+        custom_count = sum(1 for r in rules if not r.is_preset)
+        enabled_count = sum(1 for r in rules if r.enabled)
+        return {
+            "total": preset_count + custom_count,
+            "enabled": enabled_count,
+            "preset_count": preset_count,
+            "custom_count": custom_count,
+        }
+
     # -- Rules DB CRUD -------------------------------------------------------
 
     async def save_rule(
