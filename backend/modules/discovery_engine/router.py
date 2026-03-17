@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-import uuid
+import uuid  # noqa: TC003 -- FastAPI resolves path param types at runtime
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -286,43 +286,8 @@ async def batch_create_pois(
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Batch create POIs from external source (e.g. Cosmic Queries)."""
-    disc_svc = _build_discovery_service(db, cache)
-    poi_svc = POIService(db)
-    created = 0
-    failed = 0
-    for item in body.pois:
-        try:
-            rule_id = uuid.UUID(item.rule_id) if len(item.rule_id) > 10 else None
-        except (ValueError, AttributeError):
-            rule_id = None
-
-        if rule_id is None:
-            db_rule = await disc_svc._ensure_rule_in_db(item.rule_id, item.rule_name, user.id)
-            rule_id = db_rule.id
-        else:
-            rule = await poi_svc.get_rule(rule_id)
-            if rule and rule.user_id is not None and rule.user_id != user.id:
-                raise HTTPException(status_code=403, detail="Not allowed to use this rule")
-
-        try:
-            await poi_svc.create_poi(
-                user_id=user.id,
-                source_id=item.source_id,
-                rule_id=rule_id,
-                rule_name=item.rule_name,
-                score=item.score,
-                ra=item.ra,
-                dec=item.dec,
-                source_data=item.source_data,
-                anomalies=item.anomalies,
-            )
-            created += 1
-        except Exception:
-            await db.rollback()
-            logger.error("Failed to create POI %s: %s", item.source_id, item, exc_info=True)
-            failed += 1
-
-    return {"success": True, "created": created, "failed": failed}
+    svc = _build_discovery_service(db, cache)
+    return await svc.batch_create_pois(items=body.pois, user_id=user.id)
 
 
 @router.post("/pois/{poi_id}/status", response_model=StatusUpdateResponse)
@@ -380,19 +345,10 @@ async def get_stats(
     """Get discovery statistics."""
     svc = POIService(db)
     stats = await svc.get_poi_stats(user.id)
-    db_rules = await svc.list_rules(user_id=user.id)
-    preset_count = sum(1 for r in db_rules if r.is_preset)
-    custom_count = sum(1 for r in db_rules if not r.is_preset)
-
-    enabled_count = sum(1 for r in db_rules if r.enabled)
+    rule_stats = await svc.get_rule_stats(user.id)
     return POIStatsResponse(
         total=stats["total"],
         by_status=stats["by_status"],
         avg_score=stats["avg_score"],
-        rules={
-            "total": preset_count + custom_count,
-            "enabled": enabled_count,
-            "preset_count": preset_count,
-            "custom_count": custom_count,
-        },
+        rules=rule_stats,
     )

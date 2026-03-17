@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import logging
 import math
+import uuid
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from backend.core.exceptions import NotFoundError, ServiceUnavailableError
+from backend.core.exceptions import ForbiddenError, NotFoundError, ServiceUnavailableError
 from backend.modules.discovery_engine.models import DiscoveryRule as RuleModel
 from backend.modules.discovery_engine.poi_service import POIService
 from backend.modules.discovery_engine.rules_service import RulesService, get_preset_rules
@@ -18,11 +19,10 @@ from backend.shared.anomaly_service import AnomalyService
 from backend.shared.formula_provider import FormulaProvider
 
 if TYPE_CHECKING:
-    import uuid
-
     import pandas as pd
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from backend.modules.discovery_engine.schemas import BatchPOIItem
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
     from backend.shared.llm.client import LLMClient
@@ -183,6 +183,54 @@ class DiscoveryService:
                 await self._db.rollback()
                 logger.error("Failed to create POI %s: %s", pr.source_id, pr, exc_info=True)
         return created
+
+    async def batch_create_pois(
+        self,
+        *,
+        items: list[BatchPOIItem],
+        user_id: uuid.UUID,
+    ) -> dict[str, Any]:
+        """Create POIs from batch input, resolving rule IDs heuristically.
+
+        Short rule_id strings are treated as preset identifiers and looked up
+        via _ensure_rule_in_db.  Longer strings are parsed as UUIDs; if parsing
+        fails the preset path is used as a fallback.
+        """
+        created = 0
+        failed = 0
+        for item in items:
+            try:
+                rule_id = uuid.UUID(item.rule_id) if len(item.rule_id) > 10 else None
+            except (ValueError, AttributeError):
+                rule_id = None
+
+            if rule_id is None:
+                db_rule = await self._ensure_rule_in_db(item.rule_id, item.rule_name, user_id)
+                rule_id = db_rule.id
+            else:
+                rule = await self._poi_svc.get_rule(rule_id)
+                if rule and rule.user_id is not None and rule.user_id != user_id:
+                    raise ForbiddenError("Not allowed to use this rule")
+
+            try:
+                await self._poi_svc.create_poi(
+                    user_id=user_id,
+                    source_id=item.source_id,
+                    rule_id=rule_id,
+                    rule_name=item.rule_name,
+                    score=item.score,
+                    ra=item.ra,
+                    dec=item.dec,
+                    source_data=item.source_data,
+                    anomalies=item.anomalies,
+                )
+                created += 1
+            except Exception:
+                await self._db.rollback()
+                logger.error("Failed to create POI %s: %s", item.source_id, item, exc_info=True)
+                failed += 1
+
+        return {"success": True, "created": created, "failed": failed}
 
     async def _ensure_rule_in_db(self, preset_id: str, rule_name: str, _user_id: uuid.UUID) -> Any:
         result = await self._db.execute(

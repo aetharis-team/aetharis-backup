@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from backend.core.exceptions import ForbiddenError
+from backend.modules.discovery_engine.schemas import BatchPOIItem
 from backend.modules.discovery_engine.service import DiscoveryService
 
 
@@ -22,6 +25,22 @@ def _make_poi_result(source_id: str, rule_id: str, rule_name: str):
         source_data={"mag": 15.0},
         anomalies=[],
     )
+
+
+def _make_batch_item(**overrides) -> BatchPOIItem:
+    """Create a BatchPOIItem with sensible defaults."""
+    defaults = {
+        "source_id": "Gaia DR3 999",
+        "ra": 180.0,
+        "dec": 45.0,
+        "rule_id": "high_pm",
+        "rule_name": "High Proper Motion",
+        "score": 75.0,
+        "source_data": {"mag": 14.5},
+        "anomalies": [],
+    }
+    defaults.update(overrides)
+    return BatchPOIItem(**defaults)
 
 
 class TestPersistPoisCaching:
@@ -73,3 +92,122 @@ class TestPersistPoisCaching:
         await svc._persist_pois(pois, uuid.uuid4(), "test-region")
 
         assert svc._ensure_rule_in_db.await_count == 3
+
+
+# -- Batch create POIs (F-327) -----------------------------------------------
+
+
+def _build_svc() -> tuple[DiscoveryService, AsyncMock, MagicMock]:
+    """Build a DiscoveryService with mocked dependencies, return (svc, db, poi_svc)."""
+    db = AsyncMock()
+    cache = MagicMock()
+    vizier = MagicMock()
+    svc = DiscoveryService(db=db, cache=cache, vizier=vizier)
+    poi_svc = MagicMock()
+    poi_svc.create_poi = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
+    poi_svc.get_rule = AsyncMock(return_value=None)
+    svc._poi_svc = poi_svc
+    return svc, db, poi_svc
+
+
+class TestBatchCreatePois:
+    """F-327: DiscoveryService.batch_create_pois business logic."""
+
+    @pytest.mark.asyncio
+    async def test_batch_create_with_valid_uuid_rule_id(self):
+        """UUID-format rule_id -> lookup via get_rule, ownership OK."""
+        svc, _db, poi_svc = _build_svc()
+        rule_uuid = uuid.uuid4()
+        user_id = uuid.uuid4()
+        owned_rule = MagicMock(user_id=user_id)
+        poi_svc.get_rule = AsyncMock(return_value=owned_rule)
+
+        item = _make_batch_item(rule_id=str(rule_uuid))
+        result = await svc.batch_create_pois(items=[item], user_id=user_id)
+
+        assert result["created"] == 1
+        assert result["failed"] == 0
+        poi_svc.get_rule.assert_awaited_once_with(rule_uuid)
+
+    @pytest.mark.asyncio
+    async def test_batch_create_with_short_rule_id(self):
+        """Short rule_id (preset string) -> _ensure_rule_in_db path."""
+        svc, _db, _poi_svc = _build_svc()
+        user_id = uuid.uuid4()
+        fake_rule = MagicMock(id=uuid.uuid4())
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+
+        item = _make_batch_item(rule_id="high_pm", rule_name="High PM")
+        result = await svc.batch_create_pois(items=[item], user_id=user_id)
+
+        assert result["created"] == 1
+        svc._ensure_rule_in_db.assert_awaited_once_with("high_pm", "High PM", user_id)
+
+    @pytest.mark.asyncio
+    async def test_batch_create_invalid_uuid_fallback(self):
+        """Long string that is NOT a valid UUID -> fallback to _ensure_rule_in_db."""
+        svc, _db, _poi_svc = _build_svc()
+        user_id = uuid.uuid4()
+        fake_rule = MagicMock(id=uuid.uuid4())
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+
+        item = _make_batch_item(rule_id="not-a-valid-uuid-string")
+        result = await svc.batch_create_pois(items=[item], user_id=user_id)
+
+        assert result["created"] == 1
+        svc._ensure_rule_in_db.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_batch_create_forbidden_rule(self):
+        """Rule owned by another user -> ForbiddenError."""
+        svc, _db, poi_svc = _build_svc()
+        user_id = uuid.uuid4()
+        other_user = uuid.uuid4()
+        rule_uuid = uuid.uuid4()
+        foreign_rule = MagicMock(user_id=other_user)
+        poi_svc.get_rule = AsyncMock(return_value=foreign_rule)
+
+        item = _make_batch_item(rule_id=str(rule_uuid))
+        with pytest.raises(ForbiddenError):
+            await svc.batch_create_pois(items=[item], user_id=user_id)
+
+    @pytest.mark.asyncio
+    async def test_batch_create_failure_rollback(self):
+        """Exception in create_poi -> rollback + continue."""
+        svc, db, poi_svc = _build_svc()
+        user_id = uuid.uuid4()
+        fake_rule = MagicMock(id=uuid.uuid4())
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+        poi_svc.create_poi = AsyncMock(side_effect=RuntimeError("db boom"))
+
+        item = _make_batch_item()
+        result = await svc.batch_create_pois(items=[item], user_id=user_id)
+
+        assert result["created"] == 0
+        assert result["failed"] == 1
+        db.rollback.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_batch_create_partial_success(self):
+        """3 items, 1 fails -> created=2, failed=1."""
+        svc, _db, poi_svc = _build_svc()
+        user_id = uuid.uuid4()
+        fake_rule = MagicMock(id=uuid.uuid4())
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+
+        call_count = 0
+
+        async def _create_poi_side_effect(**kwargs):
+            nonlocal call_count
+            call_count += 1
+            if call_count == 2:
+                raise RuntimeError("boom")
+            return MagicMock(id=uuid.uuid4())
+
+        poi_svc.create_poi = AsyncMock(side_effect=_create_poi_side_effect)
+
+        items = [_make_batch_item(source_id=f"src-{i}") for i in range(3)]
+        result = await svc.batch_create_pois(items=items, user_id=user_id)
+
+        assert result["created"] == 2
+        assert result["failed"] == 1
