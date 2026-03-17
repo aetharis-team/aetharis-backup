@@ -413,6 +413,53 @@ class TestGenerateOptimalWindows:
         assert len(scores) > 1  # Not all identical
 
 
+# -- TestCategorizeWindowRisk / TestFormatDayLabel (extracted helpers) ---------
+
+
+class TestCategorizeWindowRisk:
+    """Unit tests for _categorize_window_risk helper (F-337)."""
+
+    def test_optimal(self):
+        from backend.modules.launch_risk.risk_calculator import _categorize_window_risk
+
+        assert _categorize_window_risk(8.0, 10.0) == "optimal"  # 8 < 10*0.85
+
+    def test_preferred(self):
+        from backend.modules.launch_risk.risk_calculator import _categorize_window_risk
+
+        assert _categorize_window_risk(9.0, 10.0) == "preferred"  # 8.5 <= 9 < 10
+
+    def test_acceptable(self):
+        from backend.modules.launch_risk.risk_calculator import _categorize_window_risk
+
+        assert _categorize_window_risk(11.0, 10.0) == "acceptable"  # 10 <= 11 < 11.5
+
+    def test_elevated(self):
+        from backend.modules.launch_risk.risk_calculator import _categorize_window_risk
+
+        assert _categorize_window_risk(12.0, 10.0) == "elevated"  # 12 >= 11.5
+
+
+class TestFormatDayLabel:
+    """Unit tests for _format_day_label helper (F-337)."""
+
+    def test_today(self):
+        from backend.modules.launch_risk.risk_calculator import _format_day_label
+
+        assert _format_day_label(0) == "Today"
+
+    def test_tomorrow(self):
+        from backend.modules.launch_risk.risk_calculator import _format_day_label
+
+        assert _format_day_label(1) == "Tomorrow"
+
+    def test_day_n(self):
+        from backend.modules.launch_risk.risk_calculator import _format_day_label
+
+        assert _format_day_label(2) == "Day 3"
+        assert _format_day_label(5) == "Day 6"
+
+
 # -- TestAssessLaunchRisk (Integration) --------------------------------------
 
 
@@ -623,7 +670,7 @@ class TestSaveAssessment:
 class TestGetTleByCategory:
     """Service-level TLE fetching."""
 
-    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.orbital_data.fetch_tle", new_callable=AsyncMock)
     async def test_success(self, mock_fetch):
         mock_sat = MagicMock()
         mock_sat.to_dict.return_value = {"name": "ISS", "norad_id": 25544}
@@ -635,7 +682,7 @@ class TestGetTleByCategory:
         assert result["count"] == 1
         assert result["satellites"] == [{"name": "ISS", "norad_id": 25544}]
 
-    @patch("backend.modules.launch_risk.service.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.orbital_data.fetch_tle", new_callable=AsyncMock)
     async def test_error_raises_service_unavailable(self, mock_fetch):
         from backend.core.exceptions import ServiceUnavailableError
 
@@ -651,7 +698,7 @@ class TestGetTleByCategory:
 class TestGetSpaceTrackStatus:
     """Service-level SpaceTrack status."""
 
-    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
     def test_configured(self, mock_cls):
         mock_client = MagicMock()
         mock_client.is_configured.return_value = True
@@ -661,7 +708,7 @@ class TestGetSpaceTrackStatus:
         result = svc.get_spacetrack_status()
         assert result == {"available": True}
 
-    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
     def test_not_configured(self, mock_cls):
         mock_client = MagicMock()
         mock_client.is_configured.return_value = False
@@ -671,7 +718,7 @@ class TestGetSpaceTrackStatus:
         result = svc.get_spacetrack_status()
         assert result == {"available": False}
 
-    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
     def test_exception_returns_unavailable(self, mock_cls):
         mock_cls.side_effect = Exception("Init failed")
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
@@ -685,7 +732,7 @@ class TestGetSpaceTrackStatus:
 class TestGetSpaceTrackObjects:
     """Service-level SpaceTrack object fetching."""
 
-    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
     async def test_success(self, mock_cls):
         mock_obj = MagicMock()
         mock_obj.to_dict.return_value = {"name": "OBJ", "norad_id": 12345}
@@ -699,7 +746,7 @@ class TestGetSpaceTrackObjects:
         assert result["count"] == 1
         assert result["objects"] == [{"name": "OBJ", "norad_id": 12345}]
 
-    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
     async def test_not_configured_raises(self, mock_cls):
         from backend.core.exceptions import ServiceUnavailableError
 
@@ -711,7 +758,7 @@ class TestGetSpaceTrackObjects:
         with pytest.raises(ServiceUnavailableError):
             await svc.get_spacetrack_objects()
 
-    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
     async def test_fetch_error_raises(self, mock_cls):
         from backend.core.exceptions import ServiceUnavailableError
 
@@ -750,7 +797,7 @@ class TestLoadFormulas:
 class TestGetDataSourcesStatus:
     """Service-level data sources status."""
 
-    @patch("backend.modules.launch_risk.service.SpaceTrackClient")
+    @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
     def test_returns_both_sources(self, mock_cls):
         mock_client = MagicMock()
         mock_client.is_configured.return_value = True
