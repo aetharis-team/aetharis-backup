@@ -3,6 +3,7 @@
 import pandas as pd
 import pytest
 
+from backend.modules.discovery_engine.rule_evaluator import RuleEvaluator
 from backend.modules.discovery_engine.rules_service import (
     DiscoveryRule,
     POIResult,
@@ -264,48 +265,48 @@ class TestEnrichment:
     """Source enrichment with computed fields."""
 
     def test_pm_total_computed(self):
-        svc = RulesService()
-        enriched = svc._enrich_source({"pmra": 3, "pmdec": 4})
+        ev = RuleEvaluator()
+        enriched = ev.enrich_source({"pmra": 3, "pmdec": 4})
         assert enriched["_pm_total"] == pytest.approx(5.0)
 
     def test_pm_total_zero_when_missing(self):
-        svc = RulesService()
-        enriched = svc._enrich_source({})
+        ev = RuleEvaluator()
+        enriched = ev.enrich_source({})
         assert enriched["_pm_total"] == 0.0
 
     def test_photometric_sigma_from_anomalies(self):
-        svc = RulesService()
+        ev = RuleEvaluator()
         anomalies = [
             {"anomaly_type": "photometric", "sigma": 3.0},
             {"anomaly_type": "photometric", "sigma": 7.0},
             {"anomaly_type": "color", "sigma": 10.0},
         ]
-        enriched = svc._enrich_source({}, anomalies)
+        enriched = ev.enrich_source({}, anomalies)
         assert enriched["_photometric_sigma"] == 7.0
 
     def test_photometric_sigma_zero_no_anomalies(self):
-        svc = RulesService()
-        enriched = svc._enrich_source({})
+        ev = RuleEvaluator()
+        enriched = ev.enrich_source({})
         assert enriched["_photometric_sigma"] == 0.0
 
     def test_color_outlier_blue(self):
-        svc = RulesService()
-        enriched = svc._enrich_source({"bp_rp": -1.0})
+        ev = RuleEvaluator()
+        enriched = ev.enrich_source({"bp_rp": -1.0})
         assert enriched["_color_outlier"] is True
 
     def test_color_outlier_red(self):
-        svc = RulesService()
-        enriched = svc._enrich_source({"bp_rp": 6.0})
+        ev = RuleEvaluator()
+        enriched = ev.enrich_source({"bp_rp": 6.0})
         assert enriched["_color_outlier"] is True
 
     def test_color_normal(self):
-        svc = RulesService()
-        enriched = svc._enrich_source({"bp_rp": 1.5})
+        ev = RuleEvaluator()
+        enriched = ev.enrich_source({"bp_rp": 1.5})
         assert enriched["_color_outlier"] is False
 
     def test_color_outlier_missing_bp_rp(self):
-        svc = RulesService()
-        enriched = svc._enrich_source({})
+        ev = RuleEvaluator()
+        enriched = ev.enrich_source({})
         assert enriched["_color_outlier"] is False
 
 
@@ -316,9 +317,9 @@ class TestOperators:
     """Individual operator checks."""
 
     def _check(self, operator, value, source_val):
-        svc = RulesService(rules=[])
+        ev = RuleEvaluator()
         cond = RuleCondition(field="x", operator=operator, value=value)
-        return svc._evaluate_condition(cond, {"x": source_val})
+        return ev.evaluate_condition(cond, {"x": source_val})
 
     def test_gt(self):
         matched, sigma = self._check(">", 10, 15)
@@ -348,9 +349,9 @@ class TestOperators:
         assert sigma == 3.0
 
     def test_eq_bool(self):
-        svc = RulesService(rules=[])
+        ev = RuleEvaluator()
         cond = RuleCondition(field="x", operator="==", value=True)
-        matched, _ = svc._evaluate_condition(cond, {"x": True})
+        matched, _ = ev.evaluate_condition(cond, {"x": True})
         assert matched is True
 
     def test_neq(self):
@@ -542,19 +543,19 @@ class TestEdgeCases:
     """Edge cases and type conversions."""
 
     def test_nan_value_treated_as_null(self):
-        svc = RulesService(rules=[])
+        ev = RuleEvaluator()
         cond = RuleCondition(field="x", operator=">", value=5)
-        matched, _ = svc._evaluate_condition(cond, {"x": float("nan")})
+        matched, _ = ev.evaluate_condition(cond, {"x": float("nan")})
         assert matched is False
 
     def test_string_numeric_value(self):
-        svc = RulesService(rules=[])
+        ev = RuleEvaluator()
         cond = RuleCondition(field="x", operator=">", value=5)
-        matched, _ = svc._evaluate_condition(cond, {"x": "10"})
+        matched, _ = ev.evaluate_condition(cond, {"x": "10"})
         assert matched is True
 
     def test_catalog_prefix(self):
-        svc = RulesService(rules=[])
+        ev = RuleEvaluator()
         cond = RuleCondition(field="mag", operator=">", value=10, catalog="sdss")
-        matched, _ = svc._evaluate_condition(cond, {"sdss_mag": 15})
+        matched, _ = ev.evaluate_condition(cond, {"sdss_mag": 15})
         assert matched is True
