@@ -1,0 +1,181 @@
+"""Orbital data fetching and filtering -- I/O layer for launch risk.
+
+Extracted from RiskService (F-329, F-331).
+Handles SGP4 propagation, TLE fetching, SpaceTrack integration.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from typing import TYPE_CHECKING, Any
+
+from sgp4.api import WGS84, Satrec
+
+from backend.core.exceptions import ServiceUnavailableError
+from backend.modules.launch_risk.risk_calculator import detect_object_type
+from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
+from backend.shared.data_sources.spacetrack import SpaceTrackClient
+from backend.shared.orbital.calculations import get_altitude_from_tle
+from backend.shared.orbital.propagator import datetime_to_jd, teme_to_geodetic
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+    from backend.shared.cache import RedisCache
+
+logger = logging.getLogger(__name__)
+
+
+class OrbitalDataService:
+    """Fetch and filter orbital data (SGP4, TLE, SpaceTrack)."""
+
+    def __init__(self, db: AsyncSession, cache: RedisCache) -> None:
+        self._db = db
+        self._cache = cache
+
+    # -- SGP4 propagation -----------------------------------------------------
+
+    @staticmethod
+    def get_satellite_position(
+        tle1: str, tle2: str, dt: datetime
+    ) -> tuple[float, float, float] | None:
+        """Propagate TLE to get (lat, lon, alt_km) at a given time via SGP4."""
+        try:
+            sat = Satrec.twoline2rv(tle1, tle2, WGS84)
+            jd, fr = datetime_to_jd(dt)
+            e, r, _v = sat.sgp4(jd, fr)
+            if e != 0:
+                return None
+            return teme_to_geodetic(r, dt)
+        except Exception:
+            return None
+
+    # -- TLE fetch + filter ---------------------------------------------------
+
+    async def fetch_and_filter_orbital_data(
+        self,
+        orbit_details: dict[str, Any],
+        launch_dt: datetime,
+        *,
+        limit: int = 200,
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        """Fetch TLE data and filter/propagate to the target altitude band.
+
+        Returns (space_objects, data_warnings).
+        """
+        data_warnings: list[str] = []
+        try:
+            satellites = await fetch_tle(self._cache, category="active", limit=limit)
+            if not satellites:
+                data_warnings.append(
+                    "TLE data unavailable: no satellite data returned from Celestrak"
+                )
+                return [], data_warnings
+
+            f_alt_min = orbit_details["alt_min"]
+            f_alt_max = orbit_details["alt_max"]
+
+            def _propagate_all() -> list[dict[str, Any]]:
+                results: list[dict[str, Any]] = []
+                for sat in satellites:
+                    pos = OrbitalDataService.get_satellite_position(
+                        sat.tle_line1, sat.tle_line2, launch_dt
+                    )
+                    if pos is None:
+                        continue
+                    lat, lon, alt_km = pos
+                    if (f_alt_min - 150) <= alt_km <= (f_alt_max + 150):
+                        obj = sat.to_dict()
+                        obj["alt_km"] = round(alt_km, 1)
+                        obj["lat"] = round(lat, 4)
+                        obj["lon"] = round(lon, 4)
+                        obj["object_type"] = detect_object_type(sat.name)
+                        results.append(obj)
+                return results
+
+            loop = asyncio.get_running_loop()
+            space_objects = await loop.run_in_executor(None, _propagate_all)
+            return space_objects, data_warnings
+        except Exception as exc:
+            logger.warning("Failed to fetch/propagate TLE data for risk assessment: %s", exc)
+            data_warnings.append(f"TLE data unavailable: {exc}")
+            return [], data_warnings
+
+    async def filter_orbital_objects(
+        self,
+        *,
+        alt_min: float,
+        alt_max: float,
+        limit: int = 200,
+    ) -> list[dict[str, Any]]:
+        """Fetch and filter objects by altitude (for orbital-data endpoint)."""
+        try:
+            satellites = await fetch_tle(self._cache, category="active", limit=limit)
+        except Exception as exc:
+            logger.error("Failed to fetch TLE data: %s", exc)
+            return []
+
+        filtered: list[dict[str, Any]] = []
+        for sat in satellites:
+            alt = get_altitude_from_tle(sat.tle_line2)
+            if alt is not None and alt_min <= alt <= alt_max:
+                obj = sat.to_dict()
+                obj["alt_km"] = round(alt, 1)
+                obj["object_type"] = detect_object_type(sat.name)
+                filtered.append(obj)
+        return filtered
+
+    # -- TLE categories -------------------------------------------------------
+
+    async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
+        """Fetch TLE satellite data for a category via Celestrak."""
+        try:
+            satellites = await fetch_tle(self._cache, category=category, limit=limit)
+        except Exception as exc:
+            logger.error("Failed to fetch TLE data for %s: %s", category, exc)
+            raise ServiceUnavailableError("TLE data temporarily unavailable") from exc
+        return {
+            "category": category,
+            "count": len(satellites),
+            "satellites": [s.to_dict() for s in satellites],
+        }
+
+    # -- SpaceTrack -----------------------------------------------------------
+
+    def get_spacetrack_status(self) -> dict[str, Any]:
+        """Check SpaceTrack API availability."""
+        try:
+            client = SpaceTrackClient(cache=self._cache)
+            return {"available": client.is_configured()}
+        except Exception:
+            return {"available": False}
+
+    async def get_spacetrack_objects(self, *, limit: int = 200) -> dict[str, Any]:
+        """Fetch tracked objects from SpaceTrack."""
+        client = SpaceTrackClient(cache=self._cache)
+        if not client.is_configured():
+            raise ServiceUnavailableError("SpaceTrack API not configured")
+        try:
+            objects = await client.fetch_all_objects(limit_per_type=limit)
+        except Exception as exc:
+            logger.error("Failed to fetch SpaceTrack objects: %s", exc)
+            raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
+        return {"count": len(objects), "objects": [o.to_dict() for o in objects]}
+
+    # -- Data sources status --------------------------------------------------
+
+    def get_data_sources_status(self) -> dict[str, dict[str, Any]]:
+        """Status of all external data sources."""
+        celestrak_info: dict[str, Any] = {
+            "available": True,
+            "categories": len(TLE_CATEGORIES),
+        }
+        try:
+            client = SpaceTrackClient(cache=self._cache)
+            spacetrack_info: dict[str, Any] = {"available": client.is_configured()}
+        except Exception:
+            spacetrack_info = {"available": False}
+        return {"celestrak": celestrak_info, "spacetrack": spacetrack_info}
