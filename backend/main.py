@@ -82,12 +82,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Warm up TLE cache on startup (best-effort, non-blocking for app startup)
     try:
         from backend.core.deps import get_cache
-        from backend.shared.data_sources.celestrak import fetch_tle
+        from backend.shared.data_sources.celestrak import fetch_all_categories
 
         cache = await get_cache()
-        satellites = await fetch_tle(cache, category="active", limit=200)
+        satellites = await fetch_all_categories(cache)
         if satellites:
-            logger.info("TLE cache warmed: %d active satellites", len(satellites))
+            logger.info("TLE cache warmed: %d satellites across all categories", len(satellites))
         else:
             logger.warning("TLE warmup returned no data (Celestrak may be unreachable)")
     except Exception:

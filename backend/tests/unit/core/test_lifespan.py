@@ -49,7 +49,7 @@ class TestLifespanLmsUnavailable:
                 return_value=MagicMock(),
             ),
             patch(
-                "backend.shared.data_sources.celestrak.fetch_tle",
+                "backend.shared.data_sources.celestrak.fetch_all_categories",
                 new_callable=AsyncMock,
                 return_value=[],
             ),
@@ -97,12 +97,12 @@ class TestLifespanTleWarmup:
                 return_value=mock_cache,
             ),
             patch(
-                "backend.shared.data_sources.celestrak.fetch_tle",
+                "backend.shared.data_sources.celestrak.fetch_all_categories",
                 mock_fetch,
             ),
         ):
             async with lifespan(mock_app):
-                mock_fetch.assert_awaited_once_with(mock_cache, category="active", limit=200)
+                mock_fetch.assert_awaited_once_with(mock_cache)
 
     @pytest.mark.asyncio
     async def test_tle_warmup_failure_does_not_crash_startup(self):

@@ -57,7 +57,7 @@ def scheduler(cache, session_factory, settings) -> PipelineScheduler:
 class TestSchedulerInit:
     def test_default_config(self) -> None:
         s = Settings()
-        assert s.scheduler_enabled is False
+        assert s.scheduler_enabled is True
         assert s.tle_refresh_interval_hours == 6
         assert s.vizier_refresh_interval_hours == 168
 
