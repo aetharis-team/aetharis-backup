@@ -14,7 +14,8 @@ from sgp4.api import WGS84, Satrec
 
 from backend.core.exceptions import ServiceUnavailableError
 from backend.modules.launch_risk.risk_calculator import detect_object_type
-from backend.shared.data_sources.celestrak import TLE_CATEGORIES, fetch_tle
+from backend.shared.data_sources.celestrak import TLE_CATEGORIES
+from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 from backend.shared.orbital.calculations import get_altitude_from_tle
 from backend.shared.orbital.propagator import datetime_to_jd, teme_to_geodetic
@@ -69,7 +70,7 @@ class OrbitalDataService:
         """
         data_warnings: list[str] = []
         try:
-            satellites = await fetch_tle(self._cache, category="active", limit=limit)
+            satellites = await fetch_satellites(self._cache, category="active", limit=limit)
             if not satellites:
                 data_warnings.append(
                     "TLE data unavailable: no satellite data returned from Celestrak"
@@ -114,7 +115,7 @@ class OrbitalDataService:
     ) -> list[dict[str, Any]]:
         """Fetch and filter objects by altitude (for orbital-data endpoint)."""
         try:
-            satellites = await fetch_tle(self._cache, category="active", limit=limit)
+            satellites = await fetch_satellites(self._cache, category="active", limit=limit)
         except Exception as exc:
             logger.error("Failed to fetch TLE data: %s", exc)
             return []
@@ -134,7 +135,7 @@ class OrbitalDataService:
     async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
         """Fetch TLE satellite data for a category via Celestrak."""
         try:
-            satellites = await fetch_tle(self._cache, category=category, limit=limit)
+            satellites = await fetch_satellites(self._cache, category=category, limit=limit)
         except Exception as exc:
             logger.error("Failed to fetch TLE data for %s: %s", category, exc)
             raise ServiceUnavailableError("TLE data temporarily unavailable") from exc

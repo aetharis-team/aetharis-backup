@@ -245,6 +245,41 @@ class SpaceTrackClient:
             logger.error(f"Failed to parse Space-Track response: {e}")
             return []
 
+    async def fetch_by_name_pattern(
+        self,
+        name_pattern: str,
+        limit: int = 500,
+        epoch_days: int = 30,
+    ) -> list[SpaceObject]:
+        """Fetch objects whose OBJECT_NAME matches a Space-Track pattern.
+
+        Uses Space-Track's ``~~`` (starts-with) operator in the URL.
+        Example: ``name_pattern="STARLINK~~"`` matches all Starlink satellites.
+        """
+        if not await self._ensure_auth():
+            return []
+
+        epoch_date = (datetime.now(UTC) - timedelta(days=epoch_days)).strftime("%Y-%m-%d")
+
+        query_url = (
+            f"{self.BASE_URL}/basicspacedata/query/class/gp/"
+            f"OBJECT_NAME/{name_pattern}/"
+            f"EPOCH/%3E{epoch_date}/"
+            f"orderby/NORAD_CAT_ID%20asc/"
+            f"limit/{limit}/"
+            f"format/json"
+        )
+
+        try:
+            resp = await self._request(query_url)
+            return self._parse_gp_response(resp.json())
+        except httpx.HTTPError as e:
+            logger.error(f"Space-Track name pattern query failed for '{name_pattern}': {e}")
+            return []
+        except (json.JSONDecodeError, KeyError) as e:
+            logger.error(f"Failed to parse Space-Track name pattern response: {e}")
+            return []
+
     async def fetch_debris(self, limit: int = 1000) -> list[SpaceObject]:
         return await self.fetch_tle_by_type("DEBRIS", limit)
 

@@ -80,7 +80,7 @@ class TestLifespanLmsUnavailable:
                 return_value=MagicMock(),
             ),
             patch(
-                "backend.shared.data_sources.celestrak.fetch_all_categories",
+                "backend.shared.data_sources.satellite_fetcher.fetch_tle",
                 new_callable=AsyncMock,
                 return_value=[],
             ),
@@ -96,13 +96,13 @@ class TestLifespanTleWarmup:
 
     @pytest.mark.asyncio
     async def test_tle_warmup_success(self, mock_app, mock_engine, base_settings, patch_core):
-        """Startup seeds TLE cache via fetch_tle()."""
+        """Startup seeds TLE cache via fetch_satellites()."""
         from backend.main import lifespan
 
         base_settings.use_local_llm = False
 
         mock_cache = MagicMock()
-        mock_fetch = AsyncMock(return_value=[MagicMock()] * 50)
+        mock_fetch = AsyncMock(return_value=[MagicMock()] * 10)
 
         with (
             patch(
@@ -111,12 +111,12 @@ class TestLifespanTleWarmup:
                 return_value=mock_cache,
             ),
             patch(
-                "backend.shared.data_sources.celestrak.fetch_all_categories",
+                "backend.shared.data_sources.satellite_fetcher.fetch_tle",
                 mock_fetch,
             ),
         ):
             async with lifespan(mock_app):
-                mock_fetch.assert_awaited_once_with(mock_cache)
+                assert mock_fetch.await_count >= 1
 
         mock_engine.dispose.assert_awaited_once()
 

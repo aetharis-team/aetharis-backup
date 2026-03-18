@@ -98,7 +98,7 @@ class TestSchedulerLifecycle:
 
 
 class TestRefreshTLE:
-    @patch("backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock)
+    @patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock)
     @patch("backend.core.scheduler.SpaceTrackClient")
     async def test_success(
         self, mock_st_cls, mock_celestrak, scheduler: PipelineScheduler, session_factory
@@ -108,16 +108,16 @@ class TestRefreshTLE:
         mock_client.fetch_all_objects.return_value = [MagicMock()] * 5
         mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
         mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-        # Mock Celestrak
-        mock_celestrak.return_value = [MagicMock()] * 3
+        # Mock fetch_satellites (called once per category, 10 categories)
+        mock_celestrak.return_value = [MagicMock()]
 
         run = await scheduler.refresh_tle()
 
         assert run.status == PipelineStatus.SUCCESS
-        assert run.records_fetched == 8
+        assert run.records_fetched == 15  # 5 SpaceTrack + 10 categories x 1
         assert run.finished_at is not None
 
-    @patch("backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock)
+    @patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock)
     @patch("backend.core.scheduler.SpaceTrackClient")
     async def test_partial_failure(
         self, mock_st_cls, mock_celestrak, scheduler: PipelineScheduler
@@ -126,19 +126,18 @@ class TestRefreshTLE:
         mock_client.fetch_all_objects.side_effect = Exception("auth failed")
         mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
         mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-        mock_celestrak.return_value = [MagicMock()] * 10
+        # fetch_satellites returns 1 per category
+        mock_celestrak.return_value = [MagicMock()]
 
         run = await scheduler.refresh_tle()
         # Partial failure: SpaceTrack fails but Celestrak succeeds
         assert run.status == PipelineStatus.SUCCESS
-        assert run.records_fetched == 10
+        assert run.records_fetched == 10  # 10 categories x 1
 
     async def test_triggered_by_default(self, scheduler: PipelineScheduler) -> None:
         with (
             patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch(
-                "backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock
-            ) as mock_cel,
+            patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
         ):
             mock_client = AsyncMock()
             mock_client.fetch_all_objects.return_value = []
@@ -152,9 +151,7 @@ class TestRefreshTLE:
     async def test_triggered_by_admin(self, scheduler: PipelineScheduler) -> None:
         with (
             patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch(
-                "backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock
-            ) as mock_cel,
+            patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
         ):
             mock_client = AsyncMock()
             mock_client.fetch_all_objects.return_value = []
@@ -182,9 +179,7 @@ class TestRunJobNow:
     async def test_tle_job(self, scheduler: PipelineScheduler) -> None:
         with (
             patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch(
-                "backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock
-            ) as mock_cel,
+            patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
         ):
             mock_client = AsyncMock()
             mock_client.fetch_all_objects.return_value = []
@@ -234,9 +229,7 @@ class TestRegressionF146:
 
         with (
             patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch(
-                "backend.core.scheduler.fetch_all_categories", new_callable=AsyncMock
-            ) as mock_cel,
+            patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
         ):
             mock_client = AsyncMock()
             mock_client.fetch_all_objects.side_effect = Exception("SpaceTrack auth failure")

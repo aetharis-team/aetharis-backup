@@ -174,7 +174,7 @@ class TestFetchTle:
     @patch("backend.shared.data_sources.celestrak._request_with_retry")
     async def test_cache_miss_fetches(self, mock_req, cache):
         mock_resp = MagicMock()
-        mock_resp.json.return_value = [_make_gp_entry()]
+        mock_resp.text = TLE_TEXT
         mock_req.return_value = mock_resp
 
         with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_client_cls:
@@ -186,6 +186,7 @@ class TestFetchTle:
             result = await fetch_tle(cache, "stations")
 
         assert len(result) == 1
+        assert result[0].name == "ISS (ZARYA)"
         # Verify cached
         cached = await cache.get("celestrak", "stations")
         assert cached is not None
@@ -234,7 +235,7 @@ class TestFetchTle:
         await cache.set("celestrak", "stations", old_data, ttl=3600)
 
         mock_resp = MagicMock()
-        mock_resp.json.return_value = [_make_gp_entry(name="NEW")]
+        mock_resp.text = TLE_TEXT
         mock_req.return_value = mock_resp
 
         with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_client_cls:
@@ -244,7 +245,25 @@ class TestFetchTle:
             result = await fetch_tle(cache, "stations", force_refresh=True)
 
         assert len(result) == 1
-        assert result[0].name == "NEW"
+        assert result[0].name == "ISS (ZARYA)"
+
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_uses_format_tle(self, mock_req, cache):
+        """Verify fetch_tle requests FORMAT=tle (not json) from Celestrak."""
+        mock_resp = MagicMock()
+        mock_resp.text = TLE_TEXT
+        mock_req.return_value = mock_resp
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_client_cls:
+            mock_client_cls.return_value.__aenter__ = AsyncMock()
+            mock_client_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            await fetch_tle(cache, "stations")
+
+        call_args = mock_req.call_args
+        url = call_args[0][1] if len(call_args[0]) > 1 else call_args[1].get("url", "")
+        assert "FORMAT=tle" in url
+        assert "FORMAT=json" not in url
 
     async def test_unknown_category(self, cache):
         result = await fetch_tle(cache, "nonexistent_category_xyz")
