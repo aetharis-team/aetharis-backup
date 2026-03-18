@@ -1,5 +1,5 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-17 (full pipeline --no-browser -- 61 raw, 48 deduped, 44 confirmed, 4 refuted, 10 fixed). Previous: 2026-03-16 (full -- 67 raw, 53 deduped, 50 confirmed, 3 refuted). Last-Scan-Commit: fix/bug-pipeline-2026-03-17
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-18 (full pipeline --no-browser -- 56 raw, 39 deduped, 36 confirmed, 4 refuted, 2 fixed). Previous: 2026-03-17 (full --no-browser -- 61 raw, 48 deduped, 44 confirmed, 4 refuted, 10 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-18
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
@@ -33,14 +33,47 @@
 | F-345 | BAS | deadcode | useDeletePOI export mort | frontend/src/modules/discovery-engine/api.ts | - | 2026-03-17 | backlog |
 | F-346 | BAS | deadcode | ParameterSlider barrel export inutilise | frontend/src/shared/components/index.ts | - | 2026-03-17 | backlog |
 | F-347 | BAS | deadcode | AladinStatus type jamais importe | frontend/src/modules/cosmic-queries/hooks/useAladinViewer.ts | - | 2026-03-17 | backlog |
-| F-348 | BAS | testquality | Test sans assertion explicite | backend/tests/unit/modules/discovery_engine/test_models.py | - | 2026-03-17 | backlog |
+| F-348 | BAS | testquality | Test sans assertion explicite | backend/tests/unit/modules/discovery_engine/test_models.py | #221 | 2026-03-17 | backlog |
 | F-349 | BAS | testquality | Mock:assert ratio 8.0 | backend/tests/unit/modules/discovery_engine/test_discovery_service.py | - | 2026-03-17 | backlog |
-| F-350 | BAS | testquality | Mock:assert ratio 21.5 | backend/tests/unit/core/test_lifespan.py | - | 2026-03-17 | backlog |
-| F-355 | BAS | frontend | DiagramTab non-component export | frontend/src/modules/cosmic-queries/tabs/DiagramTab.tsx | - | 2026-03-17 | backlog |
-| F-322 | BAS | typesafety | as unknown sans justification | frontend/src/modules/globe-3d/components/CesiumGlobe.tsx | - | 2026-03-17 | backlog |
+| F-350 | BAS | testquality | Mock:assert ratio 21.5 | backend/tests/unit/core/test_lifespan.py | #222 | 2026-03-17 | backlog |
+| F-355 | BAS | frontend | DiagramTab non-component export | frontend/src/modules/cosmic-queries/tabs/DiagramTab.tsx | #223 | 2026-03-17 | backlog |
+| F-322 | BAS | typesafety | as unknown sans justification | frontend/src/modules/globe-3d/components/CesiumGlobe.tsx | #220 | 2026-03-17 | backlog |
+| F-358 | HAUT | correctness | SpaceTrackClient sans async with -- fuite TCP | backend/modules/launch_risk/orbital_data.py | #188 | 2026-03-18 | fixed |
+| F-359 | MOYEN | correctness | launch_datetime.hour timezone user vs seuils UTC | backend/modules/launch_risk/risk_calculator.py | #190 | 2026-03-18 | backlog |
+| F-360 | MOYEN | correctness | Redis lifespan jamais ferme -- fuite pool | backend/main.py | #191 | 2026-03-18 | backlog |
+| F-361 | MOYEN | correctness | Erreurs fetch categories celestrak loguees DEBUG | backend/shared/data_sources/celestrak.py | #192 | 2026-03-18 | backlog |
+| F-362 | BAS | correctness | Cache VizieR toujours ra=0.0 dec=0.0 | backend/core/scheduler.py | #205 | 2026-03-18 | backlog |
+| F-363 | BAS | correctness | except Exception return None sans logging | backend/modules/launch_risk/orbital_data.py | #206 | 2026-03-18 | backlog |
+| F-364 | MOYEN | owasp | secret_key default staging WARNING sans raise | backend/core/config.py | #193 | 2026-03-18 | backlog |
+| F-365 | BAS | owasp | Log injection client error newlines | backend/api/v1/debug.py | #207 | 2026-03-18 | backlog |
+| F-366 | BAS | owasp | Rate limiting in-memory staging multi-worker | backend/core/middleware.py | #208 | 2026-03-18 | backlog |
+| F-367 | INFO | owasp | Email PII logue en clair doublon register | backend/api/v1/auth.py | #209 | 2026-03-18 | backlog |
+| F-368 | MOYEN | endpoint | GET /query/multi catalogs sans validation | backend/modules/cosmic_queries/router.py | #194 | 2026-03-18 | backlog |
+| F-369 | MOYEN | endpoint | 3 endpoints LLM sans rate limit dedie | backend/modules/cosmic_queries/router.py | #195 | 2026-03-18 | backlog |
+| F-370 | BAS | endpoint | GET /pois status non contraint POIStatus | backend/modules/discovery_engine/router.py | #210 | 2026-03-18 | backlog |
+| F-371 | BAS | endpoint | GET /history limit sans ge=1 | backend/modules/cosmic_queries/router.py | #211 | 2026-03-18 | backlog |
+| F-372 | BAS | endpoint | assessment_id sans validation format | backend/modules/launch_risk/router.py | #212 | 2026-03-18 | backlog |
+| F-373 | BAS | endpoint | ScanRequest.target sans max_length | backend/modules/discovery_engine/router.py | #213 | 2026-03-18 | backlog |
+| F-374 | INFO | endpoint | health/ready expose details env non-prod | backend/main.py | #214 | 2026-03-18 | backlog |
+| F-375 | MOYEN | db | Index partiel migration 010 absent tests DB | backend/modules/discovery_engine/models.py | #196 | 2026-03-18 | backlog |
+| F-376 | BAS | db | find_nearby_external sans index user_id | backend/modules/discovery_engine/poi_service.py | #215 | 2026-03-18 | backlog |
+| F-377 | MOYEN | typesafety | type: ignore sans justification llm/client.py | backend/shared/llm/client.py | #197 | 2026-03-18 | backlog |
+| F-378 | MOYEN | typesafety | TargetOrbit TS manque requires_equatorial | frontend/src/modules/launch-risk/types.ts | #198 | 2026-03-18 | backlog |
+| F-379 | MOYEN | arch | toggle_rule logique metier dans router | backend/modules/discovery_engine/router.py | #199 | 2026-03-18 | backlog-refactor |
+| F-380 | MOYEN | arch | orbital_data calculs inline dans router | backend/modules/launch_risk/router.py | #200 | 2026-03-18 | backlog-refactor |
+| F-381 | MOYEN | arch | Dependance circulaire rule_evaluator <-> rules_service | backend/modules/discovery_engine/rule_evaluator.py | #201 | 2026-03-18 | backlog-refactor |
+| F-382 | BAS | arch | useHRReferenceData fetch() direct asset statique | frontend/src/modules/cosmic-queries/hooks/useHRReferenceData.ts | #216 | 2026-03-18 | backlog-refactor |
+| F-383 | MOYEN | arch | RiskService import 3 fonctions privees | backend/modules/launch_risk/service.py | #202 | 2026-03-18 | backlog-refactor |
+| F-384 | MOYEN | dep | types-cffi stubs incompatibles cffi 2.0.0 | pyproject.toml | #203 | 2026-03-18 | backlog |
+| F-385 | BAS | dep | python-multipart inutilise | pyproject.toml | #217 | 2026-03-18 | backlog |
+| F-386 | BAS | dep | PyJWT + fakeredis desynchronises CI/venv | requirements-ci.txt | #218 | 2026-03-18 | backlog |
+| F-387 | BAS | deadcode | _detect_repetition jamais appelee | backend/shared/llm/client.py | #219 | 2026-03-18 | backlog |
+| F-389 | HAUT | frontend | CesiumGlobe entity mutation dans useEffect | frontend/src/modules/globe-3d/components/CesiumGlobe.tsx | #189 | 2026-03-18 | fixed |
 
 ## Resolved
 |----|---------|-----------|-------------|----------|
+| F-358 | SpaceTrackClient sans async with -- fuite TCP | bug-pipeline 2026-03-18 | test:test_spacetrack_objects_closes_client | 2026-03-18 |
+| F-389 | CesiumGlobe entity mutation dans useEffect | bug-pipeline 2026-03-18 | test:test_regression_F389_update_entity_visibility | 2026-03-18 |
 | F-316 | X-API-Key bypasses TierEnforcementMiddleware | bug-pipeline 2026-03-17 | test_regression_F316_* (5 tests) | 2026-03-17 |
 | F-323 | HighRiskObject TS type missing backend fields | bug-pipeline 2026-03-17 | tsc build | 2026-03-17 |
 | F-351 | RadiusDisplay useMemo recreated each render | bug-pipeline 2026-03-17 | vitest | 2026-03-17 |

@@ -21,12 +21,14 @@ vi.mock("cesium", () => ({
   Math: { toDegrees: vi.fn((rad: number) => rad * (180 / Math.PI)) },
   OpenStreetMapImageryProvider: vi.fn(),
   ImageryLayer: Object.assign(vi.fn(), { fromWorldImagery: vi.fn() }),
+  ConstantProperty: vi.fn(function (this: { _value: unknown }, value: unknown) { this._value = value; }),
 }));
 
 vi.mock("cesium/Build/Cesium/Widgets/widgets.css", () => ({}));
 
-import CesiumGlobe from "./CesiumGlobe";
+import CesiumGlobe, { updateEntityVisibility } from "./CesiumGlobe";
 import { ImageryLayer, OpenStreetMapImageryProvider } from "cesium";
+import type { Viewer as CesiumViewer } from "cesium";
 
 // Helper: make jsdom report WebGL as available for tests that need the viewer to render.
 function mockWebGLAvailable() {
@@ -100,6 +102,31 @@ describe("CesiumGlobe -- WebGL available", () => {
       </I18nextProvider>,
     );
     expect(screen.queryByTestId("czml-datasource")).not.toBeInTheDocument();
+  });
+});
+
+describe("updateEntityVisibility (regression F-389)", () => {
+  it("test_regression_F389_update_entity_visibility", () => {
+    const mockScene = { requestRender: vi.fn() };
+    const mockPath1 = { show: undefined as unknown };
+    const mockLabel1 = { show: undefined as unknown };
+    const mockPath2 = { show: undefined as unknown };
+    const entities = [
+      { path: mockPath1, label: mockLabel1 },
+      { path: mockPath2 },        // no label
+      {},                          // no path, no label
+    ];
+    const mockViewer = {
+      entities: { values: entities },
+      scene: mockScene,
+    };
+
+    updateEntityVisibility(mockViewer as unknown as CesiumViewer, false, true);
+
+    expect(mockPath1.show).toBeDefined();
+    expect(mockLabel1.show).toBeDefined();
+    expect(mockPath2.show).toBeDefined();
+    expect(mockScene.requestRender).toHaveBeenCalledOnce();
   });
 });
 

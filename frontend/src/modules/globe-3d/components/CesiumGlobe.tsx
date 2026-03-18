@@ -13,6 +13,20 @@ import {
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import type { CameraPosition } from "../types";
 
+/** Update entity visibility (imperative Cesium API -- no declarative alternative). */
+export function updateEntityVisibility(
+  viewer: CesiumViewer,
+  showOrbits: boolean,
+  showLabels: boolean,
+): void {
+  const entities = viewer.entities.values;
+  for (const entity of entities) {
+    if (entity.path) entity.path.show = new ConstantProperty(showOrbits);
+    if (entity.label) entity.label.show = new ConstantProperty(showLabels);
+  }
+  viewer.scene.requestRender();
+}
+
 function isWebGLAvailable(): boolean {
   try {
     const canvas = document.createElement("canvas");
@@ -147,12 +161,7 @@ export default function CesiumGlobe({
   useEffect(() => {
     const viewer = viewerRef.current?.cesiumElement;
     if (!viewer || viewer.isDestroyed()) return;
-    const entities = viewer.entities.values;
-    for (const entity of entities) {
-      if (entity.path) entity.path.show = new ConstantProperty(showOrbits);
-      if (entity.label) entity.label.show = new ConstantProperty(showLabels);
-    }
-    viewer.scene.requestRender();
+    updateEntityVisibility(viewer, showOrbits, showLabels);
   }, [showOrbits, showLabels, czmlData]);
 
   const defaultPosition = cameraPosition

@@ -239,8 +239,9 @@ class TestSpaceTrackEndpoints:
 
     @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
     async def test_objects_not_configured(self, mock_cls, lr_client: AsyncClient, lr_auth_headers):
-        mock_client = MagicMock()
-        mock_client.is_configured.return_value = False
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=False)
+        mock_client.__aenter__.return_value = mock_client
         mock_cls.return_value = mock_client
 
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/objects", headers=lr_auth_headers)
@@ -250,9 +251,10 @@ class TestSpaceTrackEndpoints:
     async def test_objects_success(self, mock_cls, lr_client: AsyncClient, lr_auth_headers):
         mock_obj = MagicMock()
         mock_obj.to_dict.return_value = {"name": "OBJ", "norad_id": 12345}
-        mock_client = MagicMock()
-        mock_client.is_configured.return_value = True
-        mock_client.fetch_all_objects = AsyncMock(return_value=[mock_obj])
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.fetch_all_objects.return_value = [mock_obj]
+        mock_client.__aenter__.return_value = mock_client
         mock_cls.return_value = mock_client
 
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/objects", headers=lr_auth_headers)
