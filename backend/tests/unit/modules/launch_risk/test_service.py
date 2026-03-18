@@ -697,7 +697,7 @@ class TestSaveAssessment:
 class TestGetTleByCategory:
     """Service-level TLE fetching."""
 
-    @patch("backend.modules.launch_risk.orbital_data.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.orbital_data.fetch_satellites", new_callable=AsyncMock)
     async def test_success(self, mock_fetch):
         mock_sat = MagicMock()
         mock_sat.to_dict.return_value = {"name": "ISS", "norad_id": 25544}
@@ -709,7 +709,7 @@ class TestGetTleByCategory:
         assert result["count"] == 1
         assert result["satellites"] == [{"name": "ISS", "norad_id": 25544}]
 
-    @patch("backend.modules.launch_risk.orbital_data.fetch_tle", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.orbital_data.fetch_satellites", new_callable=AsyncMock)
     async def test_error_raises_service_unavailable(self, mock_fetch):
         from backend.core.exceptions import ServiceUnavailableError
 

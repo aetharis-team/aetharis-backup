@@ -54,7 +54,7 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=[sat],
             ),
@@ -87,7 +87,7 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=sats,
             ),
@@ -121,7 +121,7 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=sats,
             ),
@@ -150,7 +150,7 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=sats,
             ),
@@ -176,7 +176,7 @@ class TestGenerateCZML:
         svc = Globe3DService(db=test_session, cache=cache)
 
         with patch(
-            "backend.modules.globe_3d.service.fetch_tle",
+            "backend.modules.globe_3d.service.fetch_satellites",
             new_callable=AsyncMock,
             return_value=[],
         ):
@@ -213,7 +213,7 @@ class TestGetGroundTrack:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=[sat],
             ),
@@ -249,7 +249,7 @@ class TestGetGroundTrack:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=[],
             ),
@@ -265,7 +265,7 @@ class TestCheckVisibility:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=[sat],
             ),
@@ -299,7 +299,7 @@ class TestCheckVisibility:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=[sat],
             ),
@@ -320,7 +320,7 @@ class TestGetOrbitalInfo:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=[sat],
             ),
@@ -525,7 +525,7 @@ class TestTrackedObjectsCRUD:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.fetch_tle",
+                "backend.modules.globe_3d.service.fetch_satellites",
                 new_callable=AsyncMock,
                 return_value=[sat],
             ),

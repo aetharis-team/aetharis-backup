@@ -169,7 +169,11 @@ async def _request_with_retry(
 
 
 def _parse_gp_json(data: list[dict[str, Any]]) -> list[Satellite]:
-    """Parse Celestrak GP JSON response into Satellite objects."""
+    """Parse Celestrak GP JSON response into Satellite objects.
+
+    # TODO(OMM-migration): adapt to read OMM elements (MEAN_MOTION, ECCENTRICITY, etc.)
+    # instead of TLE_LINE1/TLE_LINE2. See #232 for OMM migration (deadline: 2026-07-20).
+    """
     satellites: list[Satellite] = []
     for entry in data:
         try:
@@ -268,12 +272,12 @@ async def fetch_tle(
         from backend.core.config import get_settings
 
         base_url = get_settings().celestrak_base_url
-        url = f"{base_url}?GROUP={group}&FORMAT=json"
+        url = f"{base_url}?GROUP={group}&FORMAT=tle"
 
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await _request_with_retry(client, url)
-            satellites = _parse_gp_json(resp.json())
+            satellites = parse_tle_text(resp.text)
 
             await cache.set(
                 CACHE_SOURCE,

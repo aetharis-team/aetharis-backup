@@ -19,7 +19,8 @@ from backend.modules.globe_3d.schemas import (
     OrbitalInfoResponse,
     VisibilityResponse,
 )
-from backend.shared.data_sources.celestrak import fetch_tle, get_satellite_by_norad
+from backend.shared.data_sources.celestrak import get_satellite_by_norad
+from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.orbital.calculations import get_orbit_info
 from backend.shared.orbital.czml import generate_czml
 from backend.shared.orbital.propagator import check_visibility, propagate_orbit
@@ -56,13 +57,13 @@ class Globe3DService:
     ) -> list[Any]:
         """Fetch satellite objects from Celestrak by NORAD IDs or category."""
         if category:
-            return await fetch_tle(self._cache, category=category)
+            return await fetch_satellites(self._cache, category=category)
 
         if not norad_ids:
             return []
 
         # Fetch from multiple categories to find the satellites
-        all_sats = await fetch_tle(self._cache, category="active", limit=5000)
+        all_sats = await fetch_satellites(self._cache, category="active", limit=5000)
         found = []
         for nid in norad_ids:
             sat = get_satellite_by_norad(nid, all_sats)

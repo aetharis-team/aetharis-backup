@@ -69,10 +69,13 @@ async def _startup_tle_cache(logger: logging.Logger) -> None:
     """Warm up TLE cache on startup (fail-soft)."""
     try:
         from backend.core.deps import get_cache
-        from backend.shared.data_sources.celestrak import fetch_all_categories
+        from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 
         cache = await get_cache()
-        satellites = await fetch_all_categories(cache)
+        all_sats: list = []
+        for cat in ["active", "stations", "starlink", "weather", "gps-ops", "galileo"]:
+            all_sats.extend(await fetch_satellites(cache, cat, limit=200))
+        satellites = all_sats
         if satellites:
             logger.info("TLE cache warmed: %d satellites across all categories", len(satellites))
         else:

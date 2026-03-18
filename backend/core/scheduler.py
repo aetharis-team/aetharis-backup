@@ -10,7 +10,8 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy import select
 
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
-from backend.shared.data_sources.celestrak import fetch_all_categories
+from backend.shared.data_sources.celestrak import TLE_CATEGORIES
+from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 
 if TYPE_CHECKING:
@@ -145,12 +146,15 @@ class PipelineScheduler:
                 except Exception as exc:
                     logger.warning("SpaceTrack refresh failed: %s", exc)
 
-                # Celestrak
-                try:
-                    satellites = await fetch_all_categories(self._cache)
-                    total += len(satellites)
-                except Exception as exc:
-                    logger.warning("Celestrak refresh failed: %s", exc)
+                # Celestrak (with Space-Track fallback per category)
+                for cat in TLE_CATEGORIES:
+                    try:
+                        satellites = await fetch_satellites(
+                            self._cache, cat, limit=200, force_refresh=True
+                        )
+                        total += len(satellites)
+                    except Exception as exc:
+                        logger.warning("Satellite refresh failed for '%s': %s", cat, exc)
 
                 run.records_fetched = total
                 if total > 0:

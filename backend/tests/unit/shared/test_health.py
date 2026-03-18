@@ -158,13 +158,14 @@ class TestCheckSpaceTrack:
 
 
 class TestCheckCelestrak:
-    async def test_healthy(self, checker: DataSourceHealthChecker) -> None:
+    async def test_healthy_with_tle_data(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
+        mock_resp.text = "ISS (ZARYA)\n1 25544U 98067A ...\n2 25544 ..."
 
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             mock_client = AsyncMock()
-            mock_client.head.return_value = mock_resp
+            mock_client.get.return_value = mock_resp
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 
@@ -172,6 +173,23 @@ class TestCheckCelestrak:
 
         assert result.source == "celestrak"
         assert result.healthy is True
+        assert result.error is None
+
+    async def test_empty_response_not_healthy(self, checker: DataSourceHealthChecker) -> None:
+        mock_resp = AsyncMock()
+        mock_resp.status_code = 200
+        mock_resp.text = "No GP data found"
+
+        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+            mock_client = AsyncMock()
+            mock_client.get.return_value = mock_resp
+            mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            result = await checker.check_celestrak()
+
+        assert result.healthy is False
+        assert result.error == "no_tle_data"
 
     async def test_server_error(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
@@ -179,7 +197,7 @@ class TestCheckCelestrak:
 
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             mock_client = AsyncMock()
-            mock_client.head.return_value = mock_resp
+            mock_client.get.return_value = mock_resp
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 
@@ -191,7 +209,7 @@ class TestCheckCelestrak:
     async def test_connection_error(self, checker: DataSourceHealthChecker) -> None:
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             mock_client = AsyncMock()
-            mock_client.head.side_effect = httpx.ConnectError("connection refused")
+            mock_client.get.side_effect = httpx.ConnectError("connection refused")
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 
@@ -265,11 +283,11 @@ class TestCheckAll:
     async def test_returns_three_sources(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
+        mock_resp.text = "ISS\n1 25544U ...\n2 25544 ..."
 
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             mock_client = AsyncMock()
             mock_client.post.return_value = mock_resp
-            mock_client.head.return_value = mock_resp
             mock_client.get.return_value = mock_resp
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
@@ -283,6 +301,7 @@ class TestCheckAll:
     async def test_cache_miss_then_hit(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
+        mock_resp.text = "ISS\n1 25544U ...\n2 25544 ..."
 
         with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
             mock_settings.return_value.spacetrack_user = "user@example.com"
@@ -290,7 +309,6 @@ class TestCheckAll:
             with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
                 mock_client = AsyncMock()
                 mock_client.post.return_value = mock_resp
-                mock_client.head.return_value = mock_resp
                 mock_client.get.return_value = mock_resp
                 mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
                 mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
