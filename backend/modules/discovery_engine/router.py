@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError, ServiceUnavailableError
 from backend.modules.discovery_engine.poi_service import POIService
+from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.schemas import (
     BatchCreateResponse,
@@ -142,16 +143,8 @@ async def toggle_rule(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Toggle a rule's enabled state."""
-    repo = RuleRepository(db)
-    rule = await repo.get_rule(rule_id)
-    if not rule:
-        raise NotFoundError("Rule not found")
-    if rule.user_id is None and user.role != "admin":
-        raise NotFoundError("Rule not found")
-    if rule.user_id is not None and rule.user_id != user.id:
-        raise NotFoundError("Rule not found")
-    new_state = await repo.toggle_rule(rule_id)
-    return {"enabled": new_state}
+    svc = RuleCRUDService(db)
+    return await svc.toggle_rule(rule_id, user)
 
 
 @router.put("/rules/{rule_id}", response_model=DiscoveryRuleResponse)
@@ -162,23 +155,16 @@ async def update_rule(
     db: AsyncSession = Depends(get_db),
 ) -> DiscoveryRuleResponse:
     """Update a custom discovery rule (presets cannot be edited)."""
-    repo = RuleRepository(db)
-    rule = await repo.get_rule(rule_id)
-    if not rule:
-        raise NotFoundError("Rule not found")
-    if rule.is_preset:
-        raise HTTPException(status_code=403, detail="Preset rules cannot be edited")
-    if rule.user_id != user.id:
-        raise NotFoundError("Rule not found")
-    updated = await repo.update_rule(
-        rule_id,
-        name=body.name,
-        description=body.description,
-        conditions=[c.model_dump() for c in body.conditions] if body.conditions else None,
-        priority=body.priority.value if body.priority else None,
-        enabled=body.enabled,
-        tags=body.tags,
-    )
+    fields: dict[str, Any] = {
+        "name": body.name,
+        "description": body.description,
+        "conditions": [c.model_dump() for c in body.conditions] if body.conditions else None,
+        "priority": body.priority.value if body.priority else None,
+        "enabled": body.enabled,
+        "tags": body.tags,
+    }
+    svc = RuleCRUDService(db)
+    updated = await svc.update_rule(rule_id, fields, user)
     return DiscoveryRuleResponse.model_validate(updated, from_attributes=True)
 
 
@@ -189,13 +175,8 @@ async def delete_rule(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Delete a custom rule (presets cannot be deleted)."""
-    repo = RuleRepository(db)
-    rule = await repo.get_rule(rule_id)
-    if not rule or rule.is_preset:
-        raise NotFoundError("Rule not found or is a preset")
-    if rule.user_id != user.id:
-        raise NotFoundError("Rule not found or is a preset")
-    await repo.delete_rule(rule_id)
+    svc = RuleCRUDService(db)
+    await svc.delete_rule(rule_id, user)
 
 
 # -- Scan --------------------------------------------------------------------
