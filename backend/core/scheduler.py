@@ -12,8 +12,6 @@ from sqlalchemy import select
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.shared.data_sources.celestrak import fetch_all_categories
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
-from backend.shared.data_sources.vizier import VizierSource
-from backend.shared.data_sources.vizier_catalogs import CATALOGS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -188,22 +186,16 @@ class PipelineScheduler:
                 session.add(run)
                 await session.commit()
 
-                total = 0
-                source = VizierSource(cache=self._cache)
-                for catalog_key in CATALOGS:
-                    try:
-                        results = await source.query_catalog(
-                            catalog_key, ra=0.0, dec=0.0, radius_deg=0.01
-                        )
-                        total += len(results)
-                    except Exception as exc:
-                        logger.warning("VizieR catalog %s refresh failed: %s", catalog_key, exc)
+                # F-362: VizieR cache warming removed -- querying a fixed
+                # ra=0.0 dec=0.0 point cached data no user would ever request.
+                # Meaningful warming requires per-user POI coordinates.
+                logger.info("VizieR refresh: skipped (per-user cache warming not implemented)")
 
                 run.status = PipelineStatus.SUCCESS
-                run.records_fetched = total
+                run.records_fetched = 0
                 run.finished_at = datetime.now(UTC)
                 await session.commit()
-                logger.info("VizieR refresh completed: %d records", total)
+                logger.info("VizieR refresh completed (no-op)")
             except Exception as exc:
                 logger.error("VizieR refresh failed: %s", exc)
                 run.status = PipelineStatus.FAILED

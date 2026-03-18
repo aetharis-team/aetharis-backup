@@ -51,6 +51,7 @@ class OrbitalDataService:
                 return None
             return teme_to_geodetic(r, dt)
         except Exception:
+            logger.warning("SGP4 propagation failed for TLE: %s", tle1[:24])
             return None
 
     # -- TLE fetch + filter ---------------------------------------------------
@@ -151,6 +152,7 @@ class OrbitalDataService:
             client = SpaceTrackClient(cache=self._cache)
             return {"available": client.is_configured()}
         except Exception:
+            logger.warning("SpaceTrack status check failed", exc_info=True)
             return {"available": False}
 
     async def get_spacetrack_objects(self, *, limit: int = 200) -> dict[str, Any]:
@@ -177,5 +179,6 @@ class OrbitalDataService:
             client = SpaceTrackClient(cache=self._cache)
             spacetrack_info: dict[str, Any] = {"available": client.is_configured()}
         except Exception:
+            logger.warning("SpaceTrack status check failed", exc_info=True)
             spacetrack_info = {"available": False}
         return {"celestrak": celestrak_info, "spacetrack": spacetrack_info}

@@ -30,4 +30,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ["**/test/**", "**/*.test.*", "**/test-utils.*"],
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
+  },
 );

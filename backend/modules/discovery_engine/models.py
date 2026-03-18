@@ -30,6 +30,7 @@ class DiscoveryRule(Base):
         UniqueConstraint("user_id", "name", name="uq_de_rule_user_name"),
         # F-139: partial unique index for preset names (user_id IS NULL)
         # must be created via Alembic migration (PostgreSQL-only, not supported by SQLite)
+        # TODO(F-375): regression test for migration 010 partial index in test_migrations.py
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)

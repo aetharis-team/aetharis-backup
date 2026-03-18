@@ -112,7 +112,36 @@ class TestDiscoveryRuleModel:
             rule = DiscoveryRule(user_id=await make_user(), name="shared_name", conditions=[])
             test_session.add(rule)
         await test_session.commit()
-        # does not raise: uniqueness constraint is per-user, same name across different users is allowed
+
+        result = await test_session.execute(
+            select(DiscoveryRule).where(DiscoveryRule.name == "shared_name")
+        )
+        rules = result.scalars().all()
+        assert len(rules) == 2
+        assert rules[0].user_id != rules[1].user_id
+
+    def test_regression_F375_preset_partial_unique_index_declared(self):
+        """F-375: migration 010 partial unique index on preset names must be declared.
+
+        Verifies that the Alembic migration 010 defines the partial unique index
+        'uq_de_rule_preset_name' on (name) WHERE user_id IS NULL. The actual DB
+        enforcement is PostgreSQL-only; this test verifies the migration script
+        contains the expected DDL.
+        """
+        import importlib
+
+        migration = importlib.import_module(
+            "backend.migrations.versions.010_fix_poi_rule_fk_cascade_and_preset_index"
+        )
+        import inspect
+
+        source = inspect.getsource(migration.upgrade)
+        assert "uq_de_rule_preset_name" in source, (
+            "Migration 010 must define partial unique index 'uq_de_rule_preset_name'"
+        )
+        assert "WHERE user_id IS NULL" in source, (
+            "Partial index must filter on 'WHERE user_id IS NULL' for preset rules"
+        )
 
     async def test_filter_by_enabled(self, test_session: AsyncSession):
         test_session.add(DiscoveryRule(name="on", conditions=[], enabled=True))

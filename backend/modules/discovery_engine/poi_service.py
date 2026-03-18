@@ -311,6 +311,8 @@ class POIService:
         ra_min = ra - radius_deg
         ra_max = ra + radius_deg
 
+        # TODO(F-376): add composite index (user_id, ra, dec) on de_external_pois
+        # to avoid post-index filter on user_id during spatial queries.
         conditions = [ExternalPOI.user_id == user_id]
 
         # RA wrap-around handling

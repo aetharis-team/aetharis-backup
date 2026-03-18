@@ -26,7 +26,8 @@ vi.mock("cesium", () => ({
 
 vi.mock("cesium/Build/Cesium/Widgets/widgets.css", () => ({}));
 
-import CesiumGlobe, { updateEntityVisibility } from "./CesiumGlobe";
+import CesiumGlobe from "./CesiumGlobe";
+import { updateEntityVisibility } from "../utils/cesiumUtils";
 import { ImageryLayer, OpenStreetMapImageryProvider } from "cesium";
 import type { Viewer as CesiumViewer } from "cesium";
 

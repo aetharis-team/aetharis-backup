@@ -84,10 +84,23 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def validate_database_url(self) -> "Settings":
+        """Warn if default database_url with plaintext credentials is used in production."""
+        if (
+            self.app_env == "production"
+            and self.database_url
+            == "postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis"
+        ):
+            logging.getLogger(__name__).warning(
+                "SECURITY: default database_url with plaintext credentials in production"
+            )
+        return self
+
+    @model_validator(mode="after")
     def validate_cookie_secure(self) -> "Settings":
-        """SEC-2: enforce cookie_secure=True in production."""
-        if self.app_env == "production" and not self.cookie_secure:
-            raise ValueError("cookie_secure must be True in production (behind TLS)")
+        """SEC-2: enforce cookie_secure=True in non-dev environments."""
+        if self.app_env not in ("development", "test") and not self.cookie_secure:
+            raise ValueError("cookie_secure must be True in non-dev environments (behind TLS)")
         return self
 
     @model_validator(mode="after")

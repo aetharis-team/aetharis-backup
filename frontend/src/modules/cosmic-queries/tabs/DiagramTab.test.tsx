@@ -3,7 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
-import DiagramTab, { computeAbsoluteMag } from "./DiagramTab";
+import DiagramTab from "./DiagramTab";
+import { computeAbsoluteMag } from "../utils/astronomyUtils";
 
 vi.mock("../hooks/useHRReferenceData", () => ({
   useHRReferenceData: () => ({

@@ -167,26 +167,9 @@ class TestRefreshTLE:
 
 
 class TestRefreshVizier:
-    @patch("backend.core.scheduler.VizierSource")
-    @patch("backend.core.scheduler.CATALOGS", {"gaia": "I/355/gaiadr3"})
-    async def test_success(self, mock_vizier_cls, scheduler: PipelineScheduler) -> None:
-        mock_source = AsyncMock()
-        mock_source.query_catalog.return_value = [{"data": "row"}] * 5
-        mock_vizier_cls.return_value = mock_source
-
+    async def test_success(self, scheduler: PipelineScheduler) -> None:
+        """VizieR refresh is a no-op (F-362: warming removed)."""
         run = await scheduler.refresh_vizier()
-        assert run.status == PipelineStatus.SUCCESS
-        assert run.records_fetched == 5
-
-    @patch("backend.core.scheduler.VizierSource")
-    @patch("backend.core.scheduler.CATALOGS", {"gaia": "I/355/gaiadr3"})
-    async def test_catalog_failure(self, mock_vizier_cls, scheduler: PipelineScheduler) -> None:
-        mock_source = AsyncMock()
-        mock_source.query_catalog.side_effect = Exception("timeout")
-        mock_vizier_cls.return_value = mock_source
-
-        run = await scheduler.refresh_vizier()
-        # Individual catalog failure doesn't fail the whole run
         assert run.status == PipelineStatus.SUCCESS
         assert run.records_fetched == 0
 
@@ -214,14 +197,9 @@ class TestRunJobNow:
             assert run.triggered_by == "admin:x"
 
     async def test_vizier_job(self, scheduler: PipelineScheduler) -> None:
-        with (
-            patch("backend.core.scheduler.VizierSource") as mock_cls,
-            patch("backend.core.scheduler.CATALOGS", {}),
-        ):
-            mock_cls.return_value = AsyncMock()
-            run = await scheduler.run_job_now(JOB_REFRESH_VIZIER, triggered_by="admin:y")
-            assert isinstance(run, PipelineRun)
-            assert run.source == "vizier"
+        run = await scheduler.run_job_now(JOB_REFRESH_VIZIER, triggered_by="admin:y")
+        assert isinstance(run, PipelineRun)
+        assert run.source == "vizier"
 
 
 class TestRegressionF146:

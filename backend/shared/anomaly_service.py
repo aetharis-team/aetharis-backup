@@ -348,9 +348,29 @@ class AnomalyService:
             return self._empty_result()
 
         df = pd.DataFrame(data)
+        all_anomalies = self._run_detectors(
+            df,
+            sigma_threshold,
+            detect_photometric,
+            detect_astrometric,
+            detect_color,
+            detect_missing,
+        )
+        return self._compute_statistics(all_anomalies, len(df))
+
+    def _run_detectors(
+        self,
+        df: pd.DataFrame,
+        sigma_threshold: float,
+        detect_photometric: bool,
+        detect_astrometric: bool,
+        detect_color: bool,
+        detect_missing: bool,
+    ) -> list[Anomaly]:
+        """Run enabled detectors and collect anomalies."""
         all_anomalies: list[Anomaly] = []
 
-        detectors = []
+        detectors: list[tuple[str, Any]] = []
         if detect_photometric:
             detectors.append(("photometric", self.detect_photometric_anomalies))
         if detect_astrometric:
@@ -371,14 +391,17 @@ class AnomalyService:
             except Exception as e:
                 logger.warning("Missing crossmatch detector failed: %s", e, exc_info=True)
 
-        # Compute statistics
+        return all_anomalies
+
+    @staticmethod
+    def _compute_statistics(all_anomalies: list[Anomaly], total_sources: int) -> dict[str, Any]:
+        """Compute statistics and build result dict from anomalies."""
         by_type: dict[str, int] = {}
         by_severity: dict[str, int] = {}
         for a in all_anomalies:
             by_type[a.anomaly_type.value] = by_type.get(a.anomaly_type.value, 0) + 1
             by_severity[a.severity] = by_severity.get(a.severity, 0) + 1
 
-        # Group by source
         source_map: dict[str, list[Anomaly]] = {}
         for a in all_anomalies:
             source_map.setdefault(a.source_id, []).append(a)
@@ -402,7 +425,6 @@ class AnomalyService:
         top_list.sort(key=lambda x: x["score"], reverse=True)
         top_anomalies = top_list[:20]
 
-        total_sources = len(df)
         sources_with = len(source_map)
         anomaly_rate = (sources_with / total_sources * 100) if total_sources > 0 else 0
 

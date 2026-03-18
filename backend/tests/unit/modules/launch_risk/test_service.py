@@ -1,7 +1,7 @@
 """Tests for launch_risk RiskService -- calculations, scoring, recommendations."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -319,6 +319,33 @@ class TestCalculateRiskFactors:
         density = {"density_per_1000km3": 0.001, "total_objects": 10}
         factors = RiskService.calculate_risk_factors(density, 0.0, [], 12, formulas=formulas)
         assert factors.collision_probability >= 0
+
+    def test_regression_F359_timezone_normalization(self):
+        """F-359: assess_launch_risk must normalize launch_datetime to UTC for temporal factor.
+
+        A user sending 22:00 UTC+5 (= 17:00 UTC) should get daytime scoring,
+        not nighttime scoring based on the raw hour 22.
+        """
+        from datetime import timezone
+
+        site = _site()
+        orbit = _orbit()
+        # 22:00 in UTC+5 = 17:00 UTC (daytime in default thresholds 6-18)
+        tz_plus5 = timezone(timedelta(hours=5))
+        dt_offset = datetime(2026, 3, 15, 22, 0, tzinfo=tz_plus5)
+
+        # Same instant expressed in UTC
+        dt_utc = datetime(2026, 3, 15, 17, 0, tzinfo=UTC)
+
+        result_offset = RiskService.assess_launch_risk(site, orbit, dt_offset, [])
+        result_utc = RiskService.assess_launch_risk(site, orbit, dt_utc, [])
+
+        # Both should produce identical temporal risk factor
+        offset_temporal = result_offset["risk_factors"]["temporal"]
+        utc_temporal = result_utc["risk_factors"]["temporal"]
+        assert offset_temporal == utc_temporal, (
+            f"Temporal factor differs: offset tz gave {offset_temporal}, UTC gave {utc_temporal}"
+        )
 
 
 # -- TestGenerateRecommendations ---------------------------------------------

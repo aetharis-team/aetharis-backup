@@ -6,7 +6,7 @@ import logging
 import uuid  # noqa: TC003 - needed at runtime by FastAPI/Pydantic
 from typing import TYPE_CHECKING
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
 from pydantic import BaseModel
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - needed at runtime by FastAPI
@@ -199,8 +199,8 @@ async def get_pipeline_history(
 
 @router.post("/pipeline/trigger/{job_id}", response_model=PipelineRunResponse)
 async def trigger_pipeline(
-    job_id: str,
     request: Request,
+    job_id: str = Path(max_length=50, pattern=r"^[a-z_]+$"),
     admin: User = Depends(_require_admin),
 ) -> PipelineRunResponse:
     """Manually trigger a pipeline job."""

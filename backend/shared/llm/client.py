@@ -55,7 +55,20 @@ class LLMClient:
         if not self._client:
             return None
 
-        # Build lms.Chat from message list
+        chat = self._build_chat(messages)
+        config = lms.LlmPredictionConfig(temperature=temperature, max_tokens=max_tokens)
+
+        try:
+            model = await self._get_model()
+        except Exception as e:
+            logger.error("Failed to acquire LLM model handle: %s", e)
+            return None
+
+        return await self._invoke_with_retry(model, chat, config)
+
+    @staticmethod
+    def _build_chat(messages: list[dict[str, str]]) -> lms.Chat:
+        """Convert message list to lms.Chat object."""
         system_prompt = None
         for msg in messages:
             if msg["role"] == "system":
@@ -68,19 +81,12 @@ class LLMClient:
                 chat.add_user_message(msg["content"])
             elif msg["role"] == "assistant":
                 chat.add_assistant_response(msg["content"])
+        return chat
 
-        config = lms.LlmPredictionConfig(
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-
-        try:
-            model = await self._get_model()
-        except Exception as e:
-            logger.error("Failed to acquire LLM model handle: %s", e)
-            return None
-        max_retries = 3
-
+    async def _invoke_with_retry(
+        self, model: Any, chat: lms.Chat, config: lms.LlmPredictionConfig, max_retries: int = 3
+    ) -> str | None:
+        """Invoke model with retry on transient errors."""
         for attempt in range(max_retries):
             try:
                 result = await asyncio.wait_for(
@@ -90,7 +96,7 @@ class LLMClient:
                 return extract_response_content(result.content)
             except (LMStudioClientError, LMStudioTimeoutError) as e:
                 if attempt < max_retries - 1:
-                    delay = 2**attempt  # 1s, 2s
+                    delay = 2**attempt
                     logger.warning(
                         "LLM attempt %d failed (transient): %s, retrying in %ds",
                         attempt + 1,

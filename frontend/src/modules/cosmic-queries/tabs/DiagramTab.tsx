@@ -4,16 +4,12 @@ import HRDiagram from "../components/HRDiagram";
 import { useHRReferenceData } from "../hooks/useHRReferenceData";
 import { LoadingSpinner } from "@/shared/components";
 import type { QueryResponse, AnomalyResponse, HRDataPoint } from "../types";
+import { computeAbsoluteMag } from "../utils/astronomyUtils";
 
 interface DiagramTabProps {
   searchResults: QueryResponse | null;
   crossmatchResults: QueryResponse | null;
   anomalyResult: AnomalyResponse | null;
-}
-
-export function computeAbsoluteMag(apparentMag: number, parallax: number): number {
-  // M = m - 5 * log10(1000/parallax) + 5 = m + 5 * log10(parallax/1000) + 5
-  return apparentMag + 5 * Math.log10(parallax / 1000) + 5;
 }
 
 export default function DiagramTab({ searchResults, crossmatchResults, anomalyResult }: DiagramTabProps) {

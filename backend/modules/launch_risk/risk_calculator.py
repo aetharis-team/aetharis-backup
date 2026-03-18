@@ -93,39 +93,50 @@ def get_risk_level(score: float, formulas: FormulaProvider | None = None) -> str
 # -- Orbital density ----------------------------------------------------------
 
 
+_EMPTY_DENSITY_RESULT: dict[str, Any] = {
+    "total_objects": 0,
+    "debris_count": 0,
+    "satellite_count": 0,
+    "rocket_body_count": 0,
+    "density_per_1000km3": 0,
+    "risk_level": "unknown",
+    "data_available": False,
+}
+
+
+def _classify_density_risk(density: float) -> str:
+    """Classify orbital density into a risk level."""
+    if density < 0.001:
+        return "low"
+    if density < 0.01:
+        return "moderate"
+    if density < 0.1:
+        return "elevated"
+    return "high"
+
+
+def _count_object_types(objects: list[dict[str, Any]]) -> tuple[int, int, int]:
+    """Count (debris, rocket_body, payload) in an object list."""
+    debris = sum(1 for o in objects if o.get("object_type") == "DEBRIS")
+    rocket = sum(1 for o in objects if o.get("object_type") == "ROCKET BODY")
+    payload = sum(1 for o in objects if o.get("object_type") == "PAYLOAD")
+    return debris, rocket, payload
+
+
 def calculate_orbital_density(
     objects: list[dict[str, Any]], alt_min: float, alt_max: float
 ) -> dict[str, Any]:
     """Calculate debris/satellite density in target orbital shell."""
     if not objects:
-        return {
-            "total_objects": 0,
-            "debris_count": 0,
-            "satellite_count": 0,
-            "rocket_body_count": 0,
-            "density_per_1000km3": 0,
-            "risk_level": "unknown",
-            "data_available": False,
-        }
+        return dict(_EMPTY_DENSITY_RESULT)
 
-    debris_count = sum(1 for o in objects if o.get("object_type") == "DEBRIS")
-    rocket_count = sum(1 for o in objects if o.get("object_type") == "ROCKET BODY")
-    payload_count = sum(1 for o in objects if o.get("object_type") == "PAYLOAD")
+    debris_count, rocket_count, payload_count = _count_object_types(objects)
 
     r_inner = 6371 + alt_min
     r_outer = 6371 + alt_max
     volume = (4 / 3) * math.pi * (r_outer**3 - r_inner**3)
 
     density = (len(objects) / volume) * 1000 if volume > 0 else 0
-
-    if density < 0.001:
-        risk_level = "low"
-    elif density < 0.01:
-        risk_level = "moderate"
-    elif density < 0.1:
-        risk_level = "elevated"
-    else:
-        risk_level = "high"
 
     return {
         "total_objects": len(objects),
@@ -135,7 +146,7 @@ def calculate_orbital_density(
         "altitude_band": f"{alt_min}-{alt_max} km",
         "shell_volume_km3": round(volume, 0),
         "density_per_1000km3": round(density, 6),
-        "risk_level": risk_level,
+        "risk_level": _classify_density_risk(density),
         "data_available": True,
     }
 
@@ -233,6 +244,37 @@ def _calculate_keplerian_conjunction(
     return close_approaches
 
 
+def _filter_valid_objects(space_objects: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Filter objects that have valid lat/lon/alt_km coordinates."""
+    return [
+        obj
+        for obj in space_objects
+        if obj.get("lat") is not None
+        and obj.get("lon") is not None
+        and obj.get("alt_km") is not None
+    ]
+
+
+def _dedup_by_norad(close_approaches: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Deduplicate close approaches by NORAD ID, keeping the closest."""
+    close_approaches.sort(key=lambda x: x["distance_km"])
+    seen: set[int] = set()
+    unique: list[dict[str, Any]] = []
+    for ca in close_approaches:
+        if ca["norad_id"] not in seen:
+            seen.add(ca["norad_id"])
+            unique.append(ca)
+    return unique
+
+
+def _approaches_to_probability(unique: list[dict[str, Any]]) -> float:
+    """Convert deduplicated close approaches to a collision probability."""
+    if not unique:
+        return 1e-8
+    risk_sum = sum(1 / (max(ca["distance_km"], 0.1) + 0.1) for ca in unique)
+    return float(min(risk_sum * 0.1, 99.9))
+
+
 def calculate_collision_probability(
     launch_site: dict[str, Any],
     target_orbit: dict[str, Any],
@@ -243,13 +285,7 @@ def calculate_collision_probability(
     if not space_objects:
         return 1e-8, []
 
-    valid = [
-        obj
-        for obj in space_objects
-        if obj.get("lat") is not None
-        and obj.get("lon") is not None
-        and obj.get("alt_km") is not None
-    ]
+    valid = _filter_valid_objects(space_objects)
     if not valid:
         return 1e-8, []
 
@@ -262,21 +298,8 @@ def calculate_collision_probability(
         trajectory, valid, obj_lats, obj_lons, obj_alts, threshold_km
     )
 
-    # Deduplicate by NORAD ID (keep closest)
-    close_approaches.sort(key=lambda x: x["distance_km"])
-    seen: set[int] = set()
-    unique: list[dict[str, Any]] = []
-    for ca in close_approaches:
-        if ca["norad_id"] not in seen:
-            seen.add(ca["norad_id"])
-            unique.append(ca)
-
-    # Probability from approaches
-    if not unique:
-        prob = 1e-8
-    else:
-        risk_sum = sum(1 / (max(ca["distance_km"], 0.1) + 0.1) for ca in unique)
-        prob = float(min(risk_sum * 0.1, 99.9))
+    unique = _dedup_by_norad(close_approaches)
+    prob = _approaches_to_probability(unique)
 
     return prob, unique[:20]
 
@@ -569,7 +592,12 @@ def assess_launch_risk(
         launch_site, target_orbit, space_objects, threshold_km=threshold
     )
 
-    launch_hour = launch_datetime.hour if launch_datetime else 12
+    if launch_datetime:
+        # Normalize to UTC -- temporal thresholds are UTC-based
+        utc_dt = launch_datetime.astimezone(UTC) if launch_datetime.tzinfo else launch_datetime
+        launch_hour = utc_dt.hour
+    else:
+        launch_hour = 12
     risk_factors = calculate_risk_factors(
         density_analysis,
         collision_prob,

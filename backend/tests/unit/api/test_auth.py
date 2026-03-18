@@ -1,5 +1,8 @@
 """Tests for backend.api.v1.auth -- TDD: written before implementation."""
 
+from datetime import UTC, datetime, timedelta
+
+import pytest
 from fakeredis.aioredis import FakeRedis
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -239,6 +242,50 @@ class TestRefresh:
         test_client.cookies.set(REFRESH_COOKIE_NAME, access)
         resp = await test_client.post("/api/v1/auth/refresh")
         assert resp.status_code == 401
+
+
+class TestRefreshTokenExpiry:
+    """F-392: refresh_token_expire_days config must be wired to create_refresh_token."""
+
+    async def test_regression_F392_login_refresh_token_uses_config_expire_days(
+        self, test_client: AsyncClient, test_user: User, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Login refresh token exp must use settings.refresh_token_expire_days, not hardcoded 7."""
+        settings = get_settings()
+        monkeypatch.setattr(settings, "refresh_token_expire_days", 14)
+        before = datetime.now(UTC)
+        resp = await test_client.post(
+            "/api/v1/auth/login",
+            json={"email": "testuser@example.com", "password": "testpass123"},
+        )
+        assert resp.status_code == 200
+        refresh_cookie = resp.cookies.get(REFRESH_COOKIE_NAME)
+        assert refresh_cookie is not None
+        payload = decode_token(refresh_cookie, settings.secret_key)
+        exp = datetime.fromtimestamp(payload["exp"], tz=UTC)
+        expected_delta = timedelta(days=14)
+        # Token must expire in ~14 days (config), not ~7 days (hardcoded)
+        assert exp >= before + expected_delta - timedelta(seconds=5)
+        assert exp <= before + expected_delta + timedelta(seconds=5)
+
+    async def test_regression_F392_refresh_endpoint_uses_config_expire_days(
+        self, test_client: AsyncClient, test_user: User, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Refresh endpoint must issue new refresh token with config-based expiry."""
+        settings = get_settings()
+        old_refresh = create_refresh_token(test_user.email, settings.secret_key)
+        test_client.cookies.set(REFRESH_COOKIE_NAME, old_refresh)
+        monkeypatch.setattr(settings, "refresh_token_expire_days", 14)
+        before = datetime.now(UTC)
+        resp = await test_client.post("/api/v1/auth/refresh")
+        assert resp.status_code == 200
+        new_refresh_cookie = resp.cookies.get(REFRESH_COOKIE_NAME)
+        assert new_refresh_cookie is not None
+        payload = decode_token(new_refresh_cookie, settings.secret_key)
+        exp = datetime.fromtimestamp(payload["exp"], tz=UTC)
+        expected_delta = timedelta(days=14)
+        assert exp >= before + expected_delta - timedelta(seconds=5)
+        assert exp <= before + expected_delta + timedelta(seconds=5)
 
 
 class TestLogout:

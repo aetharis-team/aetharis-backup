@@ -6,7 +6,7 @@ import logging
 import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError
@@ -87,7 +87,7 @@ async def list_catalogs(
 
 @router.get("/resolve/{name}", response_model=ObjectResolveResponse)
 async def resolve_object(
-    name: str,
+    name: str = Path(max_length=200),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
@@ -158,7 +158,7 @@ async def query_multi(
 
 @router.get("/query/{catalog_name}", response_model=QueryResponse)
 async def query_catalog(
-    catalog_name: str,
+    catalog_name: str = Path(max_length=50),
     ra: float = Query(..., ge=0, le=360),
     dec: float = Query(..., ge=-90, le=90),
     radius: float = Query(0.1, ge=0.001, le=5.0),
@@ -302,7 +302,7 @@ async def llm_status(
 
 @router.get("/history", response_model=list[QueryHistoryResponse])
 async def get_history(
-    limit: int = Query(default=100, le=500),
+    limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0, le=10000),
     search: str | None = Query(default=None, max_length=200),
     user: User = Depends(get_current_user),

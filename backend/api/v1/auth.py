@@ -2,7 +2,7 @@
 
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from jwt.exceptions import PyJWTError
@@ -123,7 +123,14 @@ async def login(
     settings = get_settings()
     result = await db.execute(select(User).where(User.email == body.email))
     user = result.scalar_one_or_none()
-    if not user or not verify_password(body.password, user.hashed_password):
+    if not user:
+        verify_password(
+            body.password, "$2b$12$kaJtQbLjMpswH7FwbqhkO.XbSj6keuggrfac2.Kk1mubyTQFhoLMm"
+        )
+        logger.warning("AUDIT: action=login_failed email=%s", body.email)
+        await _record_failed_login(cache, body.email)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
+    if not verify_password(body.password, user.hashed_password):
         logger.warning("AUDIT: action=login_failed email=%s", body.email)
         await _record_failed_login(cache, body.email)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
@@ -131,7 +138,12 @@ async def login(
         logger.warning("AUDIT: action=login_inactive email=%s", body.email)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Inactive user")
     await _clear_login_failures(cache, body.email)
-    refresh_token = create_refresh_token(user.email, settings.secret_key)
+    logger.info("AUDIT: action=login_success email=%s", user.email)
+    refresh_token = create_refresh_token(
+        user.email,
+        settings.secret_key,
+        expires_delta=timedelta(days=settings.refresh_token_expire_days),
+    )
     set_refresh_cookie(response, refresh_token)
     return LoginResponse(
         access_token=create_access_token(
@@ -141,7 +153,6 @@ async def login(
 
 
 _JTI_BLACKLIST_PREFIX = "jti:blacklist:"
-_JTI_BLACKLIST_TTL = 7 * 24 * 3600  # 7 days (match refresh token expiry)
 
 
 @router.post("/refresh", response_model=LoginResponse, dependencies=[Depends(_refresh_rate_limit)])
@@ -186,10 +197,15 @@ async def refresh(
         )
 
     # Blacklist old JTI before issuing new token
+    jti_ttl = settings.refresh_token_expire_days * 24 * 3600
     if old_jti:
-        await cache.raw_setex(f"{_JTI_BLACKLIST_PREFIX}{old_jti}", _JTI_BLACKLIST_TTL, "1")
+        await cache.raw_setex(f"{_JTI_BLACKLIST_PREFIX}{old_jti}", jti_ttl, "1")
 
-    new_refresh = create_refresh_token(user.email, settings.secret_key)
+    new_refresh = create_refresh_token(
+        user.email,
+        settings.secret_key,
+        expires_delta=timedelta(days=settings.refresh_token_expire_days),
+    )
     set_refresh_cookie(response, new_refresh)
     return LoginResponse(
         access_token=create_access_token(
@@ -212,7 +228,8 @@ async def logout(
             payload = decode_token(aetharis_refresh, settings.secret_key)
             jti = payload.get("jti")
             if jti:
-                await cache.raw_setex(f"{_JTI_BLACKLIST_PREFIX}{jti}", _JTI_BLACKLIST_TTL, "1")
+                jti_ttl = settings.refresh_token_expire_days * 24 * 3600
+                await cache.raw_setex(f"{_JTI_BLACKLIST_PREFIX}{jti}", jti_ttl, "1")
         except PyJWTError:
             pass
     clear_refresh_cookie(response)
@@ -259,7 +276,9 @@ async def delete_account(
     )
 
 
-@router.post("/cancel-deletion", response_model=UserResponse)
+@router.post(
+    "/cancel-deletion", response_model=UserResponse, dependencies=[Depends(_gdpr_rate_limit)]
+)
 async def cancel_deletion(
     current_user: User = Depends(get_current_user_allow_inactive),
     db: AsyncSession = Depends(get_db),

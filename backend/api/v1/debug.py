@@ -45,13 +45,18 @@ async def receive_client_error(
         raise HTTPException(status_code=404, detail="Not found")
 
     correlation_id = getattr(request.state, "correlation_id", None)
+
+    def _sanitize(value: str) -> str:
+        """Strip newlines to prevent log injection."""
+        return value.replace("\n", " ").replace("\r", " ")
+
     logger.warning(
-        "[CLIENT %s] %s at %s (line %s:%s) correlation_id=%s\n%s",
-        error.type.upper(),
-        error.message,
-        error.url,
+        "[CLIENT %s] %s at %s (line %s:%s) correlation_id=%s | stack=%s",
+        _sanitize(error.type).upper(),
+        _sanitize(error.message),
+        _sanitize(error.url),
         error.lineno,
         error.colno,
         correlation_id,
-        error.stack or "(no stack trace)",
+        _sanitize(error.stack) if error.stack else "(no stack trace)",
     )

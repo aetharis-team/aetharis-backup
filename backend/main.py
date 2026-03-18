@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import logging
 from collections.abc import AsyncGenerator  # noqa: TC003 - needed at runtime
 from contextlib import asynccontextmanager
 from typing import Any
@@ -35,11 +37,73 @@ registry.register(LaunchRiskModule())
 registry.register(Globe3DModule())
 
 
+async def _startup_formulas(session_maker: Any, logger: logging.Logger) -> None:
+    """Seed formulas on startup (fail-soft)."""
+    try:
+        from backend.shared.formula_seed import seed_formulas
+
+        async with session_maker() as db:
+            count = await seed_formulas(db)
+            if count:
+                logger.info("Seeded %d formula(s)", count)
+    except Exception:
+        logger.warning("Formula seeding failed (DB may not be ready)")
+
+
+async def _startup_llm(settings: Any, app: FastAPI, logger: logging.Logger) -> None:
+    """Initialize LLM client (fail-soft)."""
+    if not settings.use_local_llm:
+        app.state.lms_client = None
+        return
+    try:
+        lms_client = lms.AsyncClient(api_host=settings.llm_local_url)
+        await lms_client.__aenter__()
+        app.state.lms_client = lms_client
+        logger.info("LLM client connected to %s", settings.llm_local_url)
+    except Exception:
+        app.state.lms_client = None
+        logger.warning("LLM client connection failed (LMS may not be ready)")
+
+
+async def _startup_tle_cache(logger: logging.Logger) -> None:
+    """Warm up TLE cache on startup (fail-soft)."""
+    try:
+        from backend.core.deps import get_cache
+        from backend.shared.data_sources.celestrak import fetch_all_categories
+
+        cache = await get_cache()
+        satellites = await fetch_all_categories(cache)
+        if satellites:
+            logger.info("TLE cache warmed: %d satellites across all categories", len(satellites))
+        else:
+            logger.warning("TLE warmup returned no data (Celestrak may be unreachable)")
+    except Exception:
+        logger.warning("TLE cache warmup failed (Celestrak may be unreachable)")
+
+
+async def _startup_scheduler(settings: Any, session_maker: Any, app: FastAPI) -> None:
+    """Start pipeline scheduler if enabled."""
+    if not settings.scheduler_enabled:
+        return
+    import redis.asyncio as aioredis
+
+    from backend.core.scheduler import PipelineScheduler
+    from backend.shared.cache import RedisCache
+
+    r = aioredis.from_url(settings.redis_url)
+    cache = RedisCache(redis=r)
+    scheduler = PipelineScheduler(
+        cache=cache,
+        db_session_factory=session_maker,
+        settings=settings,
+    )
+    scheduler.start()
+    app.state.scheduler = scheduler
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Seed formulas + start/stop pipeline scheduler."""
-    import logging
-
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
     from backend.core.database import create_async_engine_from_url
@@ -55,65 +119,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
     session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
-    # Seed formulas on startup
-    try:
-        from backend.shared.formula_seed import seed_formulas
+    await _startup_formulas(session_maker, logger)
+    await _startup_llm(settings, app, logger)
+    await _startup_tle_cache(logger)
+    await _startup_scheduler(settings, session_maker, app)
 
-        async with session_maker() as db:
-            count = await seed_formulas(db)
-            if count:
-                logger.info("Seeded %d formula(s)", count)
-    except Exception:
-        logger.warning("Formula seeding failed (DB may not be ready)")
-
-    # LLM client (singleton WebSocket connection)
-    if settings.use_local_llm:
-        try:
-            lms_client = lms.AsyncClient(api_host=settings.llm_local_url)
-            await lms_client.__aenter__()
-            app.state.lms_client = lms_client
-            logger.info("LLM client connected to %s", settings.llm_local_url)
-        except Exception:
-            app.state.lms_client = None
-            logger.warning("LLM client connection failed (LMS may not be ready)")
-    else:
-        app.state.lms_client = None
-
-    # Warm up TLE cache on startup (best-effort, non-blocking for app startup)
-    try:
-        from backend.core.deps import get_cache
-        from backend.shared.data_sources.celestrak import fetch_all_categories
-
-        cache = await get_cache()
-        satellites = await fetch_all_categories(cache)
-        if satellites:
-            logger.info("TLE cache warmed: %d satellites across all categories", len(satellites))
-        else:
-            logger.warning("TLE warmup returned no data (Celestrak may be unreachable)")
-    except Exception:
-        logger.warning("TLE cache warmup failed (Celestrak may be unreachable)")
-
-    if settings.scheduler_enabled:
-        import redis.asyncio as aioredis
-
-        from backend.core.scheduler import PipelineScheduler
-        from backend.shared.cache import RedisCache
-
-        r = aioredis.from_url(settings.redis_url)
-        cache = RedisCache(redis=r)
-
-        scheduler = PipelineScheduler(
-            cache=cache,
-            db_session_factory=session_maker,
-            settings=settings,
-        )
-        scheduler.start()
-        app.state.scheduler = scheduler
     yield
+
     if hasattr(app.state, "lms_client") and app.state.lms_client:
         await app.state.lms_client.aclose()
     if hasattr(app.state, "scheduler"):
         app.state.scheduler.stop()
+    if hasattr(app.state, "usage_redis"):
+        with contextlib.suppress(TypeError):
+            await app.state.usage_redis.aclose()
     await engine.dispose()
 
 
@@ -138,7 +157,9 @@ def create_app() -> FastAPI:
 
     from backend.core.usage import UsageTracker
 
-    usage_tracker = UsageTracker(aioredis.from_url(settings.redis_url))
+    redis_client = aioredis.from_url(settings.redis_url)
+    app.state.usage_redis = redis_client
+    usage_tracker = UsageTracker(redis_client)
     install_middleware(app, registry=registry, usage_tracker=usage_tracker)
     install_exception_handlers(app)
 

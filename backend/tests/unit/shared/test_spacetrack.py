@@ -631,6 +631,78 @@ class TestReconstructObjects:
 # ---------------------------------------------------------------------------
 
 
+class TestCircuitBreaker:
+    """F-391: circuit breaker prevents repeated full-penalty retries when service is down."""
+
+    async def test_regression_F391_circuit_opens_after_consecutive_failures(self, client):
+        """After CIRCUIT_BREAKER_THRESHOLD consecutive failures, requests should be short-circuited."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
+        client._client = mock_httpx
+
+        # Exhaust retries to trigger failures
+        for _ in range(client._CIRCUIT_BREAKER_THRESHOLD):
+            with (
+                pytest.raises((httpx.ConnectError, RuntimeError)),
+                patch("asyncio.sleep", new_callable=AsyncMock),
+            ):
+                await client._request("https://example.com")
+
+        # Next request should raise CircuitOpenError without attempting network call
+        mock_httpx.get.reset_mock()
+        with pytest.raises(RuntimeError, match="circuit breaker"):
+            await client._request("https://example.com")
+        mock_httpx.get.assert_not_awaited()
+
+    async def test_regression_F391_circuit_closes_after_cooldown(self, client):
+        """After cooldown period, circuit should close and allow requests again."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        client._client = mock_httpx
+
+        # Open the circuit
+        mock_httpx.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
+        for _ in range(client._CIRCUIT_BREAKER_THRESHOLD):
+            with (
+                pytest.raises((httpx.ConnectError, RuntimeError)),
+                patch("asyncio.sleep", new_callable=AsyncMock),
+            ):
+                await client._request("https://example.com")
+
+        # Simulate cooldown expiry
+        client._circuit_open_until = datetime(2020, 1, 1, tzinfo=UTC)
+
+        # Should attempt request again
+        mock_httpx.get = AsyncMock(return_value=_mock_response(200, json_data=[]))
+        resp = await client._request("https://example.com")
+        assert resp.status_code == 200
+        assert client._consecutive_failures == 0
+
+    async def test_regression_F391_success_resets_failure_counter(self, client):
+        """A successful request must reset the consecutive failure counter."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        client._client = mock_httpx
+
+        # Record some failures (not enough to trip breaker)
+        mock_httpx.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
+        with (
+            pytest.raises((httpx.ConnectError, RuntimeError)),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+        ):
+            await client._request("https://example.com")
+        assert client._consecutive_failures > 0
+
+        # Successful request resets counter
+        mock_httpx.get = AsyncMock(return_value=_mock_response(200, json_data=[]))
+        await client._request("https://example.com")
+        assert client._consecutive_failures == 0
+
+
 class TestObjectsToDataframe:
     def test_empty(self):
         assert len(objects_to_dataframe([])) == 0
