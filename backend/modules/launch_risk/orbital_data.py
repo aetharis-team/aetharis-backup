@@ -155,15 +155,15 @@ class OrbitalDataService:
 
     async def get_spacetrack_objects(self, *, limit: int = 200) -> dict[str, Any]:
         """Fetch tracked objects from SpaceTrack."""
-        client = SpaceTrackClient(cache=self._cache)
-        if not client.is_configured():
-            raise ServiceUnavailableError("SpaceTrack API not configured")
-        try:
-            objects = await client.fetch_all_objects(limit_per_type=limit)
-        except Exception as exc:
-            logger.error("Failed to fetch SpaceTrack objects: %s", exc)
-            raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
-        return {"count": len(objects), "objects": [o.to_dict() for o in objects]}
+        async with SpaceTrackClient(cache=self._cache) as client:
+            if not client.is_configured():
+                raise ServiceUnavailableError("SpaceTrack API not configured")
+            try:
+                objects = await client.fetch_all_objects(limit_per_type=limit)
+            except Exception as exc:
+                logger.error("Failed to fetch SpaceTrack objects: %s", exc)
+                raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
+            return {"count": len(objects), "objects": [o.to_dict() for o in objects]}
 
     # -- Data sources status --------------------------------------------------
 

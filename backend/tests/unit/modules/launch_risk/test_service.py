@@ -736,9 +736,10 @@ class TestGetSpaceTrackObjects:
     async def test_success(self, mock_cls):
         mock_obj = MagicMock()
         mock_obj.to_dict.return_value = {"name": "OBJ", "norad_id": 12345}
-        mock_client = MagicMock()
-        mock_client.is_configured.return_value = True
-        mock_client.fetch_all_objects = AsyncMock(return_value=[mock_obj])
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.fetch_all_objects.return_value = [mock_obj]
+        mock_client.__aenter__.return_value = mock_client
         mock_cls.return_value = mock_client
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
@@ -750,8 +751,9 @@ class TestGetSpaceTrackObjects:
     async def test_not_configured_raises(self, mock_cls):
         from backend.core.exceptions import ServiceUnavailableError
 
-        mock_client = MagicMock()
-        mock_client.is_configured.return_value = False
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=False)
+        mock_client.__aenter__.return_value = mock_client
         mock_cls.return_value = mock_client
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
@@ -762,14 +764,31 @@ class TestGetSpaceTrackObjects:
     async def test_fetch_error_raises(self, mock_cls):
         from backend.core.exceptions import ServiceUnavailableError
 
-        mock_client = MagicMock()
-        mock_client.is_configured.return_value = True
-        mock_client.fetch_all_objects = AsyncMock(side_effect=Exception("Timeout"))
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.fetch_all_objects.side_effect = Exception("Timeout")
+        mock_client.__aenter__.return_value = mock_client
         mock_cls.return_value = mock_client
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
         with pytest.raises(ServiceUnavailableError):
             await svc.get_spacetrack_objects()
+
+    @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
+    async def test_regression_F358_client_closed_after_fetch(self, mock_cls):
+        """SpaceTrackClient must be closed after use to avoid TCP connection leak."""
+        mock_obj = MagicMock()
+        mock_obj.to_dict.return_value = {"name": "OBJ", "norad_id": 99}
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.fetch_all_objects.return_value = [mock_obj]
+        mock_client.__aenter__.return_value = mock_client
+        mock_cls.return_value = mock_client
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        await svc.get_spacetrack_objects(limit=50)
+
+        mock_client.__aexit__.assert_awaited_once()
 
 
 # -- TestLoadFormulas --------------------------------------------------------
