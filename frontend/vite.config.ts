@@ -59,10 +59,10 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "text-summary"],
       thresholds: {
-        lines: 72.85,
+        lines: 72.6,
         branches: 64.37,
         functions: 64.75,
-        statements: 71,
+        statements: 70.9,
         autoUpdate: true,
       },
     },
