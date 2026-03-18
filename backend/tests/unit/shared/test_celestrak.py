@@ -303,6 +303,47 @@ class TestFetchIss:
 
 
 class TestFetchAllCategories:
+    async def test_regression_F361_failed_category_logs_warning(self, cache, caplog):
+        """F-361: fetch errors per category must log at WARNING, not DEBUG."""
+        import logging
+
+        # Pre-populate one category, leave the other missing to force a fetch
+        await cache.set(
+            "celestrak",
+            "stations",
+            [
+                Satellite(
+                    name="ISS",
+                    norad_id=25544,
+                    intl_designator="",
+                    tle_line1=TLE_LINE1,
+                    tle_line2=TLE_LINE2,
+                ).to_dict()
+            ],
+            ttl=3600,
+        )
+
+        # Patch fetch_tle to raise for "weather" category
+        async def _mock_fetch(cache, cat, *, limit=200):
+            if cat == "weather":
+                raise ConnectionError("offline")
+            return await fetch_tle(cache, cat, limit=limit)
+
+        with (
+            patch(
+                "backend.shared.data_sources.celestrak.fetch_tle",
+                side_effect=_mock_fetch,
+            ),
+            caplog.at_level(logging.WARNING, logger="backend.shared.data_sources.celestrak"),
+        ):
+            result = await fetch_all_categories(cache, categories=["stations", "weather"])
+
+        assert len(result) == 1
+        warning_msgs = [r for r in caplog.records if r.levelno >= logging.WARNING]
+        assert any("weather" in r.message for r in warning_msgs), (
+            "Failed category fetch should log at WARNING level, not DEBUG"
+        )
+
     async def test_multiple_categories(self, cache):
         # Pre-populate two categories
         await cache.set(

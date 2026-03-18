@@ -314,7 +314,7 @@ async def fetch_all_categories(
             sats = await fetch_tle(cache, cat, limit=limit_per_category)
             satellites_dict.update({sat.norad_id: sat for sat in sats})
         except Exception as e:
-            logger.debug(f"Failed to fetch category '{cat}': {e}")
+            logger.warning(f"Failed to fetch category '{cat}': {e}")
             continue
 
     return list(satellites_dict.values())
