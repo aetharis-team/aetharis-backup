@@ -192,6 +192,9 @@ class PipelineScheduler:
                 source = VizierSource(cache=self._cache)
                 for catalog_key in CATALOGS:
                     try:
+                        # TODO(F-362): ra/dec are placeholders -- cache warming
+                        # queries a fixed point. Consider querying per-user POI
+                        # coordinates or representative sky regions instead.
                         results = await source.query_catalog(
                             catalog_key, ra=0.0, dec=0.0, radius_deg=0.01
                         )

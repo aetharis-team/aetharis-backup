@@ -51,6 +51,7 @@ class OrbitalDataService:
                 return None
             return teme_to_geodetic(r, dt)
         except Exception:
+            logger.warning("SGP4 propagation failed for TLE: %s", tle1[:24])
             return None
 
     # -- TLE fetch + filter ---------------------------------------------------

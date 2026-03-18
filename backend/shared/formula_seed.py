@@ -4,6 +4,10 @@ Default values match EXACTLY the magic numbers currently hardcoded in:
 - backend/shared/anomaly_service.py
 - backend/modules/launch_risk/service.py
 - backend/modules/discovery_engine/rules_service.py
+
+NOTE(F-412): This file is intentionally long (~570 lines) because it contains
+inline formula definitions as structured data. Extracting to JSON/YAML would
+lose type checking and IDE navigation with no readability gain.
 """
 
 from __future__ import annotations

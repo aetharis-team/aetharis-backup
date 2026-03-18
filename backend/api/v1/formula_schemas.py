@@ -89,7 +89,11 @@ class FormulaPreviewResponse(BaseModel):
 
 
 class FormulaVersionResponse(BaseModel):
-    """A single version snapshot."""
+    """A single version snapshot.
+
+    Note: ``changed_by`` intentionally excluded to avoid leaking admin
+    UUIDs to non-admin callers (F-396).
+    """
 
     model_config = {"from_attributes": True}
 
@@ -100,7 +104,6 @@ class FormulaVersionResponse(BaseModel):
     parameters: dict[str, Any]
     latex: str
     change_summary: str
-    changed_by: uuid.UUID | None
     created_at: datetime
 
 
@@ -120,7 +123,9 @@ class UserFormulaOverrideResponse(BaseModel):
     model_config = {"from_attributes": True}
 
     id: uuid.UUID
-    user_id: uuid.UUID
+    user_id: (
+        uuid.UUID
+    )  # redundant (caller knows own ID via /auth/me) but kept for API stability (F-397)
     formula_key: str
     parameters: dict[str, Any]
     created_at: datetime
