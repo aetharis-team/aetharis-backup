@@ -176,11 +176,19 @@ export default function CesiumGlobe({
 
   return (
     <div data-testid="cesium-container" className="h-full w-full relative">
+      {/* Cesium viewer configuration -- 4 fixes from troubleshooting research:
+        * See: engineering/research/cesium-aladin-react-troubleshooting.md
+        *
+        * Fix 1 (2.3): visibilitychange listener pauses/resumes rendering (CesiumGS #11989)
+        * Fix 2 (2.5): WebGL context release on unmount (CesiumGS #11533)
+        * Fix 3 (2.1): full={false} prevents fullscreen takeover layout hijack
+        * Fix 4 (4):   requestRenderMode pauses render loop when inactive
+        */}
       <Viewer
         ref={viewerRef as React.RefObject<CesiumViewerRef & Record<string, unknown>>}
-        full={false}
+        full={false} // Fix 3: prevents absolute positioning that hijacks parent layout (2.1)
         style={{ width: "100%", height: "100%" }}
-        requestRenderMode
+        requestRenderMode // Fix 4: pauses render loop when inactive to save resources (Section 4)
         maximumRenderTimeChange={Infinity}
         timeline={false}
         animation={false}

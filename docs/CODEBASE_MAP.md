@@ -1,6 +1,6 @@
 # Aetharis Codebase Map
 
-> Generated 2026-03-15 by Mercator AI. 433 source files across backend, frontend, scripts, and CI.
+> Generated 2026-03-18 by Mercator AI. 486 source files across backend, frontend, scripts, and CI.
 
 ## Project Overview
 
@@ -37,9 +37,11 @@ Client -> CORS -> SlowAPI rate limit -> SecurityHeaders -> TierEnforcement
   -> RequestLogging -> RequestId -> Route handler -> Response
 ```
 
-- **TierEnforcement**: stateless JWT decode (no DB), checks module tier vs role, atomic Redis quota check (Lua script)
+- **TierEnforcement**: stateless JWT decode (no DB), checks module tier vs role, atomic Redis quota check (Lua script). Catches all exceptions in token decode path (not just PyJWTError) to prevent crashes.
 - **Route-level auth**: `get_current_user()` does full DB lookup; supports both Bearer JWT and X-API-Key
-- **Correlation ID**: set by `RequestIdMiddleware` into ContextVar, injected into all logs and error responses
+- **Correlation ID**: set by `RequestIdMiddleware` into ContextVar, injected into all logs and error responses. Sanitizes incoming `X-Request-ID` (strips control chars, caps at 64 chars).
+- **IP resolution**: `_get_client_ip()` only trusts X-Forwarded-For when peer IP is in `trusted_proxies` CIDRs
+- **Security headers**: CSP permits `blob:` for Cesium/Aladin workers, `wasm-unsafe-eval` for WebAssembly, explicit allowlist for CDS Aladin servers and OSM tiles
 
 ### Module System
 
@@ -59,17 +61,17 @@ create_app():
   1. setup_logging()
   2. FastAPI(lifespan=lifespan)
   3. UsageTracker (Redis)
-  4. install_middleware()
+  4. install_middleware(registry, usage_tracker)
   5. install_exception_handlers()
   6. Mount static routers (auth, admin, formulas, status, debug)
   7. registry.mount_routes()
 
 lifespan():
   8. Engine + session_maker
-  9. seed_formulas() (idempotent)
+  9. seed_formulas() (idempotent, best-effort)
   10. LLM client connect (best-effort)
-  11. Celestrak TLE cache warmup (best-effort)
-  12. PipelineScheduler.start() (if enabled)
+  11. Celestrak TLE cache warmup (best-effort, all categories)
+  12. PipelineScheduler.start() (enabled by default)
 ```
 
 ---
@@ -81,7 +83,7 @@ lifespan():
 | `config.py` | Pydantic Settings v2, env-based config | `Settings`, `get_settings` |
 | `database.py` | Async SQLAlchemy engine factory | `Base`, `create_async_engine_from_url` |
 | `security.py` | Stateless bcrypt/JWT/API-key utils | `hash_password`, `verify_password`, `create_access_token`, `decode_token` |
-| `middleware.py` | All middleware + `install_middleware` | `RequestIdMiddleware`, `TierEnforcementMiddleware`, `SecurityHeadersMiddleware` |
+| `middleware.py` | All middleware + `install_middleware` | `RequestIdMiddleware`, `TierEnforcementMiddleware`, `SecurityHeadersMiddleware`, `RateLimitDep` |
 | `models.py` | User/ApiKey/UserSettings ORM | `User`, `UserRole`, `ApiKey`, `UserSettings` |
 | `schemas.py` | Auth request/response Pydantic models | `RegisterRequest`, `LoginRequest`, `LoginResponse`, `UserResponse` |
 | `base_module.py` | Module ABC and manifest | `BaseModule`, `ModuleManifest`, `ModuleTier` |
@@ -97,6 +99,14 @@ lifespan():
 | `quotas.py` | Static tier quotas + path resolution | `TIER_QUOTAS`, `get_quota`, `resolve_module_from_path` |
 | `scheduler.py` | APScheduler jobs (TLE, VizieR, GDPR purge) | `PipelineScheduler` |
 | `usage.py` | Atomic Redis quota tracking (Lua script) | `UsageTracker` |
+
+### Scheduler Jobs
+
+| Job | Interval | Source |
+|-----|----------|--------|
+| `refresh_tle` | `tle_refresh_interval_hours` (default 6h) | Celestrak all categories |
+| `refresh_vizier` | `vizier_refresh_interval_hours` (default 168h/7d) | All 9 CATALOGS |
+| `purge_deleted_users` | 24h | Users past 48h grace period |
 
 ---
 
@@ -173,9 +183,26 @@ Automated astronomical object discovery. Scans sky regions, runs anomaly detecti
 
 **Key endpoints**: `POST /scan` (full pipeline: Gaia query -> anomalies -> rules -> persist), `GET /pois`, `POST /pois/batch` (cross-module from cosmic_queries), `POST /pois/{id}/interpret`
 
-**Services**: `DiscoveryService` (scan pipeline), `POIService` (CRUD), `RulesService` (6 preset rules, condition engine, POI scoring 0-100), `DiscoveryMatcher` (external catalog matching)
+**Architecture** (4-service split):
 
-**Shared deps**: VizierSource, AnomalyService, FormulaProvider, CatalogMatcher, LLMClient, RedisCache
+| File | Role | Key Exports |
+|------|------|-------------|
+| `service.py` | Orchestration (scan pipeline, batch create, interpret) | `DiscoveryService` |
+| `poi_service.py` | POI + ExternalPOI CRUD, match linking | `POIService` |
+| `rule_repository.py` | Rule CRUD (SQLAlchemy) | `RuleRepository` |
+| `rules_service.py` | In-memory rule management, scoring, 6 preset rules | `RulesService`, `RuleCondition`, `POIResult`, `compute_poi_score` |
+| `rule_evaluator.py` | Stateless condition evaluation engine | `RuleEvaluator` |
+| `matcher_integration.py` | External catalog matching (SIMBAD, VSX) | `DiscoveryMatcher` |
+
+**Dependency flow**:
+```
+router -> RuleRepository (rules CRUD), POIService (POI read/update/delete),
+          DiscoveryService (scan, batch, interpret)
+            -> POIService + RuleRepository + RulesService(RuleEvaluator)
+            -> AnomalyService + FormulaProvider + VizierSource + LLMClient
+```
+
+**6 preset rules**: `preset_wd` (white dwarfs), `preset_red` (red giants), `preset_phot` (photometric outliers), `preset_miss` (missing data), `preset_hpm` (high proper motion), `preset_color` (color outliers)
 
 ### launch_risk
 
@@ -183,13 +210,26 @@ Automated astronomical object discovery. Scans sky regions, runs anomaly detecti
 
 **Models**: `RiskAssessment` (table `lr_*`)
 
-**Key endpoints**: `POST /assess` (full 5-factor analysis), `GET /sites` (10 sites), `GET /orbits` (6 regimes), `GET /tle/{category}`
+**Key endpoints**: `POST /assess` (full 5-factor analysis), `GET /sites` (10 sites), `GET /orbits` (6 regimes), `GET /tle/{category}`, `GET /spacetrack/*`, `GET /assessments`, `DELETE /assessments/{id}`
 
 **5 risk factors**: debris_density (25pts), collision_probability (30pts, NASA CARA log-scale), conjunction_events (20pts), orbital_congestion (15pts), temporal (10pts)
 
-**Services**: `RiskService` (SGP4 in thread executor, 30-point trajectory, 72h window optimization)
+**Architecture** (4-file split):
 
-**Shared deps**: Celestrak, SpaceTrack, orbital calculations/propagator, FormulaProvider, RedisCache
+| File | Role | Key Exports |
+|------|------|-------------|
+| `service.py` | Thin facade, CRUD, formula loading | `RiskService` |
+| `risk_calculator.py` | Pure stateless math (no I/O, no DB) | `RiskFactors`, `assess_launch_risk`, `calculate_risk_factors`, `generate_optimal_windows` |
+| `orbital_data.py` | I/O layer: SGP4 propagation, TLE fetch, SpaceTrack | `OrbitalDataService` |
+| `config.py` | Static data: 10 launch sites, 6 orbit regimes | `LAUNCH_SITES`, `TARGET_ORBITS`, `get_site_details`, `get_orbit_details` |
+
+**Dependency flow**:
+```
+router -> config (sites/orbits), RiskService (facade)
+            -> risk_calculator (pure math, leaf node)
+            -> OrbitalDataService (Celestrak, SpaceTrack, SGP4)
+            -> FormulaProvider, RedisCache
+```
 
 ### globe_3d
 
@@ -212,8 +252,9 @@ Automated astronomical object discovery. Scans sky regions, runs anomaly detecti
 | File | External API | Purpose |
 |------|-------------|---------|
 | `data_sources/celestrak.py` | CelesTrak GP API | TLE fetch, per-category locking, 6h cache, stale fallback |
-| `data_sources/spacetrack.py` | Space-Track.org | Authenticated TLE + debris/rocket body data, session cookies |
-| `data_sources/vizier.py` | VizieR TAP + SIMBAD | 9 catalogs (Gaia/2MASS/SDSS/...), crossmatch, name resolution |
+| `data_sources/spacetrack.py` | Space-Track.org | Authenticated TLE + debris/rocket body data, TLE checksum validation, session cookies |
+| `data_sources/vizier.py` | VizieR TAP + SIMBAD | Query engine with Redis caching, stale fallback, mock data mode |
+| `data_sources/vizier_catalogs.py` | -- | Declarative catalog configs: 9 catalogs (CATALOGS, CATALOG_CONFIGS, CATALOG_INFO) |
 | `data_sources/health.py` | all three | Reachability probes, 5min cache |
 
 ### External Catalogs
@@ -229,7 +270,7 @@ Automated astronomical object discovery. Scans sky regions, runs anomaly detecti
 
 | File | Purpose |
 |------|---------|
-| `formula_engine.py` | Sandboxed `asteval` evaluator (500 char limit, 2s timeout, no imports) |
+| `formula_engine.py` | Sandboxed `asteval` evaluator (500 char, 2s timeout, no imports, inf/NaN guard, exponent cap 1000) |
 | `formula_models.py` | ORM: `shared_formulas`, `shared_formula_versions`, `shared_user_formula_overrides` |
 | `formula_repository.py` | Full CRUD + versioning + seed upsert |
 | `formula_provider.py` | 4-level coefficient resolver: user override -> DB global -> seed -> default |
@@ -280,7 +321,7 @@ Automated astronomical object discovery. Scans sky regions, runs anomaly detecti
 
 ### Tech Stack
 
-React 19, TypeScript (strict), Vite, Tailwind v4, Zustand, TanStack Query v5, i18next, Motion, Zod, Axios, Lucide icons, CesiumJS (Resium), Aladin Lite v3, KaTeX, @visx.
+React 19, TypeScript (strict), Vite, Tailwind v4, Zustand, TanStack Query v5, i18next, Motion, Zod, Axios, Lucide icons, CesiumJS (Resium), Aladin Lite v3, KaTeX, @visx, @react-pdf/renderer, html2canvas, sonner.
 
 ### Routing
 
@@ -316,6 +357,12 @@ All module pages are code-split (`React.lazy`) and wrapped in `ErrorBoundary`.
 - Response interceptor: 401 -> queues requests -> `POST /auth/refresh` -> replays
 - Timing interceptor: logs `[API] METHOD url STATUS duration [correlationId]`
 
+### Error Reporter
+
+- `initErrorReporter()` installs global `window.error` + `window.unhandledrejection` listeners
+- Always logs to `console.error`; in dev mode POSTs to `/debug/client-errors` with auth token
+- `report(err)` for manual catch handling (used by PDF export)
+
 ### Design System (Tailwind Custom Tokens)
 
 - Backgrounds: `void` (darkest), `obsidian` (cards), `slate` (elevated), `graphite` (borders)
@@ -333,10 +380,43 @@ All follow the same pattern: title + Tabs + conditional tab panels. Each has a c
 
 | Module | Tabs | Key Components |
 |--------|------|----------------|
-| cosmic-queries | search, results, anomalies, history, diagram, options | AladinViewer, HRDiagram (@visx), SkyViewPanel, NLQueryInput, CoordinateInput |
+| cosmic-queries | search, results, anomalies, history, diagram, options | AladinViewer, HRDiagram (@visx), SkyViewPanel (resizable, lazy Aladin), NLQueryInput, CoordinateInput, PDFExportButton |
 | discovery-engine | scan, pois, rules, stats, options | ScanForm, RuleForm, POICard, POIDetailModal, StatusBadge |
-| globe-3d | globe, tracked, views | CesiumGlobe (Resium), CategorySelector, OrbitalInfoPanel, TrackedObjectForm |
-| launch-risk | config, results, windows, history, options | SiteSelector, OrbitSelector, RiskScoreDisplay, RiskFactorsCard, HighRiskObjectsTable |
+| globe-3d | globe, tracked, views | CesiumGlobe (Resium, WebGL stability hardened), CategorySelector, OrbitalInfoPanel, TrackedObjectForm |
+| launch-risk | config, results, windows, history, options | SiteSelector, OrbitSelector, RiskScoreDisplay, RiskFactorsCard, HighRiskObjectsTable, DensityAnalysisCard |
+
+### PDF Export (cosmic-queries)
+
+Generates downloadable PDF reports from query results. Heavy dependencies (`@react-pdf/renderer`, `html2canvas`) are dynamically imported at click time.
+
+| File | Purpose |
+|------|---------|
+| `PDFExportButton.tsx` | Trigger button: captures sky view canvas + HR diagram, assembles and downloads PDF |
+| `pdf/ReportDocument.tsx` | Root `<Document>` composing 1-2 pages |
+| `pdf/ReportDataPage.tsx` | Page 1: metadata grid, sky view image, data table (max 50 rows, Gaia columns) |
+| `pdf/ReportAnalysisPage.tsx` | Page 2: HR diagram image, anomaly summary + by-type breakdown + top-5 list |
+| `pdf/reportStyles.ts` | Design tokens + StyleSheet matching Aetharis palette |
+
+### SkyViewPanel (cosmic-queries)
+
+Collapsible, resizable panel wrapping `AladinViewer` (lazy-loaded on first open). Survey selector (DSS2/2MASS/AllWISE/SDSS9/Pan-STARRS), projection selector, coordinate grid toggle, anomaly filter, live RA/Dec/FOV status bar.
+
+- `usePanelResize` hook: localStorage persistence, mouse-drag resize (200-600px), double-click reset
+- Animated open/close via `motion/react`
+
+### CesiumGlobe WebGL Stability (globe-3d)
+
+4 hardening fixes applied to CesiumGlobe:
+1. **visibilitychange listener**: pauses clock when tab hidden, resumes + requestRender on restore
+2. **WebGL context release**: manually calls `WEBGL_lose_context.loseContext()` on unmount
+3. **`full={false}`**: prevents Resium fullscreen layout takeover
+4. **`requestRenderMode`**: renders on demand only (`maximumRenderTimeChange=Infinity`)
+
+Falls back to OSM tiles when no Cesium Ion token is configured.
+
+### Settings Page
+
+Three sections: Profile (newsletter opt-in), Data Export (JSON download), Account Deletion (requires typing "DELETE" to confirm, 48h grace period with cancel option).
 
 ---
 
@@ -413,10 +493,14 @@ The only explicit cross-module data flow is `cosmic_queries -> discovery_engine`
 ## Key Design Decisions
 
 1. **Stateless tier enforcement**: JWT decoded at middleware layer (no DB hit); Redis quota check via atomic Lua script
-2. **Formula system**: 26 seed formulas with 4-level resolution (user override -> DB -> seed -> default), sandboxed `asteval` evaluation with 2s timeout
+2. **Formula system**: 26 seed formulas with 4-level resolution (user override -> DB -> seed -> default), sandboxed `asteval` evaluation with 2s timeout, inf/NaN guard, exponent cap 1000
 3. **Stale cache fallback**: Redis cache uses 2x physical TTL; stale data served on external API failures
 4. **SGP4 in thread executor**: CPU-bound orbit propagation offloaded from event loop
 5. **GDPR lifecycle**: soft-delete with 48h grace period, daily scheduled purge, full data export across all modules
 6. **No email enumeration**: registration always returns 201 (SEC-3 pattern)
 7. **Zero TS suppression policy**: frontend CI fails on any `@ts-expect-error` in production code
 8. **Main-guard workflow**: GitHub issue auto-creation on CI failure (branch protection substitute for GitHub Free)
+9. **Module service layering**: domain modules follow a consistent 3-4 file split -- pure calculation/evaluation (leaf), I/O/data access, orchestration service, thin router
+10. **TLE checksum validation**: SpaceTrack objects with invalid TLE checksums or non-positive NORAD IDs are rejected at parse time
+11. **Trusted proxy validation**: X-Forwarded-For only trusted when peer IP matches `trusted_proxies` CIDRs
+12. **PDF export lazy loading**: `@react-pdf/renderer` and `html2canvas` dynamically imported at click time to avoid bundle impact
