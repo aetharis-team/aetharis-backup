@@ -6,14 +6,16 @@ to eliminate duplication.  Enriched types added for Phase 4.
 
 from __future__ import annotations
 
+import ast
 import math
 import re
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, field
 from typing import Any
 
 from asteval import Interpreter
+from asteval.astutils import OPERATORS
 
 # -- Deplace depuis cosmic_queries/formulas.py (supprime duplication launch_risk) --
 
@@ -39,10 +41,14 @@ _EXPONENT_RE = re.compile(r"\*\*\s*\(?(-?\d+)\)?")
 
 
 def _bounded_pow(base: float, exp: float) -> float:
-    """pow() wrapper that rejects exponents above MAX_EXPONENT_VALUE."""
+    """pow()/** wrapper that rejects exponents above MAX_EXPONENT_VALUE."""
     if abs(exp) > MAX_EXPONENT_VALUE:
         raise ValueError(f"Exponent too large ({int(exp)} > {MAX_EXPONENT_VALUE})")
-    return float(pow(base, exp))
+    return base**exp  # type: ignore[no-any-return]  # asteval passes int|float, result matches input types
+
+
+# Override asteval's ** operator to enforce our exponent limit (F-312)
+OPERATORS[ast.Pow] = _bounded_pow
 
 
 def _check_exponent_bounds(expression: str) -> str | None:
@@ -52,6 +58,18 @@ def _check_exponent_bounds(expression: str) -> str | None:
         if value > MAX_EXPONENT_VALUE:
             return f"Exponent too large ({value} > {MAX_EXPONENT_VALUE})"
     return None
+
+
+def _eval_in_sandbox(expression: str, variables: dict[str, Any]) -> tuple[Any, list[str]]:
+    """Run asteval in a separate process to avoid GIL-blocking on timeout."""
+    interp = Interpreter(minimal=True)
+    interp.symtable["pow"] = _bounded_pow
+    for name, val in variables.items():
+        interp.symtable[name] = val
+    interp.readonly_symbols = set(variables.keys())
+    result = interp(expression)
+    errors = [err.get_error()[1] for err in interp.error] if interp.error else []
+    return result, errors
 
 
 class FormulaEvaluationError(Exception):
@@ -71,24 +89,20 @@ class FormulaEngine:
         if exp_err:
             raise FormulaEvaluationError(exp_err)
 
-        interp = Interpreter(minimal=True)
-        interp.symtable["pow"] = _bounded_pow
-        for name, val in variables.items():
-            interp.symtable[name] = val
-        interp.readonly_symbols = set(variables.keys())
+        pool = ProcessPoolExecutor(max_workers=1)
+        future = pool.submit(_eval_in_sandbox, expression, variables)
+        try:
+            result, errors = future.result(timeout=EVAL_TIMEOUT_SECONDS)
+        except FuturesTimeoutError as exc:
+            future.cancel()
+            pool.shutdown(wait=False, cancel_futures=True)
+            raise FormulaEvaluationError("Expression evaluation timed out") from exc
+        else:
+            pool.shutdown(wait=False)
 
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(interp, expression)
-            try:
-                result = future.result(timeout=EVAL_TIMEOUT_SECONDS)
-            except FuturesTimeoutError as exc:
-                raise FormulaEvaluationError("Expression evaluation timed out") from exc
+        if errors:
+            raise FormulaEvaluationError("; ".join(errors))
 
-        if interp.error:
-            msgs = [err.get_error()[1] for err in interp.error]
-            raise FormulaEvaluationError("; ".join(msgs))
-
-        # Guard against ** operator bypassing _bounded_pow (F-312)
         if isinstance(result, float) and (math.isinf(result) or math.isnan(result)):
             raise FormulaEvaluationError("Result is infinite or NaN")
         return result
@@ -100,14 +114,16 @@ class FormulaEngine:
         exp_err = _check_exponent_bounds(expression)
         if exp_err:
             return [exp_err]
-        interp = Interpreter(minimal=True)
-        interp.symtable["pow"] = _bounded_pow
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            future = pool.submit(interp, expression)
-            try:
-                future.result(timeout=EVAL_TIMEOUT_SECONDS)
-            except FuturesTimeoutError:
-                return ["Expression validation timed out"]
-        if interp.error:
-            return [err.get_error()[1] for err in interp.error]
+        pool = ProcessPoolExecutor(max_workers=1)
+        future = pool.submit(_eval_in_sandbox, expression, {})
+        try:
+            _, errors = future.result(timeout=EVAL_TIMEOUT_SECONDS)
+        except FuturesTimeoutError:
+            future.cancel()
+            pool.shutdown(wait=False, cancel_futures=True)
+            return ["Expression validation timed out"]
+        else:
+            pool.shutdown(wait=False)
+        if errors:
+            return errors
         return []

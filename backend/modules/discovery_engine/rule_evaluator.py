@@ -36,6 +36,21 @@ def _safe_float(value: Any) -> float | None:
         return None
 
 
+def _compute_comparison_sigma(ctx: _ConditionContext, is_gt_direction: bool) -> float:
+    """Compute sigma for a comparison operator result.
+
+    For > / >= the numerator is actual - expected (requires exp_f > 0).
+    For < / <= the numerator is expected - actual (requires exp_f != 0).
+    """
+    if is_gt_direction:
+        if ctx.exp_f <= 0:
+            return 0.0
+        return (ctx.actual_val - ctx.exp_f) / max(ctx.exp_f * 0.1, 1)
+    if ctx.exp_f == 0:
+        return 0.0
+    return (ctx.exp_f - ctx.actual_val) / max(abs(ctx.exp_f) * 0.1, 1)
+
+
 class RuleEvaluator:
     """Stateless rule evaluation engine."""
 
@@ -125,25 +140,20 @@ class RuleEvaluator:
 
     @staticmethod
     def _eval_comparison(operator: str, ctx: _ConditionContext) -> tuple[bool, float]:
-        """Evaluate >, >=, <, <= operators."""
-        result = False
+        """Evaluate >, >=, <, <= operators via dispatch table."""
+        _OPS: dict[str, tuple[bool, bool]] = {
+            ">": (ctx.actual_val > ctx.exp_f, True),
+            ">=": (ctx.actual_val >= ctx.exp_f, True),
+            "<": (ctx.actual_val < ctx.exp_f, False),
+            "<=": (ctx.actual_val <= ctx.exp_f, False),
+        }
+        entry = _OPS.get(operator)
+        if entry is None:
+            return (False, 0.0)
+        result, is_gt_direction = entry
         sigma = 0.0
-        if operator == ">":
-            result = ctx.actual_val > ctx.exp_f
-            if result and ctx.exp_f > 0:
-                sigma = (ctx.actual_val - ctx.exp_f) / max(ctx.exp_f * 0.1, 1)
-        elif operator == ">=":
-            result = ctx.actual_val >= ctx.exp_f
-            if result and ctx.exp_f > 0:
-                sigma = (ctx.actual_val - ctx.exp_f) / max(ctx.exp_f * 0.1, 1)
-        elif operator == "<":
-            result = ctx.actual_val < ctx.exp_f
-            if result and ctx.exp_f != 0:
-                sigma = (ctx.exp_f - ctx.actual_val) / max(abs(ctx.exp_f) * 0.1, 1)
-        elif operator == "<=":
-            result = ctx.actual_val <= ctx.exp_f
-            if result and ctx.exp_f != 0:
-                sigma = (ctx.exp_f - ctx.actual_val) / max(abs(ctx.exp_f) * 0.1, 1)
+        if result:
+            sigma = _compute_comparison_sigma(ctx, is_gt_direction)
         return (result, max(sigma, 0))
 
     @staticmethod

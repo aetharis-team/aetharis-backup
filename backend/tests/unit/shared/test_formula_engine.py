@@ -162,6 +162,30 @@ class TestFormulaEngineSecurity:
         result = engine.evaluate(f"pow(2, {MAX_EXPONENT_VALUE})", {})
         assert result == 2**MAX_EXPONENT_VALUE
 
+    def test_regression_F312_variable_exponent_bounded(self, engine: FormulaEngine) -> None:
+        """F-312: ** operator with variable exponent > MAX_EXPONENT_VALUE must be rejected."""
+        with pytest.raises(FormulaEvaluationError, match="Exponent too large"):
+            engine.evaluate("x**y", {"x": 2, "y": MAX_EXPONENT_VALUE + 1})
+
+    def test_regression_F312_variable_exponent_at_limit_allowed(
+        self, engine: FormulaEngine
+    ) -> None:
+        """F-312: ** operator with variable exponent at limit must be allowed."""
+        result = engine.evaluate("x**y", {"x": 2, "y": 10})
+        assert result == 1024
+
+    def test_regression_F312_threadpool_no_block_on_timeout(self, engine: FormulaEngine) -> None:
+        """F-312: evaluate must return promptly on timeout, not block on pool shutdown."""
+        import time
+        from unittest.mock import patch
+
+        with patch("backend.shared.formula_engine.EVAL_TIMEOUT_SECONDS", 0.1):
+            start = time.monotonic()
+            with pytest.raises(FormulaEvaluationError, match="timed out"):
+                engine.evaluate("sum(range(10**9))", {})
+            elapsed = time.monotonic() - start
+        assert elapsed < 5.0
+
 
 # ---------------------------------------------------------------------------
 # FormulaEngine.evaluate -- erreurs

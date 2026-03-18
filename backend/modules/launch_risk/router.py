@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import uuid  # noqa: TC003 -- FastAPI resolves path param types at runtime
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
@@ -227,27 +228,27 @@ async def list_assessments(
 
 @router.get("/assessments/{assessment_id}", response_model=AssessmentDetailResponse)
 async def get_assessment(
-    assessment_id: str,
+    assessment_id: uuid.UUID,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> AssessmentDetailResponse:
     """Get a specific past assessment by ID."""
     svc = RiskService(db=db, cache=cache)
-    result = await svc.get_assessment(assessment_id, user.id)
+    result = await svc.get_assessment(str(assessment_id), user.id)
     return AssessmentDetailResponse(**result)
 
 
 @router.delete("/assessments/{assessment_id}", status_code=204)
 async def delete_assessment(
-    assessment_id: str,
+    assessment_id: uuid.UUID,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> None:
     """Delete a past assessment."""
     svc = RiskService(db=db, cache=cache)
-    await svc.delete_assessment(assessment_id, user.id)
+    await svc.delete_assessment(str(assessment_id), user.id)
 
 
 # -- Risk assessment ----------------------------------------------------------

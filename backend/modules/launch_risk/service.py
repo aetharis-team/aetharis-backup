@@ -45,6 +45,31 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _normalize_recommendations(recs: list[Any]) -> list[dict[str, Any]]:
+    """Normalize stored recommendations to current schema format."""
+    from backend.modules.launch_risk.schemas import RecommendationSchema
+
+    structured: list[dict[str, Any]] = []
+    for r in recs:
+        if isinstance(r, dict) and "key" in r:
+            structured.append(RecommendationSchema(**r).model_dump())
+        else:
+            structured.append(
+                {"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"}
+            )
+    return structured
+
+
+def _normalize_high_risk_objects(raw_hro: list[Any]) -> list[Any]:
+    """Normalize legacy high_risk_objects: rename 'object_name' -> 'name'."""
+    normalized: list[Any] = []
+    for obj in raw_hro:
+        if isinstance(obj, dict) and "object_name" in obj and "name" not in obj:
+            obj = {**obj, "name": obj.pop("object_name")}
+        normalized.append(obj)
+    return normalized
+
+
 class RiskService:
     """Launch risk assessment service -- facade + CRUD."""
 
@@ -160,8 +185,6 @@ class RiskService:
 
     async def get_assessment(self, assessment_id: str, user_id: Any) -> dict[str, Any]:
         """Get a specific past assessment by ID."""
-        from backend.modules.launch_risk.schemas import RecommendationSchema
-
         try:
             uid = uuid_mod.UUID(assessment_id)
         except ValueError as exc:
@@ -178,24 +201,6 @@ class RiskService:
 
             raise NotFoundError("Assessment not found")
 
-        recs = row.recommendations or []
-        structured_recs = []
-        for r in recs:
-            if isinstance(r, dict) and "key" in r:
-                structured_recs.append(RecommendationSchema(**r).model_dump())
-            else:
-                structured_recs.append(
-                    {"key": "legacy", "text": str(r), "urgency": "nominal", "type": "general"}
-                )
-
-        # Normalize high_risk_objects: historical data may use "object_name" instead of "name"
-        raw_hro = row.high_risk_objects or []
-        normalized_hro = []
-        for obj in raw_hro:
-            if isinstance(obj, dict) and "object_name" in obj and "name" not in obj:
-                obj = {**obj, "name": obj.pop("object_name")}
-            normalized_hro.append(obj)
-
         return {
             "id": str(row.id),
             "launch_site": row.launch_site,
@@ -207,8 +212,8 @@ class RiskService:
             "collision_probability": row.collision_probability,
             "conjunction_events": row.conjunction_events,
             "risk_factors": row.risk_factors,
-            "high_risk_objects": normalized_hro,
-            "recommendations": structured_recs,
+            "high_risk_objects": _normalize_high_risk_objects(row.high_risk_objects or []),
+            "recommendations": _normalize_recommendations(row.recommendations or []),
             "optimal_windows": row.optimal_windows,
             "density_analysis": row.density_analysis,
             "data_warnings": [],

@@ -83,6 +83,8 @@ class SpaceTrackClient:
     _MAX_RETRIES = 2
     _RETRY_DELAY = 1.0
     _MAX_IDS_PER_REQUEST = 200
+    _CIRCUIT_BREAKER_THRESHOLD = 3
+    _CIRCUIT_BREAKER_COOLDOWN = 60  # seconds
 
     def __init__(
         self,
@@ -98,6 +100,8 @@ class SpaceTrackClient:
         self.LOGIN_URL = f"{self.BASE_URL}/ajaxauth/login"
         self._client: httpx.AsyncClient | None = None
         self._authenticated = False
+        self._consecutive_failures = 0
+        self._circuit_open_until: datetime | None = None
 
     async def __aenter__(self) -> SpaceTrackClient:
         return self
@@ -140,8 +144,35 @@ class SpaceTrackClient:
             return await self.login()
         return True
 
+    def _check_circuit_breaker(self) -> None:
+        """Raise RuntimeError if circuit breaker is open (service recently failed)."""
+        if self._circuit_open_until is not None and datetime.now(UTC) < self._circuit_open_until:
+            raise RuntimeError(
+                "SpaceTrack circuit breaker is open; "
+                f"retry after {self._circuit_open_until.isoformat()}"
+            )
+
+    def _record_failure(self) -> None:
+        """Track consecutive failures and open circuit breaker if threshold reached."""
+        self._consecutive_failures += 1
+        if self._consecutive_failures >= self._CIRCUIT_BREAKER_THRESHOLD:
+            self._circuit_open_until = datetime.now(UTC) + timedelta(
+                seconds=self._CIRCUIT_BREAKER_COOLDOWN
+            )
+            logger.warning(
+                "SpaceTrack circuit breaker OPEN after %d consecutive failures, cooldown %ds",
+                self._consecutive_failures,
+                self._CIRCUIT_BREAKER_COOLDOWN,
+            )
+
+    def _record_success(self) -> None:
+        """Reset failure counter and close circuit breaker on success."""
+        self._consecutive_failures = 0
+        self._circuit_open_until = None
+
     async def _request(self, url: str, timeout: float = 60.0) -> httpx.Response:
         """Authenticated GET with re-auth on 401/403 and retry on transient errors."""
+        self._check_circuit_breaker()
         await self._ensure_auth()
         client = await self._get_client()
 
@@ -168,10 +199,12 @@ class SpaceTrackClient:
                     continue
 
                 resp.raise_for_status()
+                self._record_success()
                 return resp
 
             except (httpx.ConnectError, httpx.TimeoutException) as e:
                 if attempt == self._MAX_RETRIES:
+                    self._record_failure()
                     raise
                 delay = self._RETRY_DELAY * 2**attempt
                 logger.warning(
@@ -249,6 +282,22 @@ class SpaceTrackClient:
                 all_objects.extend(result)
         return all_objects
 
+    async def _get_cached_catalog(
+        self, cache_key: str, *, allow_stale: bool = False
+    ) -> list[SpaceObject] | None:
+        """Read catalog from cache. Returns None on miss."""
+        cached = await self._cache.get(CACHE_SOURCE, cache_key, allow_stale=allow_stale)
+        return _reconstruct_objects(cached) if cached else None
+
+    async def _write_catalog_cache(self, objects: list[SpaceObject], cache_key: str) -> None:
+        """Persist catalog to cache."""
+        await self._cache.set(
+            CACHE_SOURCE,
+            cache_key,
+            [o.to_dict() for o in objects],
+            ttl=DEFAULT_CACHE_TTL,
+        )
+
     async def fetch_comprehensive_catalog(
         self,
         use_cache: bool = True,
@@ -259,13 +308,12 @@ class SpaceTrackClient:
         cache_key = "comprehensive_catalog"
 
         if use_cache and not force_refresh:
-            cached = await self._cache.get(CACHE_SOURCE, cache_key)
+            cached = await self._get_cached_catalog(cache_key)
             if cached is not None:
-                return _reconstruct_objects(cached)
+                return cached
 
         if not await self._ensure_auth():
-            stale = await self._cache.get(CACHE_SOURCE, cache_key, allow_stale=True)
-            return _reconstruct_objects(stale) if stale else []
+            return await self._get_cached_catalog(cache_key, allow_stale=True) or []
 
         epoch_date = (datetime.now(UTC) - timedelta(days=epoch_days)).strftime("%Y-%m-%d")
 
@@ -279,24 +327,11 @@ class SpaceTrackClient:
         try:
             resp = await self._request(query_url)
             objects = self._parse_gp_response(resp.json())
-
-            await self._cache.set(
-                CACHE_SOURCE,
-                cache_key,
-                [o.to_dict() for o in objects],
-                ttl=DEFAULT_CACHE_TTL,
-            )
-
+            await self._write_catalog_cache(objects, cache_key)
             return objects
-
-        except httpx.HTTPError as e:
-            logger.warning(f"Space-Track fetch_all failed: {e}")
-            stale = await self._cache.get(CACHE_SOURCE, cache_key, allow_stale=True)
-            return _reconstruct_objects(stale) if stale else []
-        except (json.JSONDecodeError, KeyError) as e:
-            logger.error(f"Failed to parse Space-Track data: {e}")
-            stale = await self._cache.get(CACHE_SOURCE, cache_key, allow_stale=True)
-            return _reconstruct_objects(stale) if stale else []
+        except (httpx.HTTPError, json.JSONDecodeError, KeyError) as e:
+            logger.warning("Space-Track fetch_all failed: %s", e)
+            return await self._get_cached_catalog(cache_key, allow_stale=True) or []
 
     async def fetch_by_norad_ids(self, norad_ids: list[int]) -> list[SpaceObject]:
         if not await self._ensure_auth():

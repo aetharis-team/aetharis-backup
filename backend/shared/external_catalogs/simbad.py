@@ -21,6 +21,34 @@ CACHE_SOURCE = "simbad"
 DEFAULT_CACHE_TTL = 86400  # 24h
 
 
+def _is_network_error(exc: Exception) -> bool:
+    """Check if an exception looks like a network error based on message heuristics."""
+    error_msg = str(exc).lower()
+    return "connection" in error_msg or "timeout" in error_msg or "refused" in error_msg
+
+
+def _get_coord(row: object, columns: object, primary: str, fallback: str) -> float | None:
+    """Extract a coordinate value from a SIMBAD row, trying primary then fallback column."""
+    if primary in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+        return float(row[primary])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
+    if fallback in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+        return float(row[fallback])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
+    return None
+
+
+def _get_magnitude(row: object, columns: object, mag_cols: tuple[str, ...]) -> float | None:
+    """Extract the first valid magnitude value from a row."""
+    for mag_col in mag_cols:
+        if mag_col in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
+            try:
+                val = float(row[mag_col])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
+                if val == val:  # not NaN
+                    return val
+            except (ValueError, TypeError):
+                pass
+    return None
+
+
 class SimbadCatalogSource(ExternalCatalogSource):
     """Query SIMBAD for astronomical objects via astroquery."""
 
@@ -60,23 +88,19 @@ class SimbadCatalogSource(ExternalCatalogSource):
 
             return matches
 
-        except (ConnectionError, TimeoutError) as e:
-            stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
-            if stale is not None:
-                logger.warning("SIMBAD: using stale cache for region query")
-                return [ExternalMatch(**m) for m in stale]
-            raise CatalogError(f"SIMBAD service unavailable: {e}") from e
-
         except Exception as e:
-            error_msg = str(e).lower()
-            if "connection" in error_msg or "timeout" in error_msg or "refused" in error_msg:
-                stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
-                if stale is not None:
-                    logger.warning("SIMBAD: using stale cache for region query")
-                    return [ExternalMatch(**m) for m in stale]
-                raise CatalogError(f"SIMBAD service unavailable: {e}") from e
+            if isinstance(e, (ConnectionError, TimeoutError)) or _is_network_error(e):
+                return await self._serve_stale_or_raise(key, e)
             logger.error("SIMBAD query_region failed: %s", e)
             return []
+
+    async def _serve_stale_or_raise(self, key: str, exc: Exception) -> list[ExternalMatch]:
+        """Return stale cache if available, otherwise raise CatalogError."""
+        stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
+        if stale is not None:
+            logger.warning("SIMBAD: using stale cache for region query")
+            return [ExternalMatch(**m) for m in stale]
+        raise CatalogError(f"SIMBAD service unavailable: {exc}") from exc
 
     async def _do_query_region(
         self,
@@ -159,18 +183,12 @@ class SimbadCatalogSource(ExternalCatalogSource):
     def _parse_row(row: object, columns: object) -> ExternalMatch | None:
         main_id = str(row["MAIN_ID"]).strip()  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
 
-        if "RA_d" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
-            row_ra = float(row["RA_d"])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
-        elif "ra" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
-            row_ra = float(row["ra"])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
-        else:
+        row_ra = _get_coord(row, columns, "RA_d", "ra")
+        if row_ra is None:
             return None
 
-        if "DEC_d" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
-            row_dec = float(row["DEC_d"])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
-        elif "dec" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
-            row_dec = float(row["dec"])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
-        else:
+        row_dec = _get_coord(row, columns, "DEC_d", "dec")
+        if row_dec is None:
             return None
 
         obj_type: str | None = None
@@ -179,16 +197,7 @@ class SimbadCatalogSource(ExternalCatalogSource):
         elif "OTYPE" in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
             obj_type = str(row["OTYPE"]).strip()  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
 
-        mag: float | None = None
-        for mag_col in ("FLUX_V", "FLUX_B"):
-            if mag_col in columns:  # type: ignore[operator]  # SIMBAD columns typed as object; no typed API, membership test required
-                try:
-                    val = float(row[mag_col])  # type: ignore[index]  # SIMBAD row typed as object; no typed API, runtime index access required
-                    if val == val:  # not NaN
-                        mag = val
-                        break
-                except (ValueError, TypeError):
-                    pass
+        mag = _get_magnitude(row, columns, ("FLUX_V", "FLUX_B"))
 
         return ExternalMatch(
             name=main_id,

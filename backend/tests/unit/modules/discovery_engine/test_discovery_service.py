@@ -66,6 +66,7 @@ class TestPersistPoisCaching:
         await svc._persist_pois(pois, uuid.uuid4(), "test-region")
 
         assert svc._ensure_rule_in_db.await_count == 1
+        assert svc._poi_svc.create_poi.await_count == 5
 
     @pytest.mark.asyncio
     async def test_regression_F270_distinct_rules_each_queried_once(self):
@@ -92,6 +93,7 @@ class TestPersistPoisCaching:
         await svc._persist_pois(pois, uuid.uuid4(), "test-region")
 
         assert svc._ensure_rule_in_db.await_count == 3
+        assert svc._poi_svc.create_poi.await_count == 10
 
 
 # -- Batch create POIs (F-327) -----------------------------------------------
@@ -130,6 +132,7 @@ class TestBatchCreatePois:
         assert result["created"] == 1
         assert result["failed"] == 0
         rule_repo.get_rule.assert_awaited_once_with(rule_uuid)
+        _poi_svc.create_poi.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_batch_create_with_short_rule_id(self):
@@ -143,6 +146,7 @@ class TestBatchCreatePois:
         result = await svc.batch_create_pois(items=[item], user_id=user_id)
 
         assert result["created"] == 1
+        assert result["failed"] == 0
         svc._ensure_rule_in_db.assert_awaited_once_with("high_pm", "High PM", user_id)
 
     @pytest.mark.asyncio
@@ -157,6 +161,7 @@ class TestBatchCreatePois:
         result = await svc.batch_create_pois(items=[item], user_id=user_id)
 
         assert result["created"] == 1
+        assert result["failed"] == 0
         svc._ensure_rule_in_db.assert_awaited_once()
 
     @pytest.mark.asyncio
@@ -213,3 +218,4 @@ class TestBatchCreatePois:
 
         assert result["created"] == 2
         assert result["failed"] == 1
+        assert poi_svc.create_poi.await_count == 3

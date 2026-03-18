@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 
-export interface LLMStatusSummary {
+interface LLMStatusSummary {
   available: boolean;
   model: string | null;
 }
 
-export interface SourceStatusSummary {
+interface SourceStatusSummary {
   name: string;
   healthy: boolean;
 }
@@ -19,7 +19,7 @@ export interface SystemStatus {
   sources: SourceStatusSummary[];
 }
 
-export const systemStatusKeys = {
+const systemStatusKeys = {
   all: ["system-status"] as const,
   summary: () => [...systemStatusKeys.all, "summary"] as const,
 };

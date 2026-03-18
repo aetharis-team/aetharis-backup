@@ -2,7 +2,7 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import type { AladinInstance } from "aladin-lite";
 import type { ProjectionId, SurveyId } from "../types";
 
-export type AladinStatus = "idle" | "loading" | "ready" | "error" | "no-webgl2";
+type AladinStatus = "idle" | "loading" | "ready" | "error" | "no-webgl2";
 
 interface UseAladinViewerOptions {
   containerRef: React.RefObject<HTMLDivElement | null>;

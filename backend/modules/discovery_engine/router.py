@@ -24,6 +24,7 @@ from backend.modules.discovery_engine.schemas import (
     POIListResponse,
     POIResponse,
     POIStatsResponse,
+    POIStatus,
     ScanRequest,
     ScanResponse,
     StatusUpdateRequest,
@@ -219,7 +220,7 @@ async def scan_region(
 
 @router.get("/pois", response_model=POIListResponse)
 async def list_pois(
-    status: str | None = Query(None),
+    status: POIStatus | None = Query(None),
     min_score: float | None = Query(None, ge=0, le=100),
     order_by: str = Query("score", pattern=r"^(score|created_at|source_id)$"),
     descending: bool = Query(True),

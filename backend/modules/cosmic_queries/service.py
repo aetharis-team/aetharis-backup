@@ -337,7 +337,8 @@ class CatalogService:
             .offset(offset)
         )
         if search:
-            stmt = stmt.where(QueryHistory.display_label.ilike(f"%{search}%"))
+            escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            stmt = stmt.where(QueryHistory.display_label.ilike(f"%{escaped}%"))
         result = await self._db.execute(stmt)
         return list(result.scalars().all())
 

@@ -125,56 +125,68 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         self._api_key_resolver = api_key_resolver
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        # Skip OPTIONS preflight
         if request.method == "OPTIONS":
             return await call_next(request)
 
-        # Resolve module from path
         module_name = resolve_module_from_path(request.url.path)
         if module_name is None:
             return await call_next(request)
 
-        # Resolve auth context: JWT or API key
-        auth_header = request.headers.get("authorization", "")
-        if not auth_header.startswith("Bearer "):
-            # Try API key resolution for tier/quota enforcement
-            api_key = request.headers.get("x-api-key")
-            if not api_key or not self._api_key_resolver:
-                return await call_next(request)
-            resolved = await self._api_key_resolver(api_key)
-            if resolved is None:
-                return await call_next(request)
-            role, user_id = resolved
-        else:
-            token = auth_header[7:]
-            try:
-                payload = decode_token(token, self._secret_key)
-            except PyJWTError:
-                return await call_next(request)
-            except Exception as exc:
-                logger.error(
-                    "Unexpected error decoding token in TierEnforcement: %s", type(exc).__name__
-                )
-                return self._json_response(500, {"detail": "Internal server error"})
+        auth = await self._resolve_auth_context(request)
+        if isinstance(auth, Response):
+            return auth
+        if auth is None:
+            return await call_next(request)
+        role, user_id = auth
 
-            role = payload.get("role", "user")
-            user_id = payload.get("user_id") or payload.get("sub", "")
-
-        # Check module tier
         module = self._registry.get(module_name)
         if module and module.manifest.tier == ModuleTier.PREMIUM and role == "user":
             return self._json_response(403, {"detail": "Premium subscription required"})
 
-        # Atomic quota check + increment (skip for admin)
-        if self._usage_tracker:
-            if role == "admin":
-                await self._usage_tracker.increment(user_id, module_name)
-            else:
-                allowed = await self._usage_tracker.check_and_increment(user_id, module_name, role)
-                if not allowed:
-                    return self._json_response(429, {"detail": "Quota exceeded"})
+        quota_response = await self._enforce_quota(user_id, module_name, role)
+        if quota_response is not None:
+            return quota_response
 
         return await call_next(request)
+
+    async def _resolve_auth_context(self, request: Request) -> tuple[str, str] | Response | None:
+        """Resolve (role, user_id) from JWT or API key.
+
+        Returns tuple for success, None to skip enforcement, Response for errors.
+        """
+        auth_header = request.headers.get("authorization", "")
+        if not auth_header.startswith("Bearer "):
+            api_key = request.headers.get("x-api-key")
+            if not api_key or not self._api_key_resolver:
+                return None
+            return await self._api_key_resolver(api_key)
+
+        token = auth_header[7:]
+        try:
+            payload = decode_token(token, self._secret_key)
+        except PyJWTError:
+            return None
+        except Exception as exc:
+            logger.error(
+                "Unexpected error decoding token in TierEnforcement: %s", type(exc).__name__
+            )
+            return self._json_response(500, {"detail": "Internal server error"})
+
+        role = payload.get("role", "user")
+        user_id = payload.get("user_id") or payload.get("sub", "")
+        return (role, user_id)
+
+    async def _enforce_quota(self, user_id: str, module_name: str, role: str) -> Response | None:
+        """Check and increment quota. Returns 429 Response if exceeded, None otherwise."""
+        if not self._usage_tracker:
+            return None
+        if role == "admin":
+            await self._usage_tracker.increment(user_id, module_name)
+            return None
+        allowed = await self._usage_tracker.check_and_increment(user_id, module_name, role)
+        if not allowed:
+            return self._json_response(429, {"detail": "Quota exceeded"})
+        return None
 
     @staticmethod
     def _json_response(status_code: int, body: dict[str, Any]) -> Response:

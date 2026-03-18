@@ -130,6 +130,19 @@ class VSXCatalogSource(ExternalCatalogSource):
         loop = asyncio.get_running_loop()
         return await loop.run_in_executor(None, _sync)
 
+    @staticmethod
+    def _get_magnitude(row: object, columns: object) -> float | None:
+        """Extract first valid magnitude from max/min columns."""
+        for mag_col in ("max", "min"):
+            if mag_col in columns:  # type: ignore[operator]  # astropy Table columns has no type stubs
+                try:
+                    mag_val = float(row[mag_col])  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
+                    if mag_val == mag_val:  # not NaN
+                        return mag_val
+                except (ValueError, TypeError):
+                    pass
+        return None
+
     def _parse_table(self, table: object) -> list[ExternalMatch]:
         columns = table.columns  # type: ignore[attr-defined]  # astropy Table has no type stubs; runtime attribute access required
         matches: list[ExternalMatch] = []
@@ -146,17 +159,7 @@ class VSXCatalogSource(ExternalCatalogSource):
                     if val and val != "--":
                         var_type = val
 
-                mag: float | None = None
-                for mag_col in ("max", "min"):
-                    if mag_col in columns:
-                        try:
-                            mag_val = float(row[mag_col])  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
-                            if mag_val == mag_val:  # not NaN
-                                mag = mag_val
-                                break
-                        except (ValueError, TypeError):
-                            pass
-
+                mag = self._get_magnitude(row, columns)
                 oid = str(row["OID"]) if "OID" in columns else name  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
 
                 matches.append(

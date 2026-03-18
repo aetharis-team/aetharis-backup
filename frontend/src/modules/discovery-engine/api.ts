@@ -6,7 +6,6 @@ import type {
   ScanRequest,
   StatusUpdateRequest,
   RuleResponse,
-  POIResponse,
   POIListResponse,
   ScanResponse,
   StatsResponse,
@@ -44,17 +43,6 @@ export function usePOIs(filters?: Record<string, unknown>) {
       const { data } = await apiClient.get<POIListResponse>(`${BASE}/pois`, { params: filters });
       return data;
     },
-  });
-}
-
-export function usePOI(id: string, enabled = false) {
-  return useQuery({
-    queryKey: discoveryKeys.poi(id),
-    queryFn: async () => {
-      const { data } = await apiClient.get<POIResponse>(`${BASE}/pois/${id}`);
-      return data;
-    },
-    enabled,
   });
 }
 
@@ -158,14 +146,3 @@ export function useInterpretPOI() {
   });
 }
 
-export function useDeletePOI() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (poiId: string) => {
-      await apiClient.delete(`${BASE}/pois/${poiId}`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
-    },
-  });
-}

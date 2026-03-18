@@ -5,27 +5,13 @@ import type { Viewer as CesiumViewer } from "cesium";
 import {
   Ion,
   Cartesian3,
-  ConstantProperty,
   Math as CesiumMath,
   OpenStreetMapImageryProvider,
   ImageryLayer,
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import type { CameraPosition } from "../types";
-
-/** Update entity visibility (imperative Cesium API -- no declarative alternative). */
-export function updateEntityVisibility(
-  viewer: CesiumViewer,
-  showOrbits: boolean,
-  showLabels: boolean,
-): void {
-  const entities = viewer.entities.values;
-  for (const entity of entities) {
-    if (entity.path) entity.path.show = new ConstantProperty(showOrbits);
-    if (entity.label) entity.label.show = new ConstantProperty(showLabels);
-  }
-  viewer.scene.requestRender();
-}
+import { updateEntityVisibility } from "../utils/cesiumUtils";
 
 function isWebGLAvailable(): boolean {
   try {
@@ -108,6 +94,7 @@ export default function CesiumGlobe({
       }
 
       if (import.meta.env.DEV) {
+        // dev: expose viewer for console debugging
         (window as unknown as Record<string, unknown>).__cesiumViewer = viewer;
       }
 

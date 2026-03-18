@@ -256,11 +256,9 @@ def crossmatch_catalogs(
         new_col = col + suffix if col in [ra2, dec2] or col in result.columns else col
         matched_vals = valid2.iloc[idx[valid_match]][col].values
         is_string_col = pd.api.types.is_string_dtype(valid2[col])
+        result[new_col] = None if is_string_col else np.nan
         if is_string_col:
-            result[new_col] = None
             matched_vals = np.asarray(matched_vals, dtype=object)
-        else:
-            result[new_col] = np.nan
         result.loc[valid_match, new_col] = matched_vals
 
     result.loc[~valid_match, "xmatch_dist_arcsec"] = np.nan

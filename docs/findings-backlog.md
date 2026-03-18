@@ -1,77 +1,109 @@
 # Findings Backlog
-> Mis a jour par /bug-pipeline. Last scan: 2026-03-18 (full pipeline --no-browser -- 56 raw, 39 deduped, 36 confirmed, 4 refuted, 2 fixed). Previous: 2026-03-17 (full --no-browser -- 61 raw, 48 deduped, 44 confirmed, 4 refuted, 10 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-18
+> Mis a jour par /bug-pipeline. Last scan: 2026-03-18 run2 (full pipeline --no-browser -- 66 raw, 44 deduped, 43 confirmed, 1 refuted, 81 fixed). Previous: 2026-03-18 run1 (full --no-browser -- 56 raw, 39 deduped, 36 confirmed, 4 refuted, 2 fixed). Last-Scan-Commit: fix/bug-pipeline-2026-03-18-run2
 
 ## Open
 | ID | Severity | Source | Summary | File | GitHub Issue | Added | Status |
 |----|----------|--------|---------|------|-------------|-------|--------|
 | F-023 | BAS | dep | React 19 migration (bloque par resium) | frontend/package.json | #3 | 2026-02-15 | defer |
-| F-324 | MOYEN | arch | assess_risk builds orbit_details inline in router | backend/modules/launch_risk/router.py | - | 2026-03-17 | backlog-refactor |
-| F-325 | MOYEN | arch | tle_by_category calls fetch_tle directly | backend/modules/launch_risk/router.py | - | 2026-03-17 | backlog-refactor |
-| F-326 | MOYEN | arch | spacetrack endpoints instantiate client in router | backend/modules/launch_risk/router.py | - | 2026-03-17 | backlog-refactor |
-| F-327 | MOYEN | arch | batch_create_pois business logic in router | backend/modules/discovery_engine/router.py | - | 2026-03-17 | backlog-refactor |
-| F-328 | MOYEN | arch | get_stats inline aggregation in handler | backend/modules/discovery_engine/router.py | - | 2026-03-17 | backlog-refactor |
-| F-329 | MOYEN | arch | 12 imports in launch_risk/service.py | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog-refactor |
-| F-331 | MOYEN | complexity | 879 lines, 21+ methods monolithic RiskService | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog-refactor |
-| F-332 | MOYEN | complexity | vizier.py 701 lines, 11 near-identical wrappers | backend/shared/data_sources/vizier.py | - | 2026-03-17 | backlog-refactor |
 | F-333 | MOYEN | complexity | rules_service.py 517 lines monolithic | backend/modules/discovery_engine/rules_service.py | - | 2026-03-17 | backlog-refactor |
 | F-334 | MOYEN | complexity | poi_service.py 474 lines | backend/modules/discovery_engine/poi_service.py | - | 2026-03-17 | backlog-refactor |
-| F-335 | MOYEN | complexity | _cached_query 3-4 nesting levels | backend/shared/data_sources/vizier.py | - | 2026-03-17 | backlog-refactor |
-| F-336 | MOYEN | complexity | _check_threshold_recommendations 4 if-blocks | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog-refactor |
-| F-337 | MOYEN | complexity | generate_optimal_windows 3-4 nesting | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog-refactor |
-| F-313 | BAS | correctness | LIKE wildcards unescaped in user search | backend/modules/cosmic_queries/service.py | - | 2026-03-17 | backlog |
-| F-314 | BAS | correctness | Silent except in CZML altitude filter | backend/modules/globe_3d/service.py | - | 2026-03-17 | backlog |
-| F-315 | BAS | owasp | Login timing side-channel | backend/api/v1/auth.py | - | 2026-03-17 | backlog |
-| F-318 | BAS | endpoint | cancel-deletion missing rate limit | backend/api/v1/auth.py | - | 2026-03-17 | backlog |
-| F-319 | BAS | endpoint | job_id sans validation format | backend/api/v1/admin.py | - | 2026-03-17 | backlog |
-| F-320 | BAS | endpoint | Path params sans max_length | backend/modules/cosmic_queries/router.py | - | 2026-03-17 | backlog |
-| F-330 | BAS | dep | 23/24 deps sans upper bound | pyproject.toml | - | 2026-03-17 | backlog |
-| F-338 | BAS | complexity | get_assessment 2 normalization blocks similaires | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog |
-| F-339 | BAS | complexity | crossmatch_catalogs 3-level nesting | backend/shared/data_sources/vizier.py | - | 2026-03-17 | backlog |
-| F-340 | BAS | complexity | generate_trajectory_points 4-level nesting | backend/modules/launch_risk/service.py | - | 2026-03-17 | backlog |
-| F-343 | BAS | deadcode | useSystemStatus.ts export non utilise | frontend/src/core/layout/useSystemStatus.ts | - | 2026-03-17 | backlog |
-| F-344 | BAS | deadcode | usePOI export mort | frontend/src/modules/discovery-engine/api.ts | - | 2026-03-17 | backlog |
-| F-345 | BAS | deadcode | useDeletePOI export mort | frontend/src/modules/discovery-engine/api.ts | - | 2026-03-17 | backlog |
-| F-346 | BAS | deadcode | ParameterSlider barrel export inutilise | frontend/src/shared/components/index.ts | - | 2026-03-17 | backlog |
-| F-347 | BAS | deadcode | AladinStatus type jamais importe | frontend/src/modules/cosmic-queries/hooks/useAladinViewer.ts | - | 2026-03-17 | backlog |
 | F-348 | BAS | testquality | Test sans assertion explicite | backend/tests/unit/modules/discovery_engine/test_models.py | #221 | 2026-03-17 | backlog |
-| F-349 | BAS | testquality | Mock:assert ratio 8.0 | backend/tests/unit/modules/discovery_engine/test_discovery_service.py | - | 2026-03-17 | backlog |
-| F-350 | BAS | testquality | Mock:assert ratio 21.5 | backend/tests/unit/core/test_lifespan.py | #222 | 2026-03-17 | backlog |
-| F-355 | BAS | frontend | DiagramTab non-component export | frontend/src/modules/cosmic-queries/tabs/DiagramTab.tsx | #223 | 2026-03-17 | backlog |
-| F-322 | BAS | typesafety | as unknown sans justification | frontend/src/modules/globe-3d/components/CesiumGlobe.tsx | #220 | 2026-03-17 | backlog |
 | F-358 | HAUT | correctness | SpaceTrackClient sans async with -- fuite TCP | backend/modules/launch_risk/orbital_data.py | #188 | 2026-03-18 | fixed |
-| F-359 | MOYEN | correctness | launch_datetime.hour timezone user vs seuils UTC | backend/modules/launch_risk/risk_calculator.py | #190 | 2026-03-18 | backlog |
-| F-360 | MOYEN | correctness | Redis lifespan jamais ferme -- fuite pool | backend/main.py | #191 | 2026-03-18 | backlog |
 | F-361 | MOYEN | correctness | Erreurs fetch categories celestrak loguees DEBUG | backend/shared/data_sources/celestrak.py | #192 | 2026-03-18 | backlog |
-| F-362 | BAS | correctness | Cache VizieR toujours ra=0.0 dec=0.0 | backend/core/scheduler.py | #205 | 2026-03-18 | backlog |
-| F-363 | BAS | correctness | except Exception return None sans logging | backend/modules/launch_risk/orbital_data.py | #206 | 2026-03-18 | backlog |
-| F-364 | MOYEN | owasp | secret_key default staging WARNING sans raise | backend/core/config.py | #193 | 2026-03-18 | backlog |
 | F-365 | BAS | owasp | Log injection client error newlines | backend/api/v1/debug.py | #207 | 2026-03-18 | backlog |
-| F-366 | BAS | owasp | Rate limiting in-memory staging multi-worker | backend/core/middleware.py | #208 | 2026-03-18 | backlog |
-| F-367 | INFO | owasp | Email PII logue en clair doublon register | backend/api/v1/auth.py | #209 | 2026-03-18 | backlog |
-| F-368 | MOYEN | endpoint | GET /query/multi catalogs sans validation | backend/modules/cosmic_queries/router.py | #194 | 2026-03-18 | backlog |
-| F-369 | MOYEN | endpoint | 3 endpoints LLM sans rate limit dedie | backend/modules/cosmic_queries/router.py | #195 | 2026-03-18 | backlog |
-| F-370 | BAS | endpoint | GET /pois status non contraint POIStatus | backend/modules/discovery_engine/router.py | #210 | 2026-03-18 | backlog |
-| F-371 | BAS | endpoint | GET /history limit sans ge=1 | backend/modules/cosmic_queries/router.py | #211 | 2026-03-18 | backlog |
-| F-372 | BAS | endpoint | assessment_id sans validation format | backend/modules/launch_risk/router.py | #212 | 2026-03-18 | backlog |
-| F-373 | BAS | endpoint | ScanRequest.target sans max_length | backend/modules/discovery_engine/router.py | #213 | 2026-03-18 | backlog |
-| F-374 | INFO | endpoint | health/ready expose details env non-prod | backend/main.py | #214 | 2026-03-18 | backlog |
-| F-375 | MOYEN | db | Index partiel migration 010 absent tests DB | backend/modules/discovery_engine/models.py | #196 | 2026-03-18 | backlog |
 | F-376 | BAS | db | find_nearby_external sans index user_id | backend/modules/discovery_engine/poi_service.py | #215 | 2026-03-18 | backlog |
-| F-377 | MOYEN | typesafety | type: ignore sans justification llm/client.py | backend/shared/llm/client.py | #197 | 2026-03-18 | backlog |
 | F-378 | MOYEN | typesafety | TargetOrbit TS manque requires_equatorial | frontend/src/modules/launch-risk/types.ts | #198 | 2026-03-18 | backlog |
-| F-379 | MOYEN | arch | toggle_rule logique metier dans router | backend/modules/discovery_engine/router.py | #199 | 2026-03-18 | backlog-refactor |
-| F-380 | MOYEN | arch | orbital_data calculs inline dans router | backend/modules/launch_risk/router.py | #200 | 2026-03-18 | backlog-refactor |
-| F-381 | MOYEN | arch | Dependance circulaire rule_evaluator <-> rules_service | backend/modules/discovery_engine/rule_evaluator.py | #201 | 2026-03-18 | backlog-refactor |
-| F-382 | BAS | arch | useHRReferenceData fetch() direct asset statique | frontend/src/modules/cosmic-queries/hooks/useHRReferenceData.ts | #216 | 2026-03-18 | backlog-refactor |
-| F-383 | MOYEN | arch | RiskService import 3 fonctions privees | backend/modules/launch_risk/service.py | #202 | 2026-03-18 | backlog-refactor |
-| F-384 | MOYEN | dep | types-cffi stubs incompatibles cffi 2.0.0 | pyproject.toml | #203 | 2026-03-18 | backlog |
-| F-385 | BAS | dep | python-multipart inutilise | pyproject.toml | #217 | 2026-03-18 | backlog |
-| F-386 | BAS | dep | PyJWT + fakeredis desynchronises CI/venv | requirements-ci.txt | #218 | 2026-03-18 | backlog |
-| F-387 | BAS | deadcode | _detect_repetition jamais appelee | backend/shared/llm/client.py | #219 | 2026-03-18 | backlog |
 | F-389 | HAUT | frontend | CesiumGlobe entity mutation dans useEffect | frontend/src/modules/globe-3d/components/CesiumGlobe.tsx | #189 | 2026-03-18 | fixed |
+| F-396 | BAS | endpoint | FormulaVersionResponse changed_by leaks admin UUID to any user | backend/api/v1/formula_schemas.py | - | 2026-03-18 | backlog |
+| F-397 | INFO | endpoint | UserFormulaOverrideResponse user_id redundant | backend/api/v1/formula_schemas.py | - | 2026-03-18 | backlog |
+| F-412 | BAS | complexity | formula_seed.py 574 lines -- inline formula defs | backend/shared/formula_seed.py | - | 2026-03-18 | backlog-refactor |
+| F-419 | MOYEN | frontend | test-utils.tsx non-component export breaks HMR | frontend/src/test/test-utils.tsx | - | 2026-03-18 | backlog |
+| F-420 | BAS | frontend | ESLint not enforced in CI/CD pipeline | frontend | - | 2026-03-18 | backlog |
+
 
 ## Resolved
 |----|---------|-----------|-------------|----------|
+| F-324 | assess_risk builds orbit_details inline in router | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-325 | tle_by_category calls fetch_tle directly | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-326 | spacetrack endpoints instantiate client in router | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-327 | batch_create_pois business logic in router | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-328 | get_stats inline aggregation in handler | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-329 | 12 imports in launch_risk/service.py | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-331 | 879 lines, 21+ methods monolithic RiskService | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-332 | vizier.py 701 lines, 11 near-identical wrappers | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-335 | _cached_query 3-4 nesting levels | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-336 | _check_threshold_recommendations 4 if-blocks | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-337 | generate_optimal_windows 3-4 nesting | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-313 | LIKE wildcards unescaped in user search | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-314 | Silent except in CZML altitude filter | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-315 | Login timing side-channel | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-318 | cancel-deletion missing rate limit | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-319 | job_id sans validation format | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-320 | Path params sans max_length | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-330 | 23/24 deps sans upper bound | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-338 | get_assessment 2 normalization blocks similaires | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-339 | crossmatch_catalogs 3-level nesting | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-340 | generate_trajectory_points 4-level nesting | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-343 | useSystemStatus.ts export non utilise | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-344 | usePOI export mort | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-345 | useDeletePOI export mort | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-346 | ParameterSlider barrel export inutilise | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-347 | AladinStatus type jamais importe | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-349 | Mock:assert ratio 8.0 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-350 | Mock:assert ratio 21.5 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-355 | DiagramTab non-component export | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-322 | as unknown sans justification | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-359 | launch_datetime.hour timezone user vs seuils UTC | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-360 | Redis lifespan jamais ferme -- fuite pool | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-362 | Cache VizieR toujours ra=0.0 dec=0.0 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-363 | except Exception return None sans logging | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-364 | secret_key default staging WARNING sans raise | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-366 | Rate limiting in-memory staging multi-worker | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-367 | Email PII logue en clair doublon register | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-368 | GET /query/multi catalogs sans validation | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-369 | 3 endpoints LLM sans rate limit dedie | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-370 | GET /pois status non contraint POIStatus | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-371 | GET /history limit sans ge=1 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-372 | assessment_id sans validation format | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-373 | ScanRequest.target sans max_length | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-374 | health/ready expose details env non-prod | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-375 | Index partiel migration 010 absent tests DB | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-377 | type: ignore sans justification llm/client.py | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-379 | toggle_rule logique metier dans router | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-380 | orbital_data calculs inline dans router | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-381 | Dependance circulaire rule_evaluator <-> rules_service | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-382 | useHRReferenceData fetch() direct asset statique | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-383 | RiskService import 3 fonctions privees | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-384 | types-cffi stubs incompatibles cffi 2.0.0 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-385 | python-multipart inutilise | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-386 | PyJWT + fakeredis desynchronises CI/venv | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-387 | _detect_repetition jamais appelee | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-390 | Globe3D object_type filter broken -- all satellites hardcode | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-391 | No circuit breaker on SpaceTrack/Celestrak/VizieR -- full re | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-392 | refresh_token_expire_days config dead -- TTL always 7 days | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-393 | Default database_url plaintext credentials sans production v | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-394 | Successful login no audit log -- blind spot monitoring | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-395 | cookie_secure validator only fires for production -- staging | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-398 | Missing composite index lr_risk_assessments (user_id, create | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-399 | TierEnforcementMiddleware.dispatch CC=16 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-400 | Globe3DService.generate_czml CC=16 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-401 | AnomalyService.analyze_crossmatch_data CC=15 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-402 | LLMClient.chat_completion CC=14 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-403 | SimbadCatalogSource.query_region CC=14 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-404 | calculate_collision_probability CC=14 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-405 | RuleEvaluator._eval_comparison CC=13 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-406 | SimbadCatalogSource._parse_row CC=12 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-407 | calculate_orbital_density CC=12 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-408 | SpaceTrackClient.fetch_comprehensive_catalog CC=11 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-409 | VSXCatalogSource._parse_table CC=11 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-410 | lifespan context manager CC=11 | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-411 | risk_calculator.py 614 lines -- split opportunity | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-413 | globe_3d/service.py 456 lines -- 4 logical domains | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-414 | anomaly_service.py 433 lines | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-415 | cosmic_queries/service.py 431 lines | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-416 | ReportAnalysisPage i18n hardcoded English strings | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-417 | ReportDataPage i18n hardcoded English strings | bug-pipeline 2026-03-18 | - | 2026-03-18 |
+| F-418 | CesiumGlobe.tsx non-component export breaks HMR | bug-pipeline 2026-03-18 | - | 2026-03-18 |
 | F-358 | SpaceTrackClient sans async with -- fuite TCP | bug-pipeline 2026-03-18 | test:test_spacetrack_objects_closes_client | 2026-03-18 |
 | F-389 | CesiumGlobe entity mutation dans useEffect | bug-pipeline 2026-03-18 | test:test_regression_F389_update_entity_visibility | 2026-03-18 |
 | F-316 | X-API-Key bypasses TierEnforcementMiddleware | bug-pipeline 2026-03-17 | test_regression_F316_* (5 tests) | 2026-03-17 |

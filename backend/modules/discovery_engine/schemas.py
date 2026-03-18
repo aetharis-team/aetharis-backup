@@ -62,7 +62,7 @@ class DiscoveryRuleUpdate(BaseModel):
 class ScanRequest(BaseModel):
     """Request to scan a sky region for POIs."""
 
-    target: str | None = None
+    target: str | None = Field(None, max_length=200)
     ra: float | None = Field(None, ge=0, le=360)
     dec: float | None = Field(None, ge=-90, le=90)
     radius_deg: float = Field(0.1, ge=0.001, le=5.0)

@@ -27,7 +27,9 @@ export default function ReportDataPage({ metadata, queryResults, skyViewImage }:
       {/* Header */}
       <View style={styles.header}>
         <View>
+          {/* TODO:i18n */}
           <Text style={styles.headerTitle}>AETHARIS</Text>
+          {/* TODO:i18n */}
           <Text style={styles.headerSub}>Cosmic Queries Report</Text>
         </View>
         <View style={{ alignItems: "flex-end" }}>
@@ -37,39 +39,46 @@ export default function ReportDataPage({ metadata, queryResults, skyViewImage }:
       </View>
 
       {/* Metadata */}
+      {/* TODO:i18n */}
       <Text style={styles.sectionTitle}>Query Parameters</Text>
       <View style={styles.metadataGrid}>
         {metadata.catalog && (
           <View style={styles.metadataItem}>
+            {/* TODO:i18n */}
             <Text style={styles.metadataLabel}>Catalog:</Text>
             <Text style={styles.metadataValue}>{metadata.catalog}</Text>
           </View>
         )}
         {metadata.target && (
           <View style={styles.metadataItem}>
+            {/* TODO:i18n */}
             <Text style={styles.metadataLabel}>Target:</Text>
             <Text style={styles.metadataValue}>{metadata.target}</Text>
           </View>
         )}
         {metadata.ra != null && (
           <View style={styles.metadataItem}>
+            {/* TODO:i18n */}
             <Text style={styles.metadataLabel}>RA:</Text>
             <Text style={styles.metadataValue}>{metadata.ra.toFixed(4)}</Text>
           </View>
         )}
         {metadata.dec != null && (
           <View style={styles.metadataItem}>
+            {/* TODO:i18n */}
             <Text style={styles.metadataLabel}>Dec:</Text>
             <Text style={styles.metadataValue}>{metadata.dec.toFixed(4)}</Text>
           </View>
         )}
         {metadata.radius != null && (
           <View style={styles.metadataItem}>
+            {/* TODO:i18n */}
             <Text style={styles.metadataLabel}>Radius:</Text>
             <Text style={styles.metadataValue}>{metadata.radius} deg</Text>
           </View>
         )}
         <View style={styles.metadataItem}>
+          {/* TODO:i18n */}
           <Text style={styles.metadataLabel}>Results:</Text>
           <Text style={styles.metadataValue}>{metadata.resultCount}</Text>
         </View>
@@ -78,12 +87,14 @@ export default function ReportDataPage({ metadata, queryResults, skyViewImage }:
       {/* Sky View */}
       {skyViewImage && (
         <>
+          {/* TODO:i18n */}
           <Text style={styles.sectionTitle}>Sky View</Text>
           <Image src={skyViewImage} style={styles.image} />
         </>
       )}
 
       {/* Data Table */}
+      {/* TODO:i18n */}
       <Text style={styles.sectionTitle}>
         Results (showing {Math.min(tableRows.length, MAX_TABLE_ROWS)} of {queryResults.length})
       </Text>

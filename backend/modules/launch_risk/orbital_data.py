@@ -152,6 +152,7 @@ class OrbitalDataService:
             client = SpaceTrackClient(cache=self._cache)
             return {"available": client.is_configured()}
         except Exception:
+            logger.warning("SpaceTrack status check failed", exc_info=True)
             return {"available": False}
 
     async def get_spacetrack_objects(self, *, limit: int = 200) -> dict[str, Any]:
@@ -178,5 +179,6 @@ class OrbitalDataService:
             client = SpaceTrackClient(cache=self._cache)
             spacetrack_info: dict[str, Any] = {"available": client.is_configured()}
         except Exception:
+            logger.warning("SpaceTrack status check failed", exc_info=True)
             spacetrack_info = {"available": False}
         return {"celestrak": celestrak_info, "spacetrack": spacetrack_info}

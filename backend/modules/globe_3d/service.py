@@ -94,21 +94,7 @@ class Globe3DService:
             ]
 
         if altitude_min is not None or altitude_max is not None:
-            filtered = []
-            for sat in satellites:
-                try:
-                    info = get_orbit_info(sat.tle_line1, sat.tle_line2)
-                    alt = info.get("altitude_km_approx")
-                    if alt is None:
-                        continue
-                    if altitude_min is not None and alt < altitude_min:
-                        continue
-                    if altitude_max is not None and alt > altitude_max:
-                        continue
-                    filtered.append(sat)
-                except Exception:
-                    continue
-            satellites = filtered
+            satellites = self._apply_altitude_filter(satellites, altitude_min, altitude_max)
 
         if len(satellites) > max_objects:
             satellites = satellites[:max_objects]
@@ -134,6 +120,30 @@ class Globe3DService:
 
         czml_packets = generate_czml(sat_dicts, hours_ahead=hours_ahead_ceil)
         return CZMLResponse(czml=czml_packets, object_count=len(sat_dicts))
+
+    @staticmethod
+    def _apply_altitude_filter(
+        satellites: list[Any],
+        altitude_min: float | None,
+        altitude_max: float | None,
+    ) -> list[Any]:
+        """Filter satellites by orbital altitude using TLE-derived info."""
+        filtered = []
+        for sat in satellites:
+            try:
+                info = get_orbit_info(sat.tle_line1, sat.tle_line2)
+                alt = info.get("altitude_km_approx")
+                if alt is None:
+                    continue
+                if altitude_min is not None and alt < altitude_min:
+                    continue
+                if altitude_max is not None and alt > altitude_max:
+                    continue
+                filtered.append(sat)
+            except Exception:
+                logger.debug("Altitude filter failed for satellite: %s", getattr(sat, "name", "?"))
+                continue
+        return filtered
 
     async def _propagate_satellites(
         self,
