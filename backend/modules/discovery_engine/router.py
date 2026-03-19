@@ -143,7 +143,10 @@ async def toggle_rule(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Toggle a rule's enabled state."""
+    """Toggle a rule's enabled state.
+
+    F-379: business logic lives in RuleCRUDService (auth + toggle + ownership).
+    """
     svc = RuleCRUDService(db)
     return await svc.toggle_rule(rule_id, user)
 
