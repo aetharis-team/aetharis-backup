@@ -58,6 +58,7 @@
       "interpret": "Interpreter",
       "interpretUnavailable": "Interpretation IA non configuree",
       "interpretError": "Echec de l'interpretation. Veuillez reessayer.",
+      "emptyInterpretation": "L'IA a retourne une interpretation vide. Veuillez reessayer.",
       "source": "Source :",
       "types": {
         "photometric": "Photometrique",

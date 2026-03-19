@@ -249,6 +249,8 @@ class CatalogService:
             }
         try:
             result = await llm_interpret_anomaly(self._llm, anomaly)
+            if not result or not result.strip():
+                return {"success": False, "error": "LLM returned empty interpretation"}
             return {"success": True, "interpretation": result}
         except Exception as e:
             logger.error("LLM interpretation failed: %s", e, exc_info=True)
