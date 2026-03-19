@@ -10,10 +10,10 @@ singleton removed (FastAPI Depends instead).
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from backend.modules.discovery_engine.rule_evaluator import RuleEvaluator
+from backend.modules.discovery_engine.rule_types import DiscoveryRule, POIResult, RuleCondition
 from backend.modules.discovery_engine.schemas import RulePriority
 
 if TYPE_CHECKING:
@@ -22,47 +22,6 @@ if TYPE_CHECKING:
     from backend.shared.formula_provider import FormulaProvider
 
 logger = logging.getLogger(__name__)
-
-
-# -- Data structures ---------------------------------------------------------
-
-
-@dataclass
-class RuleCondition:
-    """A single condition for rule evaluation."""
-
-    field: str
-    operator: str
-    value: float | list[float] | bool | None = None
-    catalog: str | None = None
-
-
-@dataclass
-class DiscoveryRule:
-    """A discovery rule with conditions and metadata."""
-
-    id: str
-    name: str
-    description: str
-    conditions: list[RuleCondition]
-    priority: RulePriority = RulePriority.MEDIUM
-    enabled: bool = True
-    is_preset: bool = False
-    tags: list[str] = field(default_factory=list)
-
-
-@dataclass
-class POIResult:
-    """Result of rule evaluation for a single source."""
-
-    source_id: str
-    rule_id: str
-    rule_name: str
-    score: float
-    ra: float
-    dec: float
-    source_data: dict[str, Any]
-    anomalies: list[dict[str, Any]]
 
 
 # -- Scoring -----------------------------------------------------------------
