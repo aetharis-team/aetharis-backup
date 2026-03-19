@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgis/postgis:16-3.4
+        image: postgres:16-alpine
         env:
           POSTGRES_DB: aetharis_test
           POSTGRES_USER: aetharis
@@ -101,4 +101,4 @@ jobs:
         env:
           DATABASE_URL: postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis_test
           REDIS_URL: redis://localhost:6379/0
-        run: pytest backend/tests/ -x --tb=short -q
+        run: pytest backend/tests/ -x --tb=short -q --cov=backend --cov-report=term --cov-fail-under=80
