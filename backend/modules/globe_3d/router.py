@@ -62,6 +62,7 @@ async def generate_czml(
         altitude_min=body.altitude_min,
         altitude_max=body.altitude_max,
         object_type=body.object_type,
+        source=body.source,
     )
 
 

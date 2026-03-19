@@ -206,6 +206,66 @@ class TestGenerateCZML:
         assert result[0]["trajectory"] == [0.0, 20.0, 10.0, 408000.0]
 
 
+class TestSourceField:
+    """#167: source field must route to the correct data source."""
+
+    async def test_source_celestrak_uses_fetch_satellites(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """source='celestrak' (default) uses fetch_satellites."""
+        svc = Globe3DService(db=test_session, cache=cache)
+
+        with patch(
+            "backend.modules.globe_3d.service.fetch_satellites",
+            new_callable=AsyncMock,
+            return_value=[],
+        ) as mock_fetch:
+            await svc._fetch_satellites(category="stations", source="celestrak")
+
+        mock_fetch.assert_awaited_once()
+
+    async def test_source_spacetrack_uses_client(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """source='spacetrack' uses SpaceTrackClient."""
+        svc = Globe3DService(db=test_session, cache=cache)
+
+        mock_client = MagicMock()
+        mock_client.is_configured.return_value = True
+        mock_client.fetch_all_objects = AsyncMock(return_value=[])
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+
+        with patch(
+            "backend.modules.globe_3d.service.SpaceTrackClient",
+            return_value=mock_client,
+        ):
+            result = await svc._fetch_satellites(source="spacetrack")
+
+        assert result == []
+        mock_client.fetch_all_objects.assert_awaited_once()
+
+    async def test_source_spacetrack_not_configured_raises(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """SpaceTrack not configured -> ServiceUnavailableError."""
+        svc = Globe3DService(db=test_session, cache=cache)
+
+        mock_client = MagicMock()
+        mock_client.is_configured.return_value = False
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.SpaceTrackClient",
+                return_value=mock_client,
+            ),
+            pytest.raises(ServiceUnavailableError, match="SpaceTrack API not configured"),
+        ):
+            await svc._fetch_satellites(source="spacetrack")
+
+
 class TestSilentErrorHandling:
     """#168: Globe 3D must not silently swallow errors."""
 

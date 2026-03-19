@@ -21,6 +21,7 @@ from backend.modules.globe_3d.schemas import (
 )
 from backend.shared.data_sources.celestrak import get_satellite_by_norad
 from backend.shared.data_sources.satellite_fetcher import fetch_satellites
+from backend.shared.data_sources.spacetrack import SpaceTrackClient
 from backend.shared.orbital.calculations import get_orbit_info
 from backend.shared.orbital.czml import generate_czml
 from backend.shared.orbital.propagator import check_visibility, propagate_orbit
@@ -54,8 +55,12 @@ class Globe3DService:
         self,
         norad_ids: list[int] | None = None,
         category: str | None = None,
+        source: str = "celestrak",
     ) -> list[Any]:
-        """Fetch satellite objects from Celestrak by NORAD IDs or category."""
+        """Fetch satellite objects by NORAD IDs or category from the given source."""
+        if source == "spacetrack":
+            return await self._fetch_from_spacetrack(norad_ids)
+
         if category:
             return await fetch_satellites(self._cache, category=category)
 
@@ -73,6 +78,15 @@ class Globe3DService:
                 logger.warning("TLE not found for NORAD ID %d, skipping", nid)
         return found
 
+    async def _fetch_from_spacetrack(self, norad_ids: list[int] | None = None) -> list[Any]:
+        """Fetch satellites from Space-Track API."""
+        async with SpaceTrackClient(cache=self._cache) as client:
+            if not client.is_configured():
+                raise ServiceUnavailableError("SpaceTrack API not configured")
+            if norad_ids:
+                return await client.fetch_by_norad_ids(norad_ids)
+            return await client.fetch_all_objects()
+
     async def generate_czml(
         self,
         norad_ids: list[int] | None = None,
@@ -83,9 +97,10 @@ class Globe3DService:
         altitude_min: float | None = None,
         altitude_max: float | None = None,
         object_type: str | None = None,
+        source: str = "celestrak",
     ) -> CZMLResponse:
         """Generate CZML data for Cesium visualization."""
-        satellites = await self._fetch_satellites(norad_ids, category)
+        satellites = await self._fetch_satellites(norad_ids, category, source=source)
 
         if object_type:
             satellites = [
