@@ -6,7 +6,7 @@
       "results": "Resultats",
       "anomalies": "Anomalies",
       "history": "Historique",
-      "diagram": "Diagramme",
+      "explore": "Explorer",
       "options": "Options"
     },
     "search": {
@@ -139,6 +139,38 @@
       "whiteDwarfs": "Naines blanches",
       "dataQuality": "{{plotted}}/{{total}} sources tracees (parallaxe > 0 requise)",
       "resetZoom": "Reset zoom"
+    },
+    "selection": {
+      "count": "{{count}} sources selectionnees (sur {{total}})",
+      "clear": "Effacer"
+    },
+    "diagrams": {
+      "hr": "HR",
+      "colourColour": "Couleur-Couleur",
+      "histogram": "Histogramme",
+      "sed": "SED"
+    },
+    "presets": {
+      "gaia": "Gaia BP-RP",
+      "johnson": "Johnson B-V",
+      "ir": "IR J-K",
+      "custom": "Personnalise",
+      "2mass": "2MASS J-H / H-K",
+      "gaia2mass": "Gaia+2MASS BP-RP / G-K",
+      "sdss": "SDSS u-g / g-r"
+    },
+    "mode": {
+      "pan": "Pan",
+      "select": "Selection"
+    },
+    "properMotion": {
+      "toggle": "Vecteurs de mouvement propre",
+      "label": "MP"
+    },
+    "errors": {
+      "missingBands": "Bandes {{x}} et {{y}} requises. Lancez un cross-match avec le catalogue correspondant.",
+      "needsCrossmatch": "Le SED necessite un cross-match multi-catalogues.",
+      "needsGaia": "Les donnees de mouvement propre necessitent le catalogue Gaia."
     },
     "sourceDetail": {
       "title": "Details de la source",

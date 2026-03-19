@@ -25,6 +25,7 @@ interface AladinViewerProps {
   anomalyMap: Map<string, SourceAnomalyInfo> | null;
   selectedSourceId: string | null;
   showAnomaliesOnly: boolean;
+  showProperMotion?: boolean;
   onSourceClick: (sourceId: string | null) => void;
   onPositionChange?: (ra: number, dec: number, fov: number) => void;
 }
@@ -40,11 +41,14 @@ export default function AladinViewer({
   anomalyMap,
   selectedSourceId,
   showAnomaliesOnly,
+  showProperMotion = false,
   onSourceClick,
   onPositionChange,
 }: AladinViewerProps) {
   const { t } = useTranslation("modules");
   const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pmDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const catalogsRef = useRef<{
     normal: AladinCatalog;
     high: AladinCatalog;
@@ -178,6 +182,100 @@ export default function AladinViewer({
     }
   }, [selectedSourceId, sources, gotoRaDec, status]);
 
+  // Draw proper motion vectors on canvas overlay
+  const drawPMVectors = useCallback(() => {
+    const canvas = canvasRef.current;
+    const aladin = aladinRef.current;
+    if (!canvas || !aladin || !showProperMotion) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const container = containerRef.current;
+    if (!container) return;
+    const { width, height } = container.getBoundingClientRect();
+    canvas.width = width;
+    canvas.height = height;
+    ctx.clearRect(0, 0, width, height);
+
+    const currentFov = aladin.getFov();
+    const fovDeg = currentFov[0];
+    // Scale: 1 mas/yr arrow length in pixels (proportional to zoom)
+    const pixPerMasYr = Math.max(0.5, 50 / fovDeg);
+
+    for (const src of sources.slice(0, MAX_SOURCES)) {
+      const pmra = src.pmra as number | undefined;
+      const pmdec = src.pmdec as number | undefined;
+      if (typeof pmra !== "number" || typeof pmdec !== "number") continue;
+      if (!isFinite(pmra) || !isFinite(pmdec)) continue;
+
+      const pix = aladin.world2pix(src.ra, src.dec);
+      if (!pix || pix[0] < 0 || pix[0] > width || pix[1] < 0 || pix[1] > height) continue;
+
+      const [px, py] = pix;
+      const amplitude = Math.sqrt(pmra * pmra + pmdec * pmdec);
+      if (amplitude < 0.01) continue;
+
+      const decRad = src.dec * Math.PI / 180;
+      const dx = pmra * Math.cos(decRad) * pixPerMasYr;
+      const dy = -pmdec * pixPerMasYr; // Screen Y is inverted
+
+      const endX = px + dx;
+      const endY = py + dy;
+
+      // Color by amplitude (blue=slow, red=fast)
+      const t = Math.min(1, amplitude / 20);
+      const r = Math.round(100 + 155 * t);
+      const g = Math.round(150 * (1 - t));
+      const b = Math.round(255 * (1 - t));
+
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(endX, endY);
+      ctx.strokeStyle = `rgb(${r},${g},${b})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Arrowhead
+      const angle = Math.atan2(endY - py, endX - px);
+      const headLen = 4;
+      ctx.beginPath();
+      ctx.moveTo(endX, endY);
+      ctx.lineTo(endX - headLen * Math.cos(angle - 0.4), endY - headLen * Math.sin(angle - 0.4));
+      ctx.moveTo(endX, endY);
+      ctx.lineTo(endX - headLen * Math.cos(angle + 0.4), endY - headLen * Math.sin(angle + 0.4));
+      ctx.stroke();
+    }
+  }, [showProperMotion, sources, aladinRef, containerRef]);
+
+  // Redraw PM vectors on position change (debounced)
+  useEffect(() => {
+    const aladin = aladinRef.current;
+    if (status !== "ready" || !aladin || !showProperMotion) {
+      // Clear canvas when PM toggled off
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ctx = canvas.getContext("2d");
+        ctx?.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      return;
+    }
+
+    drawPMVectors();
+
+    const handlePositionChanged = () => {
+      if (pmDebounceRef.current) clearTimeout(pmDebounceRef.current);
+      pmDebounceRef.current = setTimeout(drawPMVectors, 50);
+    };
+
+    aladin.on("positionChanged", handlePositionChanged);
+
+    return () => {
+      aladin.on("positionChanged", null);
+      if (pmDebounceRef.current) clearTimeout(pmDebounceRef.current);
+    };
+  }, [status, showProperMotion, drawPMVectors, aladinRef]);
+
   return (
     <div className="relative h-full w-full" style={{ isolation: "isolate" }}>
       {/* Container always rendered so ref is attached for init */}
@@ -185,6 +283,13 @@ export default function AladinViewer({
         ref={containerRef}
         data-testid="aladin-container"
         className="h-full w-full overflow-hidden"
+      />
+
+      {/* PM vectors canvas overlay */}
+      <canvas
+        ref={canvasRef}
+        className="pointer-events-none absolute inset-0 z-[5]"
+        style={{ display: showProperMotion ? "block" : "none" }}
       />
 
       {/* Loading overlay */}

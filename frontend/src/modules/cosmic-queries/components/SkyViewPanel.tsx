@@ -38,7 +38,11 @@ export default function SkyViewPanel({
   const [projection, setProjection] = useState<ProjectionId>("SIN");
   const [showGrid, setShowGrid] = useState(false);
   const [showAnomaliesOnly, setShowAnomaliesOnly] = useState(false);
+  const [showProperMotion, setShowProperMotion] = useState(false);
   const [viewerPosition, setViewerPosition] = useState({ ra, dec, fov: 0.5 });
+
+  // Check if PM data is available
+  const hasPMData = sources.some((s) => typeof s.pmra === "number" && typeof s.pmdec === "number");
 
   const handlePositionChange = useCallback(
     (newRa: number, newDec: number, newFov: number) => {
@@ -142,6 +146,7 @@ export default function SkyViewPanel({
                       anomalyMap={anomalyMap}
                       selectedSourceId={selectedSourceId}
                       showAnomaliesOnly={showAnomaliesOnly}
+                      showProperMotion={showProperMotion}
                       onSourceClick={onSourceClick}
                       onPositionChange={handlePositionChange}
                     />
@@ -181,6 +186,17 @@ export default function SkyViewPanel({
                   className="accent-stellar"
                 />
                 {t("cosmicQueries.skyView.anomaliesOnly")}
+              </label>
+              <span className="mx-1 text-graphite">|</span>
+              <label className={`flex items-center gap-1.5 cursor-pointer ${!hasPMData ? "opacity-40" : ""}`}>
+                <input
+                  type="checkbox"
+                  checked={showProperMotion}
+                  onChange={(e) => setShowProperMotion(e.target.checked)}
+                  disabled={!hasPMData}
+                  className="accent-stellar"
+                />
+                {t("cosmicQueries.properMotion.toggle")}
               </label>
             </div>
 

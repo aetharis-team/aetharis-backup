@@ -56,14 +56,13 @@ function createWrapper() {
 }
 
 describe("CosmicQueriesPage", () => {
-  it("renders title and 6 tabs", () => {
+  it("renders title and 5 tabs", () => {
     render(<CosmicQueriesPage />, { wrapper: createWrapper() });
     expect(screen.getByText("Cosmic Queries")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Search" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Results" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Explore" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Anomalies" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "History" })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Diagram" })).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Options" })).toBeInTheDocument();
   });
 
@@ -74,11 +73,11 @@ describe("CosmicQueriesPage", () => {
     expect(screen.getByLabelText(/RA/)).toBeInTheDocument();
   });
 
-  it("switches to Results tab on click", async () => {
+  it("switches to Explore tab on click", async () => {
     const user = userEvent.setup();
     render(<CosmicQueriesPage />, { wrapper: createWrapper() });
-    await user.click(screen.getByRole("tab", { name: "Results" }));
-    expect(screen.getByRole("tab", { name: "Results" })).toHaveAttribute("aria-selected", "true");
+    await user.click(screen.getByRole("tab", { name: "Explore" }));
+    expect(screen.getByRole("tab", { name: "Explore" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByText(/run a search/i)).toBeInTheDocument();
   });
 

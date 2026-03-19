@@ -69,6 +69,8 @@ declare module "aladin-lite" {
     on(event: "positionChanged", callback: ((position: { ra: number; dec: number }) => void) | null): void;
     on(event: "zoomChanged", callback: (() => void) | null): void;
     on(event: string, callback: ((...args: unknown[]) => void) | null): void;
+    world2pix(ra: number, dec: number): [number, number] | null;
+    pix2world(x: number, y: number): [number, number] | null;
   }
 
   export interface AladinStatic {

@@ -188,3 +188,32 @@ class HistoryLabelUpdate(BaseModel):
     """Update display label for a history entry."""
 
     display_label: str = Field(..., min_length=1, max_length=200)
+
+
+# -- SED (Spectral Energy Distribution) --------------------------------------
+
+
+class SEDMagnitude(BaseModel):
+    """A single band magnitude measurement."""
+
+    band: str = Field(..., max_length=50)
+    value: float
+    error: float | None = None
+
+
+class SEDRequest(BaseModel):
+    """Request body for SED construction."""
+
+    magnitudes: list[SEDMagnitude] = Field(..., min_length=1, max_length=50)
+    teff: float | None = Field(None, ge=1000, le=100000)
+
+
+class SEDResponse(BaseModel):
+    """Response for SED construction."""
+
+    wavelengths_um: list[float]
+    fluxes_jy: list[float]
+    errors_jy: list[float | None]
+    bands: list[str]
+    blackbody_wavelengths_um: list[float] | None = None
+    blackbody_fluxes_jy: list[float] | None = None

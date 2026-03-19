@@ -26,8 +26,10 @@ from backend.modules.cosmic_queries.schemas import (
     QueryResponse,
     SavedQueryCreate,
     SavedQueryResponse,
+    SEDRequest,
+    SEDResponse,
 )
-from backend.modules.cosmic_queries.service import CatalogService
+from backend.modules.cosmic_queries.service import CatalogService, compute_sed
 from backend.shared.anomaly_service import AnomalyService
 from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.formula_provider import FormulaProvider
@@ -280,6 +282,19 @@ async def interpret_anomaly(
     svc = _build_service(db, cache, lms_client=lms_client)
     result = await svc.interpret_anomaly(req.anomaly)
     return InterpretAnomalyResponse(**result)
+
+
+# -- SED (Spectral Energy Distribution) --------------------------------------
+
+
+@router.post("/sed", response_model=SEDResponse)
+async def build_sed(
+    req: SEDRequest,
+    user: User = Depends(get_current_user),
+) -> SEDResponse:
+    magnitudes = [m.model_dump() for m in req.magnitudes]
+    result = compute_sed(magnitudes, teff=req.teff)
+    return SEDResponse(**result)
 
 
 # -- LLM status --------------------------------------------------------------

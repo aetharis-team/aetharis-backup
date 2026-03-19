@@ -6,7 +6,7 @@
       "results": "Results",
       "anomalies": "Anomalies",
       "history": "History",
-      "diagram": "Diagram",
+      "explore": "Explore",
       "options": "Options"
     },
     "search": {
@@ -139,6 +139,38 @@
       "whiteDwarfs": "White Dwarfs",
       "dataQuality": "{{plotted}}/{{total}} sources plotted (parallax > 0 required)",
       "resetZoom": "Reset zoom"
+    },
+    "selection": {
+      "count": "{{count}} sources selected (of {{total}})",
+      "clear": "Clear"
+    },
+    "diagrams": {
+      "hr": "HR",
+      "colourColour": "Colour-Colour",
+      "histogram": "Histogram",
+      "sed": "SED"
+    },
+    "presets": {
+      "gaia": "Gaia BP-RP",
+      "johnson": "Johnson B-V",
+      "ir": "IR J-K",
+      "custom": "Custom",
+      "2mass": "2MASS J-H / H-K",
+      "gaia2mass": "Gaia+2MASS BP-RP / G-K",
+      "sdss": "SDSS u-g / g-r"
+    },
+    "mode": {
+      "pan": "Pan",
+      "select": "Select"
+    },
+    "properMotion": {
+      "toggle": "Proper motion vectors",
+      "label": "PM"
+    },
+    "errors": {
+      "missingBands": "Bands {{x}} and {{y}} required. Run a cross-match with the relevant catalog.",
+      "needsCrossmatch": "SED requires a multi-catalog cross-match.",
+      "needsGaia": "Proper motion data requires Gaia catalog."
     },
     "sourceDetail": {
       "title": "Source Details",
