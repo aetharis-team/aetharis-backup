@@ -6,15 +6,12 @@ import { testI18n } from "@/test/test-utils";
 import DiagramTab from "./DiagramTab";
 import { computeAbsoluteMag } from "../utils/astronomyUtils";
 
-vi.mock("../hooks/useHRReferenceData", () => ({
-  useHRReferenceData: () => ({
-    data: {
-      grid: [[0.5, 0.2], [0.1, 0.8]],
-      xRange: [-0.5, 2.0] as [number, number],
-      yRange: [-2, 14] as [number, number],
-    },
-    isLoading: false,
-  }),
+vi.mock("../data/hr-reference.json", () => ({
+  default: {
+    grid: [[0.5, 0.2], [0.1, 0.8]],
+    xRange: [-0.5, 2.0],
+    yRange: [-2, 14],
+  },
 }));
 
 function createWrapper() {

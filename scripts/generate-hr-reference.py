@@ -5,7 +5,7 @@ Queries VizieR for Hipparcos stars with good parallax (>5 mas),
 computes absolute magnitudes, and produces a 2D density grid
 for the heatmap background in the HR diagram.
 
-Output: frontend/public/data/hr-reference.json
+Output: frontend/src/modules/cosmic-queries/data/hr-reference.json
 """
 
 import json
@@ -91,7 +91,7 @@ def main():
     bv, abs_mag = fetch_hipparcos()
     data = compute_density_grid(bv, abs_mag)
 
-    output_path = Path(__file__).parent.parent / "frontend" / "public" / "data" / "hr-reference.json"
+    output_path = Path(__file__).parent.parent / "frontend" / "src" / "modules" / "cosmic-queries" / "data" / "hr-reference.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     with open(output_path, "w") as f:

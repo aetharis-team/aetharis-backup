@@ -26,8 +26,8 @@ vi.mock("./api", () => ({
   useInterpretQuery: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
-vi.mock("./hooks/useHRReferenceData", () => ({
-  useHRReferenceData: () => ({ data: null, isLoading: false }),
+vi.mock("./data/hr-reference.json", () => ({
+  default: { grid: [], xRange: [-0.5, 2.0], yRange: [-2, 14] },
 }));
 
 vi.mock("react-katex", () => ({

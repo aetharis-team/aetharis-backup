@@ -1,10 +1,11 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import HRDiagram from "../components/HRDiagram";
-import { useHRReferenceData } from "../hooks/useHRReferenceData";
-import { LoadingSpinner } from "@/shared/components";
-import type { QueryResponse, AnomalyResponse, HRDataPoint } from "../types";
+import hrReferenceRaw from "../data/hr-reference.json";
+import type { QueryResponse, AnomalyResponse, HRDataPoint, HRReferenceData } from "../types";
 import { computeAbsoluteMag } from "../utils/astronomyUtils";
+
+const hrReferenceData = hrReferenceRaw as unknown as HRReferenceData;
 
 interface DiagramTabProps {
   searchResults: QueryResponse | null;
@@ -14,7 +15,6 @@ interface DiagramTabProps {
 
 export default function DiagramTab({ searchResults, crossmatchResults, anomalyResult }: DiagramTabProps) {
   const { t } = useTranslation("modules");
-  const referenceQuery = useHRReferenceData();
 
   const queryResults = crossmatchResults ?? searchResults;
 
@@ -96,18 +96,7 @@ export default function DiagramTab({ searchResults, crossmatchResults, anomalyRe
         </span>
       </div>
 
-      {referenceQuery.isLoading ? (
-        <div className="flex items-center justify-center py-16">
-          <LoadingSpinner />
-        </div>
-      ) : referenceQuery.data ? (
-        <HRDiagram queryPoints={points} referenceData={referenceQuery.data} />
-      ) : (
-        <HRDiagram
-          queryPoints={points}
-          referenceData={{ grid: [], xRange: [-0.5, 2.0], yRange: [-2, 14] }}
-        />
-      )}
+      <HRDiagram queryPoints={points} referenceData={hrReferenceData} />
     </div>
   );
 }
