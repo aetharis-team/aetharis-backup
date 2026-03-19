@@ -935,3 +935,218 @@ class TestGetOrbitalData:
 
         assert result["by_type"] == {"DEBRIS": 2, "PAYLOAD": 1}
         assert result["filtered_count"] == 3
+
+
+# -- TestRunAssessment -------------------------------------------------------
+
+
+def _fake_assess_result():
+    """Minimal result dict matching assess_launch_risk output."""
+    return {
+        "overall_risk_score": 25.0,
+        "risk_level": "Medium",
+        "success_probability": 87.5,
+        "collision_probability": 0.001,
+        "conjunction_events": 3,
+        "risk_factors": {
+            "debris_density": 5.0,
+            "collision_probability": 4.0,
+            "conjunction_events": 3.0,
+            "orbital_congestion": 6.0,
+            "temporal": 7.0,
+            "total": 25.0,
+        },
+        "high_risk_objects": [],
+        "recommendations": [
+            {"key": "nominal", "text": "OK", "urgency": "nominal", "type": "general"}
+        ],
+        "optimal_windows": [],
+        "density_analysis": {},
+    }
+
+
+class TestRunAssessment:
+    """Service-level full risk assessment (issue #204)."""
+
+    @patch.object(RiskService, "save_assessment", new_callable=AsyncMock)
+    @patch.object(RiskService, "assess_launch_risk", return_value=_fake_assess_result())
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
+    @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.config.resolve_orbit_details")
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_happy_path(
+        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+    ):
+        """Full valid assessment returns complete dict."""
+        mock_site.return_value = _site()
+        mock_orbit.return_value = _orbit()
+        mock_fetch.return_value = ([], [])
+        mock_save.return_value = MagicMock()
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.run_assessment(
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+            user_id=uuid.uuid4(),
+        )
+
+        assert result["overall_score"] == 25.0
+        assert result["risk_level"] == "Medium"
+        assert "risk_factors" in result
+        assert "data_warnings" in result
+        mock_load.assert_awaited_once()
+        mock_save.assert_awaited_once()
+
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_unknown_site(self, mock_site):
+        """Unknown launch site raises NotFoundError."""
+        from backend.core.exceptions import NotFoundError
+
+        mock_site.return_value = None
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        with pytest.raises(NotFoundError, match="Unknown launch site"):
+            await svc.run_assessment(
+                launch_site="Fake Site", target_orbit="LEO (400km)", user_id=uuid.uuid4()
+            )
+
+    @patch("backend.modules.launch_risk.config.resolve_orbit_details")
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_unknown_orbit(self, mock_site, mock_orbit):
+        """Unknown target orbit raises NotFoundError."""
+        from backend.core.exceptions import NotFoundError
+
+        mock_site.return_value = _site()
+        mock_orbit.return_value = None
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        with pytest.raises(NotFoundError, match="Unknown target orbit"):
+            await svc.run_assessment(
+                launch_site="Cape Canaveral", target_orbit="INVALID", user_id=uuid.uuid4()
+            )
+
+    async def test_custom_orbit_missing_params(self):
+        """Custom orbit without altitude/inclination raises ValidationError."""
+        from backend.core.exceptions import ValidationError
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        with pytest.raises(ValidationError, match="custom_altitude_km"):
+            await svc.run_assessment(
+                launch_site="Cape Canaveral", target_orbit="custom", user_id=uuid.uuid4()
+            )
+
+    @patch.object(RiskService, "save_assessment", new_callable=AsyncMock)
+    @patch.object(RiskService, "assess_launch_risk", return_value=_fake_assess_result())
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
+    @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.config.resolve_orbit_details")
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_custom_orbit_success(
+        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+    ):
+        """Custom orbit with valid params succeeds."""
+        mock_site.return_value = _site()
+        mock_orbit.return_value = _orbit(alt_min=750, alt_max=850)
+        mock_fetch.return_value = ([], [])
+        mock_save.return_value = MagicMock()
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.run_assessment(
+            launch_site="Cape Canaveral",
+            target_orbit="custom",
+            custom_altitude_km=800,
+            custom_inclination_deg=98.7,
+            user_id=uuid.uuid4(),
+        )
+
+        assert result["risk_level"] in ("Low", "Medium", "High", "Critical")
+
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_invalid_datetime(self, mock_site):
+        """Invalid datetime format raises ValidationError."""
+        from backend.core.exceptions import ValidationError
+
+        mock_site.return_value = _site()
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        with pytest.raises(ValidationError, match="Invalid datetime format"):
+            await svc.run_assessment(
+                launch_site="Cape Canaveral",
+                target_orbit="LEO (400km)",
+                launch_datetime_str="not-a-date",
+                user_id=uuid.uuid4(),
+            )
+
+    @patch.object(RiskService, "save_assessment", new_callable=AsyncMock)
+    @patch.object(RiskService, "assess_launch_risk", return_value=_fake_assess_result())
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
+    @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.config.resolve_orbit_details")
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_no_datetime_uses_now(
+        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+    ):
+        """No datetime param uses current time (no error)."""
+        mock_site.return_value = _site()
+        mock_orbit.return_value = _orbit()
+        mock_fetch.return_value = ([], [])
+        mock_save.return_value = MagicMock()
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.run_assessment(
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+            user_id=uuid.uuid4(),
+        )
+
+        assert result["overall_score"] == 25.0
+
+    @patch.object(RiskService, "save_assessment", new_callable=AsyncMock)
+    @patch.object(RiskService, "assess_launch_risk", return_value=_fake_assess_result())
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
+    @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.config.resolve_orbit_details")
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_save_failure_graceful(
+        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+    ):
+        """Save failure does not prevent result from being returned."""
+        mock_site.return_value = _site()
+        mock_orbit.return_value = _orbit()
+        mock_fetch.return_value = ([], [])
+        mock_save.side_effect = Exception("DB write failed")
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.run_assessment(
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+            user_id=uuid.uuid4(),
+        )
+
+        assert result["overall_score"] == 25.0
+        assert result["risk_level"] == "Medium"
+
+    @patch.object(RiskService, "save_assessment", new_callable=AsyncMock)
+    @patch.object(RiskService, "assess_launch_risk", return_value=_fake_assess_result())
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
+    @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.config.resolve_orbit_details")
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_response_key_mapping(
+        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+    ):
+        """overall_risk_score maps to overall_score in response."""
+        mock_site.return_value = _site()
+        mock_orbit.return_value = _orbit()
+        mock_fetch.return_value = ([], [])
+        mock_save.return_value = MagicMock()
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.run_assessment(
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+            user_id=uuid.uuid4(),
+        )
+
+        assert "overall_score" in result
+        assert "overall_risk_score" not in result

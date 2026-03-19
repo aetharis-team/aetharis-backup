@@ -164,6 +164,82 @@ class RiskService:
             "by_type": by_type,
         }
 
+    async def run_assessment(
+        self,
+        *,
+        launch_site: str,
+        target_orbit: str,
+        launch_datetime_str: str | None = None,
+        custom_altitude_km: float | None = None,
+        custom_inclination_deg: float | None = None,
+        user_id: Any,
+    ) -> dict[str, Any]:
+        """Run a full launch risk assessment: validate, compute, persist."""
+        from datetime import UTC, datetime
+
+        from backend.core.exceptions import NotFoundError, ValidationError
+        from backend.modules.launch_risk.config import get_site_details, resolve_orbit_details
+        from backend.modules.launch_risk.schemas import RiskFactorsSchema
+
+        site_details = get_site_details(launch_site)
+        if site_details is None:
+            raise NotFoundError(f"Unknown launch site: {launch_site}")
+
+        if target_orbit == "custom" and (
+            custom_altitude_km is None or custom_inclination_deg is None
+        ):
+            raise ValidationError(
+                "Custom orbit requires custom_altitude_km and custom_inclination_deg"
+            )
+        orbit_details = resolve_orbit_details(
+            target_orbit, custom_altitude_km, custom_inclination_deg
+        )
+        if orbit_details is None:
+            raise NotFoundError(f"Unknown target orbit: {target_orbit}")
+
+        if launch_datetime_str:
+            try:
+                launch_dt = datetime.fromisoformat(launch_datetime_str.replace("Z", "+00:00"))
+            except ValueError as exc:
+                raise ValidationError(f"Invalid datetime format: {exc}") from exc
+        else:
+            launch_dt = datetime.now(UTC)
+
+        await self.load_formulas()
+        space_objects, data_warnings = await self.fetch_and_filter_orbital_data(
+            orbit_details, launch_dt
+        )
+
+        result = RiskService.assess_launch_risk(
+            site_details, orbit_details, launch_dt, space_objects, formulas=self.formulas
+        )
+
+        try:
+            await self.save_assessment(
+                result=result,
+                user_id=user_id,
+                launch_site=launch_site,
+                target_orbit=target_orbit,
+                launch_datetime=launch_datetime_str,
+            )
+        except Exception:
+            logger.warning("Failed to persist risk assessment (result still returned)")
+
+        rf = result["risk_factors"]
+        return {
+            "overall_score": result["overall_risk_score"],
+            "risk_level": result["risk_level"],
+            "success_probability": result["success_probability"],
+            "collision_probability": result["collision_probability"],
+            "conjunction_events": result["conjunction_events"],
+            "risk_factors": RiskFactorsSchema(**rf).model_dump(),
+            "high_risk_objects": result["high_risk_objects"],
+            "recommendations": result["recommendations"],
+            "optimal_windows": result["optimal_windows"],
+            "density_analysis": result["density_analysis"],
+            "data_warnings": data_warnings,
+        }
+
     async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
         return await self._orbital.get_tle_by_category(category, limit)
 

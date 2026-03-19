@@ -477,7 +477,7 @@ class TestAssessEndpoint:
     async def test_assess_custom_orbit_missing_params(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
-        """Custom orbit without required params returns 404."""
+        """Custom orbit without required params returns 422."""
         mock_fetch.return_value = []
 
         resp = await lr_client.post(
@@ -488,7 +488,7 @@ class TestAssessEndpoint:
             },
             headers=lr_premium_headers,
         )
-        assert resp.status_code == 404
+        assert resp.status_code == 422
 
     async def test_assess_custom_orbit_validation(self, lr_client: AsyncClient, lr_premium_headers):
         """Custom altitude/inclination out of bounds returns 422."""

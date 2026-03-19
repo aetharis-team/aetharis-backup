@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import logging
 import uuid  # noqa: TC003 -- FastAPI resolves path param types at runtime
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
@@ -16,7 +14,6 @@ from backend.modules.launch_risk.config import (
     TARGET_ORBITS,
     get_orbit_details,
     get_site_details,
-    resolve_orbit_details,
 )
 from backend.modules.launch_risk.schemas import (
     AssessmentDetailResponse,
@@ -28,7 +25,6 @@ from backend.modules.launch_risk.schemas import (
     OrbitalDataResponse,
     RiskAssessmentRequest,
     RiskAssessmentResponse,
-    RiskFactorsSchema,
     SpaceTrackObjectsResponse,
     SpaceTrackStatusResponse,
     TargetOrbitSchema,
@@ -44,8 +40,6 @@ if TYPE_CHECKING:
 
     from backend.core.models import User
     from backend.shared.cache import RedisCache
-
-logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -236,60 +230,14 @@ async def assess_risk(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-) -> RiskAssessmentResponse:
+) -> dict[str, Any]:
     """Perform comprehensive launch risk assessment (PREMIUM)."""
-    site_details = get_site_details(body.launch_site)
-    if site_details is None:
-        raise NotFoundError(f"Unknown launch site: {body.launch_site}")
-
-    if body.target_orbit == "custom" and (
-        body.custom_altitude_km is None or body.custom_inclination_deg is None
-    ):
-        raise NotFoundError("Custom orbit requires custom_altitude_km and custom_inclination_deg")
-    orbit_details = resolve_orbit_details(
-        body.target_orbit, body.custom_altitude_km, body.custom_inclination_deg
-    )
-    if orbit_details is None:
-        raise NotFoundError(f"Unknown target orbit: {body.target_orbit}")
-
-    if body.launch_datetime:
-        try:
-            launch_dt = datetime.fromisoformat(body.launch_datetime.replace("Z", "+00:00"))
-        except ValueError as exc:
-            raise NotFoundError(f"Invalid datetime format: {exc}") from exc
-    else:
-        launch_dt = datetime.now(UTC)
-
     svc = RiskService(db=db, cache=cache)
-    await svc.load_formulas()
-    space_objects, data_warnings = await svc.fetch_and_filter_orbital_data(orbit_details, launch_dt)
-
-    result = RiskService.assess_launch_risk(
-        site_details, orbit_details, launch_dt, space_objects, formulas=svc.formulas
-    )
-
-    try:
-        await svc.save_assessment(
-            result=result,
-            user_id=user.id,
-            launch_site=body.launch_site,
-            target_orbit=body.target_orbit,
-            launch_datetime=body.launch_datetime,
-        )
-    except Exception:
-        logger.warning("Failed to persist risk assessment (result still returned)")
-
-    rf = result["risk_factors"]
-    return RiskAssessmentResponse(
-        overall_score=result["overall_risk_score"],
-        risk_level=result["risk_level"],
-        success_probability=result["success_probability"],
-        collision_probability=result["collision_probability"],
-        conjunction_events=result["conjunction_events"],
-        risk_factors=RiskFactorsSchema(**rf),
-        high_risk_objects=result["high_risk_objects"],
-        recommendations=result["recommendations"],
-        optimal_windows=result["optimal_windows"],
-        density_analysis=result["density_analysis"],
-        data_warnings=data_warnings,
+    return await svc.run_assessment(
+        launch_site=body.launch_site,
+        target_orbit=body.target_orbit,
+        launch_datetime_str=body.launch_datetime,
+        custom_altitude_km=body.custom_altitude_km,
+        custom_inclination_deg=body.custom_inclination_deg,
+        user_id=user.id,
     )
