@@ -10,6 +10,8 @@ jobs:
   alert-on-failure:
     if: github.event.workflow_run.conclusion == 'failure'
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - uses: actions/checkout@v4
 
