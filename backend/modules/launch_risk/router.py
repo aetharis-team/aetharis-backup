@@ -162,35 +162,11 @@ async def orbital_data(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-) -> OrbitalDataResponse:
+) -> dict[str, Any]:
     """Fetch and filter orbital objects by orbit name or altitude range."""
-    if orbit_name:
-        details = get_orbit_details(orbit_name)
-        if details is None:
-            raise NotFoundError(f"Unknown orbit: {orbit_name}")
-        min_alt = details["alt_min"] - 100
-        max_alt = details["alt_max"] + 100
-    elif alt_min is not None and alt_max is not None:
-        min_alt, max_alt = alt_min, alt_max
-    else:
-        min_alt, max_alt = 200, 2000
-
     svc = RiskService(db=db, cache=cache)
-    filtered = await svc.filter_orbital_objects(alt_min=min_alt, alt_max=max_alt, limit=limit)
-
-    if not filtered:
-        return OrbitalDataResponse(success=False, objects=[], filtered_count=0, by_type={})
-
-    by_type: dict[str, int] = {}
-    for obj in filtered:
-        obj_type = obj.get("object_type", "PAYLOAD")
-        by_type[obj_type] = by_type.get(obj_type, 0) + 1
-
-    return OrbitalDataResponse(
-        success=True,
-        objects=filtered,
-        filtered_count=len(filtered),
-        by_type=by_type,
+    return await svc.get_orbital_data(
+        orbit_name=orbit_name, alt_min=alt_min, alt_max=alt_max, limit=limit
     )
 
 

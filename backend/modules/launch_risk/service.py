@@ -124,6 +124,46 @@ class RiskService:
             alt_min=alt_min, alt_max=alt_max, limit=limit
         )
 
+    async def get_orbital_data(
+        self,
+        *,
+        orbit_name: str | None = None,
+        alt_min: float | None = None,
+        alt_max: float | None = None,
+        limit: int = 200,
+    ) -> dict[str, Any]:
+        """Resolve altitude range, filter orbital objects, and aggregate by type."""
+        from backend.core.exceptions import NotFoundError
+        from backend.modules.launch_risk.config import get_orbit_details
+
+        if orbit_name:
+            details = get_orbit_details(orbit_name)
+            if details is None:
+                raise NotFoundError(f"Unknown orbit: {orbit_name}")
+            min_alt = details["alt_min"] - 100
+            max_alt = details["alt_max"] + 100
+        elif alt_min is not None and alt_max is not None:
+            min_alt, max_alt = alt_min, alt_max
+        else:
+            min_alt, max_alt = 200, 2000
+
+        filtered = await self.filter_orbital_objects(alt_min=min_alt, alt_max=max_alt, limit=limit)
+
+        if not filtered:
+            return {"success": False, "objects": [], "filtered_count": 0, "by_type": {}}
+
+        by_type: dict[str, int] = {}
+        for obj in filtered:
+            obj_type = obj.get("object_type", "PAYLOAD")
+            by_type[obj_type] = by_type.get(obj_type, 0) + 1
+
+        return {
+            "success": True,
+            "objects": filtered,
+            "filtered_count": len(filtered),
+            "by_type": by_type,
+        }
+
     async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
         return await self._orbital.get_tle_by_category(category, limit)
 

@@ -856,3 +856,82 @@ class TestGetDataSourcesStatus:
         assert result["celestrak"]["available"] is True
         assert result["spacetrack"]["available"] is True
         assert result["celestrak"]["categories"] > 0
+
+
+# -- TestGetOrbitalData ------------------------------------------------------
+
+
+class TestGetOrbitalData:
+    """Service-level orbital data extraction (issue #200)."""
+
+    @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.config.get_orbit_details")
+    async def test_by_orbit_name(self, mock_get_orbit, mock_filter):
+        """orbit_name='LEO (400km)' resolves to altitude range (250, 550)."""
+        mock_get_orbit.return_value = {"alt_min": 350, "alt_max": 450}
+        mock_filter.return_value = [_space_object()]
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.get_orbital_data(orbit_name="LEO (400km)")
+
+        mock_filter.assert_awaited_once_with(alt_min=250, alt_max=550, limit=200)
+        assert result["success"] is True
+
+    @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
+    async def test_by_explicit_range(self, mock_filter):
+        """Explicit alt_min/alt_max used directly."""
+        mock_filter.return_value = [_space_object()]
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.get_orbital_data(alt_min=300, alt_max=600)
+
+        mock_filter.assert_awaited_once_with(alt_min=300, alt_max=600, limit=200)
+        assert result["success"] is True
+
+    @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
+    async def test_default_range(self, mock_filter):
+        """No params -> default range (200, 2000)."""
+        mock_filter.return_value = [_space_object()]
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        await svc.get_orbital_data()
+
+        mock_filter.assert_awaited_once_with(alt_min=200, alt_max=2000, limit=200)
+
+    @patch("backend.modules.launch_risk.config.get_orbit_details")
+    async def test_unknown_orbit_raises(self, mock_get_orbit):
+        """Unknown orbit_name raises NotFoundError."""
+        from backend.core.exceptions import NotFoundError
+
+        mock_get_orbit.return_value = None
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        with pytest.raises(NotFoundError, match="Unknown orbit"):
+            await svc.get_orbital_data(orbit_name="NONEXISTENT")
+
+    @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
+    async def test_empty_result(self, mock_filter):
+        """Empty filter result returns success=False."""
+        mock_filter.return_value = []
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.get_orbital_data()
+
+        assert result["success"] is False
+        assert result["filtered_count"] == 0
+        assert result["by_type"] == {}
+
+    @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
+    async def test_by_type_aggregation(self, mock_filter):
+        """Objects aggregated correctly by type."""
+        mock_filter.return_value = [
+            _space_object(object_type="DEBRIS"),
+            _space_object(object_type="DEBRIS"),
+            _space_object(object_type="PAYLOAD"),
+        ]
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = await svc.get_orbital_data()
+
+        assert result["by_type"] == {"DEBRIS": 2, "PAYLOAD": 1}
+        assert result["filtered_count"] == 3
