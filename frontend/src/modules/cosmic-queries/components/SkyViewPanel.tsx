@@ -78,14 +78,19 @@ export default function SkyViewPanel({
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
             className="overflow-hidden border-x border-graphite"
+            onAnimationComplete={() => {
+              if (isOpen) {
+                window.dispatchEvent(new Event("resize"));
+              }
+            }}
           >
             <div style={{ height }} className="relative flex flex-col">
               {/* Controls overlay (top) */}
-              <div className="absolute top-0 right-0 left-0 z-10 flex items-center gap-2 px-3 py-1.5 backdrop-blur-sm bg-obsidian/80">
+              <div className="pointer-events-none absolute top-0 right-0 left-0 z-10 flex items-center gap-2 px-3 py-1.5 backdrop-blur-sm bg-obsidian/80">
                 <select
                   value={survey}
                   onChange={(e) => setSurvey(e.target.value as SurveyId)}
-                  className="rounded border border-graphite bg-obsidian px-1.5 py-0.5 text-xs text-text-primary focus:border-stellar focus:outline-none"
+                  className="pointer-events-auto rounded border border-graphite bg-obsidian px-1.5 py-0.5 text-xs text-text-primary focus:border-stellar focus:outline-none"
                   aria-label={t("cosmicQueries.skyView.surveyLabel")}
                 >
                   <option value="P/DSS2/color">DSS2</option>
@@ -97,7 +102,7 @@ export default function SkyViewPanel({
                 <select
                   value={projection}
                   onChange={(e) => setProjection(e.target.value as ProjectionId)}
-                  className="rounded border border-graphite bg-obsidian px-1.5 py-0.5 text-xs text-text-primary focus:border-stellar focus:outline-none"
+                  className="pointer-events-auto rounded border border-graphite bg-obsidian px-1.5 py-0.5 text-xs text-text-primary focus:border-stellar focus:outline-none"
                   aria-label={t("cosmicQueries.skyView.projectionLabel")}
                 >
                   <option value="SIN">SIN</option>
@@ -106,7 +111,7 @@ export default function SkyViewPanel({
                   <option value="MOL">Mollweide</option>
                   <option value="MER">Mercator</option>
                 </select>
-                <label className="flex items-center gap-1 text-xs text-text-secondary cursor-pointer">
+                <label className="pointer-events-auto flex items-center gap-1 text-xs text-text-secondary cursor-pointer">
                   <input
                     type="checkbox"
                     checked={showGrid}
@@ -145,7 +150,7 @@ export default function SkyViewPanel({
               </div>
 
               {/* Status bar overlay (bottom) */}
-              <div className="absolute bottom-0 right-0 left-0 z-10 flex items-center justify-between px-3 py-1 text-xs text-text-tertiary backdrop-blur-sm bg-obsidian/80">
+              <div className="pointer-events-none absolute bottom-0 right-0 left-0 z-10 flex items-center justify-between px-3 py-1 text-xs text-text-tertiary backdrop-blur-sm bg-obsidian/80">
                 <span>
                   RA {viewerPosition.ra.toFixed(3)} Dec {viewerPosition.dec.toFixed(3)}
                 </span>
@@ -155,11 +160,12 @@ export default function SkyViewPanel({
               </div>
             </div>
 
-            {/* Filter checkboxes */}
+            {/* Source filter */}
             <div className="flex items-center gap-4 border-t border-graphite bg-slate px-3 py-1.5 text-xs text-text-secondary">
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
-                  type="checkbox"
+                  type="radio"
+                  name="sourceFilter"
                   checked={!showAnomaliesOnly}
                   onChange={() => setShowAnomaliesOnly(false)}
                   className="accent-stellar"
@@ -168,7 +174,8 @@ export default function SkyViewPanel({
               </label>
               <label className="flex items-center gap-1.5 cursor-pointer">
                 <input
-                  type="checkbox"
+                  type="radio"
+                  name="sourceFilter"
                   checked={showAnomaliesOnly}
                   onChange={() => setShowAnomaliesOnly(true)}
                   className="accent-stellar"

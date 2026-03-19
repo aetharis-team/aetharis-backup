@@ -25,6 +25,7 @@ pyrightconfig.json
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.hypothesis/
 htmlcov/
 .coverage
 coverage.json
@@ -66,3 +67,6 @@ Thumbs.db
 # Alembic
 backend/migrations/versions/__pycache__/
 .worktrees/
+
+# Plugins / Tools
+.superpowers/

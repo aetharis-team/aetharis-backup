@@ -2,7 +2,7 @@ import { useRef, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "@/shared/components";
 import { useAladinViewer } from "../hooks/useAladinViewer";
-import type { AladinSource } from "aladin-lite";
+import type { AladinSource, AladinCatalog } from "aladin-lite";
 import type { AladinSourceData, SourceAnomalyInfo, SurveyId, ProjectionId, AnomalySeverity } from "../types";
 
 const MAX_SOURCES = 500;
@@ -45,7 +45,12 @@ export default function AladinViewer({
 }: AladinViewerProps) {
   const { t } = useTranslation("modules");
   const containerRef = useRef<HTMLDivElement>(null);
-  const catalogsRef = useRef<{ normal: unknown; anomaly: unknown } | null>(null);
+  const catalogsRef = useRef<{
+    normal: AladinCatalog;
+    high: AladinCatalog;
+    medium: AladinCatalog;
+    low: AladinCatalog;
+  } | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { aladinRef, status, error, gotoRaDec } = useAladinViewer({
@@ -88,49 +93,64 @@ export default function AladinViewer({
     };
   }, [status, aladinRef, onSourceClick, onPositionChange]);
 
-  // Populate catalogs (debounced)
-  const populateCatalogs = useCallback(() => {
-    const aladin = aladinRef.current;
-    if (!aladin) return;
+  // Create catalogs once when Aladin is ready (avoids accumulation on repopulate)
+  useEffect(() => {
+    if (status !== "ready" || !aladinRef.current || catalogsRef.current) return;
 
-    // Lazy-import A for catalog/source creation
+    import("aladin-lite").then((mod) => {
+      const A = mod.default;
+      const aladin = aladinRef.current;
+      if (!aladin) return;
+
+      const normal = A.catalog({ color: NORMAL_COLOR, sourceSize: 14, name: "sources" });
+      const high = A.catalog({ color: SEVERITY_COLORS.high, sourceSize: 16, name: "anomalies-high" });
+      const medium = A.catalog({ color: SEVERITY_COLORS.medium, sourceSize: 16, name: "anomalies-medium" });
+      const low = A.catalog({ color: SEVERITY_COLORS.low, sourceSize: 16, name: "anomalies-low" });
+
+      [normal, high, medium, low].forEach((c) => aladin.addCatalog(c));
+      catalogsRef.current = { normal, high, medium, low };
+    });
+  }, [status, aladinRef]);
+
+  // Populate catalogs (debounced) -- reuses existing catalog instances
+  const populateCatalogs = useCallback(() => {
+    const cats = catalogsRef.current;
+    if (!cats) return;
+
     import("aladin-lite").then((mod) => {
       const A = mod.default;
 
-      // Remove previous catalogs by clearing them
-      if (catalogsRef.current) {
-        const prev = catalogsRef.current as { normal: { removeAll: () => void }; anomaly: { removeAll: () => void } };
-        prev.normal.removeAll();
-        prev.anomaly.removeAll();
-      }
-
-      const normalCat = A.catalog({ color: NORMAL_COLOR, sourceSize: 14, name: "sources" });
-      const anomalyCat = A.catalog({ color: SEVERITY_COLORS.high, sourceSize: 16, name: "anomalies" });
-
-      aladin.addCatalog(normalCat);
-      aladin.addCatalog(anomalyCat);
-      catalogsRef.current = { normal: normalCat, anomaly: anomalyCat };
+      cats.normal.removeAll();
+      cats.high.removeAll();
+      cats.medium.removeAll();
+      cats.low.removeAll();
 
       const displaySources = sources.slice(0, MAX_SOURCES);
-      const normalSources: ReturnType<typeof A.source>[] = [];
-      const anomalySources: ReturnType<typeof A.source>[] = [];
+      const buckets = {
+        normal: [] as AladinSource[],
+        high: [] as AladinSource[],
+        medium: [] as AladinSource[],
+        low: [] as AladinSource[],
+      };
 
       for (const src of displaySources) {
         const info = anomalyMap?.get(src.source_id);
         const data = { ...src };
         if (info) {
-          anomalySources.push(A.source(src.ra, src.dec, data));
+          buckets[info.severity].push(A.source(src.ra, src.dec, data));
         } else if (!showAnomaliesOnly) {
-          normalSources.push(A.source(src.ra, src.dec, data));
+          buckets.normal.push(A.source(src.ra, src.dec, data));
         }
       }
 
-      normalCat.addSources(normalSources);
-      anomalyCat.addSources(anomalySources);
+      cats.normal.addSources(buckets.normal);
+      cats.high.addSources(buckets.high);
+      cats.medium.addSources(buckets.medium);
+      cats.low.addSources(buckets.low);
     }).catch((err: unknown) => {
       console.warn("[AladinViewer] Failed to populate catalogs:", err);
     });
-  }, [aladinRef, sources, anomalyMap, showAnomaliesOnly]);
+  }, [sources, anomalyMap, showAnomaliesOnly]);
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -157,12 +177,12 @@ export default function AladinViewer({
   }, [selectedSourceId, sources, gotoRaDec, status]);
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" style={{ isolation: "isolate" }}>
       {/* Container always rendered so ref is attached for init */}
       <div
         ref={containerRef}
         data-testid="aladin-container"
-        className="h-full w-full"
+        className="h-full w-full overflow-hidden"
       />
 
       {/* Loading overlay */}
