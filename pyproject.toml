@@ -24,7 +24,7 @@ dependencies = [
     # Web framework
     "fastapi>=0.115.0,<1",
     "uvicorn[standard]>=0.32.0,<1",
-    "gunicorn>=22.0.0,<24",
+    "gunicorn>=22.0.0,<26",
     "pydantic>=2.10.0,<3",
     "pydantic-settings>=2.6.0,<3",
     "email-validator>=2.1.0,<3",
