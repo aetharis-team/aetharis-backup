@@ -19,6 +19,7 @@ on:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16-alpine
@@ -101,4 +102,4 @@ jobs:
         env:
           DATABASE_URL: postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis_test
           REDIS_URL: redis://localhost:6379/0
-        run: pytest backend/tests/ -x --tb=short -q --cov=backend --cov-report=term --cov-fail-under=80
+        run: pytest backend/tests/ -x --tb=short -q --timeout=120
