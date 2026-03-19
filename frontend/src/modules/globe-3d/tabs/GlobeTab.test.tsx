@@ -54,6 +54,8 @@ const defaultProps = {
   onCameraChange: vi.fn(),
   selectedNoradId: null,
   onEntitySelect: vi.fn(),
+  flyToVersion: 0,
+  onFlyTo: vi.fn(),
 };
 
 describe("GlobeTab", () => {

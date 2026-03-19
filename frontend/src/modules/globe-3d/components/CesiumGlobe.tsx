@@ -1,6 +1,6 @@
 import { useRef, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Viewer, CzmlDataSource } from "resium";
+import { Viewer, CzmlDataSource, CameraFlyTo } from "resium";
 import type { Viewer as CesiumViewer } from "cesium";
 import {
   Ion,
@@ -46,6 +46,7 @@ interface CesiumGlobeProps {
   onEntitySelect?: (noradId: number | null) => void;
   showOrbits?: boolean;
   showLabels?: boolean;
+  flyToVersion?: number;
 }
 
 interface CesiumViewerRef {
@@ -59,6 +60,7 @@ export default function CesiumGlobe({
   onEntitySelect,
   showOrbits = true,
   showLabels = true,
+  flyToVersion,
 }: CesiumGlobeProps) {
   const { t } = useTranslation("modules");
   const [webglError, setWebglError] = useState<boolean>(() => !isWebGLAvailable());
@@ -197,6 +199,19 @@ export default function CesiumGlobe({
       >
         {czmlData && czmlData.length > 0 && (
           <CzmlDataSource data={czmlData} />
+        )}
+        {cameraPosition && flyToVersion != null && flyToVersion > 0 && (
+          <CameraFlyTo
+            key={flyToVersion}
+            destination={Cartesian3.fromDegrees(
+              cameraPosition.longitude,
+              cameraPosition.latitude,
+              cameraPosition.height,
+            )}
+            duration={1.5}
+            once
+            cancelFlightOnUnmount
+          />
         )}
       </Viewer>
     </div>
