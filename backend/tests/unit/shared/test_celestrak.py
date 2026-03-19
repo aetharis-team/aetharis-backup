@@ -13,6 +13,7 @@ from fakeredis.aioredis import FakeRedis
 
 from backend.shared.cache import RedisCache
 from backend.shared.data_sources.celestrak import (
+    CelestrakFetchError,
     Satellite,
     _parse_gp_json,
     _reconstruct_satellites,
@@ -265,6 +266,18 @@ class TestFetchTle:
         assert "FORMAT=tle" in url
         assert "FORMAT=json" not in url
 
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_raises_when_no_stale_cache(self, mock_req, cache):
+        """#160: ConnectError without stale cache must raise CelestrakFetchError."""
+        mock_req.side_effect = httpx.ConnectError("offline")
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_client_cls:
+            mock_client_cls.return_value.__aenter__ = AsyncMock()
+            mock_client_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            with pytest.raises(CelestrakFetchError, match="no stale cache"):
+                await fetch_tle(cache, "stations")
+
     async def test_unknown_category(self, cache):
         result = await fetch_tle(cache, "nonexistent_category_xyz")
         assert result == []
@@ -314,6 +327,13 @@ class TestFetchIss:
 
     async def test_empty(self, cache):
         await cache.set("celestrak", "stations", [], ttl=3600)
+        result = await fetch_iss(cache)
+        assert result is None
+
+    @patch("backend.shared.data_sources.celestrak.fetch_tle")
+    async def test_fetch_iss_returns_none_on_fetch_error(self, mock_fetch, cache):
+        """#160: CelestrakFetchError in fetch_tle -> fetch_iss returns None."""
+        mock_fetch.side_effect = CelestrakFetchError("offline")
         result = await fetch_iss(cache)
         assert result is None
 
