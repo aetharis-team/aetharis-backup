@@ -34,7 +34,7 @@ class TestFetchAndFilterErrorHandling:
         objects, warnings = await svc.fetch_and_filter_orbital_data(ORBIT, LAUNCH_DT)
 
         assert objects == []
-        assert any("TLE data unavailable" in w for w in warnings)
+        assert any("Satellite data unavailable" in w for w in warnings)
 
     @patch("backend.modules.launch_risk.orbital_data.fetch_satellites")
     async def test_unknown_error_propagates(self, mock_fetch):

@@ -12,6 +12,7 @@ import numpy as np
 from astropy import units as u
 from astropy.coordinates import ITRS, TEME, CartesianRepresentation, EarthLocation
 from astropy.time import Time
+from sgp4 import omm as sgp4_omm
 from sgp4.api import WGS84, Satrec
 
 logger = logging.getLogger(__name__)
@@ -20,13 +21,32 @@ DEFAULT_HOURS_AHEAD = 6
 DEFAULT_STEP_MINUTES = 5
 
 
+def _create_satrec(omm_fields: dict[str, Any]) -> Satrec:
+    """Create a Satrec from OMM fields using WGS84 gravity model.
+
+    Normalizes EPOCH format for sgp4.omm which requires '%Y-%m-%dT%H:%M:%S.%f'.
+    """
+    epoch = omm_fields.get("EPOCH", "")
+    if epoch and "." not in epoch.rstrip("Z"):
+        normalized = dict(omm_fields)
+        normalized["EPOCH"] = epoch.replace("Z", "") + ".000000"
+        omm_fields = normalized
+    elif epoch.endswith("Z"):
+        normalized = dict(omm_fields)
+        normalized["EPOCH"] = epoch[:-1]
+        omm_fields = normalized
+
+    sat = Satrec()
+    sgp4_omm.initialize(sat, omm_fields, WGS84)
+    return sat
+
+
 async def propagate_orbit(
-    tle_line1: str,
-    tle_line2: str,
+    omm_fields: dict[str, Any],
     hours_ahead: int = DEFAULT_HOURS_AHEAD,
     step_minutes: int = DEFAULT_STEP_MINUTES,
 ) -> list[dict[str, Any]]:
-    """Propagate satellite orbit using SGP4.
+    """Propagate satellite orbit using SGP4 from OMM orbital elements.
 
     Returns list of dicts with time, lat, lon, alt_km, velocity_km_s.
     """
@@ -39,20 +59,18 @@ async def propagate_orbit(
     return await loop.run_in_executor(
         None,
         _propagate_sync,
-        tle_line1,
-        tle_line2,
+        omm_fields,
         hours_ahead,
         step_minutes,
     )
 
 
 def _propagate_sync(
-    tle_line1: str,
-    tle_line2: str,
+    omm_fields: dict[str, Any],
     hours_ahead: int,
     step_minutes: int,
 ) -> list[dict[str, Any]]:
-    sat = Satrec.twoline2rv(tle_line1, tle_line2, WGS84)
+    sat = _create_satrec(omm_fields)
 
     now = datetime.now(UTC)
     results: list[dict[str, Any]] = []
@@ -87,19 +105,17 @@ def _propagate_sync(
 
 
 async def get_ground_track(
-    tle_line1: str,
-    tle_line2: str,
+    omm_fields: dict[str, Any],
     hours: int = 2,
     step_minutes: int = 1,
 ) -> list[tuple[float, float]]:
     """Extract (lat, lon) tuples from propagation."""
-    points = await propagate_orbit(tle_line1, tle_line2, hours, step_minutes)
+    points = await propagate_orbit(omm_fields, hours, step_minutes)
     return [(p["lat"], p["lon"]) for p in points]
 
 
 async def check_visibility(
-    tle_line1: str,
-    tle_line2: str,
+    omm_fields: dict[str, Any],
     observer_lat: float,
     observer_lon: float,
     observer_alt_m: float = 0,
@@ -109,8 +125,7 @@ async def check_visibility(
     return await loop.run_in_executor(
         None,
         _check_visibility_sync,
-        tle_line1,
-        tle_line2,
+        omm_fields,
         observer_lat,
         observer_lon,
         observer_alt_m,
@@ -118,8 +133,7 @@ async def check_visibility(
 
 
 def _check_visibility_sync(
-    tle_line1: str,
-    tle_line2: str,
+    omm_fields: dict[str, Any],
     observer_lat: float,
     observer_lon: float,
     observer_alt_m: float,
@@ -127,7 +141,7 @@ def _check_visibility_sync(
     if observer_alt_m < 0:
         observer_alt_m = 0
 
-    sat = Satrec.twoline2rv(tle_line1, tle_line2, WGS84)
+    sat = _create_satrec(omm_fields)
     now = datetime.now(UTC)
     jd, fr = datetime_to_jd(now)
     e, r, _v = sat.sgp4(jd, fr)

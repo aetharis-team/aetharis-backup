@@ -158,10 +158,10 @@ class TestCheckSpaceTrack:
 
 
 class TestCheckCelestrak:
-    async def test_healthy_with_tle_data(self, checker: DataSourceHealthChecker) -> None:
+    async def test_healthy_with_gp_json_data(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
-        mock_resp.text = "ISS (ZARYA)\n1 25544U 98067A ...\n2 25544 ..."
+        mock_resp.text = '[{"NORAD_CAT_ID": 25544, "OBJECT_NAME": "ISS (ZARYA)"}]'
 
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             mock_client = AsyncMock()
@@ -189,7 +189,7 @@ class TestCheckCelestrak:
             result = await checker.check_celestrak()
 
         assert result.healthy is False
-        assert result.error == "no_tle_data"
+        assert result.error == "no_satellite_data"
 
     async def test_server_error(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
@@ -283,7 +283,7 @@ class TestCheckAll:
     async def test_returns_three_sources(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
-        mock_resp.text = "ISS\n1 25544U ...\n2 25544 ..."
+        mock_resp.text = '[{"NORAD_CAT_ID": 25544, "OBJECT_NAME": "ISS"}]'
 
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             mock_client = AsyncMock()
@@ -301,7 +301,7 @@ class TestCheckAll:
     async def test_cache_miss_then_hit(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
-        mock_resp.text = "ISS\n1 25544U ...\n2 25544 ..."
+        mock_resp.text = '[{"NORAD_CAT_ID": 25544, "OBJECT_NAME": "ISS"}]'
 
         with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
             mock_settings.return_value.spacetrack_user = "user@example.com"

@@ -1,5 +1,6 @@
-"""Celestrak TLE data source with async httpx and Redis caching.
+"""Celestrak satellite data source with async httpx and Redis caching.
 
+Fetches GP JSON (OMM format) from CelesTrak and converts to Satellite objects.
 Ported from App-RefactorV3/src/services/data_sources/celestrak.py.
 Key changes: httpx async instead of sync, RedisCache instead of SQLite,
 single-flight lock to prevent thundering herd.
@@ -10,13 +11,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from dataclasses import dataclass, field
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 import httpx
-
-from backend.shared.data_sources.spacetrack import validate_tle_line
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -40,7 +39,7 @@ _RETRYABLE_STATUS = (502, 503, 504)
 _MAX_RETRIES = 2
 _RETRY_DELAY = 1.0
 
-TLE_CATEGORIES: dict[str, str] = {
+SATELLITE_CATEGORIES: dict[str, str] = {
     "stations": "Stations spatiales (ISS, Tiangong)",
     "active": "Satellites actifs",
     "starlink": "Constellation Starlink",
@@ -73,13 +72,12 @@ _flight_lock = asyncio.Lock()
 
 @dataclass
 class Satellite:
-    """A satellite with TLE orbital data from Celestrak."""
+    """A satellite with OMM orbital data from Celestrak."""
 
     name: str
     norad_id: int
     intl_designator: str
-    tle_line1: str
-    tle_line2: str
+    omm: dict[str, Any] = field(default_factory=dict)
     epoch: datetime | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -87,66 +85,31 @@ class Satellite:
             "name": self.name,
             "norad_id": self.norad_id,
             "intl_designator": self.intl_designator,
-            "tle_line1": self.tle_line1,
-            "tle_line2": self.tle_line2,
+            "omm": self.omm,
             "epoch": self.epoch.isoformat() if self.epoch else None,
         }
 
 
-def parse_tle_epoch(epoch_str: str) -> datetime | None:
-    """Parse TLE epoch string (YYDDD.DDDDDDDD) to datetime."""
-    try:
-        year_2digit = int(epoch_str[:2])
-        day_of_year = float(epoch_str[2:])
-        year = 2000 + year_2digit if year_2digit < 57 else 1900 + year_2digit
-        base = datetime(year, 1, 1, tzinfo=UTC)
-        return base + timedelta(days=day_of_year - 1)
-    except (ValueError, IndexError):
-        return None
-
-
-def parse_tle_text(tle_text: str) -> list[Satellite]:
-    """Parse 3-line TLE text format into Satellite objects."""
-    satellites: list[Satellite] = []
-    lines = [line.strip() for line in tle_text.strip().split("\n") if line.strip()]
-
-    i = 0
-    while i < len(lines) - 2:
-        name_line = lines[i]
-        line1 = lines[i + 1]
-        line2 = lines[i + 2]
-
-        if not line1.startswith("1 ") or not line2.startswith("2 "):
-            i += 1
-            continue
-
-        if not validate_tle_line(line1) or not validate_tle_line(line2):
-            logger.warning(f"Invalid TLE checksum for '{name_line.strip()}', skipping")
-            i += 3
-            continue
-
-        try:
-            norad_id = int(line1[2:7].strip())
-            intl_designator = line1[9:17].strip()
-            epoch_str = line1[18:32].strip()
-            epoch = parse_tle_epoch(epoch_str)
-
-            satellites.append(
-                Satellite(
-                    name=name_line.strip(),
-                    norad_id=norad_id,
-                    intl_designator=intl_designator,
-                    tle_line1=line1,
-                    tle_line2=line2,
-                    epoch=epoch,
-                )
-            )
-        except (ValueError, IndexError) as e:
-            logger.debug(f"Skipping malformed TLE entry '{name_line.strip()}': {e}")
-
-        i += 3
-
-    return satellites
+_OMM_REQUIRED_FIELDS = frozenset(
+    {
+        "CLASSIFICATION_TYPE",
+        "OBJECT_ID",
+        "EPHEMERIS_TYPE",
+        "ELEMENT_SET_NO",
+        "REV_AT_EPOCH",
+        "EPOCH",
+        "ARG_OF_PERICENTER",
+        "BSTAR",
+        "ECCENTRICITY",
+        "INCLINATION",
+        "MEAN_ANOMALY",
+        "MEAN_MOTION_DDOT",
+        "MEAN_MOTION_DOT",
+        "MEAN_MOTION",
+        "RA_OF_ASC_NODE",
+        "NORAD_CAT_ID",
+    }
+)
 
 
 async def _request_with_retry(
@@ -174,11 +137,7 @@ async def _request_with_retry(
 
 
 def _parse_gp_json(data: list[dict[str, Any]]) -> list[Satellite]:
-    """Parse Celestrak GP JSON response into Satellite objects.
-
-    # TODO(OMM-migration): adapt to read OMM elements (MEAN_MOTION, ECCENTRICITY, etc.)
-    # instead of TLE_LINE1/TLE_LINE2. See #232 for OMM migration (deadline: 2026-07-20).
-    """
+    """Parse Celestrak GP JSON response into Satellite objects with OMM data."""
     satellites: list[Satellite] = []
     for entry in data:
         try:
@@ -186,13 +145,9 @@ def _parse_gp_json(data: list[dict[str, Any]]) -> list[Satellite]:
             if norad_id_raw is None or int(norad_id_raw) <= 0:
                 continue
 
-            tle1 = entry.get("TLE_LINE1", "")
-            tle2 = entry.get("TLE_LINE2", "")
-            if not tle1 or not tle2:
-                continue
-
-            if not validate_tle_line(tle1) or not validate_tle_line(tle2):
-                logger.warning(f"Invalid TLE checksum for NORAD {norad_id_raw}, skipping")
+            missing = _OMM_REQUIRED_FIELDS - entry.keys()
+            if missing:
+                logger.warning("GP entry NORAD %s missing OMM fields: %s", norad_id_raw, missing)
                 continue
 
             epoch_str = entry.get("EPOCH", "")
@@ -203,8 +158,7 @@ def _parse_gp_json(data: list[dict[str, Any]]) -> list[Satellite]:
                     name=entry.get("OBJECT_NAME", "Unknown"),
                     norad_id=int(norad_id_raw),
                     intl_designator=entry.get("OBJECT_ID", ""),
-                    tle_line1=tle1,
-                    tle_line2=tle2,
+                    omm=entry,
                     epoch=epoch,
                 )
             )
@@ -220,6 +174,8 @@ def _reconstruct_satellites(data: list[dict[str, Any]] | None) -> list[Satellite
         return []
     result: list[Satellite] = []
     for s in data:
+        if "omm" not in s:
+            continue
         epoch = None
         if s.get("epoch"):
             with contextlib.suppress(ValueError, TypeError):
@@ -229,25 +185,24 @@ def _reconstruct_satellites(data: list[dict[str, Any]] | None) -> list[Satellite
                 name=s["name"],
                 norad_id=s["norad_id"],
                 intl_designator=s["intl_designator"],
-                tle_line1=s["tle_line1"],
-                tle_line2=s["tle_line2"],
+                omm=s["omm"],
                 epoch=epoch,
             )
         )
     return result
 
 
-async def fetch_tle(
+async def fetch_celestrak(
     cache: RedisCache,
     category: str = "stations",
     limit: int = 100,
     force_refresh: bool = False,
 ) -> list[Satellite]:
-    """Fetch TLE data from Celestrak with Redis caching and single-flight lock.
+    """Fetch satellite data from Celestrak (GP JSON) with Redis caching and single-flight lock.
 
     Args:
         cache: RedisCache instance
-        category: TLE category to fetch
+        category: Satellite category to fetch
         limit: Maximum number of satellites to return
         force_refresh: Force refresh from API, bypassing cache
     """
@@ -271,18 +226,18 @@ async def fetch_tle(
 
         group = _CATEGORY_MAP.get(category)
         if group is None:
-            logger.warning(f"Unknown TLE category: {category!r}")
+            logger.warning(f"Unknown satellite category: {category!r}")
             return []
 
         from backend.core.config import get_settings
 
         base_url = get_settings().celestrak_base_url
-        url = f"{base_url}?GROUP={group}&FORMAT=tle"
+        url = f"{base_url}?GROUP={group}&FORMAT=json"
 
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await _request_with_retry(client, url)
-            satellites = parse_tle_text(resp.text)
+            satellites = _parse_gp_json(resp.json())
 
             await cache.set(
                 CACHE_SOURCE,
@@ -304,9 +259,9 @@ async def fetch_tle(
 
 
 async def fetch_iss(cache: RedisCache) -> Satellite | None:
-    """Fetch ISS TLE from the stations category."""
+    """Fetch ISS satellite data from the stations category."""
     try:
-        satellites = await fetch_tle(cache, "stations", limit=10)
+        satellites = await fetch_celestrak(cache, "stations", limit=10)
     except CelestrakFetchError:
         logger.warning("Cannot fetch ISS: Celestrak unavailable and no stale cache")
         return None
@@ -328,7 +283,7 @@ async def fetch_all_categories(
     satellites_dict: dict[int, Satellite] = {}
     for cat in categories:
         try:
-            sats = await fetch_tle(cache, cat, limit=limit_per_category)
+            sats = await fetch_celestrak(cache, cat, limit=limit_per_category)
             satellites_dict.update({sat.norad_id: sat for sat in sats})
         except Exception as e:
             logger.warning(f"Failed to fetch category '{cat}': {e}")
@@ -337,9 +292,9 @@ async def fetch_all_categories(
     return list(satellites_dict.values())
 
 
-def get_tle_categories() -> dict[str, str]:
-    """Return the available TLE categories."""
-    return TLE_CATEGORIES
+def get_satellite_categories() -> dict[str, str]:
+    """Return the available satellite categories."""
+    return SATELLITE_CATEGORIES
 
 
 def get_satellite_by_norad(norad_id: int, satellites: list[Satellite]) -> Satellite | None:

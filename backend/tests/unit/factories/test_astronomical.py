@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from backend.shared.data_sources.celestrak import Satellite
-from backend.shared.data_sources.spacetrack import SpaceObject, validate_tle_line
+from backend.shared.data_sources.spacetrack import SpaceObject
 from backend.tests.factories.astronomical import (
     GpResponseFactory,
     SatelliteFactory,
@@ -18,10 +18,11 @@ class TestSpaceObjectFactory:
         assert obj.norad_id > 0
         assert obj.name.startswith("OBJECT-")
 
-    def test_tle_lines_valid(self):
+    def test_has_omm_fields(self):
         obj = SpaceObjectFactory()
-        assert validate_tle_line(obj.tle_line1)
-        assert validate_tle_line(obj.tle_line2)
+        assert isinstance(obj.omm, dict)
+        assert "MEAN_MOTION" in obj.omm
+        assert "ECCENTRICITY" in obj.omm
 
     def test_unique_ids(self):
         objs = SpaceObjectFactory.create_batch(5)
@@ -36,10 +37,11 @@ class TestSatelliteFactory:
         assert sat.norad_id > 0
         assert sat.name.startswith("SAT-")
 
-    def test_tle_lines_valid(self):
+    def test_has_omm_fields(self):
         sat = SatelliteFactory()
-        assert validate_tle_line(sat.tle_line1)
-        assert validate_tle_line(sat.tle_line2)
+        assert isinstance(sat.omm, dict)
+        assert "MEAN_MOTION" in sat.omm
+        assert "INCLINATION" in sat.omm
 
     def test_unique_ids(self):
         sats = SatelliteFactory.create_batch(5)
@@ -52,10 +54,11 @@ class TestGpResponseFactory:
         gp = GpResponseFactory()
         assert isinstance(gp, dict)
         assert "NORAD_CAT_ID" in gp
-        assert "TLE_LINE1" in gp
+        assert "MEAN_MOTION" in gp
         assert "EPOCH" in gp
 
-    def test_tle_lines_valid(self):
+    def test_has_omm_required_fields(self):
         gp: dict = GpResponseFactory()  # type: ignore[assignment]
-        assert validate_tle_line(gp["TLE_LINE1"])
-        assert validate_tle_line(gp["TLE_LINE2"])
+        assert "ECCENTRICITY" in gp
+        assert "INCLINATION" in gp
+        assert "CLASSIFICATION_TYPE" in gp

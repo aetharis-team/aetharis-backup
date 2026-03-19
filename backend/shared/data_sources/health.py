@@ -112,23 +112,23 @@ class DataSourceHealthChecker:
         return result
 
     async def check_celestrak(self) -> HealthStatus:
-        """Check Celestrak with a real GET request and validate TLE content."""
+        """Check Celestrak with a real GET request and validate GP JSON content."""
         cached = await self._get_cached("celestrak")
         if cached is not None:
             return cached
 
         start = time.monotonic()
         try:
-            url = f"{CELESTRAK_BASE_URL}?GROUP=stations&FORMAT=tle"
+            url = f"{CELESTRAK_BASE_URL}?GROUP=stations&FORMAT=json"
             async with httpx.AsyncClient(timeout=CHECK_TIMEOUT) as client:
                 resp = await client.get(url)
                 latency = (time.monotonic() - start) * 1000
                 if resp.status_code >= 500:
                     healthy = False
                     error = f"HTTP {resp.status_code}"
-                elif "1 " not in resp.text or "2 " not in resp.text:
+                elif "NORAD_CAT_ID" not in resp.text:
                     healthy = False
-                    error = "no_tle_data"
+                    error = "no_satellite_data"
                 else:
                     healthy = True
                     error = None

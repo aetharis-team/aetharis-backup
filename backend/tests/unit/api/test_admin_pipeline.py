@@ -119,7 +119,7 @@ class TestPipelineStatus:
     ):
         mock_scheduler = MagicMock()
         mock_scheduler.get_jobs_info.return_value = [
-            {"job_id": "refresh_tle", "name": "TLE", "next_run_time": "2026-02-15T12:00:00"},
+            {"job_id": "refresh_satellites", "name": "TLE", "next_run_time": "2026-02-15T12:00:00"},
         ]
         admin_pipeline_app.state.scheduler = mock_scheduler
 
@@ -129,7 +129,7 @@ class TestPipelineStatus:
         assert resp.status_code == 200
         data = resp.json()
         assert len(data) == 1
-        assert data[0]["job_id"] == "refresh_tle"
+        assert data[0]["job_id"] == "refresh_satellites"
 
     async def test_non_admin_403(
         self, pipeline_client: AsyncClient, regular_pipe_headers, regular_user_pipe
@@ -236,7 +236,7 @@ class TestPipelineTrigger:
         admin_pipeline_app.state.scheduler = mock_scheduler
 
         resp = await pipeline_client.post(
-            f"{MODULE_PREFIX}/pipeline/trigger/refresh_tle", headers=admin_pipe_headers
+            f"{MODULE_PREFIX}/pipeline/trigger/refresh_satellites", headers=admin_pipe_headers
         )
         assert resp.status_code == 200
         assert resp.json()["source"] == "tle"
@@ -261,7 +261,7 @@ class TestPipelineTrigger:
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
     ):
         resp = await pipeline_client.post(
-            f"{MODULE_PREFIX}/pipeline/trigger/refresh_tle", headers=admin_pipe_headers
+            f"{MODULE_PREFIX}/pipeline/trigger/refresh_satellites", headers=admin_pipe_headers
         )
         assert resp.status_code == 503
 
@@ -269,7 +269,7 @@ class TestPipelineTrigger:
         self, pipeline_client: AsyncClient, regular_pipe_headers, regular_user_pipe
     ):
         resp = await pipeline_client.post(
-            f"{MODULE_PREFIX}/pipeline/trigger/refresh_tle", headers=regular_pipe_headers
+            f"{MODULE_PREFIX}/pipeline/trigger/refresh_satellites", headers=regular_pipe_headers
         )
         assert resp.status_code == 403
 

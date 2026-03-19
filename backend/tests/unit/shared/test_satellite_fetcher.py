@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 from unittest.mock import patch
 
 from backend.shared.data_sources.celestrak import Satellite
@@ -13,8 +14,25 @@ from backend.shared.data_sources.satellite_fetcher import (
 )
 from backend.shared.data_sources.spacetrack import SpaceObject
 
-VALID_TLE1 = "1 25544U 98067A   24001.50000000  .00016717  00000-0  10270-3 0  9997"
-VALID_TLE2 = "2 25544  51.6400 208.9163 0006703  35.1580 325.0249 15.49710558999990"
+_ISS_OMM: dict[str, Any] = {
+    "OBJECT_NAME": "ISS (ZARYA)",
+    "OBJECT_ID": "1998-067A",
+    "NORAD_CAT_ID": 25544,
+    "CLASSIFICATION_TYPE": "U",
+    "EPHEMERIS_TYPE": 0,
+    "ELEMENT_SET_NO": 999,
+    "REV_AT_EPOCH": 0,
+    "EPOCH": "2024-01-01T12:00:00",
+    "MEAN_MOTION": 15.4971,
+    "ECCENTRICITY": 0.0006703,
+    "INCLINATION": 51.64,
+    "RA_OF_ASC_NODE": 208.9163,
+    "ARG_OF_PERICENTER": 35.158,
+    "MEAN_ANOMALY": 325.0249,
+    "BSTAR": 0.0001027,
+    "MEAN_MOTION_DOT": 0.00016717,
+    "MEAN_MOTION_DDOT": 0.0,
+}
 
 
 def _make_satellite(name: str = "ISS", norad_id: int = 25544) -> Satellite:
@@ -22,8 +40,7 @@ def _make_satellite(name: str = "ISS", norad_id: int = 25544) -> Satellite:
         name=name,
         norad_id=norad_id,
         intl_designator="1998-067A",
-        tle_line1=VALID_TLE1,
-        tle_line2=VALID_TLE2,
+        omm=dict(_ISS_OMM),
         epoch=datetime(2024, 1, 1, tzinfo=UTC),
     )
 
@@ -36,9 +53,8 @@ def _make_spaceobject(name: str = "ISS", norad_id: int = 25544) -> SpaceObject:
         object_type="PAYLOAD",
         country="US",
         launch_date="1998-11-20",
-        tle_line1=VALID_TLE1,
-        tle_line2=VALID_TLE2,
         rcs_size="LARGE",
+        omm=dict(_ISS_OMM),
         epoch=datetime(2024, 1, 1, tzinfo=UTC),
     )
 
@@ -53,8 +69,7 @@ class TestSpaceObjectToSatellite:
         assert isinstance(sat, Satellite)
         assert sat.name == "ISS"
         assert sat.norad_id == 25544
-        assert sat.tle_line1 == VALID_TLE1
-        assert sat.tle_line2 == VALID_TLE2
+        assert sat.omm["MEAN_MOTION"] == 15.4971
         assert sat.epoch == obj.epoch
 
     def test_none_epoch(self):
@@ -68,19 +83,19 @@ class TestSpaceObjectToSatellite:
 
 
 class TestFetchSatellites:
-    @patch("backend.shared.data_sources.satellite_fetcher.fetch_tle")
-    async def test_celestrak_ok_returns_data(self, mock_fetch_tle, cache):
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_celestrak_ok_returns_data(self, mock_fetch, cache):
         """When Celestrak returns data, use it directly (no fallback)."""
-        mock_fetch_tle.return_value = [_make_satellite()]
+        mock_fetch.return_value = [_make_satellite()]
         result = await fetch_satellites(cache, "stations")
         assert len(result) == 1
         assert result[0].name == "ISS"
 
     @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack")
-    @patch("backend.shared.data_sources.satellite_fetcher.fetch_tle")
-    async def test_celestrak_empty_triggers_fallback(self, mock_fetch_tle, mock_spacetrack, cache):
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_celestrak_empty_triggers_fallback(self, mock_fetch, mock_spacetrack, cache):
         """When Celestrak returns empty, fallback to Space-Track."""
-        mock_fetch_tle.return_value = []
+        mock_fetch.return_value = []
         mock_spacetrack.return_value = [_make_satellite(name="ISS-ST")]
         result = await fetch_satellites(cache, "stations")
         assert len(result) == 1
@@ -88,38 +103,36 @@ class TestFetchSatellites:
         mock_spacetrack.assert_awaited_once()
 
     @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack")
-    @patch("backend.shared.data_sources.satellite_fetcher.fetch_tle")
-    async def test_celestrak_exception_triggers_fallback(
-        self, mock_fetch_tle, mock_spacetrack, cache
-    ):
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_celestrak_exception_triggers_fallback(self, mock_fetch, mock_spacetrack, cache):
         """When Celestrak raises, fallback to Space-Track."""
-        mock_fetch_tle.side_effect = ConnectionError("offline")
+        mock_fetch.side_effect = ConnectionError("offline")
         mock_spacetrack.return_value = [_make_satellite(name="ISS-ST")]
         result = await fetch_satellites(cache, "stations")
         assert len(result) == 1
 
     @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack")
-    @patch("backend.shared.data_sources.satellite_fetcher.fetch_tle")
-    async def test_both_fail_returns_empty(self, mock_fetch_tle, mock_spacetrack, cache):
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_both_fail_returns_empty(self, mock_fetch, mock_spacetrack, cache):
         """When both sources fail, return empty list."""
-        mock_fetch_tle.return_value = []
+        mock_fetch.return_value = []
         mock_spacetrack.return_value = []
         result = await fetch_satellites(cache, "stations")
         assert result == []
 
     @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack")
-    @patch("backend.shared.data_sources.satellite_fetcher.fetch_tle")
-    async def test_both_exception_returns_empty(self, mock_fetch_tle, mock_spacetrack, cache):
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_both_exception_returns_empty(self, mock_fetch, mock_spacetrack, cache):
         """When both sources raise, return empty list."""
-        mock_fetch_tle.side_effect = ConnectionError("offline")
+        mock_fetch.side_effect = ConnectionError("offline")
         mock_spacetrack.side_effect = RuntimeError("circuit breaker")
         result = await fetch_satellites(cache, "stations")
         assert result == []
 
-    @patch("backend.shared.data_sources.satellite_fetcher.fetch_tle")
-    async def test_celestrak_ok_no_fallback_call(self, mock_fetch_tle, cache):
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_celestrak_ok_no_fallback_call(self, mock_fetch, cache):
         """When Celestrak succeeds, Space-Track should NOT be called."""
-        mock_fetch_tle.return_value = [_make_satellite()]
+        mock_fetch.return_value = [_make_satellite()]
         with patch(
             "backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack"
         ) as mock_st:
@@ -133,9 +146,9 @@ class TestFetchSatellites:
 class TestCategoryMapping:
     def test_all_celestrak_categories_have_mapping(self):
         """Every Celestrak category should have an entry in the fallback map."""
-        from backend.shared.data_sources.celestrak import TLE_CATEGORIES
+        from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
 
-        for cat in TLE_CATEGORIES:
+        for cat in SATELLITE_CATEGORIES:
             assert cat in _SPACETRACK_FALLBACK, f"Missing fallback mapping for '{cat}'"
 
     def test_no_fallback_categories_are_none(self):
