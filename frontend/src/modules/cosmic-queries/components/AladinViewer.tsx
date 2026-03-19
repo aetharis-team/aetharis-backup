@@ -109,6 +109,8 @@ export default function AladinViewer({
 
       [normal, high, medium, low].forEach((c) => aladin.addCatalog(c));
       catalogsRef.current = { normal, high, medium, low };
+    }).catch((err: unknown) => {
+      console.warn("[AladinViewer] Failed to init catalogs:", err);
     });
   }, [status, aladinRef]);
 
