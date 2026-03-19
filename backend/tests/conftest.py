@@ -1,5 +1,6 @@
 """Root test configuration for Aetharis."""
 
+import gc
 import os
 import uuid
 from collections.abc import AsyncGenerator, Callable, Generator
@@ -22,6 +23,13 @@ from backend.core.database import Base
 from backend.core.models import User
 from backend.core.security import hash_password
 from backend.shared.cache import RedisCache
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _gc_collect() -> Generator[None, None, None]:
+    """Force garbage collection between test modules to limit memory pressure."""
+    yield
+    gc.collect()
 
 
 @pytest.fixture
