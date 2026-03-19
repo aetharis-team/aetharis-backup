@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
+
 from backend.core.base_module import ModuleTier
 from backend.modules.launch_risk.service import RiskService
 
@@ -411,7 +413,7 @@ class TestAssessEndpoint:
     async def test_assess_data_warnings_on_tle_failure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
-        mock_fetch.side_effect = Exception("Network timeout")
+        mock_fetch.side_effect = httpx.ConnectError("Network timeout")
 
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
