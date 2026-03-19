@@ -2,7 +2,6 @@
 
 Thin orchestration layer: CRUD operations, formula loading, and delegation
 to risk_calculator (pure calculations) and orbital_data (I/O).
-Re-exports static methods for backward compatibility with router and tests.
 """
 
 from __future__ import annotations
@@ -20,9 +19,6 @@ from backend.modules.launch_risk.risk_calculator import (
     RiskFactors as _RiskFactors,  # noqa: F401  # re-exported for test_service.py
 )
 from backend.modules.launch_risk.risk_calculator import (
-    _calculate_keplerian_conjunction,
-    _check_threshold_recommendations,
-    _get_risk_level_recommendation,
     assess_launch_risk,
     calculate_collision_probability,
     calculate_orbital_density,
@@ -92,10 +88,6 @@ class RiskService:
     generate_optimal_windows = staticmethod(generate_optimal_windows)
     assess_launch_risk = staticmethod(assess_launch_risk)
     detect_object_type = staticmethod(detect_object_type)
-    _calculate_keplerian_conjunction = staticmethod(_calculate_keplerian_conjunction)
-    _check_threshold_recommendations = staticmethod(_check_threshold_recommendations)
-    _get_risk_level_recommendation = staticmethod(_get_risk_level_recommendation)
-
     # -- Re-exports: orbital data static methods ------------------------------
 
     get_satellite_position = staticmethod(OrbitalDataService.get_satellite_position)

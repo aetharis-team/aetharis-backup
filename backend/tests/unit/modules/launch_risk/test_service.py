@@ -7,6 +7,13 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.modules.launch_risk.risk_calculator import (
+    calculate_keplerian_conjunction,
+    categorize_window_risk,
+    check_threshold_recommendations,
+    format_day_label,
+    get_risk_level_recommendation,
+)
 from backend.modules.launch_risk.service import RiskService
 
 # -- Helpers ------------------------------------------------------------------
@@ -187,7 +194,7 @@ class TestCalculateCollisionProbability:
         assert len(set(norad_ids)) == len(norad_ids)
 
     def test_regression_F288_keplerian_conjunction_extracted(self):
-        """F-288: _calculate_keplerian_conjunction exists and produces close approaches."""
+        """F-288: calculate_keplerian_conjunction exists and produces close approaches."""
         import numpy as np
 
         site = _site(lat=28.396, lon=-80.605)
@@ -197,7 +204,7 @@ class TestCalculateCollisionProbability:
         obj_lats = np.array([o["lat"] for o in valid])
         obj_lons = np.array([o["lon"] for o in valid])
         obj_alts = np.array([o["alt_km"] for o in valid])
-        approaches = RiskService._calculate_keplerian_conjunction(
+        approaches = calculate_keplerian_conjunction(
             trajectory, valid, obj_lats, obj_lons, obj_alts, threshold_km=50.0
         )
         assert isinstance(approaches, list)
@@ -217,7 +224,7 @@ class TestCalculateCollisionProbability:
         obj_lats = np.array([o["lat"] for o in valid])
         obj_lons = np.array([o["lon"] for o in valid])
         obj_alts = np.array([o["alt_km"] for o in valid])
-        approaches = RiskService._calculate_keplerian_conjunction(
+        approaches = calculate_keplerian_conjunction(
             trajectory, valid, obj_lats, obj_lons, obj_alts, threshold_km=50.0
         )
         assert len(approaches) > 0, "Expected at least one close approach"
@@ -395,9 +402,9 @@ class TestGenerateRecommendations:
         assert hr_rec["urgency"] == "critical"
 
     def test_regression_F285_threshold_recommendations_extracted(self):
-        """F-285: _check_threshold_recommendations works independently."""
+        """F-285: check_threshold_recommendations works independently."""
         factors = self._make_factors(debris_density=20.0, collision_probability=15.0)
-        recs = RiskService._check_threshold_recommendations(
+        recs = check_threshold_recommendations(
             factors, {"debris_count": 60}, [{}] * 6, formulas=None
         )
         keys = {r["key"] for r in recs}
@@ -407,11 +414,11 @@ class TestGenerateRecommendations:
         assert "highDebris" in keys
 
     def test_regression_F285_risk_level_recommendation_extracted(self):
-        """F-285: _get_risk_level_recommendation works independently."""
-        assert RiskService._get_risk_level_recommendation(10.0, None)["key"] == "nominal"
-        assert RiskService._get_risk_level_recommendation(30.0, None)["key"] == "elevatedAwareness"
-        assert RiskService._get_risk_level_recommendation(50.0, None)["key"] == "windowOptimization"
-        assert RiskService._get_risk_level_recommendation(70.0, None)["key"] == "highRisk"
+        """F-285: get_risk_level_recommendation works independently."""
+        assert get_risk_level_recommendation(10.0, None)["key"] == "nominal"
+        assert get_risk_level_recommendation(30.0, None)["key"] == "elevatedAwareness"
+        assert get_risk_level_recommendation(50.0, None)["key"] == "windowOptimization"
+        assert get_risk_level_recommendation(70.0, None)["key"] == "highRisk"
 
 
 # -- TestGenerateOptimalWindows ----------------------------------------------
@@ -444,47 +451,33 @@ class TestGenerateOptimalWindows:
 
 
 class TestCategorizeWindowRisk:
-    """Unit tests for _categorize_window_risk helper (F-337)."""
+    """Unit tests for categorize_window_risk helper (F-337)."""
 
     def test_optimal(self):
-        from backend.modules.launch_risk.risk_calculator import _categorize_window_risk
-
-        assert _categorize_window_risk(8.0, 10.0) == "optimal"  # 8 < 10*0.85
+        assert categorize_window_risk(8.0, 10.0) == "optimal"  # 8 < 10*0.85
 
     def test_preferred(self):
-        from backend.modules.launch_risk.risk_calculator import _categorize_window_risk
-
-        assert _categorize_window_risk(9.0, 10.0) == "preferred"  # 8.5 <= 9 < 10
+        assert categorize_window_risk(9.0, 10.0) == "preferred"  # 8.5 <= 9 < 10
 
     def test_acceptable(self):
-        from backend.modules.launch_risk.risk_calculator import _categorize_window_risk
-
-        assert _categorize_window_risk(11.0, 10.0) == "acceptable"  # 10 <= 11 < 11.5
+        assert categorize_window_risk(11.0, 10.0) == "acceptable"  # 10 <= 11 < 11.5
 
     def test_elevated(self):
-        from backend.modules.launch_risk.risk_calculator import _categorize_window_risk
-
-        assert _categorize_window_risk(12.0, 10.0) == "elevated"  # 12 >= 11.5
+        assert categorize_window_risk(12.0, 10.0) == "elevated"  # 12 >= 11.5
 
 
 class TestFormatDayLabel:
-    """Unit tests for _format_day_label helper (F-337)."""
+    """Unit tests for format_day_label helper (F-337)."""
 
     def test_today(self):
-        from backend.modules.launch_risk.risk_calculator import _format_day_label
-
-        assert _format_day_label(0) == "Today"
+        assert format_day_label(0) == "Today"
 
     def test_tomorrow(self):
-        from backend.modules.launch_risk.risk_calculator import _format_day_label
-
-        assert _format_day_label(1) == "Tomorrow"
+        assert format_day_label(1) == "Tomorrow"
 
     def test_day_n(self):
-        from backend.modules.launch_risk.risk_calculator import _format_day_label
-
-        assert _format_day_label(2) == "Day 3"
-        assert _format_day_label(5) == "Day 6"
+        assert format_day_label(2) == "Day 3"
+        assert format_day_label(5) == "Day 6"
 
 
 # -- TestAssessLaunchRisk (Integration) --------------------------------------

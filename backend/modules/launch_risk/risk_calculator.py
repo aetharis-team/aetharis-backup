@@ -210,7 +210,7 @@ def generate_trajectory_points(
 # -- Collision probability ----------------------------------------------------
 
 
-def _calculate_keplerian_conjunction(
+def calculate_keplerian_conjunction(
     trajectory: list[dict[str, Any]],
     valid_objects: list[dict[str, Any]],
     obj_lats: np.ndarray,
@@ -294,7 +294,7 @@ def calculate_collision_probability(
     obj_alts = np.array([o["alt_km"] for o in valid])
 
     trajectory = generate_trajectory_points(launch_site, target_orbit)
-    close_approaches = _calculate_keplerian_conjunction(
+    close_approaches = calculate_keplerian_conjunction(
         trajectory, valid, obj_lats, obj_lons, obj_alts, threshold_km
     )
 
@@ -409,7 +409,7 @@ def _high_debris_rec(density_analysis: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _check_threshold_recommendations(
+def check_threshold_recommendations(
     risk_factors: RiskFactors,
     density_analysis: dict[str, Any],
     close_approaches: list[dict[str, Any]],
@@ -435,7 +435,7 @@ def _check_threshold_recommendations(
     return recs
 
 
-def _get_risk_level_recommendation(
+def get_risk_level_recommendation(
     overall_score: float,
     formulas: FormulaProvider | None,
 ) -> dict[str, Any]:
@@ -483,10 +483,10 @@ def generate_recommendations(
     formulas: FormulaProvider | None = None,
 ) -> list[dict[str, Any]]:
     """Generate structured safety recommendations based on analysis."""
-    recommendations = _check_threshold_recommendations(
+    recommendations = check_threshold_recommendations(
         risk_factors, density_analysis, close_approaches, formulas
     )
-    recommendations.append(_get_risk_level_recommendation(overall_score, formulas))
+    recommendations.append(get_risk_level_recommendation(overall_score, formulas))
     return recommendations
 
 
@@ -514,8 +514,8 @@ def generate_optimal_windows(
         variation = 0.15 * math.sin(i * 0.5)
         window_risk = max(0, min(overall_risk * hour_factor * day_factor * (1 + variation), 100))
 
-        rec = _categorize_window_risk(window_risk, overall_risk)
-        label = _format_day_label(day_offset)
+        rec = categorize_window_risk(window_risk, overall_risk)
+        label = format_day_label(day_offset)
 
         windows.append(
             {
@@ -538,7 +538,7 @@ def generate_optimal_windows(
     return windows
 
 
-def _categorize_window_risk(window_risk: float, overall_risk: float) -> str:
+def categorize_window_risk(window_risk: float, overall_risk: float) -> str:
     """Categorize a window's risk relative to overall risk."""
     if window_risk < overall_risk * 0.85:
         return "optimal"
@@ -549,7 +549,7 @@ def _categorize_window_risk(window_risk: float, overall_risk: float) -> str:
     return "elevated"
 
 
-def _format_day_label(day_offset: int) -> str:
+def format_day_label(day_offset: int) -> str:
     """Human-readable label for a day offset."""
     if day_offset == 0:
         return "Today"
