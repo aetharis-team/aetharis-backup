@@ -4,7 +4,7 @@ from backend.shared.orbital.calculations import (
     EARTH_MU,
     EARTH_RADIUS_KM,
     MINUTES_PER_DAY,
-    get_altitude_from_tle,
+    get_altitude,
     get_orbit_info,
     get_orbital_period,
 )
@@ -21,7 +21,7 @@ __all__ = [
     "MINUTES_PER_DAY",
     "check_visibility",
     "generate_czml",
-    "get_altitude_from_tle",
+    "get_altitude",
     "get_ground_track",
     "get_orbit_info",
     "get_orbital_period",

@@ -10,7 +10,7 @@ import asyncio
 import contextlib
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -31,7 +31,7 @@ DEFAULT_CACHE_TTL = 21600  # 6h in seconds
 
 @dataclass
 class SpaceObject:
-    """A tracked space object from Space-Track."""
+    """A tracked space object from Space-Track with OMM orbital data."""
 
     name: str
     norad_id: int
@@ -39,9 +39,8 @@ class SpaceObject:
     object_type: str
     country: str
     launch_date: str | None
-    tle_line1: str
-    tle_line2: str
     rcs_size: str | None
+    omm: dict[str, Any] = field(default_factory=dict)
     epoch: datetime | None = None
 
     def to_dict(self) -> dict[str, Any]:
@@ -52,28 +51,10 @@ class SpaceObject:
             "object_type": self.object_type,
             "country": self.country,
             "launch_date": self.launch_date,
-            "tle_line1": self.tle_line1,
-            "tle_line2": self.tle_line2,
+            "omm": self.omm,
             "rcs_size": self.rcs_size,
             "epoch": self.epoch.isoformat() if self.epoch else None,
         }
-
-
-def validate_tle_line(line: str) -> bool:
-    """Validate a TLE line checksum."""
-    if len(line) != 69:
-        return False
-    try:
-        expected = int(line[68])
-    except ValueError:
-        return False
-    checksum = 0
-    for ch in line[:68]:
-        if ch.isdigit():
-            checksum += int(ch)
-        elif ch == "-":
-            checksum += 1
-    return (checksum % 10) == expected
 
 
 class SpaceTrackClient:
@@ -397,14 +378,8 @@ class SpaceTrackClient:
         objects: list[SpaceObject] = []
         for item in data:
             try:
-                tle1 = item.get("TLE_LINE1", "")
-                tle2 = item.get("TLE_LINE2", "")
-                if not tle1 or not tle2:
-                    continue
-                if not validate_tle_line(tle1) or not validate_tle_line(tle2):
-                    logger.warning(
-                        f"Invalid TLE checksum for NORAD {item.get('NORAD_CAT_ID', '?')}, skipping"
-                    )
+                norad_id_raw = item.get("NORAD_CAT_ID")
+                if norad_id_raw is None or int(norad_id_raw) <= 0:
                     continue
 
                 epoch_str = item.get("EPOCH", "")
@@ -412,10 +387,6 @@ class SpaceTrackClient:
                 if epoch_str:
                     with contextlib.suppress(ValueError):
                         epoch = datetime.fromisoformat(epoch_str.replace("Z", "+00:00"))
-
-                norad_id_raw = item.get("NORAD_CAT_ID")
-                if norad_id_raw is None or int(norad_id_raw) <= 0:
-                    continue
 
                 objects.append(
                     SpaceObject(
@@ -425,9 +396,8 @@ class SpaceTrackClient:
                         object_type=item.get("OBJECT_TYPE", "UNKNOWN"),
                         country=item.get("COUNTRY_CODE", ""),
                         launch_date=item.get("LAUNCH_DATE", ""),
-                        tle_line1=tle1,
-                        tle_line2=tle2,
                         rcs_size=item.get("RCS_SIZE", ""),
+                        omm=item,
                         epoch=epoch,
                     )
                 )
@@ -442,6 +412,8 @@ def _reconstruct_objects(data: list[dict[str, Any]] | None) -> list[SpaceObject]
         return []
     objects = []
     for item in data:
+        if "omm" not in item:
+            continue
         epoch = None
         if item.get("epoch"):
             with contextlib.suppress(ValueError, TypeError):
@@ -454,9 +426,8 @@ def _reconstruct_objects(data: list[dict[str, Any]] | None) -> list[SpaceObject]
                 object_type=item["object_type"],
                 country=item["country"],
                 launch_date=item.get("launch_date"),
-                tle_line1=item["tle_line1"],
-                tle_line2=item["tle_line2"],
                 rcs_size=item.get("rcs_size"),
+                omm=item["omm"],
                 epoch=epoch,
             )
         )

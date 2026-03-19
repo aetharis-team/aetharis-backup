@@ -10,7 +10,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy import select
 
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
-from backend.shared.data_sources.celestrak import TLE_CATEGORIES
+from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
 from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 
@@ -24,11 +24,11 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-JOB_REFRESH_TLE = "refresh_tle"
+JOB_REFRESH_SATELLITES = "refresh_satellites"
 JOB_REFRESH_VIZIER = "refresh_vizier"
 JOB_PURGE_DELETED_USERS = "purge_deleted_users"
 
-VALID_JOBS = {JOB_REFRESH_TLE, JOB_REFRESH_VIZIER, JOB_PURGE_DELETED_USERS}
+VALID_JOBS = {JOB_REFRESH_SATELLITES, JOB_REFRESH_VIZIER, JOB_PURGE_DELETED_USERS}
 
 
 PURGE_GRACE_HOURS = 48
@@ -89,11 +89,11 @@ class PipelineScheduler:
         self._scheduler = AsyncIOScheduler()
 
         self._scheduler.add_job(
-            self.refresh_tle,
+            self.refresh_satellites,
             "interval",
-            hours=self._settings.tle_refresh_interval_hours,
-            id=JOB_REFRESH_TLE,
-            name="Refresh TLE data (SpaceTrack + Celestrak)",
+            hours=self._settings.satellite_refresh_interval_hours,
+            id=JOB_REFRESH_SATELLITES,
+            name="Refresh satellite data (SpaceTrack + Celestrak)",
             replace_existing=True,
         )
         self._scheduler.add_job(
@@ -124,10 +124,10 @@ class PipelineScheduler:
 
     # -- Jobs ------------------------------------------------------------------
 
-    async def refresh_tle(self, triggered_by: str = "scheduler") -> PipelineRun:
-        """Refresh TLE data from SpaceTrack + Celestrak."""
+    async def refresh_satellites(self, triggered_by: str = "scheduler") -> PipelineRun:
+        """Refresh satellite data from SpaceTrack + Celestrak."""
         run = PipelineRun(
-            source="tle",
+            source="satellites",
             status=PipelineStatus.RUNNING,
             triggered_by=triggered_by,
         )
@@ -147,7 +147,7 @@ class PipelineScheduler:
                     logger.warning("SpaceTrack refresh failed: %s", exc)
 
                 # Celestrak (with Space-Track fallback per category)
-                for cat in TLE_CATEGORIES:
+                for cat in SATELLITE_CATEGORIES:
                     try:
                         satellites = await fetch_satellites(
                             self._cache, cat, limit=200, force_refresh=True
@@ -159,22 +159,22 @@ class PipelineScheduler:
                 run.records_fetched = total
                 if total > 0:
                     run.status = PipelineStatus.SUCCESS
-                    logger.info("TLE refresh completed: %d records", total)
+                    logger.info("Satellite refresh completed: %d records", total)
                 else:
                     run.status = PipelineStatus.FAILED
                     run.error_message = "All sources failed: 0 records fetched"
-                    logger.error("TLE refresh: all sources failed, 0 records")
+                    logger.error("Satellite refresh: all sources failed, 0 records")
                 run.finished_at = datetime.now(UTC)
                 await session.commit()
             except Exception as exc:
-                logger.error("TLE refresh failed: %s", exc)
+                logger.error("Satellite refresh failed: %s", exc)
                 run.status = PipelineStatus.FAILED
                 run.error_message = str(exc)
                 run.finished_at = datetime.now(UTC)
                 try:
                     await session.commit()
                 except Exception:
-                    logger.warning("Failed to record TLE error status in DB")
+                    logger.warning("Failed to record satellite refresh error in DB")
 
         return run
 
@@ -232,8 +232,8 @@ class PipelineScheduler:
             msg = f"Unknown job: {job_id!r}. Valid: {sorted(VALID_JOBS)}"
             raise ValueError(msg)
 
-        if job_id == JOB_REFRESH_TLE:
-            return await self.refresh_tle(triggered_by=triggered_by)
+        if job_id == JOB_REFRESH_SATELLITES:
+            return await self.refresh_satellites(triggered_by=triggered_by)
         if job_id == JOB_REFRESH_VIZIER:
             return await self.refresh_vizier(triggered_by=triggered_by)
         # purge_deleted_users doesn't return a PipelineRun

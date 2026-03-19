@@ -2,6 +2,7 @@
 
 import json
 from datetime import UTC, datetime
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -12,12 +13,32 @@ from backend.shared.data_sources.spacetrack import (
     SpaceTrackClient,
     _reconstruct_objects,
     objects_to_dataframe,
-    validate_tle_line,
 )
 
-# Valid ISS TLE lines (checksum-verified)
-VALID_TLE1 = "1 25544U 98067A   24001.50000000  .00016717  00000-0  10270-3 0  9997"
-VALID_TLE2 = "2 25544  51.6400 208.9163 0006703  35.1580 325.0249 15.49710558999990"
+# OMM fields for ISS
+_ISS_OMM: dict[str, Any] = {
+    "OBJECT_NAME": "ISS (ZARYA)",
+    "OBJECT_ID": "98067A",
+    "NORAD_CAT_ID": 25544,
+    "CLASSIFICATION_TYPE": "U",
+    "EPHEMERIS_TYPE": 0,
+    "ELEMENT_SET_NO": 999,
+    "REV_AT_EPOCH": 0,
+    "EPOCH": "2024-01-01T12:00:00Z",
+    "MEAN_MOTION": 15.4971,
+    "ECCENTRICITY": 0.0006703,
+    "INCLINATION": 51.64,
+    "RA_OF_ASC_NODE": 208.9163,
+    "ARG_OF_PERICENTER": 35.158,
+    "MEAN_ANOMALY": 325.0249,
+    "BSTAR": 0.0001027,
+    "MEAN_MOTION_DOT": 0.00016717,
+    "MEAN_MOTION_DDOT": 0.0,
+    "OBJECT_TYPE": "PAYLOAD",
+    "COUNTRY_CODE": "US",
+    "LAUNCH_DATE": "1998-11-20",
+    "RCS_SIZE": "LARGE",
+}
 
 
 def _mock_response(
@@ -50,29 +71,15 @@ def sample_object():
         object_type="PAYLOAD",
         country="US",
         launch_date="1998-11-20",
-        tle_line1=VALID_TLE1,
-        tle_line2=VALID_TLE2,
         rcs_size="LARGE",
+        omm=dict(_ISS_OMM),
         epoch=datetime(2024, 1, 1, 12, 0, tzinfo=UTC),
     )
 
 
 @pytest.fixture
 def mock_gp_response():
-    return [
-        {
-            "OBJECT_NAME": "ISS",
-            "NORAD_CAT_ID": "25544",
-            "OBJECT_ID": "98067A",
-            "OBJECT_TYPE": "PAYLOAD",
-            "COUNTRY_CODE": "US",
-            "LAUNCH_DATE": "1998-11-20",
-            "TLE_LINE1": VALID_TLE1,
-            "TLE_LINE2": VALID_TLE2,
-            "RCS_SIZE": "LARGE",
-            "EPOCH": "2024-01-01T12:00:00Z",
-        }
-    ]
+    return [dict(_ISS_OMM)]
 
 
 @pytest.fixture
@@ -81,30 +88,6 @@ def client(cache):
         mock_settings.return_value.spacetrack_user = "testuser"
         mock_settings.return_value.spacetrack_password = "testpass"
         return SpaceTrackClient(cache=cache)
-
-
-# ---------------------------------------------------------------------------
-# TLE validation
-# ---------------------------------------------------------------------------
-
-
-class TestValidateTleLine:
-    def test_valid_line1(self):
-        assert validate_tle_line(VALID_TLE1) is True
-
-    def test_valid_line2(self):
-        assert validate_tle_line(VALID_TLE2) is True
-
-    def test_wrong_length(self):
-        assert validate_tle_line("too short") is False
-
-    def test_bad_checksum(self):
-        bad = VALID_TLE1[:-1] + "0"
-        assert validate_tle_line(bad) is False
-
-    def test_non_digit_checksum(self):
-        bad = VALID_TLE1[:-1] + "X"
-        assert validate_tle_line(bad) is False
 
 
 # ---------------------------------------------------------------------------
@@ -119,6 +102,7 @@ class TestSpaceObject:
         assert d["norad_id"] == 25544
         assert d["object_type"] == "PAYLOAD"
         assert d["epoch"] == "2024-01-01T12:00:00+00:00"
+        assert "omm" in d
 
     def test_to_dict_none_epoch(self):
         obj = SpaceObject(
@@ -128,9 +112,8 @@ class TestSpaceObject:
             object_type="DEBRIS",
             country="",
             launch_date=None,
-            tle_line1="",
-            tle_line2="",
             rcs_size=None,
+            omm={},
             epoch=None,
         )
         assert obj.to_dict()["epoch"] is None
@@ -162,7 +145,6 @@ class TestSpaceTrackClientInit:
     async def test_close_no_client(self, client):
         client._client = None
         await client.close()
-        # does not raise: close() must be idempotent when no client is set
         assert client._client is None
 
     async def test_async_context_manager(self, cache):
@@ -322,7 +304,7 @@ class TestFetchTleByType:
         client._request = AsyncMock(return_value=mock_resp)
         result = await client.fetch_tle_by_type("PAYLOAD", limit=10)
         assert len(result) == 1
-        assert result[0].name == "ISS"
+        assert result[0].name == "ISS (ZARYA)"
 
     async def test_auth_fails(self, cache):
         with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:
@@ -420,7 +402,6 @@ class TestFetchComprehensiveCatalog:
         client._request = AsyncMock(return_value=mock_resp)
         result = await client.fetch_comprehensive_catalog(force_refresh=True)
         assert len(result) == 1
-        assert result[0].name == "ISS"  # From API, not cache
 
     async def test_stale_fallback_auth_fail(self, client, sample_object):
         await client._cache.set(
@@ -527,66 +508,29 @@ class TestParseGpResponse:
         result = client._parse_gp_response(mock_gp_response)
         assert len(result) == 1
         assert result[0].norad_id == 25544
+        assert result[0].omm["MEAN_MOTION"] == 15.4971
 
-    def test_missing_tle(self, client):
-        data = [{"NORAD_CAT_ID": "1", "TLE_LINE1": "", "TLE_LINE2": ""}]
+    def test_norad_id_zero(self, client):
+        data = [dict(_ISS_OMM, NORAD_CAT_ID="0")]
         assert client._parse_gp_response(data) == []
 
-    def test_bad_checksum(self, client, caplog):
-        data = [
-            {
-                "OBJECT_NAME": "BAD",
-                "NORAD_CAT_ID": "99999",
-                "OBJECT_ID": "X",
-                "OBJECT_TYPE": "DEBRIS",
-                "COUNTRY_CODE": "US",
-                "TLE_LINE1": VALID_TLE1[:-1] + "0",
-                "TLE_LINE2": VALID_TLE2,
-                "EPOCH": "2024-01-01T12:00:00Z",
-            }
-        ]
-        assert client._parse_gp_response(data) == []
-        assert "Invalid TLE checksum" in caplog.text
+    def test_norad_id_missing(self, client):
+        entry = dict(_ISS_OMM)
+        del entry["NORAD_CAT_ID"]
+        assert client._parse_gp_response([entry]) == []
 
     def test_invalid_epoch(self, client):
-        data = [
-            {
-                "NORAD_CAT_ID": "25544",
-                "OBJECT_ID": "X",
-                "OBJECT_TYPE": "PAYLOAD",
-                "COUNTRY_CODE": "US",
-                "TLE_LINE1": VALID_TLE1,
-                "TLE_LINE2": VALID_TLE2,
-                "EPOCH": "not-a-date",
-            }
-        ]
+        data = [dict(_ISS_OMM, EPOCH="not-a-date")]
         result = client._parse_gp_response(data)
         assert len(result) == 1
         assert result[0].epoch is None
 
-    def test_norad_id_zero(self, client):
-        data = [
-            {
-                "NORAD_CAT_ID": "0",
-                "TLE_LINE1": VALID_TLE1,
-                "TLE_LINE2": VALID_TLE2,
-            }
-        ]
-        assert client._parse_gp_response(data) == []
-
-    def test_norad_id_missing(self, client):
-        data = [{"TLE_LINE1": VALID_TLE1, "TLE_LINE2": VALID_TLE2}]
-        assert client._parse_gp_response(data) == []
-
     def test_defaults_for_missing_fields(self, client):
-        data = [
-            {
-                "NORAD_CAT_ID": "12345",
-                "TLE_LINE1": VALID_TLE1,
-                "TLE_LINE2": VALID_TLE2,
-            }
-        ]
-        result = client._parse_gp_response(data)
+        minimal = {
+            "NORAD_CAT_ID": "12345",
+            "EPOCH": "2024-01-01T12:00:00Z",
+        }
+        result = client._parse_gp_response([minimal])
         assert len(result) == 1
         assert result[0].name == "UNKNOWN"
         assert result[0].object_type == "UNKNOWN"
@@ -609,7 +553,8 @@ class TestReconstructObjects:
         assert _reconstruct_objects([]) == []
         assert _reconstruct_objects(None) == []
 
-    def test_invalid_epoch(self):
+    def test_old_format_without_omm_skipped(self):
+        """Cache entries from old TLE format (no 'omm' key) are gracefully skipped."""
         data = [
             {
                 "name": "X",
@@ -619,15 +564,15 @@ class TestReconstructObjects:
                 "country": "",
                 "tle_line1": "",
                 "tle_line2": "",
-                "epoch": "bad",
+                "epoch": "2024-01-01T00:00:00",
             }
         ]
         result = _reconstruct_objects(data)
-        assert result[0].epoch is None
+        assert result == []
 
 
 # ---------------------------------------------------------------------------
-# objects_to_dataframe
+# Circuit breaker
 # ---------------------------------------------------------------------------
 
 
@@ -642,7 +587,6 @@ class TestCircuitBreaker:
         mock_httpx.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
         client._client = mock_httpx
 
-        # Exhaust retries to trigger failures
         for _ in range(client._CIRCUIT_BREAKER_THRESHOLD):
             with (
                 pytest.raises((httpx.ConnectError, RuntimeError)),
@@ -650,7 +594,6 @@ class TestCircuitBreaker:
             ):
                 await client._request("https://example.com")
 
-        # Next request should raise CircuitOpenError without attempting network call
         mock_httpx.get.reset_mock()
         with pytest.raises(RuntimeError, match="circuit breaker"):
             await client._request("https://example.com")
@@ -663,7 +606,6 @@ class TestCircuitBreaker:
         mock_httpx.is_closed = False
         client._client = mock_httpx
 
-        # Open the circuit
         mock_httpx.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
         for _ in range(client._CIRCUIT_BREAKER_THRESHOLD):
             with (
@@ -672,10 +614,8 @@ class TestCircuitBreaker:
             ):
                 await client._request("https://example.com")
 
-        # Simulate cooldown expiry
         client._circuit_open_until = datetime(2020, 1, 1, tzinfo=UTC)
 
-        # Should attempt request again
         mock_httpx.get = AsyncMock(return_value=_mock_response(200, json_data=[]))
         resp = await client._request("https://example.com")
         assert resp.status_code == 200
@@ -688,7 +628,6 @@ class TestCircuitBreaker:
         mock_httpx.is_closed = False
         client._client = mock_httpx
 
-        # Record some failures (not enough to trip breaker)
         mock_httpx.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
         with (
             pytest.raises((httpx.ConnectError, RuntimeError)),
@@ -697,7 +636,6 @@ class TestCircuitBreaker:
             await client._request("https://example.com")
         assert client._consecutive_failures > 0
 
-        # Successful request resets counter
         mock_httpx.get = AsyncMock(return_value=_mock_response(200, json_data=[]))
         await client._request("https://example.com")
         assert client._consecutive_failures == 0

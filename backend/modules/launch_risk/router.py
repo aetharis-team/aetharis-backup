@@ -33,7 +33,7 @@ from backend.modules.launch_risk.schemas import (
     TLEDataResponse,
 )
 from backend.modules.launch_risk.service import RiskService
-from backend.shared.data_sources.celestrak import TLE_CATEGORIES
+from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -100,7 +100,7 @@ async def tle_categories(
     user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
     """List available TLE categories from Celestrak."""
-    return {"categories": TLE_CATEGORIES}
+    return {"categories": SATELLITE_CATEGORIES}
 
 
 @router.get("/tle/{category}", response_model=TLEDataResponse)
@@ -112,7 +112,7 @@ async def tle_by_category(
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Fetch TLE satellite data for a category."""
-    if category not in TLE_CATEGORIES:
+    if category not in SATELLITE_CATEGORIES:
         raise NotFoundError(f"TLE category '{category}' not found")
     svc = RiskService(db=db, cache=cache)
     return await svc.get_tle_by_category(category=category, limit=limit)

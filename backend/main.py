@@ -65,8 +65,8 @@ async def _startup_llm(settings: Any, app: FastAPI, logger: logging.Logger) -> N
         logger.warning("LLM client connection failed (LMS may not be ready)")
 
 
-async def _startup_tle_cache(logger: logging.Logger) -> None:
-    """Warm up TLE cache on startup (fail-soft)."""
+async def _startup_satellite_cache(logger: logging.Logger) -> None:
+    """Warm up satellite cache on startup (fail-soft)."""
     try:
         from backend.core.deps import get_cache
         from backend.shared.data_sources.satellite_fetcher import fetch_satellites
@@ -77,11 +77,13 @@ async def _startup_tle_cache(logger: logging.Logger) -> None:
             all_sats.extend(await fetch_satellites(cache, cat, limit=200))
         satellites = all_sats
         if satellites:
-            logger.info("TLE cache warmed: %d satellites across all categories", len(satellites))
+            logger.info(
+                "Satellite cache warmed: %d satellites across all categories", len(satellites)
+            )
         else:
-            logger.warning("TLE warmup returned no data (Celestrak may be unreachable)")
+            logger.warning("Satellite warmup returned no data (Celestrak may be unreachable)")
     except Exception:
-        logger.warning("TLE cache warmup failed (Celestrak may be unreachable)")
+        logger.warning("Satellite cache warmup failed (Celestrak may be unreachable)")
 
 
 async def _startup_scheduler(settings: Any, session_maker: Any, app: FastAPI) -> None:
@@ -124,7 +126,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     await _startup_formulas(session_maker, logger)
     await _startup_llm(settings, app, logger)
-    await _startup_tle_cache(logger)
+    await _startup_satellite_cache(logger)
     await _startup_scheduler(settings, session_maker, app)
 
     yield

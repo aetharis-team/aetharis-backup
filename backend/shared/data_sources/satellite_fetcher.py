@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from backend.shared.data_sources.celestrak import Satellite, fetch_tle
+from backend.shared.data_sources.celestrak import Satellite, fetch_celestrak
 from backend.shared.data_sources.spacetrack import SpaceObject, SpaceTrackClient
 
 if TYPE_CHECKING:
@@ -40,8 +40,7 @@ def spaceobject_to_satellite(obj: SpaceObject) -> Satellite:
         name=obj.name,
         norad_id=obj.norad_id,
         intl_designator=obj.intl_designator,
-        tle_line1=obj.tle_line1,
-        tle_line2=obj.tle_line2,
+        omm=obj.omm,
         epoch=obj.epoch,
     )
 
@@ -86,13 +85,15 @@ async def fetch_satellites(
 ) -> list[Satellite]:
     """Fetch satellites with automatic Celestrak -> Space-Track fallback.
 
-    1. Try Celestrak via ``fetch_tle()``
+    1. Try Celestrak via ``fetch_celestrak()``
     2. If result is empty or raises -> try Space-Track
     3. Return satellites (or [] if both fail)
     """
     # Try Celestrak first
     try:
-        satellites = await fetch_tle(cache, category, limit=limit, force_refresh=force_refresh)
+        satellites = await fetch_celestrak(
+            cache, category, limit=limit, force_refresh=force_refresh
+        )
         if satellites:
             return satellites
         logger.warning(

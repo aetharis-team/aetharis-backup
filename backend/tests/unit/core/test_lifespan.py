@@ -80,7 +80,7 @@ class TestLifespanLmsUnavailable:
                 return_value=MagicMock(),
             ),
             patch(
-                "backend.shared.data_sources.satellite_fetcher.fetch_tle",
+                "backend.shared.data_sources.satellite_fetcher.fetch_celestrak",
                 new_callable=AsyncMock,
                 return_value=[],
             ),
@@ -111,7 +111,7 @@ class TestLifespanTleWarmup:
                 return_value=mock_cache,
             ),
             patch(
-                "backend.shared.data_sources.satellite_fetcher.fetch_tle",
+                "backend.shared.data_sources.satellite_fetcher.fetch_celestrak",
                 mock_fetch,
             ),
         ):

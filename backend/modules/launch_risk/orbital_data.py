@@ -11,15 +11,14 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from sgp4.api import WGS84, Satrec
 
 from backend.core.exceptions import ServiceUnavailableError
 from backend.modules.launch_risk.risk_calculator import detect_object_type
-from backend.shared.data_sources.celestrak import TLE_CATEGORIES, CelestrakFetchError
+from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES, CelestrakFetchError
 from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
-from backend.shared.orbital.calculations import get_altitude_from_tle
-from backend.shared.orbital.propagator import datetime_to_jd, teme_to_geodetic
+from backend.shared.orbital.calculations import get_altitude
+from backend.shared.orbital.propagator import _create_satrec, datetime_to_jd, teme_to_geodetic
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -32,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 class OrbitalDataService:
-    """Fetch and filter orbital data (SGP4, TLE, SpaceTrack)."""
+    """Fetch and filter orbital data (SGP4, OMM, SpaceTrack)."""
 
     def __init__(self, db: AsyncSession, cache: RedisCache) -> None:
         self._db = db
@@ -42,18 +41,20 @@ class OrbitalDataService:
 
     @staticmethod
     def get_satellite_position(
-        tle1: str, tle2: str, dt: datetime
+        omm_fields: dict[str, Any], dt: datetime
     ) -> tuple[float, float, float] | None:
-        """Propagate TLE to get (lat, lon, alt_km) at a given time via SGP4."""
+        """Propagate OMM elements to get (lat, lon, alt_km) at a given time via SGP4."""
         try:
-            sat = Satrec.twoline2rv(tle1, tle2, WGS84)
+            sat = _create_satrec(omm_fields)
             jd, fr = datetime_to_jd(dt)
             e, r, _v = sat.sgp4(jd, fr)
             if e != 0:
                 return None
             return teme_to_geodetic(r, dt)
         except Exception:
-            logger.warning("SGP4 propagation failed for TLE: %s", tle1[:24])
+            logger.warning(
+                "SGP4 propagation failed for NORAD %s", omm_fields.get("NORAD_CAT_ID", "?")
+            )
             return None
 
     # -- TLE fetch + filter ---------------------------------------------------
@@ -65,7 +66,7 @@ class OrbitalDataService:
         *,
         limit: int = 200,
     ) -> tuple[list[dict[str, Any]], list[str]]:
-        """Fetch TLE data and filter/propagate to the target altitude band.
+        """Fetch satellite data and filter/propagate to the target altitude band.
 
         Returns (space_objects, data_warnings).
         """
@@ -73,9 +74,7 @@ class OrbitalDataService:
         try:
             satellites = await fetch_satellites(self._cache, category="active", limit=limit)
             if not satellites:
-                data_warnings.append(
-                    "TLE data unavailable: no satellite data returned from Celestrak"
-                )
+                data_warnings.append("Satellite data unavailable: no data returned from Celestrak")
                 return [], data_warnings
 
             f_alt_min = orbit_details["alt_min"]
@@ -84,9 +83,7 @@ class OrbitalDataService:
             def _propagate_all() -> list[dict[str, Any]]:
                 results: list[dict[str, Any]] = []
                 for sat in satellites:
-                    pos = OrbitalDataService.get_satellite_position(
-                        sat.tle_line1, sat.tle_line2, launch_dt
-                    )
+                    pos = OrbitalDataService.get_satellite_position(sat.omm, launch_dt)
                     if pos is None:
                         continue
                     lat, lon, alt_km = pos
@@ -111,8 +108,8 @@ class OrbitalDataService:
             KeyError,
             OSError,
         ) as exc:
-            logger.warning("Failed to fetch/propagate TLE data for risk assessment: %s", exc)
-            data_warnings.append(f"TLE data unavailable: {exc}")
+            logger.warning("Failed to fetch/propagate satellite data for risk assessment: %s", exc)
+            data_warnings.append(f"Satellite data unavailable: {exc}")
             return [], data_warnings
 
     async def filter_orbital_objects(
@@ -126,12 +123,12 @@ class OrbitalDataService:
         try:
             satellites = await fetch_satellites(self._cache, category="active", limit=limit)
         except Exception as exc:
-            logger.error("Failed to fetch TLE data: %s", exc)
+            logger.error("Failed to fetch satellite data: %s", exc)
             return []
 
         filtered: list[dict[str, Any]] = []
         for sat in satellites:
-            alt = get_altitude_from_tle(sat.tle_line2)
+            alt = get_altitude(sat.omm)
             if alt is not None and alt_min <= alt <= alt_max:
                 obj = sat.to_dict()
                 obj["alt_km"] = round(alt, 1)
@@ -142,12 +139,12 @@ class OrbitalDataService:
     # -- TLE categories -------------------------------------------------------
 
     async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
-        """Fetch TLE satellite data for a category via Celestrak."""
+        """Fetch satellite data for a category via Celestrak."""
         try:
             satellites = await fetch_satellites(self._cache, category=category, limit=limit)
         except Exception as exc:
-            logger.error("Failed to fetch TLE data for %s: %s", category, exc)
-            raise ServiceUnavailableError("TLE data temporarily unavailable") from exc
+            logger.error("Failed to fetch satellite data for %s: %s", category, exc)
+            raise ServiceUnavailableError("Satellite data temporarily unavailable") from exc
         return {
             "category": category,
             "count": len(satellites),
@@ -183,7 +180,7 @@ class OrbitalDataService:
         """Status of all external data sources."""
         celestrak_info: dict[str, Any] = {
             "available": True,
-            "categories": len(TLE_CATEGORIES),
+            "categories": len(SATELLITE_CATEGORIES),
         }
         try:
             client = SpaceTrackClient(cache=self._cache)

@@ -13,13 +13,13 @@ EARTH_MU = 398600.4418  # km^3/s^2, WGS84
 MINUTES_PER_DAY = 1440.0
 
 
-def get_altitude_from_tle(tle_line2: str) -> float | None:
-    """Calculate approximate altitude from TLE line 2 mean motion.
+def get_altitude(omm_fields: dict[str, Any]) -> float | None:
+    """Calculate approximate altitude from OMM mean motion.
 
     Assumes circular orbit. Uses Kepler's third law.
     """
     try:
-        mean_motion = float(tle_line2[52:63].strip())
+        mean_motion = float(omm_fields["MEAN_MOTION"])
 
         if mean_motion <= 0:
             logger.warning("Invalid mean motion: %f", mean_motion)
@@ -32,42 +32,35 @@ def get_altitude_from_tle(tle_line2: str) -> float | None:
 
         return semi_major_axis_km - EARTH_RADIUS_KM
 
-    except (ValueError, IndexError) as e:
-        logger.debug("Failed to parse TLE line 2: %s", e)
-        return None
-    except Exception as e:
-        logger.error("Unexpected error in get_altitude_from_tle: %s", e, exc_info=True)
+    except (ValueError, KeyError, TypeError) as e:
+        logger.debug("Failed to compute altitude from OMM: %s", e)
         return None
 
 
-def get_orbital_period(tle_line2: str) -> float | None:
-    """Calculate orbital period in minutes from TLE line 2."""
+def get_orbital_period(omm_fields: dict[str, Any]) -> float | None:
+    """Calculate orbital period in minutes from OMM mean motion."""
     try:
-        mean_motion = float(tle_line2[52:63].strip())
+        mean_motion = float(omm_fields["MEAN_MOTION"])
         if mean_motion <= 0:
             return None
         return MINUTES_PER_DAY / mean_motion
-    except (ValueError, IndexError):
+    except (ValueError, KeyError, TypeError):
         return None
 
 
-def get_orbit_info(tle_line1: str, tle_line2: str) -> dict[str, Any]:  # noqa: ARG001
-    """Extract orbital parameters from TLE data.
+def get_orbit_info(omm_fields: dict[str, Any]) -> dict[str, Any]:
+    """Extract orbital parameters from OMM data.
 
     Returns dict with inclination, eccentricity, period, altitude,
     orbit_type (LEO/MEO/GEO/HEO), RAAN, arg perigee, mean motion.
     On failure returns dict with 'error' key.
     """
     try:
-        if not tle_line2 or len(tle_line2) < 63:
-            return {"error": "Invalid TLE line 2"}
-
-        inclination = float(tle_line2[8:16].strip())
-        raan = float(tle_line2[17:25].strip())
-        eccentricity = float("0." + tle_line2[26:33].strip())
-        arg_perigee = float(tle_line2[34:42].strip())
-        float(tle_line2[43:51].strip())  # mean anomaly -- parsed for validation
-        mean_motion = float(tle_line2[52:63].strip())
+        inclination = float(omm_fields["INCLINATION"])
+        raan = float(omm_fields["RA_OF_ASC_NODE"])
+        eccentricity = float(omm_fields["ECCENTRICITY"])
+        arg_perigee = float(omm_fields["ARG_OF_PERICENTER"])
+        mean_motion = float(omm_fields["MEAN_MOTION"])
 
         if mean_motion <= 0:
             return {"error": "Invalid mean motion"}
@@ -97,6 +90,6 @@ def get_orbit_info(tle_line1: str, tle_line2: str) -> dict[str, Any]:  # noqa: A
             "arg_perigee_deg": round(arg_perigee, 2),
         }
 
-    except (ValueError, IndexError) as e:
-        logger.warning("Failed to parse orbital info from TLE: %s", e)
+    except (ValueError, KeyError, TypeError) as e:
+        logger.warning("Failed to parse orbital info from OMM: %s", e)
         return {"error": str(e)}

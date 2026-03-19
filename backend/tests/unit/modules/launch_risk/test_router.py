@@ -15,20 +15,37 @@ if TYPE_CHECKING:
 
 MODULE_PREFIX = "/api/v1/modules/launch-risk"
 
-# ISS TLE (epoch 2024-02-21)
-ISS_TLE1 = "1 25544U 98067A   24052.43694444  .00007654  00000+0  14276-3 0  9998"
-ISS_TLE2 = "2 25544  51.6437 252.2751 0002057  18.2810 135.7122 15.50019808466988"
+# ISS OMM fields (epoch 2024-02-21)
+ISS_OMM = {
+    "OBJECT_NAME": "ISS (ZARYA)",
+    "OBJECT_ID": "1998-067A",
+    "NORAD_CAT_ID": 25544,
+    "CLASSIFICATION_TYPE": "U",
+    "EPHEMERIS_TYPE": 0,
+    "ELEMENT_SET_NO": 999,
+    "REV_AT_EPOCH": 0,
+    "EPOCH": "2024-02-21T10:29:12",
+    "MEAN_MOTION": 15.50019808,
+    "ECCENTRICITY": 0.0002057,
+    "INCLINATION": 51.6437,
+    "RA_OF_ASC_NODE": 252.2751,
+    "ARG_OF_PERICENTER": 18.281,
+    "MEAN_ANOMALY": 135.7122,
+    "BSTAR": 0.00014276,
+    "MEAN_MOTION_DOT": 0.00007654,
+    "MEAN_MOTION_DDOT": 0.0,
+}
 
 
 # -- SGP4 helper unit tests ---------------------------------------------------
 
 
 class TestGetSatellitePosition:
-    def test_valid_tle_returns_position(self):
+    def test_valid_omm_returns_position(self):
         from datetime import UTC, datetime
 
         dt = datetime(2026, 2, 17, 12, 0, 0, tzinfo=UTC)
-        result = RiskService.get_satellite_position(ISS_TLE1, ISS_TLE2, dt)
+        result = RiskService.get_satellite_position(ISS_OMM, dt)
         assert result is not None
         lat, lon, alt_km = result
         # ISS inclination ~51.6 -> lat within [-52, 52]
@@ -38,11 +55,11 @@ class TestGetSatellitePosition:
         # ISS altitude ~400-420 km
         assert 350 <= alt_km <= 450
 
-    def test_invalid_tle_returns_none(self):
+    def test_invalid_omm_returns_none(self):
         from datetime import UTC, datetime
 
         dt = datetime(2026, 2, 17, 12, 0, 0, tzinfo=UTC)
-        result = RiskService.get_satellite_position("INVALID LINE 1", "INVALID LINE 2", dt)
+        result = RiskService.get_satellite_position({}, dt)
         assert result is None
 
 
@@ -270,14 +287,14 @@ class TestSpaceTrackEndpoints:
 
 class TestDataEndpoints:
     @patch("backend.modules.launch_risk.orbital_data.fetch_satellites", new_callable=AsyncMock)
-    @patch("backend.modules.launch_risk.orbital_data.get_altitude_from_tle")
+    @patch("backend.modules.launch_risk.orbital_data.get_altitude")
     async def test_orbital_data(
         self, mock_alt, mock_fetch, lr_client: AsyncClient, lr_auth_headers
     ):
         mock_sat = MagicMock()
         mock_sat.to_dict.return_value = {"name": "SAT1", "norad_id": 11111}
         mock_sat.name = "SAT1"
-        mock_sat.tle_line2 = "2 25544  51.6437 252.2751 0002057  18.2810 135.7122 15.50019808466988"
+        mock_sat.omm = dict(ISS_OMM)
         mock_fetch.return_value = [mock_sat]
         mock_alt.return_value = 410.0
 
@@ -386,13 +403,11 @@ class TestAssessEndpoint:
         mock_sat = MagicMock()
         mock_sat.name = "ISS (ZARYA)"
         mock_sat.norad_id = 25544
-        mock_sat.tle_line1 = ISS_TLE1
-        mock_sat.tle_line2 = ISS_TLE2
+        mock_sat.omm = dict(ISS_OMM)
         mock_sat.to_dict.return_value = {
             "name": "ISS (ZARYA)",
             "norad_id": 25544,
-            "tle_line1": ISS_TLE1,
-            "tle_line2": ISS_TLE2,
+            "omm": dict(ISS_OMM),
         }
         mock_fetch.return_value = [mock_sat]
 
@@ -424,7 +439,7 @@ class TestAssessEndpoint:
         assert resp.status_code == 200
         data = resp.json()
         assert len(data["data_warnings"]) > 0
-        assert "TLE data unavailable" in data["data_warnings"][0]
+        assert "Satellite data unavailable" in data["data_warnings"][0]
 
     @patch("backend.modules.launch_risk.orbital_data.fetch_satellites", new_callable=AsyncMock)
     async def test_assess_response_structure(
@@ -508,8 +523,7 @@ class TestAssessEndpoint:
     async def test_F268_assess_with_close_approaches(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
-        """F-268: POST /assess with TLEs generating close approaches returns valid high_risk_objects."""
-        # Create multiple satellites at positions near the Cape Canaveral trajectory
+        """F-268: POST /assess with OMM data generating close approaches returns valid high_risk_objects."""
         mock_sats = []
         for name, norad_id in [
             ("CLOSE SAT A", 90001),
@@ -519,13 +533,11 @@ class TestAssessEndpoint:
             sat = MagicMock()
             sat.name = name
             sat.norad_id = norad_id
-            sat.tle_line1 = ISS_TLE1
-            sat.tle_line2 = ISS_TLE2
+            sat.omm = dict(ISS_OMM)
             sat.to_dict.return_value = {
                 "name": name,
                 "norad_id": norad_id,
-                "tle_line1": ISS_TLE1,
-                "tle_line2": ISS_TLE2,
+                "omm": dict(ISS_OMM),
             }
             mock_sats.append(sat)
         mock_fetch.return_value = mock_sats

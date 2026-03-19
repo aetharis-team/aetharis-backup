@@ -75,7 +75,7 @@ class Globe3DService:
             if sat:
                 found.append(sat)
             else:
-                logger.warning("TLE not found for NORAD ID %d, skipping", nid)
+                logger.warning("Satellite not found for NORAD ID %d, skipping", nid)
         return found
 
     async def _fetch_from_spacetrack(self, norad_ids: list[int] | None = None) -> list[Any]:
@@ -152,11 +152,11 @@ class Globe3DService:
         altitude_min: float | None,
         altitude_max: float | None,
     ) -> list[Any]:
-        """Filter satellites by orbital altitude using TLE-derived info."""
+        """Filter satellites by orbital altitude using OMM-derived info."""
         filtered = []
         for sat in satellites:
             try:
-                info = get_orbit_info(sat.tle_line1, sat.tle_line2)
+                info = get_orbit_info(sat.omm)
                 alt = info.get("altitude_km_approx")
                 if alt is None:
                     continue
@@ -183,8 +183,7 @@ class Globe3DService:
         for sat in satellites:
             try:
                 trajectory = await propagate_orbit(
-                    sat.tle_line1,
-                    sat.tle_line2,
+                    sat.omm,
                     hours_ahead=hours_ahead,
                     step_minutes=step_minutes,
                 )
@@ -226,8 +225,7 @@ class Globe3DService:
         step_min = step_seconds / 60.0
 
         trajectory = await propagate_orbit(
-            sat.tle_line1,
-            sat.tle_line2,
+            sat.omm,
             hours_ahead=int(hours) or 1,
             step_minutes=max(1, int(step_min)),
         )
@@ -262,8 +260,7 @@ class Globe3DService:
 
         sat = satellites[0]
         result = await check_visibility(
-            sat.tle_line1,
-            sat.tle_line2,
+            sat.omm,
             observer_lat,
             observer_lon,
             observer_alt,
@@ -287,7 +284,7 @@ class Globe3DService:
             raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
 
         sat = satellites[0]
-        info = get_orbit_info(sat.tle_line1, sat.tle_line2)
+        info = get_orbit_info(sat.omm)
 
         if "error" in info:
             return OrbitalInfoResponse(norad_id=norad_id, error=info["error"])

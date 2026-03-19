@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 from backend.core.config import Settings
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.core.scheduler import (
-    JOB_REFRESH_TLE,
+    JOB_REFRESH_SATELLITES,
     JOB_REFRESH_VIZIER,
     VALID_JOBS,
     PipelineScheduler,
@@ -40,7 +40,7 @@ def cache(fake_redis: FakeRedis) -> RedisCache:
 def settings() -> Settings:
     return Settings(
         scheduler_enabled=True,
-        tle_refresh_interval_hours=6,
+        satellite_refresh_interval_hours=6,
         vizier_refresh_interval_hours=168,
     )
 
@@ -58,11 +58,11 @@ class TestSchedulerInit:
     def test_default_config(self) -> None:
         s = Settings()
         assert s.scheduler_enabled is True
-        assert s.tle_refresh_interval_hours == 6
+        assert s.satellite_refresh_interval_hours == 6
         assert s.vizier_refresh_interval_hours == 168
 
     def test_valid_jobs(self) -> None:
-        assert JOB_REFRESH_TLE in VALID_JOBS
+        assert JOB_REFRESH_SATELLITES in VALID_JOBS
         assert JOB_REFRESH_VIZIER in VALID_JOBS
 
     def test_scheduler_disabled(self) -> None:
@@ -76,7 +76,7 @@ class TestSchedulerLifecycle:
         assert scheduler._scheduler is not None
         jobs = scheduler._scheduler.get_jobs()
         job_ids = {j.id for j in jobs}
-        assert JOB_REFRESH_TLE in job_ids
+        assert JOB_REFRESH_SATELLITES in job_ids
         assert JOB_REFRESH_VIZIER in job_ids
         scheduler.stop()
 
@@ -89,7 +89,7 @@ class TestSchedulerLifecycle:
         info = scheduler.get_jobs_info()
         assert len(info) == 3
         job_ids = {j["job_id"] for j in info}
-        assert JOB_REFRESH_TLE in job_ids
+        assert JOB_REFRESH_SATELLITES in job_ids
         assert JOB_REFRESH_VIZIER in job_ids
         scheduler.stop()
 
@@ -97,7 +97,7 @@ class TestSchedulerLifecycle:
         assert scheduler.get_jobs_info() == []
 
 
-class TestRefreshTLE:
+class TestRefreshSatellites:
     @patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock)
     @patch("backend.core.scheduler.SpaceTrackClient")
     async def test_success(
@@ -111,7 +111,7 @@ class TestRefreshTLE:
         # Mock fetch_satellites (called once per category, 10 categories)
         mock_celestrak.return_value = [MagicMock()]
 
-        run = await scheduler.refresh_tle()
+        run = await scheduler.refresh_satellites()
 
         assert run.status == PipelineStatus.SUCCESS
         assert run.records_fetched == 15  # 5 SpaceTrack + 10 categories x 1
@@ -129,7 +129,7 @@ class TestRefreshTLE:
         # fetch_satellites returns 1 per category
         mock_celestrak.return_value = [MagicMock()]
 
-        run = await scheduler.refresh_tle()
+        run = await scheduler.refresh_satellites()
         # Partial failure: SpaceTrack fails but Celestrak succeeds
         assert run.status == PipelineStatus.SUCCESS
         assert run.records_fetched == 10  # 10 categories x 1
@@ -145,7 +145,7 @@ class TestRefreshTLE:
             mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
             mock_cel.return_value = []
 
-            run = await scheduler.refresh_tle()
+            run = await scheduler.refresh_satellites()
             assert run.triggered_by == "scheduler"
 
     async def test_triggered_by_admin(self, scheduler: PipelineScheduler) -> None:
@@ -159,7 +159,7 @@ class TestRefreshTLE:
             mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
             mock_cel.return_value = []
 
-            run = await scheduler.refresh_tle(triggered_by="admin:admin@test.com")
+            run = await scheduler.refresh_satellites(triggered_by="admin:admin@test.com")
             assert run.triggered_by == "admin:admin@test.com"
 
 
@@ -176,7 +176,7 @@ class TestRunJobNow:
         with pytest.raises(ValueError, match="Unknown job"):
             await scheduler.run_job_now("nonexistent", triggered_by="admin:test")
 
-    async def test_tle_job(self, scheduler: PipelineScheduler) -> None:
+    async def test_satellite_job(self, scheduler: PipelineScheduler) -> None:
         with (
             patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
             patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
@@ -187,7 +187,7 @@ class TestRunJobNow:
             mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
             mock_cel.return_value = []
 
-            run = await scheduler.run_job_now(JOB_REFRESH_TLE, triggered_by="admin:x")
+            run = await scheduler.run_job_now(JOB_REFRESH_SATELLITES, triggered_by="admin:x")
             assert isinstance(run, PipelineRun)
             assert run.triggered_by == "admin:x"
 
@@ -200,13 +200,12 @@ class TestRunJobNow:
 class TestRegressionF146:
     """F-146: commit in except block must not mask original exception."""
 
-    async def test_tle_refresh_survives_db_failure_in_except(
+    async def test_satellite_refresh_survives_db_failure_in_except(
         self, cache: RedisCache, settings: Settings
     ) -> None:
         """If DB commit fails in the except block, the original error
         must still be logged and the method must not raise."""
         mock_session = AsyncMock()
-        # First commit (insert run) succeeds, second (update status) raises
         commit_count = 0
 
         async def _commit_side_effect() -> None:
@@ -238,7 +237,7 @@ class TestRegressionF146:
             mock_cel.side_effect = Exception("Celestrak down")
 
             # Should not raise even though both data sources AND the error commit fail
-            run = await scheduler.refresh_tle()
+            run = await scheduler.refresh_satellites()
 
         assert run.status == PipelineStatus.FAILED
         mock_session.__aexit__.assert_called_once()

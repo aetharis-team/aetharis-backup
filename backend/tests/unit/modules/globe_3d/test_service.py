@@ -22,18 +22,37 @@ if TYPE_CHECKING:
 # -- Helpers ------------------------------------------------------------------
 
 
+_ISS_OMM = {
+    "OBJECT_NAME": "ISS (ZARYA)",
+    "OBJECT_ID": "1998-067A",
+    "NORAD_CAT_ID": 25544,
+    "CLASSIFICATION_TYPE": "U",
+    "EPHEMERIS_TYPE": 0,
+    "ELEMENT_SET_NO": 999,
+    "REV_AT_EPOCH": 0,
+    "EPOCH": "2024-02-14T13:10:30",
+    "MEAN_MOTION": 15.4891,
+    "ECCENTRICITY": 0.0001402,
+    "INCLINATION": 51.6436,
+    "RA_OF_ASC_NODE": 213.5765,
+    "ARG_OF_PERICENTER": 304.2495,
+    "MEAN_ANOMALY": 203.4543,
+    "BSTAR": 0.000030374,
+    "MEAN_MOTION_DOT": 0.00001067,
+    "MEAN_MOTION_DDOT": 0.0,
+}
+
+
 def _make_satellite(norad_id: int = 25544, name: str = "ISS"):
     """Create a mock Satellite-like object."""
     sat = MagicMock()
     sat.name = name
     sat.norad_id = norad_id
-    sat.tle_line1 = "1 25544U 98067A   21256.71430694  .00001067  00000-0  30374-4 0  9993"
-    sat.tle_line2 = "2 25544  51.6436 213.5765 0001402 304.2495 203.4543 15.48919755302169"
+    sat.omm = dict(_ISS_OMM)
     sat.to_dict = lambda: {
         "name": name,
         "norad_id": norad_id,
-        "tle_line1": sat.tle_line1,
-        "tle_line2": sat.tle_line2,
+        "omm": dict(_ISS_OMM),
     }
     return sat
 

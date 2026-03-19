@@ -3,15 +3,37 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from typing import Any
 
 import factory
 
 from backend.shared.data_sources.celestrak import Satellite
 from backend.shared.data_sources.spacetrack import SpaceObject
 
-# Valid TLE lines with correct checksums (ISS-based template)
-_TLE_LINE1 = "1 25544U 98067A   24045.54896991  .00016717  00000+0  10270-3 0  9103"
-_TLE_LINE2 = "2 25544  51.6400 208.9163 0002026 358.0832  54.2643 15.4958164      3"
+# OMM fields matching ISS orbital parameters (consistent with former TLE data)
+_OMM_FIELDS: dict[str, Any] = {
+    "OBJECT_NAME": "ISS (ZARYA)",
+    "OBJECT_ID": "1998-067A",
+    "NORAD_CAT_ID": 25544,
+    "CLASSIFICATION_TYPE": "U",
+    "EPHEMERIS_TYPE": 0,
+    "ELEMENT_SET_NO": 999,
+    "REV_AT_EPOCH": 0,
+    "EPOCH": "2024-02-14T13:10:30",
+    "MEAN_MOTION": 15.4958164,
+    "ECCENTRICITY": 0.0002026,
+    "INCLINATION": 51.64,
+    "RA_OF_ASC_NODE": 208.9163,
+    "ARG_OF_PERICENTER": 358.0832,
+    "MEAN_ANOMALY": 54.2643,
+    "BSTAR": 0.0001027,
+    "MEAN_MOTION_DOT": 0.00016717,
+    "MEAN_MOTION_DDOT": 0.0,
+    "OBJECT_TYPE": "PAYLOAD",
+    "COUNTRY_CODE": "US",
+    "LAUNCH_DATE": "1998-11-20",
+    "RCS_SIZE": "LARGE",
+}
 
 
 class SpaceObjectFactory(factory.Factory):
@@ -26,9 +48,8 @@ class SpaceObjectFactory(factory.Factory):
     object_type = "PAYLOAD"
     country = "US"
     launch_date = "2024-01-15"
-    tle_line1 = _TLE_LINE1
-    tle_line2 = _TLE_LINE2
     rcs_size = "MEDIUM"
+    omm = factory.LazyFunction(lambda: dict(_OMM_FIELDS))
     epoch = factory.LazyFunction(lambda: datetime(2024, 2, 14, tzinfo=UTC))
 
 
@@ -41,8 +62,7 @@ class SatelliteFactory(factory.Factory):
     name = factory.Sequence(lambda n: f"SAT-{n}")
     norad_id = factory.Sequence(lambda n: 40000 + n)
     intl_designator = factory.LazyAttribute(lambda o: f"2024-{o.norad_id:03d}B")
-    tle_line1 = _TLE_LINE1
-    tle_line2 = _TLE_LINE2
+    omm = factory.LazyFunction(lambda: dict(_OMM_FIELDS))
     epoch = factory.LazyFunction(lambda: datetime(2024, 2, 14, tzinfo=UTC))
 
 
@@ -58,7 +78,18 @@ class GpResponseFactory(factory.Factory):
     OBJECT_TYPE = "PAYLOAD"
     COUNTRY_CODE = "US"
     LAUNCH_DATE = "2024-01-15"
-    TLE_LINE1 = _TLE_LINE1
-    TLE_LINE2 = _TLE_LINE2
     RCS_SIZE = "MEDIUM"
     EPOCH = "2024-02-14T13:10:30"
+    CLASSIFICATION_TYPE = "U"
+    EPHEMERIS_TYPE = 0
+    ELEMENT_SET_NO = 999
+    REV_AT_EPOCH = 0
+    MEAN_MOTION = 15.4958164
+    ECCENTRICITY = 0.0002026
+    INCLINATION = 51.64
+    RA_OF_ASC_NODE = 208.9163
+    ARG_OF_PERICENTER = 358.0832
+    MEAN_ANOMALY = 54.2643
+    BSTAR = 0.0001027
+    MEAN_MOTION_DOT = 0.00016717
+    MEAN_MOTION_DDOT = 0.0
