@@ -17,6 +17,7 @@ from backend.modules.discovery_engine.poi_service import POIService
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.rules_service import RulesService, get_preset_rules
 from backend.shared.anomaly_service import AnomalyService
+from backend.shared.data_sources.vizier import SimbadError
 from backend.shared.formula_provider import FormulaProvider
 
 if TYPE_CHECKING:
@@ -98,7 +99,10 @@ class DiscoveryService:
         self, ra: float | None, dec: float | None, target: str | None
     ) -> tuple[float, float]:
         if target and (ra is None or dec is None):
-            resolved = await self._vizier.resolve_object_name(target)
+            try:
+                resolved = await self._vizier.resolve_object_name(target)
+            except SimbadError as exc:
+                raise ServiceUnavailableError(f"SIMBAD service unavailable: {exc}") from exc
             if resolved is None:
                 raise NotFoundError(f"Object '{target}' not found")
             ra = resolved["ra"]
