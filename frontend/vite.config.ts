@@ -29,11 +29,13 @@ export default defineConfig({
   },
   build: {
     sourcemap: true,
+    chunkSizeWarningLimit: 5000,
     rollupOptions: {
       output: {
         manualChunks: {
           cesium: ["cesium"],
           aladin: ["aladin-lite"],
+          "react-pdf": ["@react-pdf/renderer"],
           vendor: ["react", "react-dom", "react-router"],
           i18n: ["i18next", "react-i18next"],
         },
