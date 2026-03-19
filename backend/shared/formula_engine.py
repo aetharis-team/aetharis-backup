@@ -139,6 +139,5 @@ class FormulaEngine:
             return ["Sandbox process crashed"]
 
         _, errors = q.get_nowait()
-        if errors:
-            return errors
-        return []
+        errs: list[str] = errors
+        return errs if errs else []
