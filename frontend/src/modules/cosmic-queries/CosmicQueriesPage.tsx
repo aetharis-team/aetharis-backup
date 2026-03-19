@@ -1,23 +1,20 @@
-import { useState, useCallback, lazy, Suspense } from "react";
+import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { FormulaParameterPanel, LoadingSpinner, Tabs } from "@/shared/components";
+import { FormulaParameterPanel, Tabs } from "@/shared/components";
 import SearchTab from "./tabs/SearchTab";
-import ResultsTab from "./tabs/ResultsTab";
+import ExploreTab from "./tabs/ExploreTab";
 import AnomaliesTab from "./tabs/AnomaliesTab";
 import HistoryTab from "./tabs/HistoryTab";
 import type { TabId, QueryResponse, AnomalyResponse } from "./types";
-
-const DiagramTab = lazy(() => import("./tabs/DiagramTab"));
 
 export default function CosmicQueriesPage() {
   const { t } = useTranslation("modules");
 
   const TABS = [
     { id: "search" as const, label: t("cosmicQueries.tabs.search") },
-    { id: "results" as const, label: t("cosmicQueries.tabs.results") },
+    { id: "explore" as const, label: t("cosmicQueries.tabs.explore") },
     { id: "anomalies" as const, label: t("cosmicQueries.tabs.anomalies") },
     { id: "history" as const, label: t("cosmicQueries.tabs.history") },
-    { id: "diagram" as const, label: t("cosmicQueries.tabs.diagram") },
     { id: "options" as const, label: t("cosmicQueries.tabs.options") },
   ];
   const [activeTab, setActiveTab] = useState<TabId>("search");
@@ -29,12 +26,12 @@ export default function CosmicQueriesPage() {
 
   const handleSearchResults = useCallback((response: QueryResponse) => {
     setSearchResults(response);
-    setActiveTab("results");
+    setActiveTab("explore");
   }, []);
 
   const handleCrossmatchResults = useCallback((response: QueryResponse) => {
     setCrossmatchResults(response);
-    setActiveTab("results");
+    setActiveTab("explore");
   }, []);
 
   const handleDetectAnomalies = useCallback((data: Record<string, unknown>[]) => {
@@ -53,16 +50,11 @@ export default function CosmicQueriesPage() {
       <Tabs tabs={TABS} activeId={activeTab} onChange={(id) => setActiveTab(id as TabId)} />
       <div className="mt-4">
         {activeTab === "search" && <SearchTab onSearchResults={handleSearchResults} onCrossmatchResults={handleCrossmatchResults} loadedParams={loadedParams} onParamsConsumed={() => setLoadedParams(null)} />}
-        {activeTab === "results" && (
-          <ResultsTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} onDetectAnomalies={handleDetectAnomalies} />
+        {activeTab === "explore" && (
+          <ExploreTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} onDetectAnomalies={handleDetectAnomalies} />
         )}
         {activeTab === "anomalies" && <AnomaliesTab data={anomalyData} onAnomalyResult={setAnomalyResult} />}
         {activeTab === "history" && <HistoryTab onLoadQuery={handleLoadQuery} />}
-        {activeTab === "diagram" && (
-          <Suspense fallback={<LoadingSpinner />}>
-            <DiagramTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} />
-          </Suspense>
-        )}
         {activeTab === "options" && <FormulaParameterPanel module="cosmic_queries" />}
       </div>
     </div>

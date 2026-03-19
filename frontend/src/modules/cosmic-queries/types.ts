@@ -161,7 +161,7 @@ export type InterpretStep = "analyzing" | "resolving" | "ready";
 
 // -- UI types ----------------------------------------------------------------
 
-export type TabId = "search" | "results" | "anomalies" | "history" | "diagram" | "options";
+export type TabId = "search" | "explore" | "anomalies" | "history" | "options";
 export type AnomalyType = "photometric" | "astrometric" | "color" | "missing";
 export type AnomalySeverity = "high" | "medium" | "low";
 
@@ -204,4 +204,29 @@ export interface HRReferenceData {
   xRange: [number, number];
   yRange: [number, number];
 }
+
+// -- Scatter / Diagram types ------------------------------------------------
+
+export interface ScatterDataPoint {
+  source_id: string;
+  x: number;
+  y: number;
+  anomaly_severity?: "high" | "medium" | "low" | null;
+  [key: string]: unknown;
+}
+
+export type InteractionMode = "pan" | "select";
+
+export interface DiagramPreset {
+  id: string;
+  label: string;
+  xField: string;
+  yField: string;
+  xLabel: string;
+  yLabel: string;
+  invertY?: boolean;
+  requiredBands: string[];
+}
+
+export type DiagramType = "hr" | "colourColour" | "histogram" | "sed";
 

@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useState } from "react";
+import { useMemo, useCallback, useState, useRef } from "react";
 import { scaleLinear } from "@visx/scale";
 import { Group } from "@visx/group";
 import { AxisBottom, AxisLeft } from "@visx/axis";
@@ -7,12 +7,15 @@ import { Zoom } from "@visx/zoom";
 import { useTooltip, TooltipWithBounds } from "@visx/tooltip";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
-import type { HRDataPoint, HRReferenceData } from "../types";
+import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
+import type { HRDataPoint, HRReferenceData, InteractionMode } from "../types";
 
 interface HRDiagramProps {
   queryPoints: HRDataPoint[];
   referenceData: HRReferenceData;
+  interactionMode?: InteractionMode;
   onPointClick?: (id: string) => void;
+  onRectangleSelect?: (ids: string[]) => void;
 }
 
 const MARGIN = { top: 20, right: 20, bottom: 50, left: 60 };
@@ -37,11 +40,21 @@ function pointRadius(absMag: number): number {
   return Math.max(2, Math.min(6, 8 - absMag * 0.4));
 }
 
-export default function HRDiagram({ queryPoints, referenceData, onPointClick }: HRDiagramProps) {
+export default function HRDiagram({ queryPoints, referenceData, interactionMode = "pan", onPointClick, onRectangleSelect }: HRDiagramProps) {
   const { t } = useTranslation("modules");
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const { tooltipData, tooltipLeft, tooltipTop, tooltipOpen, showTooltip, hideTooltip } =
     useTooltip<HRDataPoint>();
+
+  // Selection state from store
+  const selectedSourceIds = useCosmicSelectionStore((s) => s.selectedSourceIds);
+  const focusedSourceId = useCosmicSelectionStore((s) => s.focusedSourceId);
+  const isSelectionActive = useIsSelectionActive();
+
+  // Rectangle selection state
+  const [rectStart, setRectStart] = useState<{ x: number; y: number } | null>(null);
+  const [rectEnd, setRectEnd] = useState<{ x: number; y: number } | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   const xScale = useMemo(
     () =>
@@ -117,6 +130,87 @@ export default function HRDiagram({ queryPoints, referenceData, onPointClick }: 
     [t],
   );
 
+  // Rectangle selection handlers
+  const getSvgPoint = useCallback((e: React.MouseEvent): { x: number; y: number } | null => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left - MARGIN.left,
+      y: e.clientY - rect.top - MARGIN.top,
+    };
+  }, []);
+
+  const handleSelectMouseDown = useCallback(
+    (e: React.MouseEvent) => {
+      if (interactionMode !== "select") return;
+      const pt = getSvgPoint(e);
+      if (pt) {
+        setRectStart(pt);
+        setRectEnd(pt);
+      }
+    },
+    [interactionMode, getSvgPoint],
+  );
+
+  const handleSelectMouseMove = useCallback(
+    (e: React.MouseEvent) => {
+      if (interactionMode !== "select" || !rectStart) return;
+      const pt = getSvgPoint(e);
+      if (pt) setRectEnd(pt);
+    },
+    [interactionMode, rectStart, getSvgPoint],
+  );
+
+  const handleSelectMouseUp = useCallback(() => {
+    if (interactionMode !== "select" || !rectStart || !rectEnd || !onRectangleSelect) {
+      setRectStart(null);
+      setRectEnd(null);
+      return;
+    }
+
+    const x1 = Math.min(rectStart.x, rectEnd.x);
+    const x2 = Math.max(rectStart.x, rectEnd.x);
+    const y1 = Math.min(rectStart.y, rectEnd.y);
+    const y2 = Math.max(rectStart.y, rectEnd.y);
+
+    // Convert pixel rect to data coords
+    const dataX1 = xScale.invert(x1);
+    const dataX2 = xScale.invert(x2);
+    const dataY1 = yScale.invert(y1);
+    const dataY2 = yScale.invert(y2);
+
+    const minX = Math.min(dataX1, dataX2);
+    const maxX = Math.max(dataX1, dataX2);
+    const minY = Math.min(dataY1, dataY2);
+    const maxY = Math.max(dataY1, dataY2);
+
+    const matchedIds: string[] = [];
+    for (const p of queryPoints) {
+      if (p.source_id && p.bp_rp >= minX && p.bp_rp <= maxX && p.abs_mag >= minY && p.abs_mag <= maxY) {
+        matchedIds.push(p.source_id);
+      }
+    }
+
+    if (matchedIds.length > 0) {
+      onRectangleSelect(matchedIds);
+    }
+
+    setRectStart(null);
+    setRectEnd(null);
+  }, [interactionMode, rectStart, rectEnd, xScale, yScale, queryPoints, onRectangleSelect]);
+
+  // Selection rectangle dimensions
+  const selectionRect = useMemo(() => {
+    if (!rectStart || !rectEnd) return null;
+    return {
+      x: Math.min(rectStart.x, rectEnd.x),
+      y: Math.min(rectStart.y, rectEnd.y),
+      width: Math.abs(rectEnd.x - rectStart.x),
+      height: Math.abs(rectEnd.y - rectStart.y),
+    };
+  }, [rectStart, rectEnd]);
+
   return (
     <div id="hr-diagram-capture-target">
       <Zoom<SVGSVGElement>
@@ -130,11 +224,20 @@ export default function HRDiagram({ queryPoints, referenceData, onPointClick }: 
         {(zoom) => (
           <div className="relative">
             <svg
-              ref={zoom.containerRef}
+              ref={(node) => {
+                if (interactionMode === "pan" && node) {
+                  // Let visx/zoom handle ref in pan mode
+                  (zoom.containerRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
+                }
+                (svgRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
+              }}
               width={WIDTH}
               height={HEIGHT}
               className="touch-none"
-              style={{ cursor: zoom.isDragging ? "grabbing" : "grab" }}
+              style={{ cursor: interactionMode === "select" ? "crosshair" : zoom.isDragging ? "grabbing" : "grab" }}
+              onMouseDown={interactionMode === "select" ? handleSelectMouseDown : undefined}
+              onMouseMove={interactionMode === "select" ? handleSelectMouseMove : undefined}
+              onMouseUp={interactionMode === "select" ? handleSelectMouseUp : undefined}
             >
               <rect width={WIDTH} height={HEIGHT} fill="#0a0a0f" rx={4} />
               <Group left={MARGIN.left} top={MARGIN.top} transform={zoom.toString()}>
@@ -156,16 +259,41 @@ export default function HRDiagram({ queryPoints, referenceData, onPointClick }: 
                   const cx = xScale(p.bp_rp);
                   const cy = yScale(p.abs_mag);
                   if (cx < 0 || cx > INNER_W || cy < 0 || cy > INNER_H) return null;
+
+                  const isSelected = p.source_id ? p.source_id in selectedSourceIds : false;
+                  const isFocused = p.source_id === focusedSourceId;
+                  const isDimmed = isSelectionActive && !isSelected;
+
+                  let fill = spectralColor(p.bp_rp);
+                  let opacity = 0.85;
+                  let stroke = "none";
+                  let strokeWidth = 1;
+
+                  if (isSelected) {
+                    fill = "#ffd700";
+                    opacity = 1;
+                  } else if (isDimmed) {
+                    opacity = 0.15;
+                  }
+
+                  if (isFocused) {
+                    stroke = "#fff";
+                    strokeWidth = 2;
+                  } else if (hoveredIdx === i) {
+                    stroke = "#fff";
+                    strokeWidth = 1;
+                  }
+
                   return (
                     <circle
                       key={p.source_id ?? i}
                       cx={cx}
                       cy={cy}
-                      r={hoveredIdx === i ? pointRadius(p.abs_mag) + 2 : pointRadius(p.abs_mag)}
-                      fill={spectralColor(p.bp_rp)}
-                      opacity={0.85}
-                      stroke={hoveredIdx === i ? "#fff" : "none"}
-                      strokeWidth={1}
+                      r={hoveredIdx === i || isFocused ? pointRadius(p.abs_mag) + 2 : pointRadius(p.abs_mag)}
+                      fill={fill}
+                      opacity={opacity}
+                      stroke={stroke}
+                      strokeWidth={strokeWidth}
                       style={{ cursor: "pointer" }}
                       onMouseEnter={(e) => handlePointHover(p, i, e)}
                       onMouseLeave={handlePointLeave}
@@ -173,6 +301,22 @@ export default function HRDiagram({ queryPoints, referenceData, onPointClick }: 
                     />
                   );
                 })}
+
+                {/* Selection rectangle overlay */}
+                {selectionRect && (
+                  <rect
+                    x={selectionRect.x}
+                    y={selectionRect.y}
+                    width={selectionRect.width}
+                    height={selectionRect.height}
+                    fill="#ffd700"
+                    fillOpacity={0.1}
+                    stroke="#ffd700"
+                    strokeWidth={1.5}
+                    strokeDasharray="5,3"
+                    pointerEvents="none"
+                  />
+                )}
 
                 {/* Annotations */}
                 {annotations.map((a) => {
