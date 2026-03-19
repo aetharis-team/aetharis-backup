@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from backend.core.exceptions import ConflictError, NotFoundError
+from backend.core.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
 from backend.modules.globe_3d.service import Globe3DService
 
 if TYPE_CHECKING:
@@ -204,6 +204,71 @@ class TestGenerateCZML:
         assert len(result) == 1
         assert "trajectory" in result[0]
         assert result[0]["trajectory"] == [0.0, 20.0, 10.0, 408000.0]
+
+
+class TestSilentErrorHandling:
+    """#168: Globe 3D must not silently swallow errors."""
+
+    async def test_altitude_filter_logs_warning(
+        self, test_session: AsyncSession, cache: RedisCache, caplog
+    ):
+        """Altitude filter exceptions must log at WARNING, not DEBUG."""
+        import logging
+
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.get_orbit_info",
+                side_effect=ValueError("bad TLE"),
+            ),
+            caplog.at_level(logging.WARNING, logger="backend.modules.globe_3d.service"),
+        ):
+            result = svc._apply_altitude_filter([sat], altitude_min=200, altitude_max=600)
+
+        assert result == []
+        assert any("Altitude filter failed" in r.message for r in caplog.records)
+
+    async def test_propagation_all_fail_raises(self, test_session: AsyncSession, cache: RedisCache):
+        """If all propagations fail, _propagate_satellites raises ServiceUnavailableError."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(3)]
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                side_effect=RuntimeError("SGP4 boom"),
+            ),
+            pytest.raises(ServiceUnavailableError, match="All satellite propagations failed"),
+        ):
+            await svc._propagate_satellites(sats, hours_ahead=2, step_minutes=1)
+
+    async def test_generate_czml_propagation_failure_returns_empty(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """generate_czml catches propagation failure and returns empty CZML document."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sats = [_make_satellite()]
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.fetch_satellites",
+                new_callable=AsyncMock,
+                return_value=sats,
+            ),
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                side_effect=RuntimeError("SGP4 boom"),
+            ),
+        ):
+            resp = await svc.generate_czml(norad_ids=[25544])
+
+        assert resp.object_count == 0
+        assert len(resp.czml) >= 1
+        assert resp.czml[0]["id"] == "document"
 
 
 class TestGetGroundTrack:

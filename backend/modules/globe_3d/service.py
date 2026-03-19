@@ -117,7 +117,16 @@ class Globe3DService:
         step_minutes = step_seconds / 60.0
         step_minutes_int = max(1, int(step_minutes))
 
-        sat_dicts = await self._propagate_satellites(satellites, hours_ahead_ceil, step_minutes_int)
+        try:
+            sat_dicts = await self._propagate_satellites(
+                satellites, hours_ahead_ceil, step_minutes_int
+            )
+        except ServiceUnavailableError:
+            logger.error("All propagations failed, returning empty CZML document")
+            return CZMLResponse(
+                czml=[{"id": "document", "name": "Satellites", "version": "1.0"}],
+                object_count=0,
+            )
 
         czml_packets = generate_czml(sat_dicts, hours_ahead=hours_ahead_ceil)
         return CZMLResponse(czml=czml_packets, object_count=len(sat_dicts))
@@ -142,7 +151,9 @@ class Globe3DService:
                     continue
                 filtered.append(sat)
             except Exception:
-                logger.debug("Altitude filter failed for satellite: %s", getattr(sat, "name", "?"))
+                logger.warning(
+                    "Altitude filter failed for satellite: %s", getattr(sat, "name", "?")
+                )
                 continue
         return filtered
 
@@ -178,6 +189,10 @@ class Globe3DService:
                     sat.norad_id,
                     exc,
                 )
+        if satellites and not sat_dicts:
+            raise ServiceUnavailableError(
+                "All satellite propagations failed -- orbital data may be corrupted or stale"
+            )
         return sat_dicts
 
     async def get_ground_track(
