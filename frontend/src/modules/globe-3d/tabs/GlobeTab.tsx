@@ -1,5 +1,7 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { motion } from "motion/react";
+import { PanelRightOpen, PanelRightClose } from "lucide-react";
 import { Button } from "@/shared/components";
 import CesiumGlobe from "../components/CesiumGlobe";
 import CategorySelector from "../components/CategorySelector";
@@ -14,6 +16,8 @@ interface GlobeTabProps {
   onCameraChange: (pos: CameraPosition) => void;
   selectedNoradId: number | null;
   onEntitySelect: (noradId: number | null) => void;
+  flyToVersion: number;
+  onFlyTo: (pos: CameraPosition) => void;
 }
 
 const QUICK_FILTERS = [
@@ -33,9 +37,12 @@ export default function GlobeTab({
   onCameraChange,
   selectedNoradId,
   onEntitySelect,
+  flyToVersion,
+  onFlyTo,
 }: GlobeTabProps) {
   const { t } = useTranslation("modules");
   const [category, setCategory] = useState("stations");
+  const [showPanel, setShowPanel] = useState(true);
   const [objectCount, setObjectCount] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [maxObjects, setMaxObjects] = useState(500);
@@ -117,12 +124,12 @@ export default function GlobeTab({
   }
 
   const handleResetView = useCallback(() => {
-    onCameraChange({ longitude: 0, latitude: 20, height: 20_000_000 });
-  }, [onCameraChange]);
+    onFlyTo({ longitude: 0, latitude: 20, height: 20_000_000 });
+  }, [onFlyTo]);
 
   return (
-    <div className="flex gap-4 h-[600px]">
-      <div className="flex-1 min-w-0">
+    <div className="flex gap-4 h-[calc(100vh-15rem)] min-h-[400px]">
+      <div className="relative flex-1 min-w-0">
         <CesiumGlobe
           czmlData={czmlData}
           cameraPosition={cameraPosition}
@@ -130,9 +137,21 @@ export default function GlobeTab({
           onEntitySelect={onEntitySelect}
           showOrbits={showOrbits}
           showLabels={showLabels}
+          flyToVersion={flyToVersion}
         />
+        <button
+          onClick={() => setShowPanel((p) => !p)}
+          className="absolute top-2 right-2 z-10 rounded-md bg-void/80 p-1.5 text-text-secondary hover:text-text-primary transition-colors"
+        >
+          {showPanel ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
+        </button>
       </div>
-      <div className="w-72 shrink-0 space-y-3 overflow-y-auto text-sm">
+      <motion.div
+        animate={{ width: showPanel ? 288 : 0 }}
+        transition={{ duration: 0.3, ease: "easeInOut" }}
+        className="shrink-0 overflow-hidden"
+      >
+      <div className="w-72 space-y-3 overflow-y-auto text-sm h-full">
         {/* #122 Quick filters */}
         <div className="flex gap-1 flex-wrap">
           {QUICK_FILTERS.map((qf) => (
@@ -283,6 +302,7 @@ export default function GlobeTab({
           isLoading={orbitalInfo.isLoading && !!selectedNoradId}
         />
       </div>
+      </motion.div>
     </div>
   );
 }

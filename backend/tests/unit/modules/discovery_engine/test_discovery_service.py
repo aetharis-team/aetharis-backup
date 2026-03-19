@@ -8,9 +8,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from backend.core.exceptions import ForbiddenError
+from backend.core.exceptions import ForbiddenError, NotFoundError, ServiceUnavailableError
 from backend.modules.discovery_engine.schemas import BatchPOIItem
 from backend.modules.discovery_engine.service import DiscoveryService
+from backend.shared.data_sources.vizier import SimbadError
 
 
 def _make_poi_result(source_id: str, rule_id: str, rule_name: str):
@@ -219,3 +220,28 @@ class TestBatchCreatePois:
         assert result["created"] == 2
         assert result["failed"] == 1
         assert poi_svc.create_poi.await_count == 3
+
+
+# -- Resolve coordinates (F-231) ----------------------------------------------
+
+
+class TestResolveCoordinates:
+    """#231: SimbadError in _resolve_coordinates must return 503, not 500."""
+
+    @pytest.mark.asyncio
+    async def test_resolve_simbad_error_returns_503(self):
+        """SimbadError from resolve_object_name -> ServiceUnavailableError."""
+        svc, _, _, _ = _build_svc()
+        svc._vizier.resolve_object_name = AsyncMock(side_effect=SimbadError("connection refused"))
+
+        with pytest.raises(ServiceUnavailableError, match="SIMBAD service unavailable"):
+            await svc._resolve_coordinates(ra=None, dec=None, target="M31")
+
+    @pytest.mark.asyncio
+    async def test_resolve_object_not_found_returns_404(self):
+        """resolve_object_name returns None -> NotFoundError (non-regression)."""
+        svc, _, _, _ = _build_svc()
+        svc._vizier.resolve_object_name = AsyncMock(return_value=None)
+
+        with pytest.raises(NotFoundError, match="Object 'FakeObject' not found"):
+            await svc._resolve_coordinates(ra=None, dec=None, target="FakeObject")

@@ -10,11 +10,12 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
+import httpx
 from sgp4.api import WGS84, Satrec
 
 from backend.core.exceptions import ServiceUnavailableError
 from backend.modules.launch_risk.risk_calculator import detect_object_type
-from backend.shared.data_sources.celestrak import TLE_CATEGORIES
+from backend.shared.data_sources.celestrak import TLE_CATEGORIES, CelestrakFetchError
 from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 from backend.shared.orbital.calculations import get_altitude_from_tle
@@ -101,7 +102,15 @@ class OrbitalDataService:
             loop = asyncio.get_running_loop()
             space_objects = await loop.run_in_executor(None, _propagate_all)
             return space_objects, data_warnings
-        except Exception as exc:
+        except (
+            httpx.HTTPStatusError,
+            httpx.ConnectError,
+            httpx.TimeoutException,
+            ServiceUnavailableError,
+            CelestrakFetchError,
+            KeyError,
+            OSError,
+        ) as exc:
             logger.warning("Failed to fetch/propagate TLE data for risk assessment: %s", exc)
             data_warnings.append(f"TLE data unavailable: {exc}")
             return [], data_warnings

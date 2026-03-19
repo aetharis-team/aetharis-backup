@@ -12,6 +12,12 @@ export default function Globe3DPage() {
   const [cameraPosition, setCameraPosition] = useState<CameraPosition | null>(null);
   const [czmlData, setCzmlData] = useState<Record<string, unknown>[] | null>(null);
   const [selectedNoradId, setSelectedNoradId] = useState<number | null>(null);
+  const [flyToVersion, setFlyToVersion] = useState(0);
+
+  function handleFlyTo(pos: CameraPosition) {
+    setCameraPosition(pos);
+    setFlyToVersion((v) => v + 1);
+  }
 
   const tabs = [
     { id: "globe" as const, label: t("globe3d.tabs.globe") },
@@ -20,7 +26,7 @@ export default function Globe3DPage() {
   ];
 
   function handleLoadView(view: SavedViewResponse) {
-    setCameraPosition(view.camera_position);
+    handleFlyTo(view.camera_position);
     setActiveTab("globe");
   }
 
@@ -37,6 +43,8 @@ export default function Globe3DPage() {
             onCameraChange={setCameraPosition}
             selectedNoradId={selectedNoradId}
             onEntitySelect={setSelectedNoradId}
+            flyToVersion={flyToVersion}
+            onFlyTo={handleFlyTo}
           />
         )}
         {activeTab === "tracked" && <TrackedTab />}

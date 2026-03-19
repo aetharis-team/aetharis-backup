@@ -25,6 +25,11 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+
+class CelestrakFetchError(Exception):
+    """Raised when Celestrak fetch fails and no stale cache is available."""
+
+
 CELESTRAK_BASE_URL: str = (
     "https://celestrak.org/NORAD/elements/gp.php"  # fallback, overridden by Settings
 )
@@ -291,12 +296,20 @@ async def fetch_tle(
         except (httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException) as e:
             logger.error(f"Celestrak fetch failed: {e}")
             stale = await cache.get(CACHE_SOURCE, category, allow_stale=True)
-            return _reconstruct_satellites(stale)[:limit] if stale else []
+            if stale:
+                return _reconstruct_satellites(stale)[:limit]
+            raise CelestrakFetchError(
+                f"Celestrak fetch failed for category '{category}' and no stale cache available"
+            ) from e
 
 
 async def fetch_iss(cache: RedisCache) -> Satellite | None:
     """Fetch ISS TLE from the stations category."""
-    satellites = await fetch_tle(cache, "stations", limit=10)
+    try:
+        satellites = await fetch_tle(cache, "stations", limit=10)
+    except CelestrakFetchError:
+        logger.warning("Cannot fetch ISS: Celestrak unavailable and no stale cache")
+        return None
     for sat in satellites:
         if "ISS" in sat.name.upper() or sat.norad_id == 25544:
             return sat

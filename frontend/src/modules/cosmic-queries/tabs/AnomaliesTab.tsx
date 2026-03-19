@@ -21,6 +21,7 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
   const [detectMissing, setDetectMissing] = useState(true);
   const [interpretations, setInterpretations] = useState<Record<number, string>>({});
   const [interpretError, setInterpretError] = useState<string | null>(null);
+  const [interpretingIndex, setInterpretingIndex] = useState<number | null>(null);
 
   const detectMutation = useDetectAnomalies();
   const interpretMutation = useInterpretAnomaly();
@@ -50,15 +51,24 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
   const handleInterpret = useCallback(
     (index: number, anomaly: Record<string, unknown>) => {
       setInterpretError(null);
+      setInterpretingIndex(index);
       interpretMutation.mutate(anomaly, {
         onSuccess: (response) => {
-          if (response.success && response.interpretation) {
-            setInterpretations((prev) => ({ ...prev, [index]: response.interpretation! }));
-          } else if (!response.success) {
+          setInterpretingIndex(null);
+          if (response.success) {
+            if (response.interpretation) {
+              setInterpretations((prev) => ({ ...prev, [index]: response.interpretation! }));
+            } else {
+              setInterpretError(t("cosmicQueries.anomalies.emptyInterpretation"));
+            }
+          } else {
             setInterpretError(response.error ?? t("cosmicQueries.anomalies.interpretError"));
           }
         },
-        onError: () => setInterpretError(t("cosmicQueries.anomalies.interpretError")),
+        onError: () => {
+          setInterpretingIndex(null);
+          setInterpretError(t("cosmicQueries.anomalies.interpretError"));
+        },
       });
     },
     [interpretMutation, t],
@@ -162,7 +172,7 @@ export default function AnomaliesTab({ data, onAnomalyResult }: AnomaliesTabProp
               key={String(anomaly.source_id ?? i)}
               anomaly={anomaly}
               interpretation={interpretations[i]}
-              isInterpreting={interpretMutation.isPending}
+              isInterpreting={interpretingIndex === i}
               llmAvailable={llmStatus.data?.available ?? false}
               onInterpret={() => handleInterpret(i, anomaly)}
             />

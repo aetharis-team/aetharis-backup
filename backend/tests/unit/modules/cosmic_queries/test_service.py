@@ -306,6 +306,30 @@ class TestInterpretAnomaly:
         result = await service_no_llm.interpret_anomaly({"type": "test"})
         assert result["success"] is False
 
+    async def test_interpret_empty_returns_failure(self, service: CatalogService, mock_llm):
+        """#227: Empty LLM result must return success=False."""
+        anomaly = {"type": "photometric", "sigma": 5.0}
+        with patch(
+            "backend.modules.cosmic_queries.service.llm_interpret_anomaly",
+            new_callable=AsyncMock,
+            return_value="",
+        ):
+            result = await service.interpret_anomaly(anomaly)
+            assert result["success"] is False
+            assert "empty" in result["error"].lower()
+
+    async def test_interpret_whitespace_returns_failure(self, service: CatalogService, mock_llm):
+        """#227: Whitespace-only LLM result must return success=False."""
+        anomaly = {"type": "photometric", "sigma": 5.0}
+        with patch(
+            "backend.modules.cosmic_queries.service.llm_interpret_anomaly",
+            new_callable=AsyncMock,
+            return_value="   \n  ",
+        ):
+            result = await service.interpret_anomaly(anomaly)
+            assert result["success"] is False
+            assert "empty" in result["error"].lower()
+
 
 # -- Natural language interpretation -----------------------------------------
 
