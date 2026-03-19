@@ -101,5 +101,6 @@ jobs:
         timeout-minutes: 10
         env:
           DATABASE_URL: postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis_test
+          TEST_DATABASE_URL: postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis_test
           REDIS_URL: redis://localhost:6379/0
         run: pytest backend/tests/ -x --tb=short -q

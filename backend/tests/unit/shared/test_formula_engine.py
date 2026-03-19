@@ -247,7 +247,7 @@ class TestFormulaEngineValidate:
         """F-184: validate_expression must timeout on slow expressions."""
         from unittest.mock import patch
 
-        with patch("backend.shared.formula_engine.EVAL_TIMEOUT_SECONDS", 0.01):
-            errors = engine.validate_expression("sum(range(10**8))")
+        with patch("backend.shared.formula_engine.EVAL_TIMEOUT_SECONDS", 0.5):
+            errors = engine.validate_expression("sum(range(10**9))")
         assert len(errors) == 1
         assert "timed out" in errors[0].lower()

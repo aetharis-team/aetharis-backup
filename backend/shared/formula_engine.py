@@ -8,9 +8,8 @@ from __future__ import annotations
 
 import ast
 import math
+import multiprocessing
 import re
-from concurrent.futures import ProcessPoolExecutor
-from concurrent.futures import TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -72,6 +71,15 @@ def _eval_in_sandbox(expression: str, variables: dict[str, Any]) -> tuple[Any, l
     return result, errors
 
 
+def _eval_worker(expression: str, variables: dict[str, Any], q: multiprocessing.Queue) -> None:  # type: ignore[type-arg]  # Queue generic not supported at runtime
+    """Worker that evaluates in an isolated process and sends result via Queue."""
+    try:
+        result, errors = _eval_in_sandbox(expression, variables)
+        q.put((result, errors))
+    except Exception as exc:
+        q.put((None, [str(exc)]))
+
+
 class FormulaEvaluationError(Exception):
     """Erreur d'evaluation de formule."""
 
@@ -89,16 +97,19 @@ class FormulaEngine:
         if exp_err:
             raise FormulaEvaluationError(exp_err)
 
-        pool = ProcessPoolExecutor(max_workers=1)
-        future = pool.submit(_eval_in_sandbox, expression, variables)
-        try:
-            result, errors = future.result(timeout=EVAL_TIMEOUT_SECONDS)
-        except FuturesTimeoutError as exc:
-            future.cancel()
-            pool.shutdown(wait=False, cancel_futures=True)
-            raise FormulaEvaluationError("Expression evaluation timed out") from exc
-        else:
-            pool.shutdown(wait=False)
+        ctx = multiprocessing.get_context("spawn")
+        q = ctx.Queue()
+        p = ctx.Process(target=_eval_worker, args=(expression, variables, q))
+        p.start()
+        p.join(timeout=EVAL_TIMEOUT_SECONDS)
+        if p.is_alive():
+            p.kill()
+            p.join()
+            raise FormulaEvaluationError("Expression evaluation timed out")
+        if p.exitcode != 0:
+            raise FormulaEvaluationError("Sandbox process crashed")
+
+        result, errors = q.get_nowait()
 
         if errors:
             raise FormulaEvaluationError("; ".join(errors))
@@ -114,16 +125,20 @@ class FormulaEngine:
         exp_err = _check_exponent_bounds(expression)
         if exp_err:
             return [exp_err]
-        pool = ProcessPoolExecutor(max_workers=1)
-        future = pool.submit(_eval_in_sandbox, expression, {})
-        try:
-            _, errors = future.result(timeout=EVAL_TIMEOUT_SECONDS)
-        except FuturesTimeoutError:
-            future.cancel()
-            pool.shutdown(wait=False, cancel_futures=True)
+
+        ctx = multiprocessing.get_context("spawn")
+        q = ctx.Queue()
+        p = ctx.Process(target=_eval_worker, args=(expression, {}, q))
+        p.start()
+        p.join(timeout=EVAL_TIMEOUT_SECONDS)
+        if p.is_alive():
+            p.kill()
+            p.join()
             return ["Expression validation timed out"]
-        else:
-            pool.shutdown(wait=False)
+        if p.exitcode != 0:
+            return ["Sandbox process crashed"]
+
+        _, errors = q.get_nowait()
         if errors:
             return errors
         return []
