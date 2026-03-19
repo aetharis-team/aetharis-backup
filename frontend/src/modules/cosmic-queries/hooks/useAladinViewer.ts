@@ -110,6 +110,17 @@ export function useAladinViewer({
     };
   }, [containerRef]);
 
+  // Re-center when ra/dec change after init (e.g. new query)
+  const didInitRef = useRef(false);
+  useEffect(() => {
+    if (status !== "ready" || !aladinRef.current) return;
+    if (!didInitRef.current) {
+      didInitRef.current = true;
+      return;
+    }
+    aladinRef.current.gotoRaDec(ra, dec);
+  }, [ra, dec, status]);
+
   // Sync survey changes
   useEffect(() => {
     if (status !== "ready" || !aladinRef.current) return;
@@ -121,7 +132,9 @@ export function useAladinViewer({
     if (status !== "ready" || !aladinRef.current || !projection) return;
     try {
       aladinRef.current.setProjection(projection);
-    } catch { /* method may not exist in older Aladin versions */ }
+    } catch (err) {
+      console.warn("[AladinViewer] setProjection failed:", err);
+    }
   }, [projection, status]);
 
   // Sync grid toggle
@@ -129,7 +142,9 @@ export function useAladinViewer({
     if (status !== "ready" || !aladinRef.current || showGrid === undefined) return;
     try {
       aladinRef.current.setCooGrid({ enabled: showGrid, color: "rgba(255,255,255,0.3)" });
-    } catch { /* method may not exist in older Aladin versions */ }
+    } catch (err) {
+      console.warn("[AladinViewer] setCooGrid failed:", err);
+    }
   }, [showGrid, status]);
 
   const gotoRaDec = useCallback((targetRa: number, targetDec: number) => {

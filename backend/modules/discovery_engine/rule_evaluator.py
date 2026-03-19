@@ -11,7 +11,7 @@ import math
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 if TYPE_CHECKING:
-    from backend.modules.discovery_engine.rules_service import DiscoveryRule, RuleCondition
+    from backend.modules.discovery_engine.rule_types import DiscoveryRule, RuleCondition
 
 logger = logging.getLogger(__name__)
 

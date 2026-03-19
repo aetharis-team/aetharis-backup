@@ -136,40 +136,29 @@ describe("AladinViewer", () => {
   });
 
   describe("regression_ISSUE127_catalog_populate_catch", () => {
-    it("warns to console when catalog population fails", async () => {
+    it("warns to console when catalog init fails", async () => {
       const consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
       // Make catalog() throw so the .then() block rejects, triggering the .catch()
+      // in the catalog init effect (catalogs are now created once at ready)
       mockA.catalog.mockImplementationOnce(() => {
         throw new Error("catalog init failed");
       });
 
-      vi.useFakeTimers({ shouldAdvanceTime: false });
-
       try {
         await act(async () => {
           renderViewer({ sources: [] });
-          // Flush microtasks so useAladinViewer init resolves and status becomes "ready"
-          await Promise.resolve();
-          await Promise.resolve();
-          await Promise.resolve();
-        });
-
-        await act(async () => {
-          // Advance past the 300ms debounce so populateCatalogs fires
-          vi.advanceTimersByTime(350);
-          // Flush the promise chain inside populateCatalogs
+          // Flush microtasks so useAladinViewer init resolves and catalog init fires
           await Promise.resolve();
           await Promise.resolve();
           await Promise.resolve();
         });
 
         expect(consoleWarnSpy).toHaveBeenCalledWith(
-          "[AladinViewer] Failed to populate catalogs:",
+          "[AladinViewer] Failed to init catalogs:",
           expect.any(Error),
         );
       } finally {
-        vi.useRealTimers();
         consoleWarnSpy.mockRestore();
       }
     });

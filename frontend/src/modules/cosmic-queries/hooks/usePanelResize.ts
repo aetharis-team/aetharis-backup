@@ -44,8 +44,9 @@ interface UsePanelResizeResult {
 }
 
 export function usePanelResize({ storageKey, defaultHeight, min, max }: UsePanelResizeOptions): UsePanelResizeResult {
-  const [isOpen, setIsOpen] = useState(() => loadStoredState(storageKey, defaultHeight, min, max).isOpen);
-  const [height, setHeight] = useState(() => loadStoredState(storageKey, defaultHeight, min, max).height);
+  const initialState = useRef(loadStoredState(storageKey, defaultHeight, min, max));
+  const [isOpen, setIsOpen] = useState(initialState.current.isOpen);
+  const [height, setHeight] = useState(initialState.current.height);
   const [hasOpened, setHasOpened] = useState(false);
 
   const dragRef = useRef<{ startY: number; startHeight: number } | null>(null);

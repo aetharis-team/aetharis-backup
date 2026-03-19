@@ -26,6 +26,13 @@ class NotFoundError(AetharisError):
         super().__init__(status_code=404, detail=detail)
 
 
+class ValidationError(AetharisError):
+    """Input validation error (422)."""
+
+    def __init__(self, detail: str = "Validation error") -> None:
+        super().__init__(status_code=422, detail=detail)
+
+
 class ConflictError(AetharisError):
     """Resource conflict (409)."""
 

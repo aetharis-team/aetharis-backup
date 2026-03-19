@@ -4,10 +4,8 @@ import pandas as pd
 import pytest
 
 from backend.modules.discovery_engine.rule_evaluator import RuleEvaluator
+from backend.modules.discovery_engine.rule_types import DiscoveryRule, POIResult, RuleCondition
 from backend.modules.discovery_engine.rules_service import (
-    DiscoveryRule,
-    POIResult,
-    RuleCondition,
     RulesService,
     compute_poi_score,
     get_preset_rules,
