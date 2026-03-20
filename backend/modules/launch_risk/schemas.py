@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -17,6 +17,7 @@ class RiskAssessmentRequest(BaseModel):
     launch_datetime: str | None = None
     custom_altitude_km: float | None = Field(None, ge=200, le=36000)
     custom_inclination_deg: float | None = Field(None, ge=0, le=180)
+    source: Literal["celestrak", "spacetrack", "combined"] = "celestrak"
 
 
 # -- Component schemas --------------------------------------------------------

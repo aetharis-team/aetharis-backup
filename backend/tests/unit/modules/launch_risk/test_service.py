@@ -1143,3 +1143,55 @@ class TestRunAssessment:
 
         assert "overall_score" in result
         assert "overall_risk_score" not in result
+
+    @patch.object(RiskService, "save_assessment", new_callable=AsyncMock)
+    @patch.object(RiskService, "assess_launch_risk", return_value=_fake_assess_result())
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
+    @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.config.resolve_orbit_details")
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_source_propagated_to_fetch(
+        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+    ):
+        """#174: source param is propagated to fetch_and_filter_orbital_data."""
+        mock_site.return_value = _site()
+        mock_orbit.return_value = _orbit()
+        mock_fetch.return_value = ([], [])
+        mock_save.return_value = MagicMock()
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        await svc.run_assessment(
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+            user_id=uuid.uuid4(),
+            source="combined",
+        )
+
+        # Verify source was passed through
+        call_kwargs = mock_fetch.call_args
+        assert call_kwargs.kwargs.get("source") == "combined"
+
+    @patch.object(RiskService, "save_assessment", new_callable=AsyncMock)
+    @patch.object(RiskService, "assess_launch_risk", return_value=_fake_assess_result())
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
+    @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
+    @patch("backend.modules.launch_risk.config.resolve_orbit_details")
+    @patch("backend.modules.launch_risk.config.get_site_details")
+    async def test_source_defaults_to_celestrak(
+        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+    ):
+        """#174: source defaults to 'celestrak' for backward compatibility."""
+        mock_site.return_value = _site()
+        mock_orbit.return_value = _orbit()
+        mock_fetch.return_value = ([], [])
+        mock_save.return_value = MagicMock()
+
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        await svc.run_assessment(
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+            user_id=uuid.uuid4(),
+        )
+
+        call_kwargs = mock_fetch.call_args
+        assert call_kwargs.kwargs.get("source") == "celestrak"

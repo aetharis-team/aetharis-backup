@@ -214,9 +214,10 @@ class Globe3DService:
         norad_id: int,
         duration_minutes: int = 90,
         step_seconds: int = 60,
+        source: str = "celestrak",
     ) -> GroundTrackResponse:
         """Get ground track points for a satellite."""
-        satellites = await self._fetch_satellites(norad_ids=[norad_id])
+        satellites = await self._fetch_satellites(norad_ids=[norad_id], source=source)
         if not satellites:
             raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
 
@@ -252,9 +253,10 @@ class Globe3DService:
         observer_lat: float,
         observer_lon: float,
         observer_alt: float = 0,
+        source: str = "celestrak",
     ) -> VisibilityResponse:
         """Check satellite visibility from an observer location."""
-        satellites = await self._fetch_satellites(norad_ids=[norad_id])
+        satellites = await self._fetch_satellites(norad_ids=[norad_id], source=source)
         if not satellites:
             raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
 
@@ -277,9 +279,11 @@ class Globe3DService:
             is_visible=result["is_visible"],
         )
 
-    async def get_orbital_info(self, norad_id: int) -> OrbitalInfoResponse:
+    async def get_orbital_info(
+        self, norad_id: int, source: str = "celestrak"
+    ) -> OrbitalInfoResponse:
         """Get orbital parameters for a satellite."""
-        satellites = await self._fetch_satellites(norad_ids=[norad_id])
+        satellites = await self._fetch_satellites(norad_ids=[norad_id], source=source)
         if not satellites:
             raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
 

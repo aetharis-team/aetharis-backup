@@ -4,11 +4,12 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from backend.shared.data_sources.celestrak import Satellite
 from backend.shared.data_sources.satellite_fetcher import (
     _SPACETRACK_FALLBACK,
+    _dedup_by_norad_id,
     fetch_satellites,
     spaceobject_to_satellite,
 )
@@ -173,3 +174,135 @@ class TestCategoryMapping:
 
         assert result == []
         assert any("weather" in r.message for r in caplog.records)
+
+
+# -- Dedup by NORAD ID -------------------------------------------------------
+
+
+class TestDedupByNoradId:
+    def test_no_duplicates(self):
+        sats = [_make_satellite("A", 1), _make_satellite("B", 2)]
+        result = _dedup_by_norad_id(sats)
+        assert len(result) == 2
+
+    def test_removes_duplicates(self):
+        sats = [_make_satellite("A", 1), _make_satellite("B", 1), _make_satellite("C", 2)]
+        result = _dedup_by_norad_id(sats)
+        assert len(result) == 2
+        assert result[0].name == "A"  # first occurrence kept
+        assert result[1].name == "C"
+
+    def test_empty_list(self):
+        assert _dedup_by_norad_id([]) == []
+
+
+# -- source parameter --------------------------------------------------------
+
+
+class TestFetchSatellitesSourceParam:
+    """#174: source parameter routes to the correct data source."""
+
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_source_celestrak_default(self, mock_celestrak, cache):
+        """Default source='celestrak' uses existing Celestrak-first behavior."""
+        mock_celestrak.return_value = [_make_satellite()]
+        result = await fetch_satellites(cache, "active")
+        assert len(result) == 1
+        mock_celestrak.assert_awaited_once()
+
+    @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack_catalog")
+    async def test_source_spacetrack(self, mock_st_catalog, cache):
+        """source='spacetrack' uses SpaceTrack comprehensive catalog."""
+        mock_st_catalog.return_value = [_make_satellite(name="ST-SAT")]
+        result = await fetch_satellites(cache, "active", source="spacetrack")
+        assert len(result) == 1
+        assert result[0].name == "ST-SAT"
+        mock_st_catalog.assert_awaited_once()
+
+    @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack_catalog")
+    async def test_source_spacetrack_failure_returns_empty(self, mock_st_catalog, cache):
+        """source='spacetrack' with failure returns empty list."""
+        mock_st_catalog.side_effect = RuntimeError("auth failed")
+        result = await fetch_satellites(cache, "active", source="spacetrack")
+        assert result == []
+
+    @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack_catalog")
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_source_combined_merges(self, mock_celestrak, mock_st_catalog, cache):
+        """source='combined' merges Celestrak + SpaceTrack, deduped by NORAD ID."""
+        mock_celestrak.return_value = [
+            _make_satellite("ISS-CT", 25544),
+            _make_satellite("CSS-CT", 48274),
+        ]
+        mock_st_catalog.return_value = [
+            _make_satellite("ISS-ST", 25544),  # duplicate NORAD
+            _make_satellite("STARLINK-ST", 99999),  # new
+        ]
+        result = await fetch_satellites(cache, "active", source="combined")
+        assert len(result) == 3
+        norad_ids = [s.norad_id for s in result]
+        assert norad_ids == [25544, 48274, 99999]
+        # Celestrak version kept for duplicate
+        assert result[0].name == "ISS-CT"
+
+    @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack_catalog")
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_source_combined_celestrak_fails_graceful(
+        self, mock_celestrak, mock_st_catalog, cache
+    ):
+        """source='combined' with Celestrak failure still returns SpaceTrack data."""
+        mock_celestrak.side_effect = ConnectionError("offline")
+        mock_st_catalog.return_value = [_make_satellite("ST-ONLY", 99999)]
+        result = await fetch_satellites(cache, "active", source="combined")
+        assert len(result) == 1
+        assert result[0].name == "ST-ONLY"
+
+    @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack_catalog")
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_source_combined_spacetrack_fails_graceful(
+        self, mock_celestrak, mock_st_catalog, cache
+    ):
+        """source='combined' with SpaceTrack failure still returns Celestrak data."""
+        mock_celestrak.return_value = [_make_satellite("CT-ONLY", 25544)]
+        mock_st_catalog.side_effect = RuntimeError("auth failed")
+        result = await fetch_satellites(cache, "active", source="combined")
+        assert len(result) == 1
+        assert result[0].name == "CT-ONLY"
+
+    @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack_catalog")
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_source_combined_both_fail_returns_empty(
+        self, mock_celestrak, mock_st_catalog, cache
+    ):
+        """source='combined' with both failures returns empty list."""
+        mock_celestrak.side_effect = ConnectionError("offline")
+        mock_st_catalog.side_effect = RuntimeError("auth failed")
+        result = await fetch_satellites(cache, "active", source="combined")
+        assert result == []
+
+    @patch("backend.shared.data_sources.satellite_fetcher._fetch_from_spacetrack_catalog")
+    @patch("backend.shared.data_sources.satellite_fetcher.fetch_celestrak")
+    async def test_source_combined_respects_limit(self, mock_celestrak, mock_st_catalog, cache):
+        """source='combined' respects the limit parameter after merge."""
+        mock_celestrak.return_value = [_make_satellite(f"CT-{i}", i) for i in range(5)]
+        mock_st_catalog.return_value = [_make_satellite(f"ST-{i}", i + 100) for i in range(5)]
+        result = await fetch_satellites(cache, "active", limit=7, source="combined")
+        assert len(result) == 7
+
+
+# -- SpaceTrack not configured (graceful degradation) -------------------------
+
+
+class TestSpaceTrackNotConfigured:
+    """#174: SpaceTrack not configured -> graceful degradation."""
+
+    @patch("backend.shared.data_sources.satellite_fetcher.SpaceTrackClient")
+    async def test_spacetrack_source_not_configured_returns_empty(self, mock_cls, cache):
+        """source='spacetrack' with no credentials returns empty list."""
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=False)
+        mock_client.__aenter__.return_value = mock_client
+        mock_cls.return_value = mock_client
+
+        result = await fetch_satellites(cache, "active", source="spacetrack")
+        assert result == []

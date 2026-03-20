@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid  # noqa: TC003
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from fastapi import APIRouter, Depends, Query
 
@@ -71,13 +71,14 @@ async def get_ground_track(
     norad_id: int,
     duration_minutes: int = Query(90, ge=1, le=1440),
     step_seconds: int = Query(60, ge=1, le=3600),
+    source: Literal["celestrak", "spacetrack", "combined"] = Query("celestrak"),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> GroundTrackResponse:
     """Get ground track for a satellite."""
     svc = _build_service(db, cache)
-    return await svc.get_ground_track(norad_id, duration_minutes, step_seconds)
+    return await svc.get_ground_track(norad_id, duration_minutes, step_seconds, source=source)
 
 
 @router.post("/visibility", response_model=VisibilityResponse)
@@ -95,19 +96,21 @@ async def check_visibility(
         body.observer_lat,
         body.observer_lon,
         body.observer_alt,
+        source=body.source,
     )
 
 
 @router.get("/orbital-info/{norad_id}", response_model=OrbitalInfoResponse)
 async def get_orbital_info(
     norad_id: int,
+    source: Literal["celestrak", "spacetrack", "combined"] = Query("celestrak"),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> OrbitalInfoResponse:
     """Get orbital parameters for a satellite."""
     svc = _build_service(db, cache)
-    return await svc.get_orbital_info(norad_id)
+    return await svc.get_orbital_info(norad_id, source=source)
 
 
 # -- Saved views --------------------------------------------------------------
