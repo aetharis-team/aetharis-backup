@@ -3,6 +3,7 @@ import { apiClient } from "@/api/client";
 import type {
   RiskAssessmentRequest,
   RiskAssessmentResponse,
+  AssessmentDetailResponse,
   LaunchSitesResponse,
   TargetOrbitsResponse,
   DataSourcesStatusResponse,
@@ -68,7 +69,7 @@ export function useAssessmentDetail(id: string | null) {
   return useQuery({
     queryKey: launchRiskKeys.assessment(id ?? ""),
     queryFn: async () => {
-      const { data } = await apiClient.get<RiskAssessmentResponse>(`${BASE}/assessments/${id}`);
+      const { data } = await apiClient.get<AssessmentDetailResponse>(`${BASE}/assessments/${id}`);
       return data;
     },
     enabled: id !== null,

@@ -116,7 +116,7 @@ export default function SEDChart({ data }: SEDChartProps) {
         magnitudes: sourceMagnitudes,
         teff: typeof teff === "number" && isFinite(teff) ? teff : undefined,
       };
-      const response = await apiClient.post<SEDApiResponse>("/cosmic-queries/sed", body);
+      const response = await apiClient.post<SEDApiResponse>("/modules/cosmic-queries/sed", body);
       setSedData(response.data);
     } catch (err) {
       setError(String(err));
