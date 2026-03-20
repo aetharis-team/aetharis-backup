@@ -811,3 +811,123 @@ class TestRegressionISSUE24C:
         assert len(page1) == 2
         assert len(page2) == 2
         assert len(all_tracked) == 5
+
+
+# -- #174: source param propagation in secondary endpoints --------------------
+
+
+class TestSourceParamPropagation:
+    """#174: source param propagated to _fetch_satellites in all endpoints."""
+
+    async def test_ground_track_propagates_source(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """get_ground_track passes source to _fetch_satellites."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch.object(
+                svc,
+                "_fetch_satellites",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ) as mock_fetch,
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                return_value=[
+                    {"time": "t", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66}
+                ],
+            ),
+        ):
+            await svc.get_ground_track(25544, source="spacetrack")
+
+        mock_fetch.assert_awaited_once_with(norad_ids=[25544], source="spacetrack")
+
+    async def test_visibility_propagates_source(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """check_satellite_visibility passes source to _fetch_satellites."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch.object(
+                svc,
+                "_fetch_satellites",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ) as mock_fetch,
+            patch(
+                "backend.modules.globe_3d.service.check_visibility",
+                new_callable=AsyncMock,
+                return_value={
+                    "altitude_deg": 45.0,
+                    "azimuth_deg": 135.0,
+                    "distance_km": 450.0,
+                    "is_visible": True,
+                },
+            ),
+        ):
+            await svc.check_satellite_visibility(25544, 48.86, 2.35, source="spacetrack")
+
+        mock_fetch.assert_awaited_once_with(norad_ids=[25544], source="spacetrack")
+
+    async def test_orbital_info_propagates_source(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """get_orbital_info passes source to _fetch_satellites."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch.object(
+                svc,
+                "_fetch_satellites",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ) as mock_fetch,
+            patch(
+                "backend.modules.globe_3d.service.get_orbit_info",
+                return_value={
+                    "inclination_deg": 51.64,
+                    "eccentricity": 0.0001402,
+                    "period_minutes": 92.87,
+                    "altitude_km_approx": 408.0,
+                    "orbit_type": "LEO",
+                    "raan_deg": 213.58,
+                    "arg_perigee_deg": 304.25,
+                    "mean_motion_rev_day": 15.49,
+                },
+            ),
+        ):
+            await svc.get_orbital_info(25544, source="combined")
+
+        mock_fetch.assert_awaited_once_with(norad_ids=[25544], source="combined")
+
+    async def test_ground_track_default_source_celestrak(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """get_ground_track defaults to source='celestrak'."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sat = _make_satellite()
+
+        with (
+            patch.object(
+                svc,
+                "_fetch_satellites",
+                new_callable=AsyncMock,
+                return_value=[sat],
+            ) as mock_fetch,
+            patch(
+                "backend.modules.globe_3d.service.propagate_orbit",
+                new_callable=AsyncMock,
+                return_value=[
+                    {"time": "t", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66}
+                ],
+            ),
+        ):
+            await svc.get_ground_track(25544)
+
+        mock_fetch.assert_awaited_once_with(norad_ids=[25544], source="celestrak")

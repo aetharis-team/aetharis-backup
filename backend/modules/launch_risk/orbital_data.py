@@ -65,6 +65,7 @@ class OrbitalDataService:
         launch_dt: datetime,
         *,
         limit: int = 200,
+        source: str = "celestrak",
     ) -> tuple[list[dict[str, Any]], list[str]]:
         """Fetch satellite data and filter/propagate to the target altitude band.
 
@@ -72,9 +73,11 @@ class OrbitalDataService:
         """
         data_warnings: list[str] = []
         try:
-            satellites = await fetch_satellites(self._cache, category="active", limit=limit)
+            satellites = await fetch_satellites(
+                self._cache, category="active", limit=limit, source=source
+            )
             if not satellites:
-                data_warnings.append("Satellite data unavailable: no data returned from Celestrak")
+                data_warnings.append("Satellite data unavailable: no data returned")
                 return [], data_warnings
 
             f_alt_min = orbit_details["alt_min"]

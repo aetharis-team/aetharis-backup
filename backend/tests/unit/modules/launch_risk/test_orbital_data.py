@@ -1,4 +1,4 @@
-"""Tests for OrbitalDataService.fetch_and_filter_orbital_data error handling (#163)."""
+"""Tests for OrbitalDataService.fetch_and_filter_orbital_data error handling (#163, #174)."""
 
 from __future__ import annotations
 
@@ -44,3 +44,43 @@ class TestFetchAndFilterErrorHandling:
 
         with pytest.raises(TypeError, match="unexpected bug"):
             await svc.fetch_and_filter_orbital_data(ORBIT, LAUNCH_DT)
+
+
+class TestFetchAndFilterSourceParam:
+    """#174: source parameter propagated to fetch_satellites."""
+
+    @patch("backend.modules.launch_risk.orbital_data.fetch_satellites")
+    async def test_source_default_celestrak(self, mock_fetch):
+        """Default source is 'celestrak'."""
+        mock_fetch.return_value = []
+        svc = _build_svc()
+
+        await svc.fetch_and_filter_orbital_data(ORBIT, LAUNCH_DT)
+
+        mock_fetch.assert_awaited_once_with(
+            svc._cache, category="active", limit=200, source="celestrak"
+        )
+
+    @patch("backend.modules.launch_risk.orbital_data.fetch_satellites")
+    async def test_source_spacetrack_propagated(self, mock_fetch):
+        """source='spacetrack' is forwarded to fetch_satellites."""
+        mock_fetch.return_value = []
+        svc = _build_svc()
+
+        await svc.fetch_and_filter_orbital_data(ORBIT, LAUNCH_DT, source="spacetrack")
+
+        mock_fetch.assert_awaited_once_with(
+            svc._cache, category="active", limit=200, source="spacetrack"
+        )
+
+    @patch("backend.modules.launch_risk.orbital_data.fetch_satellites")
+    async def test_source_combined_propagated(self, mock_fetch):
+        """source='combined' is forwarded to fetch_satellites."""
+        mock_fetch.return_value = []
+        svc = _build_svc()
+
+        await svc.fetch_and_filter_orbital_data(ORBIT, LAUNCH_DT, source="combined")
+
+        mock_fetch.assert_awaited_once_with(
+            svc._cache, category="active", limit=200, source="combined"
+        )

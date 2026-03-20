@@ -103,9 +103,9 @@ class TestRefreshSatellites:
     async def test_success(
         self, mock_st_cls, mock_celestrak, scheduler: PipelineScheduler, session_factory
     ) -> None:
-        # Mock SpaceTrack
+        # Mock SpaceTrack (now uses fetch_comprehensive_catalog)
         mock_client = AsyncMock()
-        mock_client.fetch_all_objects.return_value = [MagicMock()] * 5
+        mock_client.fetch_comprehensive_catalog.return_value = [MagicMock()] * 5
         mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
         mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
         # Mock fetch_satellites (called once per category, 10 categories)
@@ -116,6 +116,8 @@ class TestRefreshSatellites:
         assert run.status == PipelineStatus.SUCCESS
         assert run.records_fetched == 15  # 5 SpaceTrack + 10 categories x 1
         assert run.finished_at is not None
+        # Verify fetch_comprehensive_catalog is called with force_refresh=True
+        mock_client.fetch_comprehensive_catalog.assert_awaited_once_with(force_refresh=True)
 
     @patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock)
     @patch("backend.core.scheduler.SpaceTrackClient")
@@ -123,7 +125,7 @@ class TestRefreshSatellites:
         self, mock_st_cls, mock_celestrak, scheduler: PipelineScheduler
     ) -> None:
         mock_client = AsyncMock()
-        mock_client.fetch_all_objects.side_effect = Exception("auth failed")
+        mock_client.fetch_comprehensive_catalog.side_effect = Exception("auth failed")
         mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
         mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
         # fetch_satellites returns 1 per category
@@ -140,7 +142,7 @@ class TestRefreshSatellites:
             patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
         ):
             mock_client = AsyncMock()
-            mock_client.fetch_all_objects.return_value = []
+            mock_client.fetch_comprehensive_catalog.return_value = []
             mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
             mock_cel.return_value = []
@@ -154,7 +156,7 @@ class TestRefreshSatellites:
             patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
         ):
             mock_client = AsyncMock()
-            mock_client.fetch_all_objects.return_value = []
+            mock_client.fetch_comprehensive_catalog.return_value = []
             mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
             mock_cel.return_value = []
@@ -182,7 +184,7 @@ class TestRunJobNow:
             patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
         ):
             mock_client = AsyncMock()
-            mock_client.fetch_all_objects.return_value = []
+            mock_client.fetch_comprehensive_catalog.return_value = []
             mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
             mock_cel.return_value = []
@@ -231,7 +233,9 @@ class TestRegressionF146:
             patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
         ):
             mock_client = AsyncMock()
-            mock_client.fetch_all_objects.side_effect = Exception("SpaceTrack auth failure")
+            mock_client.fetch_comprehensive_catalog.side_effect = Exception(
+                "SpaceTrack auth failure"
+            )
             mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
             mock_cel.side_effect = Exception("Celestrak down")

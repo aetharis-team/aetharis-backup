@@ -240,4 +240,5 @@ async def assess_risk(
         custom_altitude_km=body.custom_altitude_km,
         custom_inclination_deg=body.custom_inclination_deg,
         user_id=user.id,
+        source=body.source,
     )

@@ -8,7 +8,7 @@ Celestrak returns empty or errors out.
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from backend.shared.data_sources.celestrak import Satellite, fetch_celestrak
 from backend.shared.data_sources.spacetrack import SpaceObject, SpaceTrackClient
@@ -77,18 +77,80 @@ async def _fetch_from_spacetrack(
     return [spaceobject_to_satellite(o) for o in objects][:limit]
 
 
+async def _fetch_from_spacetrack_catalog(
+    cache: RedisCache,
+    limit: int,
+) -> list[Satellite]:
+    """Fetch satellites from SpaceTrack comprehensive catalog (cached)."""
+    async with SpaceTrackClient(cache=cache) as client:
+        if not client.is_configured():
+            logger.warning("SpaceTrack credentials not configured")
+            return []
+        objects = await client.fetch_comprehensive_catalog()
+        return [spaceobject_to_satellite(o) for o in objects][:limit]
+
+
+def _dedup_by_norad_id(satellites: list[Satellite]) -> list[Satellite]:
+    """Deduplicate satellites by NORAD ID, keeping the first occurrence."""
+    seen: set[int] = set()
+    result: list[Satellite] = []
+    for sat in satellites:
+        if sat.norad_id not in seen:
+            seen.add(sat.norad_id)
+            result.append(sat)
+    return result
+
+
 async def fetch_satellites(
     cache: RedisCache,
     category: str,
     limit: int = 100,
     force_refresh: bool = False,
+    source: Literal["celestrak", "spacetrack", "combined"] = "celestrak",
 ) -> list[Satellite]:
-    """Fetch satellites with automatic Celestrak -> Space-Track fallback.
+    """Fetch satellites from the specified source.
 
-    1. Try Celestrak via ``fetch_celestrak()``
-    2. If result is empty or raises -> try Space-Track
-    3. Return satellites (or [] if both fail)
+    Args:
+        source: Data source to use. One of:
+            - ``"celestrak"`` (default): Celestrak first, SpaceTrack fallback.
+            - ``"spacetrack"``: SpaceTrack comprehensive catalog only.
+            - ``"combined"``: Both sources merged, deduplicated by NORAD ID.
+
+    Returns list[Satellite] (or [] if all sources fail).
     """
+    if source == "spacetrack":
+        try:
+            return await _fetch_from_spacetrack_catalog(cache, limit)
+        except Exception as exc:
+            logger.warning("SpaceTrack fetch failed: %s", exc)
+            return []
+
+    if source == "combined":
+        celestrak_sats: list[Satellite] = []
+        spacetrack_sats: list[Satellite] = []
+
+        # Fetch from Celestrak
+        try:
+            celestrak_sats = await fetch_celestrak(
+                cache, category, limit=limit, force_refresh=force_refresh
+            )
+        except Exception as exc:
+            logger.warning("Celestrak fetch failed for combined mode: %s", exc)
+
+        # Fetch from SpaceTrack (graceful degradation)
+        try:
+            spacetrack_sats = await _fetch_from_spacetrack_catalog(cache, limit)
+        except Exception as exc:
+            logger.warning("SpaceTrack fetch failed for combined mode: %s", exc)
+
+        if not celestrak_sats and not spacetrack_sats:
+            return []
+
+        # Merge: Celestrak first (priority), then SpaceTrack additions
+        merged = _dedup_by_norad_id(celestrak_sats + spacetrack_sats)
+        return merged[:limit]
+
+    # Default: source == "celestrak" -- original behavior
     # Try Celestrak first
     try:
         satellites = await fetch_celestrak(

@@ -149,7 +149,24 @@ class TestGroundTrackEndpoint:
         assert data["norad_id"] == 25544
         assert data["duration_minutes"] == 90
         assert isinstance(data["points"], list)
-        svc.get_ground_track.assert_called_once_with(25544, 90, 60)
+        svc.get_ground_track.assert_called_once_with(25544, 90, 60, source="celestrak")
+
+    async def test_ground_track_with_source(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_ground_track_response
+    ):
+        """#174: source query param is forwarded to service."""
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
+            svc = AsyncMock()
+            svc.get_ground_track.return_value = mock_ground_track_response()
+            mock_build.return_value = svc
+
+            resp = await g3d_client.get(
+                f"{MODULE_PREFIX}/ground-track/25544?source=spacetrack",
+                headers=g3d_premium_headers,
+            )
+
+        assert resp.status_code == 200
+        svc.get_ground_track.assert_called_once_with(25544, 90, 60, source="spacetrack")
 
 
 # -- Visibility endpoint ------------------------------------------------------
@@ -176,7 +193,29 @@ class TestVisibilityEndpoint:
         assert data["norad_id"] == 25544
         assert data["altitude_deg"] == 45.2
         assert data["distance_km"] == 450.2
-        svc.check_satellite_visibility.assert_called_once()
+        svc.check_satellite_visibility.assert_called_once_with(
+            25544, 48.86, 2.35, 0, source="celestrak"
+        )
+
+    async def test_visibility_with_source(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_visibility_response
+    ):
+        """#174: source in body is forwarded to service."""
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
+            svc = AsyncMock()
+            svc.check_satellite_visibility.return_value = mock_visibility_response()
+            mock_build.return_value = svc
+
+            resp = await g3d_client.post(
+                f"{MODULE_PREFIX}/visibility?norad_id=25544",
+                json={"observer_lat": 48.86, "observer_lon": 2.35, "source": "combined"},
+                headers=g3d_premium_headers,
+            )
+
+        assert resp.status_code == 200
+        svc.check_satellite_visibility.assert_called_once_with(
+            25544, 48.86, 2.35, 0, source="combined"
+        )
 
 
 # -- Orbital info endpoint ----------------------------------------------------
@@ -202,7 +241,24 @@ class TestOrbitalInfoEndpoint:
         assert data["norad_id"] == 25544
         assert data["inclination_deg"] == 51.64
         assert data["period_minutes"] == 92.87
-        svc.get_orbital_info.assert_called_once_with(25544)
+        svc.get_orbital_info.assert_called_once_with(25544, source="celestrak")
+
+    async def test_orbital_info_with_source(
+        self, g3d_client: AsyncClient, g3d_premium_headers: dict, mock_orbital_info_response
+    ):
+        """#174: source query param is forwarded to service."""
+        with patch("backend.modules.globe_3d.router._build_service") as mock_build:
+            svc = AsyncMock()
+            svc.get_orbital_info.return_value = mock_orbital_info_response()
+            mock_build.return_value = svc
+
+            resp = await g3d_client.get(
+                f"{MODULE_PREFIX}/orbital-info/25544?source=spacetrack",
+                headers=g3d_premium_headers,
+            )
+
+        assert resp.status_code == 200
+        svc.get_orbital_info.assert_called_once_with(25544, source="spacetrack")
 
 
 # -- Views CRUD endpoints ----------------------------------------------------

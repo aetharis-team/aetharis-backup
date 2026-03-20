@@ -138,10 +138,10 @@ class PipelineScheduler:
 
                 total = 0
 
-                # SpaceTrack
+                # SpaceTrack (with Redis-cached comprehensive catalog)
                 try:
                     async with SpaceTrackClient(cache=self._cache) as client:
-                        objects = await client.fetch_all_objects()
+                        objects = await client.fetch_comprehensive_catalog(force_refresh=True)
                         total += len(objects)
                 except Exception as exc:
                     logger.warning("SpaceTrack refresh failed: %s", exc)
