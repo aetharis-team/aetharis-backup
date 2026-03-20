@@ -5,6 +5,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
+from backend.core.models import UserRole
+
 
 class RegisterRequest(BaseModel):
     """User registration input."""
@@ -49,7 +51,7 @@ class UserResponse(BaseModel):
 
     id: uuid.UUID
     email: str
-    role: str
+    role: UserRole
     is_active: bool
     created_at: datetime
     consented_at: datetime | None = None

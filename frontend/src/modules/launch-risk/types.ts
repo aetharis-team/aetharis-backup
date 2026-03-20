@@ -115,6 +115,15 @@ export interface TargetOrbitsResponse {
   count: number;
 }
 
+// -- Detail type (GET /assessments/{id}) ------------------------------------
+
+export interface AssessmentDetailResponse extends RiskAssessmentResponse {
+  id: string;
+  launch_site: string;
+  target_orbit: string;
+  created_at: string;
+}
+
 // -- History types -----------------------------------------------------------
 
 export interface AssessmentHistoryItem {
