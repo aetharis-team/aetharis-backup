@@ -65,25 +65,22 @@ async def _startup_llm(settings: Any, app: FastAPI, logger: logging.Logger) -> N
         logger.warning("LLM client connection failed (LMS may not be ready)")
 
 
-async def _startup_satellite_cache(logger: logging.Logger) -> None:
-    """Warm up satellite cache on startup (fail-soft)."""
+async def _startup_satellite_bootstrap(session_maker: Any, logger: logging.Logger) -> None:
+    """Bootstrap satellite catalog on startup (fail-soft).
+
+    Replaces the old _startup_satellite_cache (Redis-only warmup) with a call to
+    ensure_catalog_populated which populates PostgreSQL + CZML cache on first boot.
+    On subsequent restarts (DB already populated), this is a fast no-op.
+    """
     try:
         from backend.core.deps import get_cache
-        from backend.shared.data_sources.satellite_fetcher import fetch_satellites
+        from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
 
         cache = await get_cache()
-        all_sats: list = []
-        for cat in ["active", "stations", "starlink", "weather", "gps-ops", "galileo"]:
-            all_sats.extend(await fetch_satellites(cache, cat, limit=200))
-        satellites = all_sats
-        if satellites:
-            logger.info(
-                "Satellite cache warmed: %d satellites across all categories", len(satellites)
-            )
-        else:
-            logger.warning("Satellite warmup returned no data (Celestrak may be unreachable)")
+        async with session_maker() as db:
+            await ensure_catalog_populated(db, cache)
     except Exception:
-        logger.warning("Satellite cache warmup failed (Celestrak may be unreachable)")
+        logger.warning("Satellite catalog bootstrap failed (DB or APIs may not be ready)")
 
 
 async def _startup_scheduler(settings: Any, session_maker: Any, app: FastAPI) -> None:
@@ -108,7 +105,7 @@ async def _startup_scheduler(settings: Any, session_maker: Any, app: FastAPI) ->
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    """Seed formulas + start/stop pipeline scheduler."""
+    """Seed formulas, bootstrap satellite catalog, start/stop pipeline scheduler."""
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
     from backend.core.database import create_async_engine_from_url
@@ -126,7 +123,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     await _startup_formulas(session_maker, logger)
     await _startup_llm(settings, app, logger)
-    await _startup_satellite_cache(logger)
+    await _startup_satellite_bootstrap(session_maker, logger)
     await _startup_scheduler(settings, session_maker, app)
 
     yield
