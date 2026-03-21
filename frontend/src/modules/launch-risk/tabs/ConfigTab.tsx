@@ -41,6 +41,7 @@ export default function ConfigTab({ sites, orbits, onAssess, isLoading }: Config
     const req: RiskAssessmentRequest = {
       launch_site: selectedSite,
       target_orbit: selectedOrbit,
+      source: "celestrak",
     };
     if (launchDatetime) {
       req.launch_datetime = new Date(launchDatetime).toISOString();

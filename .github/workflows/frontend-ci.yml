@@ -30,6 +30,13 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - run: npm ci
+
+      - name: TypeScript type drift check
+        run: |
+          npx openapi-typescript openapi.json -o /tmp/types.check.ts
+          diff src/api/types.generated.ts /tmp/types.check.ts || \
+            (echo "::error::DRIFT DETECTED: types.generated.ts is out of sync with openapi.json. Run 'npm run generate:types' and commit." && exit 1)
+
       - run: npx vitest run --coverage
       - run: npm run build
       - name: TS suppression baseline
