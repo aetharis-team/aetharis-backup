@@ -1,0 +1,315 @@
+"""Tests for SatelliteRepository (upsert, queries, count)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+import pytest
+
+from backend.shared.data_sources.celestrak import Satellite
+from backend.shared.data_sources.models import SatelliteCatalog
+from backend.shared.data_sources.satellite_repository import SatelliteRepository
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
+
+# ---------------------------------------------------------------------------
+# Fixtures
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def satellite_repo(test_session: AsyncSession) -> SatelliteRepository:
+    return SatelliteRepository(test_session)
+
+
+_ISS_OMM: dict = {
+    "OBJECT_NAME": "ISS (ZARYA)",
+    "OBJECT_ID": "1998-067A",
+    "NORAD_CAT_ID": "25544",
+    "CLASSIFICATION_TYPE": "U",
+    "EPOCH": "2026-03-20T12:00:00",
+    "EPHEMERIS_TYPE": "0",
+    "ELEMENT_SET_NO": "999",
+    "REV_AT_EPOCH": "43210",
+    "ARG_OF_PERICENTER": "123.456",
+    "BSTAR": "0.00001",
+    "ECCENTRICITY": "0.0001000",
+    "INCLINATION": "51.6416",
+    "MEAN_ANOMALY": "200.000",
+    "MEAN_MOTION_DDOT": "0.0",
+    "MEAN_MOTION_DOT": "0.0001",
+    "MEAN_MOTION": "15.4921",
+    "RA_OF_ASC_NODE": "100.000",
+    "OBJECT_TYPE": "PAYLOAD",
+}
+
+_STARLINK_OMM: dict = {
+    "OBJECT_NAME": "STARLINK-1234",
+    "OBJECT_ID": "2020-001A",
+    "NORAD_CAT_ID": "44713",
+    "CLASSIFICATION_TYPE": "U",
+    "EPOCH": "2026-03-20T12:00:00",
+    "EPHEMERIS_TYPE": "0",
+    "ELEMENT_SET_NO": "100",
+    "REV_AT_EPOCH": "10000",
+    "ARG_OF_PERICENTER": "80.0",
+    "BSTAR": "0.0002",
+    "ECCENTRICITY": "0.0001234",
+    "INCLINATION": "53.0",
+    "MEAN_ANOMALY": "10.0",
+    "MEAN_MOTION_DDOT": "0.0",
+    "MEAN_MOTION_DOT": "0.00015",
+    "MEAN_MOTION": "15.06",
+    "RA_OF_ASC_NODE": "50.0",
+    "OBJECT_TYPE": "PAYLOAD",
+}
+
+_DEBRIS_OMM: dict = {
+    "OBJECT_NAME": "COSMOS 2251 DEB",
+    "OBJECT_ID": "1993-036A",
+    "NORAD_CAT_ID": "22675",
+    "CLASSIFICATION_TYPE": "U",
+    "EPOCH": "2026-03-20T12:00:00",
+    "EPHEMERIS_TYPE": "0",
+    "ELEMENT_SET_NO": "500",
+    "REV_AT_EPOCH": "55000",
+    "ARG_OF_PERICENTER": "200.0",
+    "BSTAR": "0.00005",
+    "ECCENTRICITY": "0.005",
+    "INCLINATION": "74.0",
+    "MEAN_ANOMALY": "150.0",
+    "MEAN_MOTION_DDOT": "0.0",
+    "MEAN_MOTION_DOT": "0.0001",
+    "MEAN_MOTION": "14.8",
+    "RA_OF_ASC_NODE": "270.0",
+    "OBJECT_TYPE": "DEBRIS",
+}
+
+_EPOCH = datetime(2026, 3, 20, 12, 0, 0, tzinfo=UTC)
+
+
+def _make_catalog(
+    norad_id: int,
+    name: str,
+    object_id: str,
+    omm: dict,
+    source: str = "celestrak",
+    categories: list[str] | None = None,
+    object_type: str | None = None,
+) -> SatelliteCatalog:
+    return SatelliteCatalog(
+        norad_id=norad_id,
+        object_name=name,
+        object_id=object_id,
+        epoch=_EPOCH,
+        omm_fields=omm,
+        source=source,
+        categories=categories or [],
+        object_type=object_type,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tests
+# ---------------------------------------------------------------------------
+
+
+class TestUpsertBatch:
+    async def test_upsert_batch_insert(self, satellite_repo: SatelliteRepository) -> None:
+        """Insert new satellites and verify count and data."""
+        sats = [
+            _make_catalog(25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["stations"]),
+            _make_catalog(
+                44713, "STARLINK-1234", "2020-001A", _STARLINK_OMM, categories=["starlink"]
+            ),
+        ]
+        count = await satellite_repo.upsert_batch(sats)
+        assert count == 2
+
+        total = await satellite_repo.count()
+        assert total == 2
+
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert len(found) == 1
+        assert found[0].object_name == "ISS (ZARYA)"
+        assert found[0].source == "celestrak"
+        assert found[0].categories == ["stations"]
+
+    async def test_upsert_batch_dedup(self, satellite_repo: SatelliteRepository) -> None:
+        """Insert same norad_ids with updated data, verify update wins."""
+        original = _make_catalog(
+            25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["stations"]
+        )
+        await satellite_repo.upsert_batch([original])
+
+        updated = _make_catalog(
+            25544, "ISS (ZARYA) UPDATED", "1998-067A", _ISS_OMM, categories=["stations", "active"]
+        )
+        count = await satellite_repo.upsert_batch([updated])
+        assert count == 1
+
+        total = await satellite_repo.count()
+        assert total == 1
+
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert len(found) == 1
+        assert found[0].object_name == "ISS (ZARYA) UPDATED"
+        assert found[0].categories == ["stations", "active"]
+        assert found[0].updated_at is not None
+
+
+class TestGetByCategory:
+    async def test_get_by_category(self, satellite_repo: SatelliteRepository) -> None:
+        """Insert sats with different categories, query by one."""
+        sats = [
+            _make_catalog(25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["stations"]),
+            _make_catalog(
+                44713, "STARLINK-1234", "2020-001A", _STARLINK_OMM, categories=["starlink"]
+            ),
+            _make_catalog(
+                22675,
+                "COSMOS 2251 DEB",
+                "1993-036A",
+                _DEBRIS_OMM,
+                categories=["debris", "active"],
+            ),
+        ]
+        await satellite_repo.upsert_batch(sats)
+
+        starlinks = await satellite_repo.get_by_category("starlink")
+        assert len(starlinks) == 1
+        assert starlinks[0].norad_id == 44713
+
+        stations = await satellite_repo.get_by_category("stations")
+        assert len(stations) == 1
+        assert stations[0].norad_id == 25544
+
+        active = await satellite_repo.get_by_category("active")
+        assert len(active) == 1
+        assert active[0].norad_id == 22675
+
+        unknown = await satellite_repo.get_by_category("gps-ops")
+        assert unknown == []
+
+
+class TestGetByNoradIds:
+    async def test_get_by_norad_ids(self, satellite_repo: SatelliteRepository) -> None:
+        """Insert 3 sats, query 2 by norad_id."""
+        sats = [
+            _make_catalog(25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["stations"]),
+            _make_catalog(
+                44713, "STARLINK-1234", "2020-001A", _STARLINK_OMM, categories=["starlink"]
+            ),
+            _make_catalog(
+                22675, "COSMOS 2251 DEB", "1993-036A", _DEBRIS_OMM, categories=["debris"]
+            ),
+        ]
+        await satellite_repo.upsert_batch(sats)
+
+        found = await satellite_repo.get_by_norad_ids([25544, 22675])
+        assert len(found) == 2
+        norad_ids = {s.norad_id for s in found}
+        assert norad_ids == {25544, 22675}
+
+    async def test_get_by_norad_ids_empty_list(self, satellite_repo: SatelliteRepository) -> None:
+        found = await satellite_repo.get_by_norad_ids([])
+        assert found == []
+
+    async def test_get_by_norad_ids_not_found(self, satellite_repo: SatelliteRepository) -> None:
+        found = await satellite_repo.get_by_norad_ids([99999999])
+        assert found == []
+
+
+class TestGetByType:
+    async def test_get_by_type(self, satellite_repo: SatelliteRepository) -> None:
+        """Insert PAYLOAD and DEBRIS, query each type."""
+        sats = [
+            _make_catalog(
+                25544,
+                "ISS (ZARYA)",
+                "1998-067A",
+                _ISS_OMM,
+                categories=["stations"],
+                object_type="PAYLOAD",
+            ),
+            _make_catalog(
+                44713,
+                "STARLINK-1234",
+                "2020-001A",
+                _STARLINK_OMM,
+                categories=["starlink"],
+                object_type="PAYLOAD",
+            ),
+            _make_catalog(
+                22675,
+                "COSMOS 2251 DEB",
+                "1993-036A",
+                _DEBRIS_OMM,
+                categories=["debris"],
+                object_type="DEBRIS",
+            ),
+        ]
+        await satellite_repo.upsert_batch(sats)
+
+        payloads = await satellite_repo.get_by_type("PAYLOAD")
+        assert len(payloads) == 2
+        assert all(s.object_type == "PAYLOAD" for s in payloads)
+
+        debris = await satellite_repo.get_by_type("DEBRIS")
+        assert len(debris) == 1
+        assert debris[0].norad_id == 22675
+
+        rocket_bodies = await satellite_repo.get_by_type("ROCKET BODY")
+        assert rocket_bodies == []
+
+
+class TestCount:
+    async def test_count(self, satellite_repo: SatelliteRepository) -> None:
+        """Verify total count."""
+        assert await satellite_repo.count() == 0
+
+        sats = [
+            _make_catalog(25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["stations"]),
+            _make_catalog(
+                44713, "STARLINK-1234", "2020-001A", _STARLINK_OMM, categories=["starlink"]
+            ),
+        ]
+        await satellite_repo.upsert_batch(sats)
+
+        assert await satellite_repo.count() == 2
+
+
+class TestFromSatellite:
+    async def test_from_satellite(self, satellite_repo: SatelliteRepository) -> None:
+        """Test the classmethod conversion from Satellite dataclass."""
+        sat = Satellite(
+            name="ISS (ZARYA)",
+            norad_id=25544,
+            intl_designator="1998-067A",
+            omm=_ISS_OMM,
+            epoch=_EPOCH,
+        )
+
+        catalog_entry = SatelliteCatalog.from_satellite(
+            sat, source="celestrak", categories=["stations", "active"]
+        )
+
+        assert catalog_entry.norad_id == 25544
+        assert catalog_entry.object_name == "ISS (ZARYA)"
+        assert catalog_entry.object_id == "1998-067A"
+        assert catalog_entry.epoch == _EPOCH
+        assert catalog_entry.omm_fields == _ISS_OMM
+        assert catalog_entry.source == "celestrak"
+        assert catalog_entry.categories == ["stations", "active"]
+        assert catalog_entry.object_type == "PAYLOAD"
+
+        # Verify it can be persisted
+        count = await satellite_repo.upsert_batch([catalog_entry])
+        assert count == 1
+
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert len(found) == 1
+        assert found[0].object_type == "PAYLOAD"
