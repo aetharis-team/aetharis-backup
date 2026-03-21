@@ -9,17 +9,8 @@ import type {
   DataSourcesStatusResponse,
   AssessmentHistoryResponse,
 } from "./types";
-
-// -- Query key factory -------------------------------------------------------
-
-export const launchRiskKeys = {
-  all: ["launch-risk"] as const,
-  sites: () => [...launchRiskKeys.all, "sites"] as const,
-  orbits: () => [...launchRiskKeys.all, "orbits"] as const,
-  dataSources: () => [...launchRiskKeys.all, "data-sources"] as const,
-  history: () => [...launchRiskKeys.all, "history"] as const,
-  assessment: (id: string) => [...launchRiskKeys.all, "assessment", id] as const,
-};
+export { launchRiskKeys } from "./keys";
+import { launchRiskKeys } from "./keys";
 
 const BASE = "/modules/launch-risk";
 
