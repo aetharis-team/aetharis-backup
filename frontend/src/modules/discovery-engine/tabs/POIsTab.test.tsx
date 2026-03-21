@@ -14,6 +14,7 @@ const mockDeletePOI = { mutate: vi.fn(), isPending: false };
 
 vi.mock("../api", () => ({
   usePOIs: (...args: unknown[]) => mockUsePOIs(...args),
+  usePOI: () => ({ data: null, isLoading: false }),
   useUpdatePOIStatus: () => mockUpdateStatus,
   useInterpretPOI: () => mockInterpret,
   useDeletePOI: () => mockDeletePOI,

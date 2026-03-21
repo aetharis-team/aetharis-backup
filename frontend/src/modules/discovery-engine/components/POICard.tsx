@@ -9,7 +9,7 @@ interface POICardProps {
   onStatusChange: (poiId: string, status: POIStatus) => void;
   onInterpret: (poiId: string) => void;
   isInterpreting?: boolean;
-  onOpenDetail?: (poi: POIResponse) => void;
+  onOpenDetail?: (poiId: string) => void;
 }
 
 function scoreColor(score: number): string {
@@ -73,7 +73,7 @@ export default function POICard({ poi, onStatusChange, onInterpret, isInterpreti
             </select>
           </div>
           {onOpenDetail && (
-            <Button variant="ghost" size="sm" onClick={() => onOpenDetail(poi)}>
+            <Button variant="ghost" size="sm" onClick={() => onOpenDetail(poi.id)}>
               {t("discoveryEngine.pois.details")}
             </Button>
           )}

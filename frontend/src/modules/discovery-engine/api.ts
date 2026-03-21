@@ -6,6 +6,7 @@ import type {
   ScanRequest,
   StatusUpdateRequest,
   RuleResponse,
+  POIResponse,
   POIListResponse,
   ScanResponse,
   StatsResponse,
@@ -43,6 +44,17 @@ export function usePOIs(filters?: Record<string, unknown>) {
       const { data } = await apiClient.get<POIListResponse>(`${BASE}/pois`, { params: filters });
       return data;
     },
+  });
+}
+
+export function usePOI(id: string | null) {
+  return useQuery({
+    queryKey: discoveryKeys.poi(id ?? ""),
+    queryFn: async () => {
+      const { data } = await apiClient.get<POIResponse>(`${BASE}/pois/${id}`);
+      return data;
+    },
+    enabled: id !== null,
   });
 }
 
@@ -125,8 +137,9 @@ export function useUpdatePOIStatus() {
       const { data } = await apiClient.post<{ success: boolean }>(`${BASE}/pois/${poiId}/status`, body);
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, { poiId }) => {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
     },
     meta: { handlesError: true },
   });
@@ -139,8 +152,9 @@ export function useInterpretPOI() {
       const { data } = await apiClient.post<InterpretResponse>(`${BASE}/pois/${poiId}/interpret`);
       return data;
     },
-    onSuccess: () => {
+    onSuccess: (_data, poiId) => {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
     },
     meta: { handlesError: true },
   });

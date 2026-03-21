@@ -6,6 +6,7 @@ import { apiClient } from "@/api/client";
 import {
   discoveryKeys,
   useRules,
+  usePOI,
   usePOIs,
   useScan,
   useCreateRule,
@@ -70,6 +71,26 @@ describe("usePOIs", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.get).toHaveBeenCalledWith("/modules/discovery-engine/pois", { params: filters });
     expect(result.current.data).toEqual(mockData);
+  });
+});
+
+describe("usePOI", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("calls GET /discovery-engine/pois/{id} when id is provided", async () => {
+    const mockData = { id: "p1", score: 85, rule_name: "High PM" };
+    vi.mocked(apiClient.get).mockResolvedValue({ data: mockData });
+
+    const { result } = renderHook(() => usePOI("p1"), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/discovery-engine/pois/p1");
+    expect(result.current.data).toEqual(mockData);
+  });
+
+  it("does not fetch when id is null", () => {
+    const { result } = renderHook(() => usePOI(null), { wrapper: createWrapper() });
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
 });
 
