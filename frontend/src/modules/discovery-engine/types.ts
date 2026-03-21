@@ -113,3 +113,22 @@ export interface InterpretResponse {
   interpretation?: string;
   error?: string;
 }
+
+// -- Batch types -------------------------------------------------------------
+
+export interface BatchPOIItem {
+  source_id: string;
+  ra: number;
+  dec: number;
+  rule_id: string;
+  rule_name: string;
+  score?: number;
+  source_data?: Record<string, unknown>;
+  anomalies?: Record<string, unknown>[];
+}
+
+export interface BatchCreateResponse {
+  success: boolean;
+  created: number;
+  failed: number;
+}

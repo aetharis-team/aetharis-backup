@@ -5,12 +5,14 @@ import type {
   RuleUpdate,
   ScanRequest,
   StatusUpdateRequest,
+  BatchPOIItem,
   RuleResponse,
   POIResponse,
   POIListResponse,
   ScanResponse,
   StatsResponse,
   InterpretResponse,
+  BatchCreateResponse,
 } from "./types";
 
 // -- Query key factory -------------------------------------------------------
@@ -168,6 +170,24 @@ export function useInterpretPOI() {
     onSuccess: (_data, poiId) => {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
+    },
+    meta: { handlesError: true },
+  });
+}
+
+export function useBatchCreatePOIs() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (pois: BatchPOIItem[]) => {
+      const { data } = await apiClient.post<BatchCreateResponse>(
+        `${BASE}/pois/batch`,
+        { pois },
+      );
+      return data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.stats() });
     },
     meta: { handlesError: true },
   });
