@@ -12,6 +12,7 @@ import {
   useCreateRule,
   useToggleRule,
   useDeleteRule,
+  useDeletePOI,
   useInterpretPOI,
 } from "./api";
 
@@ -148,6 +149,19 @@ describe("useDeleteRule", () => {
     result.current.mutate("rule-456");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.delete).toHaveBeenCalledWith("/modules/discovery-engine/rules/rule-456");
+  });
+});
+
+describe("useDeletePOI", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("DELETEs /discovery-engine/pois/{id} and invalidates pois cache", async () => {
+    vi.mocked(apiClient.delete).mockResolvedValue({});
+
+    const { result } = renderHook(() => useDeletePOI(), { wrapper: createWrapper() });
+    result.current.mutate("poi-123");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.delete).toHaveBeenCalledWith("/modules/discovery-engine/pois/poi-123");
   });
 });
 

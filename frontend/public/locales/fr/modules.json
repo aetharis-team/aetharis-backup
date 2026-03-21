@@ -240,6 +240,12 @@
       "interpret": "Interpreter",
       "interpretError": "Echec de l'interpretation. Veuillez reessayer.",
       "updateError": "La mise a jour du statut a echoue",
+      "deleteSuccess": "POI supprime avec succes",
+      "deleteError": "Echec de la suppression du POI",
+      "deleteConfirmTitle": "Supprimer le POI",
+      "deleteConfirmMessage": "Etes-vous sur de vouloir supprimer le POI \"{{sourceId}}\" ? Cette action est irreversible.",
+      "cancel": "Annuler",
+      "confirmDelete": "Supprimer",
       "statusLabels": {
         "new": "Nouveau",
         "reviewed": "Examine",
@@ -254,7 +260,9 @@
       "externalMatches": "Correspondances externes",
       "showJSON": "Afficher les donnees source (JSON)",
       "hideJSON": "Masquer les donnees source",
-      "notes": "Notes"
+      "notes": "Notes",
+      "delete": "Supprimer",
+      "fetchError": "Echec du chargement des details du POI"
     },
     "rules": {
       "title": "Regles de decouverte",

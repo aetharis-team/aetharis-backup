@@ -130,6 +130,19 @@ export function useDeleteRule() {
   });
 }
 
+export function useDeletePOI() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (poiId: string) => {
+      await apiClient.delete(`${BASE}/pois/${poiId}`);
+    },
+    onSuccess: (_data, poiId) => {
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
+    },
+  });
+}
+
 export function useUpdatePOIStatus() {
   const queryClient = useQueryClient();
   return useMutation({

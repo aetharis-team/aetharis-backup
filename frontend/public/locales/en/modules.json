@@ -240,6 +240,12 @@
       "interpret": "Interpret",
       "interpretError": "Interpretation failed. Please try again.",
       "updateError": "Status update failed",
+      "deleteSuccess": "POI deleted successfully",
+      "deleteError": "Failed to delete POI",
+      "deleteConfirmTitle": "Delete POI",
+      "deleteConfirmMessage": "Are you sure you want to delete POI \"{{sourceId}}\"? This action is irreversible.",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete",
       "statusLabels": {
         "new": "New",
         "reviewed": "Reviewed",
@@ -254,7 +260,9 @@
       "externalMatches": "External Matches",
       "showJSON": "Show source data (JSON)",
       "hideJSON": "Hide source data",
-      "notes": "Notes"
+      "notes": "Notes",
+      "delete": "Delete",
+      "fetchError": "Failed to load POI details"
     },
     "rules": {
       "title": "Discovery Rules",

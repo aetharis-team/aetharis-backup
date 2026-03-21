@@ -9,10 +9,12 @@ interface POIDetailModalProps {
   poiId: string | null;
   onClose: () => void;
   onInterpret: (poiId: string) => void;
+  onDelete?: (poiId: string) => void;
   isInterpreting?: boolean;
+  isDeleting?: boolean;
 }
 
-export default function POIDetailModal({ poiId, onClose, onInterpret, isInterpreting }: POIDetailModalProps) {
+export default function POIDetailModal({ poiId, onClose, onInterpret, onDelete, isInterpreting, isDeleting }: POIDetailModalProps) {
   const { t } = useTranslation("modules");
   const [showRawJSON, setShowRawJSON] = useState(false);
   const { data: poi, isLoading, isError } = usePOI(poiId);
@@ -128,6 +130,20 @@ export default function POIDetailModal({ poiId, onClose, onInterpret, isInterpre
                 {t("discoveryEngine.poiDetail.notes")}
               </h4>
               <p className="text-sm text-text-secondary">{poi.notes}</p>
+            </div>
+          )}
+
+          {/* Delete */}
+          {onDelete && (
+            <div className="border-t border-graphite pt-4">
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => onDelete(poi.id)}
+                isLoading={isDeleting}
+              >
+                {t("discoveryEngine.poiDetail.delete")}
+              </Button>
             </div>
           )}
         </div>

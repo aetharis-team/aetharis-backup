@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "sonner";
 import POIsTab from "./POIsTab";
@@ -8,13 +8,14 @@ import { Toaster } from "sonner";
 import { testI18n } from "@/test/test-utils";
 
 const mockUsePOIs = vi.fn();
+const mockUsePOI = vi.fn();
 const mockUpdateStatus = { mutate: vi.fn(), isPending: false };
 const mockInterpret = { mutate: vi.fn(), isPending: false };
 const mockDeletePOI = { mutate: vi.fn(), isPending: false };
 
 vi.mock("../api", () => ({
   usePOIs: (...args: unknown[]) => mockUsePOIs(...args),
-  usePOI: () => ({ data: null, isLoading: false }),
+  usePOI: (...args: unknown[]) => mockUsePOI(...args),
   useUpdatePOIStatus: () => mockUpdateStatus,
   useInterpretPOI: () => mockInterpret,
   useDeletePOI: () => mockDeletePOI,
@@ -42,6 +43,7 @@ describe("POIsTab", () => {
       data: { total: 2, pois: samplePOIs },
       isLoading: false,
     });
+    mockUsePOI.mockReturnValue({ data: null, isLoading: false });
   });
 
   it("renders status filter and min score input", () => {
@@ -111,6 +113,76 @@ describe("POIsTab", () => {
     expect(mockUsePOIs).toHaveBeenCalledWith(
       expect.objectContaining({ status: "reviewed" }),
     );
+  });
+
+  it("shows delete confirmation modal after clicking delete in detail modal", async () => {
+    mockUsePOI.mockReturnValue({ data: samplePOIs[0], isLoading: false });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIsTab />
+      </I18nextProvider>,
+    );
+    const detailButtons = screen.getAllByRole("button", { name: /details/i });
+    await user.click(detailButtons[0]!);
+    const deleteBtn = screen.getByRole("button", { name: /^delete$/i });
+    await user.click(deleteBtn);
+    expect(screen.getByText(/are you sure/i)).toBeInTheDocument();
+    expect(screen.getByText(/"s1"/)).toBeInTheDocument();
+  });
+
+  it("calls deleteMutation on confirm and shows success toast", async () => {
+    mockUsePOI.mockReturnValue({ data: samplePOIs[0], isLoading: false });
+    const toastSpy = vi.spyOn(toast, "success");
+    mockDeletePOI.mutate = vi.fn((_id: string, opts?: { onSuccess?: () => void }) => {
+      opts?.onSuccess?.();
+    });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <Toaster />
+        <POIsTab />
+      </I18nextProvider>,
+    );
+    const detailButtons = screen.getAllByRole("button", { name: /details/i });
+    await user.click(detailButtons[0]!);
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    // Wait for confirmation modal to appear (detail modal animates out)
+    await waitFor(() => {
+      expect(screen.getByText(/are you sure/i)).toBeInTheDocument();
+    });
+    // Click the confirm delete button in the confirmation modal
+    const confirmBtn = screen.getAllByRole("button", { name: /^delete$/i });
+    await user.click(confirmBtn[confirmBtn.length - 1]!);
+    expect(mockDeletePOI.mutate).toHaveBeenCalledWith("p1", expect.any(Object));
+    expect(toastSpy).toHaveBeenCalledWith("POI deleted successfully");
+    toastSpy.mockRestore();
+  });
+
+  it("shows error toast when delete fails", async () => {
+    mockUsePOI.mockReturnValue({ data: samplePOIs[0], isLoading: false });
+    const toastSpy = vi.spyOn(toast, "error");
+    mockDeletePOI.mutate = vi.fn((_id: string, opts?: { onError?: () => void }) => {
+      opts?.onError?.();
+    });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <Toaster />
+        <POIsTab />
+      </I18nextProvider>,
+    );
+    const detailButtons = screen.getAllByRole("button", { name: /details/i });
+    await user.click(detailButtons[0]!);
+    await user.click(screen.getByRole("button", { name: /^delete$/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/are you sure/i)).toBeInTheDocument();
+    });
+    const confirmBtn = screen.getAllByRole("button", { name: /^delete$/i });
+    await user.click(confirmBtn[confirmBtn.length - 1]!);
+    expect(mockDeletePOI.mutate).toHaveBeenCalledWith("p1", expect.any(Object));
+    expect(toastSpy).toHaveBeenCalledWith("Failed to delete POI");
+    toastSpy.mockRestore();
   });
 
   it("shows toast on status update failure", async () => {
