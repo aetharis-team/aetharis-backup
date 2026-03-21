@@ -1782,8 +1782,9 @@ export interface components {
             /**
              * Source
              * @default celestrak
+             * @enum {string}
              */
-            source: string;
+            source: "celestrak" | "spacetrack" | "combined";
         };
         /**
          * CZMLResponse
@@ -2477,6 +2478,32 @@ export interface components {
             dec: number;
         };
         /**
+         * OptimalWindowSchema
+         * @description A single suggested launch window.
+         */
+        OptimalWindowSchema: {
+            /** Window Datetime */
+            window_datetime: string;
+            /** Window Hour Utc */
+            window_hour_utc: number;
+            /** Day Offset */
+            day_offset: number;
+            /** Day Label */
+            day_label: string;
+            /** Hours From Now */
+            hours_from_now: number;
+            /** Risk Score */
+            risk_score: number;
+            /** Risk Level */
+            risk_level: string;
+            /** Recommendation */
+            recommendation: string;
+            /** Is Best */
+            is_best: boolean;
+            /** Rank */
+            rank: number | null;
+        };
+        /**
          * OrbitalDataResponse
          * @description Combined orbital data from Celestrak + SpaceTrack.
          */
@@ -2519,32 +2546,6 @@ export interface components {
             mean_motion_rev_day?: number | null;
             /** Error */
             error?: string | null;
-        };
-        /**
-         * OptimalWindowSchema
-         * @description A single suggested launch window.
-         */
-        OptimalWindowSchema: {
-            /** Window Datetime */
-            window_datetime: string;
-            /** Window Hour Utc */
-            window_hour_utc: number;
-            /** Day Offset */
-            day_offset: number;
-            /** Day Label */
-            day_label: string;
-            /** Hours From Now */
-            hours_from_now: number;
-            /** Risk Score */
-            risk_score: number;
-            /** Risk Level */
-            risk_level: string;
-            /** Recommendation */
-            recommendation: string;
-            /** Is Best */
-            is_best: boolean;
-            /** Rank */
-            rank: number | null;
         };
         /**
          * POIListResponse
@@ -2796,6 +2797,12 @@ export interface components {
             custom_altitude_km?: number | null;
             /** Custom Inclination Deg */
             custom_inclination_deg?: number | null;
+            /**
+             * Source
+             * @default celestrak
+             * @enum {string}
+             */
+            source: "celestrak" | "spacetrack" | "combined";
         };
         /**
          * RiskAssessmentResponse
@@ -3312,8 +3319,7 @@ export interface components {
             id: string;
             /** Email */
             email: string;
-            /** Role */
-            role: string;
+            role: components["schemas"]["UserRole"];
             /** Is Active */
             is_active: boolean;
             /**
@@ -3331,6 +3337,12 @@ export interface components {
             /** Deletion Requested At */
             deletion_requested_at?: string | null;
         };
+        /**
+         * UserRole
+         * @description User roles for RBAC.
+         * @enum {string}
+         */
+        UserRole: "user" | "premium" | "admin";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -3358,6 +3370,12 @@ export interface components {
              * @default 0
              */
             observer_alt: number;
+            /**
+             * Source
+             * @default celestrak
+             * @enum {string}
+             */
+            source: "celestrak" | "spacetrack" | "combined";
         };
         /**
          * VisibilityResponse
@@ -6180,6 +6198,7 @@ export interface operations {
             query?: {
                 duration_minutes?: number;
                 step_seconds?: number;
+                source?: "celestrak" | "spacetrack" | "combined";
                 secret_key?: string | null;
             };
             header?: {
@@ -6255,6 +6274,7 @@ export interface operations {
     get_orbital_info_api_v1_modules_globe_3d_orbital_info__norad_id__get: {
         parameters: {
             query?: {
+                source?: "celestrak" | "spacetrack" | "combined";
                 secret_key?: string | null;
             };
             header?: {
