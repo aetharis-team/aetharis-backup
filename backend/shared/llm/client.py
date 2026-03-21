@@ -153,12 +153,20 @@ class LLMClient:
         except Exception as e:
             return {"connected": False, "error": str(e)}
 
-    def get_status(self) -> dict[str, Any]:
-        """Get LLM service status as a dict."""
+    async def get_status(self) -> dict[str, Any]:
+        """Get LLM service status by actually checking server reachability."""
         if not self._client:
             return {
                 "available": False,
                 "error": "No LLM configured. Enable local LLM in settings.",
+            }
+        health = await self.check_health()
+        if not health["connected"]:
+            return {
+                "available": False,
+                "provider": self._provider or "lmstudio",
+                "model": self._model,
+                "error": health.get("error", "LLM server unreachable"),
             }
         return {
             "available": True,

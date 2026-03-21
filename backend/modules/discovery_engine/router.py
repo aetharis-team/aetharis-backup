@@ -7,9 +7,10 @@ import uuid  # noqa: TC003 -- FastAPI resolves path param types at runtime
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.exc import IntegrityError
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import NotFoundError, ServiceUnavailableError
+from backend.core.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
 from backend.modules.discovery_engine.poi_service import POIService
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.rule_repository import RuleRepository
@@ -126,14 +127,18 @@ async def create_rule(
 ) -> DiscoveryRuleResponse:
     """Create a custom discovery rule."""
     repo = RuleRepository(db)
-    rule = await repo.save_rule(
-        user_id=user.id,
-        name=body.name,
-        description=body.description,
-        conditions=[c.model_dump() for c in body.conditions],
-        priority=body.priority.value,
-        tags=body.tags,
-    )
+    try:
+        rule = await repo.save_rule(
+            user_id=user.id,
+            name=body.name,
+            description=body.description,
+            conditions=[c.model_dump() for c in body.conditions],
+            priority=body.priority.value,
+            tags=body.tags,
+        )
+    except IntegrityError:
+        await db.rollback()
+        raise ConflictError(f"Rule '{body.name}' already exists") from None
     return DiscoveryRuleResponse.model_validate(rule, from_attributes=True)
 
 

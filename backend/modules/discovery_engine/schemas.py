@@ -5,9 +5,9 @@ from __future__ import annotations
 import uuid  # noqa: TC003
 from datetime import datetime  # noqa: TC003
 from enum import StrEnum
-from typing import Any
+from typing import Any, Self
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 # -- Enums -------------------------------------------------------------------
 
@@ -29,6 +29,9 @@ class RulePriority(StrEnum):
 # -- Request schemas ---------------------------------------------------------
 
 
+_VALUE_REQUIRED_OPERATORS = frozenset({">", "<", ">=", "<=", "==", "!=", "between"})
+
+
 class RuleConditionSchema(BaseModel):
     """A single condition within a discovery rule."""
 
@@ -36,6 +39,13 @@ class RuleConditionSchema(BaseModel):
     operator: str = Field(..., pattern=r"^(>|<|>=|<=|==|!=|between|is_null|not_null)$")
     value: float | list[float] | bool | None = None
     catalog: str | None = None
+
+    @model_validator(mode="after")
+    def _check_value_required(self) -> Self:
+        if self.operator in _VALUE_REQUIRED_OPERATORS and self.value is None:
+            msg = f"Operator '{self.operator}' requires a non-null value"
+            raise ValueError(msg)
+        return self
 
 
 class DiscoveryRuleCreate(BaseModel):

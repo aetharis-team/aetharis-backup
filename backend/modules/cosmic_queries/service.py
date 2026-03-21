@@ -372,7 +372,7 @@ class CatalogService:
                 "available": False,
                 "error": "No LLM configured.",
             }
-        return self._llm.get_status()
+        return await self._llm.get_status()
 
     async def interpret_anomaly(self, anomaly: dict[str, Any]) -> dict[str, Any]:
         if self._llm is None or not self._llm.is_available:
