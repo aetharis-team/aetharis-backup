@@ -20,11 +20,10 @@ from backend.modules.globe_3d.schemas import (
     OrbitalInfoResponse,
     VisibilityResponse,
 )
-from backend.shared.data_sources.celestrak import get_satellite_by_norad
-from backend.shared.data_sources.satellite_fetcher import fetch_satellites
-from backend.shared.data_sources.spacetrack import SpaceTrackClient
+from backend.shared.data_sources.satellite_repository import SatelliteRepository
 from backend.shared.orbital.calculations import get_orbit_info
 from backend.shared.orbital.czml import generate_czml
+from backend.shared.orbital.czml_precomputer import CZMLPrecomputer
 from backend.shared.orbital.propagator import check_visibility, propagate_batch, propagate_orbit
 
 if TYPE_CHECKING:
@@ -49,6 +48,7 @@ class Globe3DService:
     def __init__(self, db: AsyncSession, cache: RedisCache) -> None:
         self._db = db
         self._cache = cache
+        self._repo = SatelliteRepository(db)
 
     # -- CZML / Orbital -------------------------------------------------------
 
@@ -56,37 +56,39 @@ class Globe3DService:
         self,
         norad_ids: list[int] | None = None,
         category: str | None = None,
-        source: str = "celestrak",
     ) -> list[Any]:
-        """Fetch satellite objects by NORAD IDs or category from the given source."""
-        if source == "spacetrack":
-            return await self._fetch_from_spacetrack(norad_ids)
-
+        """Fetch satellites from the local PostgreSQL catalog."""
         if category:
-            return await fetch_satellites(self._cache, category=category)
-
-        if not norad_ids:
+            catalog_entries = await self._repo.get_by_category(category, limit=10_000)
+        elif norad_ids:
+            catalog_entries = await self._repo.get_by_norad_ids(norad_ids)
+        else:
             return []
 
-        # Fetch from multiple categories to find the satellites
-        all_sats = await fetch_satellites(self._cache, category="active", limit=5000)
-        found = []
-        for nid in norad_ids:
-            sat = get_satellite_by_norad(nid, all_sats)
-            if sat:
-                found.append(sat)
-            else:
-                logger.warning("Satellite not found for NORAD ID %d, skipping", nid)
-        return found
+        if not catalog_entries:
+            total = await self._repo.count()
+            if total == 0:
+                await self._bootstrap()
+                if category:
+                    catalog_entries = await self._repo.get_by_category(category, limit=10_000)
+                elif norad_ids:
+                    catalog_entries = await self._repo.get_by_norad_ids(norad_ids)
 
-    async def _fetch_from_spacetrack(self, norad_ids: list[int] | None = None) -> list[Any]:
-        """Fetch satellites from Space-Track API."""
-        async with SpaceTrackClient(cache=self._cache) as client:
-            if not client.is_configured():
-                raise ServiceUnavailableError("SpaceTrack API not configured")
-            if norad_ids:
-                return await client.fetch_by_norad_ids(norad_ids)
-            return await client.fetch_all_objects()
+        satellites = [entry.to_satellite() for entry in catalog_entries]
+
+        if norad_ids:
+            found_ids = {s.norad_id for s in satellites}
+            for nid in norad_ids:
+                if nid not in found_ids:
+                    logger.warning("Satellite not found for NORAD ID %d, skipping", nid)
+
+        return satellites
+
+    async def _bootstrap(self) -> None:
+        """If the local catalog is empty (first boot), populate from API."""
+        from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
+
+        await ensure_catalog_populated(self._db, self._cache)
 
     async def generate_czml(
         self,
@@ -98,10 +100,29 @@ class Globe3DService:
         altitude_min: float | None = None,
         altitude_max: float | None = None,
         object_type: str | None = None,
-        source: str = "celestrak",
     ) -> CZMLResponse:
-        """Generate CZML data for Cesium visualization."""
-        satellites = await self._fetch_satellites(norad_ids, category, source=source)
+        """Generate CZML data for Cesium visualization.
+
+        For category requests, checks the pre-computed CZML cache first (instant).
+        Falls back to PostgreSQL + on-demand propagation if cache misses.
+        """
+        # Fast path: serve pre-computed CZML from Redis cache (category only, no filters)
+        if (
+            category
+            and not norad_ids
+            and not object_type
+            and altitude_min is None
+            and altitude_max is None
+        ):
+            cached = await self._cache.get(CZMLPrecomputer.CACHE_SOURCE, category)
+            if cached is not None:
+                czml = cached["czml"]
+                count = cached["object_count"]
+                if count <= max_objects:
+                    return CZMLResponse(czml=czml, object_count=count)
+                # Pre-computed has too many objects; fall through to on-demand path
+
+        satellites = await self._fetch_satellites(norad_ids, category)
 
         if object_type:
             satellites = [
@@ -236,10 +257,9 @@ class Globe3DService:
         norad_id: int,
         duration_minutes: int = 90,
         step_seconds: int = 60,
-        source: str = "celestrak",
     ) -> GroundTrackResponse:
         """Get ground track points for a satellite."""
-        satellites = await self._fetch_satellites(norad_ids=[norad_id], source=source)
+        satellites = await self._fetch_satellites(norad_ids=[norad_id])
         if not satellites:
             raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
 
@@ -275,10 +295,9 @@ class Globe3DService:
         observer_lat: float,
         observer_lon: float,
         observer_alt: float = 0,
-        source: str = "celestrak",
     ) -> VisibilityResponse:
         """Check satellite visibility from an observer location."""
-        satellites = await self._fetch_satellites(norad_ids=[norad_id], source=source)
+        satellites = await self._fetch_satellites(norad_ids=[norad_id])
         if not satellites:
             raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
 
@@ -301,11 +320,9 @@ class Globe3DService:
             is_visible=result["is_visible"],
         )
 
-    async def get_orbital_info(
-        self, norad_id: int, source: str = "celestrak"
-    ) -> OrbitalInfoResponse:
+    async def get_orbital_info(self, norad_id: int) -> OrbitalInfoResponse:
         """Get orbital parameters for a satellite."""
-        satellites = await self._fetch_satellites(norad_ids=[norad_id], source=source)
+        satellites = await self._fetch_satellites(norad_ids=[norad_id])
         if not satellites:
             raise NotFoundError(f"Satellite with NORAD ID {norad_id} not found")
 

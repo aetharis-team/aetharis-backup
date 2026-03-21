@@ -59,6 +59,29 @@ def _make_satellite(norad_id: int = 25544, name: str = "ISS"):
     return sat
 
 
+def _make_catalog_entry(norad_id: int = 25544, name: str = "ISS"):
+    """Create a mock SatelliteCatalog entry that converts to a Satellite via to_satellite()."""
+    entry = MagicMock()
+    entry.norad_id = norad_id
+    entry.object_name = name
+    entry.to_satellite.return_value = _make_satellite(norad_id, name)
+    return entry
+
+
+def _patch_repo(svc: Globe3DService, entries: list | None = None, *, catalog_empty: bool = False):
+    """Replace service repo with a mock returning given entries.
+
+    catalog_empty=False (default): count() returns 1000 (catalog has data, just not for this query).
+    catalog_empty=True: count() returns 0 (triggers bootstrap path).
+    """
+    mock_repo = MagicMock()
+    mock_repo.get_by_category = AsyncMock(return_value=entries or [])
+    mock_repo.get_by_norad_ids = AsyncMock(return_value=entries or [])
+    mock_repo.count = AsyncMock(return_value=0 if catalog_empty else 1000)
+    svc._repo = mock_repo
+    return mock_repo
+
+
 def _camera() -> dict:
     return {"longitude": 2.35, "latitude": 48.86, "height": 10_000_000}
 
@@ -101,14 +124,10 @@ class TestGenerateCZML:
 
     async def test_generate_czml_by_norad_ids(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
+        entries = [_make_catalog_entry()]
+        _patch_repo(svc, entries)
 
         with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ),
             patch(
                 "backend.modules.globe_3d.service.propagate_batch",
                 return_value=_make_batch_result(n_sats=1),
@@ -125,14 +144,10 @@ class TestGenerateCZML:
 
     async def test_generate_czml_by_category(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
-        sats = [_make_satellite(25544, "ISS"), _make_satellite(48274, "CSS")]
+        entries = [_make_catalog_entry(25544, "ISS"), _make_catalog_entry(48274, "CSS")]
+        _patch_repo(svc, entries)
 
         with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=sats,
-            ),
             patch(
                 "backend.modules.globe_3d.service.propagate_batch",
                 return_value=_make_batch_result(n_sats=2),
@@ -146,18 +161,54 @@ class TestGenerateCZML:
 
         assert resp.object_count == 2
 
+    async def test_generate_czml_serves_precomputed_cache(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """#308: category request with pre-computed CZML in Redis returns instantly."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        precomputed_czml = [{"id": "document"}, {"id": "sat_25544"}, {"id": "sat_48274"}]
+
+        # Prime the pre-computed cache
+        await cache.set(
+            "czml_precomputed", "stations", {"czml": precomputed_czml, "object_count": 2}, ttl=7200
+        )
+
+        resp = await svc.generate_czml(category="stations")
+
+        assert resp.object_count == 2
+        assert resp.czml == precomputed_czml
+
+    async def test_generate_czml_cache_miss_falls_through_to_db(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """#308: if pre-computed CZML cache misses, falls back to DB + propagation."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        entries = [_make_catalog_entry(25544, "ISS")]
+        _patch_repo(svc, entries)
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result(n_sats=1),
+            ),
+            patch(
+                "backend.modules.globe_3d.service.generate_czml",
+                return_value=[{"id": "document"}, {"id": "sat_25544"}],
+            ),
+        ):
+            resp = await svc.generate_czml(category="stations")
+
+        assert resp.object_count == 1
+        svc._repo.get_by_category.assert_awaited_once()
+
     async def test_generate_czml_correct_object_count(
         self, test_session: AsyncSession, cache: RedisCache
     ):
         svc = Globe3DService(db=test_session, cache=cache)
-        sats = [_make_satellite(i, f"SAT-{i}") for i in range(5)]
+        entries = [_make_catalog_entry(i, f"SAT-{i}") for i in range(5)]
+        _patch_repo(svc, entries)
 
         with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=sats,
-            ),
             patch(
                 "backend.modules.globe_3d.service.propagate_batch",
                 return_value=_make_batch_result(n_sats=5),
@@ -176,14 +227,10 @@ class TestGenerateCZML:
     ):
         """max_objects truncates the satellite list before propagation (regression #116)."""
         svc = Globe3DService(db=test_session, cache=cache)
-        sats = [_make_satellite(i, f"SAT-{i}") for i in range(10)]
+        entries = [_make_catalog_entry(i, f"SAT-{i}") for i in range(10)]
+        _patch_repo(svc, entries)
 
         with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=sats,
-            ),
             patch(
                 "backend.modules.globe_3d.service.propagate_batch",
                 return_value=_make_batch_result(n_sats=3),
@@ -197,17 +244,13 @@ class TestGenerateCZML:
 
         assert resp.object_count == 3
 
-    async def test_generate_czml_tle_not_found_skips(
+    async def test_generate_czml_empty_catalog_returns_document(
         self, test_session: AsyncSession, cache: RedisCache
     ):
         svc = Globe3DService(db=test_session, cache=cache)
+        _patch_repo(svc, [])
 
-        with patch(
-            "backend.modules.globe_3d.service.fetch_satellites",
-            new_callable=AsyncMock,
-            return_value=[],
-        ):
-            resp = await svc.generate_czml(norad_ids=[99999])
+        resp = await svc.generate_czml(norad_ids=[99999])
 
         assert resp.object_count == 0
         assert len(resp.czml) >= 1  # at least the document packet
@@ -230,64 +273,37 @@ class TestGenerateCZML:
         assert result[0]["trajectory"] == [0.0, 20.0, 10.0, 408000.0]
 
 
-class TestSourceField:
-    """#167: source field must route to the correct data source."""
+class TestFetchSatellitesFromDB:
+    """#308: _fetch_satellites reads from local PostgreSQL catalog."""
 
-    async def test_source_celestrak_uses_fetch_satellites(
+    async def test_fetch_by_category_uses_repo(self, test_session: AsyncSession, cache: RedisCache):
+        svc = Globe3DService(db=test_session, cache=cache)
+        entries = [_make_catalog_entry(25544, "ISS")]
+        mock_repo = _patch_repo(svc, entries)
+
+        result = await svc._fetch_satellites(category="stations")
+
+        assert len(result) == 1
+        assert result[0].norad_id == 25544
+        mock_repo.get_by_category.assert_awaited_once_with("stations", limit=10_000)
+
+    async def test_fetch_by_norad_ids_uses_repo(
         self, test_session: AsyncSession, cache: RedisCache
     ):
-        """source='celestrak' (default) uses fetch_satellites."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        entries = [_make_catalog_entry(25544, "ISS")]
+        mock_repo = _patch_repo(svc, entries)
+
+        result = await svc._fetch_satellites(norad_ids=[25544])
+
+        assert len(result) == 1
+        mock_repo.get_by_norad_ids.assert_awaited_once_with([25544])
+
+    async def test_fetch_empty_returns_empty(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
 
-        with patch(
-            "backend.modules.globe_3d.service.fetch_satellites",
-            new_callable=AsyncMock,
-            return_value=[],
-        ) as mock_fetch:
-            await svc._fetch_satellites(category="stations", source="celestrak")
-
-        mock_fetch.assert_awaited_once()
-
-    async def test_source_spacetrack_uses_client(
-        self, test_session: AsyncSession, cache: RedisCache
-    ):
-        """source='spacetrack' uses SpaceTrackClient."""
-        svc = Globe3DService(db=test_session, cache=cache)
-
-        mock_client = MagicMock()
-        mock_client.is_configured.return_value = True
-        mock_client.fetch_all_objects = AsyncMock(return_value=[])
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-
-        with patch(
-            "backend.modules.globe_3d.service.SpaceTrackClient",
-            return_value=mock_client,
-        ):
-            result = await svc._fetch_satellites(source="spacetrack")
-
+        result = await svc._fetch_satellites()
         assert result == []
-        mock_client.fetch_all_objects.assert_awaited_once()
-
-    async def test_source_spacetrack_not_configured_raises(
-        self, test_session: AsyncSession, cache: RedisCache
-    ):
-        """SpaceTrack not configured -> ServiceUnavailableError."""
-        svc = Globe3DService(db=test_session, cache=cache)
-
-        mock_client = MagicMock()
-        mock_client.is_configured.return_value = False
-        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_client.__aexit__ = AsyncMock(return_value=False)
-
-        with (
-            patch(
-                "backend.modules.globe_3d.service.SpaceTrackClient",
-                return_value=mock_client,
-            ),
-            pytest.raises(ServiceUnavailableError, match="SpaceTrack API not configured"),
-        ):
-            await svc._fetch_satellites(source="spacetrack")
 
 
 class TestSilentErrorHandling:
@@ -333,18 +349,11 @@ class TestSilentErrorHandling:
     ):
         """generate_czml catches propagation failure and returns empty CZML document."""
         svc = Globe3DService(db=test_session, cache=cache)
-        sats = [_make_satellite()]
+        _patch_repo(svc, [_make_catalog_entry()])
 
-        with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=sats,
-            ),
-            patch(
-                "backend.modules.globe_3d.service.propagate_batch",
-                return_value=_make_batch_result_all_failed(n_sats=1),
-            ),
+        with patch(
+            "backend.modules.globe_3d.service.propagate_batch",
+            return_value=_make_batch_result_all_failed(n_sats=1),
         ):
             resp = await svc.generate_czml(norad_ids=[25544])
 
@@ -356,34 +365,27 @@ class TestSilentErrorHandling:
 class TestGetGroundTrack:
     async def test_ground_track_returns_points(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
+        _patch_repo(svc, [_make_catalog_entry()])
 
-        with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ),
-            patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                return_value=[
-                    {
-                        "time": "2026-01-01T00:00:00",
-                        "lat": 10.0,
-                        "lon": 20.0,
-                        "alt_km": 408.0,
-                        "velocity_km_s": 7.66,
-                    },
-                    {
-                        "time": "2026-01-01T00:01:00",
-                        "lat": 10.5,
-                        "lon": 20.5,
-                        "alt_km": 408.1,
-                        "velocity_km_s": 7.66,
-                    },
-                ],
-            ),
+        with patch(
+            "backend.modules.globe_3d.service.propagate_orbit",
+            new_callable=AsyncMock,
+            return_value=[
+                {
+                    "time": "2026-01-01T00:00:00",
+                    "lat": 10.0,
+                    "lon": 20.0,
+                    "alt_km": 408.0,
+                    "velocity_km_s": 7.66,
+                },
+                {
+                    "time": "2026-01-01T00:01:00",
+                    "lat": 10.5,
+                    "lon": 20.5,
+                    "alt_km": 408.1,
+                    "velocity_km_s": 7.66,
+                },
+            ],
         ):
             resp = await svc.get_ground_track(25544)
 
@@ -391,41 +393,28 @@ class TestGetGroundTrack:
         assert len(resp.points) == 2
         assert resp.points[0].lat == 10.0
 
-    async def test_ground_track_tle_not_found(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_ground_track_not_found(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
+        _patch_repo(svc, [])
 
-        with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[],
-            ),
-            pytest.raises(Exception, match="not found"),
-        ):
+        with pytest.raises(Exception, match="not found"):
             await svc.get_ground_track(99999)
 
 
 class TestCheckVisibility:
     async def test_visibility_returns_result(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
+        _patch_repo(svc, [_make_catalog_entry()])
 
-        with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ),
-            patch(
-                "backend.modules.globe_3d.service.check_visibility",
-                new_callable=AsyncMock,
-                return_value={
-                    "altitude_deg": 45.2,
-                    "azimuth_deg": 135.6,
-                    "distance_km": 450.2,
-                    "is_visible": True,
-                },
-            ),
+        with patch(
+            "backend.modules.globe_3d.service.check_visibility",
+            new_callable=AsyncMock,
+            return_value={
+                "altitude_deg": 45.2,
+                "azimuth_deg": 135.6,
+                "distance_km": 450.2,
+                "is_visible": True,
+            },
         ):
             resp = await svc.check_satellite_visibility(
                 25544, observer_lat=48.86, observer_lon=2.35
@@ -437,19 +426,13 @@ class TestCheckVisibility:
     async def test_regression_F144_sgp4_error_raises_service_unavailable(
         self, test_session: AsyncSession, cache: RedisCache
     ):
-        """F-144: check_satellite_visibility must handle SGP4 error dict
-        instead of crashing with KeyError."""
+        """F-144: check_satellite_visibility must handle SGP4 error dict."""
         from backend.core.exceptions import ServiceUnavailableError
 
         svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
+        _patch_repo(svc, [_make_catalog_entry()])
 
         with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ),
             patch(
                 "backend.modules.globe_3d.service.check_visibility",
                 new_callable=AsyncMock,
@@ -463,27 +446,20 @@ class TestCheckVisibility:
 class TestGetOrbitalInfo:
     async def test_orbital_info_returns_params(self, test_session: AsyncSession, cache: RedisCache):
         svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
+        _patch_repo(svc, [_make_catalog_entry()])
 
-        with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ),
-            patch(
-                "backend.modules.globe_3d.service.get_orbit_info",
-                return_value={
-                    "inclination_deg": 51.64,
-                    "eccentricity": 0.0001402,
-                    "period_minutes": 92.87,
-                    "altitude_km_approx": 408.0,
-                    "orbit_type": "LEO",
-                    "raan_deg": 213.58,
-                    "arg_perigee_deg": 304.25,
-                    "mean_motion_rev_day": 15.49,
-                },
-            ),
+        with patch(
+            "backend.modules.globe_3d.service.get_orbit_info",
+            return_value={
+                "inclination_deg": 51.64,
+                "eccentricity": 0.0001402,
+                "period_minutes": 92.87,
+                "altitude_km_approx": 408.0,
+                "orbit_type": "LEO",
+                "raan_deg": 213.58,
+                "arg_perigee_deg": 304.25,
+                "mean_motion_rev_day": 15.49,
+            },
         ):
             resp = await svc.get_orbital_info(25544)
 
@@ -668,14 +644,9 @@ class TestTrackedObjectsCRUD:
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
 
         await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=25544))
-        sat = _make_satellite()
+        _patch_repo(svc, [_make_catalog_entry()])
 
         with (
-            patch(
-                "backend.modules.globe_3d.service.fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ),
             patch(
                 "backend.modules.globe_3d.service.propagate_batch",
                 return_value=_make_batch_result(n_sats=1),
@@ -811,123 +782,3 @@ class TestRegressionISSUE24C:
         assert len(page1) == 2
         assert len(page2) == 2
         assert len(all_tracked) == 5
-
-
-# -- #174: source param propagation in secondary endpoints --------------------
-
-
-class TestSourceParamPropagation:
-    """#174: source param propagated to _fetch_satellites in all endpoints."""
-
-    async def test_ground_track_propagates_source(
-        self, test_session: AsyncSession, cache: RedisCache
-    ):
-        """get_ground_track passes source to _fetch_satellites."""
-        svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
-
-        with (
-            patch.object(
-                svc,
-                "_fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ) as mock_fetch,
-            patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                return_value=[
-                    {"time": "t", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66}
-                ],
-            ),
-        ):
-            await svc.get_ground_track(25544, source="spacetrack")
-
-        mock_fetch.assert_awaited_once_with(norad_ids=[25544], source="spacetrack")
-
-    async def test_visibility_propagates_source(
-        self, test_session: AsyncSession, cache: RedisCache
-    ):
-        """check_satellite_visibility passes source to _fetch_satellites."""
-        svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
-
-        with (
-            patch.object(
-                svc,
-                "_fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ) as mock_fetch,
-            patch(
-                "backend.modules.globe_3d.service.check_visibility",
-                new_callable=AsyncMock,
-                return_value={
-                    "altitude_deg": 45.0,
-                    "azimuth_deg": 135.0,
-                    "distance_km": 450.0,
-                    "is_visible": True,
-                },
-            ),
-        ):
-            await svc.check_satellite_visibility(25544, 48.86, 2.35, source="spacetrack")
-
-        mock_fetch.assert_awaited_once_with(norad_ids=[25544], source="spacetrack")
-
-    async def test_orbital_info_propagates_source(
-        self, test_session: AsyncSession, cache: RedisCache
-    ):
-        """get_orbital_info passes source to _fetch_satellites."""
-        svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
-
-        with (
-            patch.object(
-                svc,
-                "_fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ) as mock_fetch,
-            patch(
-                "backend.modules.globe_3d.service.get_orbit_info",
-                return_value={
-                    "inclination_deg": 51.64,
-                    "eccentricity": 0.0001402,
-                    "period_minutes": 92.87,
-                    "altitude_km_approx": 408.0,
-                    "orbit_type": "LEO",
-                    "raan_deg": 213.58,
-                    "arg_perigee_deg": 304.25,
-                    "mean_motion_rev_day": 15.49,
-                },
-            ),
-        ):
-            await svc.get_orbital_info(25544, source="combined")
-
-        mock_fetch.assert_awaited_once_with(norad_ids=[25544], source="combined")
-
-    async def test_ground_track_default_source_celestrak(
-        self, test_session: AsyncSession, cache: RedisCache
-    ):
-        """get_ground_track defaults to source='celestrak'."""
-        svc = Globe3DService(db=test_session, cache=cache)
-        sat = _make_satellite()
-
-        with (
-            patch.object(
-                svc,
-                "_fetch_satellites",
-                new_callable=AsyncMock,
-                return_value=[sat],
-            ) as mock_fetch,
-            patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                return_value=[
-                    {"time": "t", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66}
-                ],
-            ),
-        ):
-            await svc.get_ground_track(25544)
-
-        mock_fetch.assert_awaited_once_with(norad_ids=[25544], source="celestrak")
