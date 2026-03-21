@@ -11,6 +11,7 @@ Use ``ensure_catalog_populated()`` for first-boot bootstrap only.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING, Literal
 
@@ -23,6 +24,9 @@ if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
+
+# Prevents concurrent bootstrap when multiple requests arrive on a cold DB.
+_bootstrap_lock = asyncio.Lock()
 
 # Mapping: Celestrak GROUP -> Space-Track query strategy.
 # None = no fallback available for this category.
@@ -193,6 +197,10 @@ async def ensure_catalog_populated(db: AsyncSession, cache: RedisCache) -> None:
 
     Fetches from CelesTrak for each known category, upserts into PostgreSQL,
     then triggers CZML pre-computation so the cache is warm for immediate use.
+
+    Uses ``_bootstrap_lock`` to prevent concurrent bootstrap from multiple callers
+    (lifespan + first requests). Double-checked: re-verifies count after acquiring
+    the lock in case another coroutine completed the bootstrap while waiting.
     """
     from backend.shared.data_sources.models import SatelliteCatalog
     from backend.shared.data_sources.satellite_repository import SatelliteRepository
@@ -203,36 +211,42 @@ async def ensure_catalog_populated(db: AsyncSession, cache: RedisCache) -> None:
     if count > 0:
         return
 
-    logger.info("Local catalog empty -- bootstrapping from external APIs")
+    async with _bootstrap_lock:
+        # Re-check after acquiring lock (another coroutine may have finished bootstrap)
+        count = await repo.count()
+        if count > 0:
+            return
 
-    total_upserted = 0
-    for category in SATELLITE_CATEGORIES:
-        try:
-            satellites = await fetch_celestrak(cache, category, limit=10_000)
-            if not satellites:
-                continue
-            entries = [
-                SatelliteCatalog.from_satellite(sat, source="celestrak", categories=[category])
-                for sat in satellites
-            ]
-            upserted = await repo.upsert_batch(entries)
-            total_upserted += upserted
-            logger.info("Bootstrap [%s]: %d satellites upserted", category, upserted)
-        except Exception as exc:
-            logger.warning("Bootstrap [%s] failed: %s", category, exc)
+        logger.info("Local catalog empty -- bootstrapping from external APIs")
 
-    if total_upserted > 0:
-        await db.commit()
-        logger.info(
-            "Bootstrap complete: %d total satellites. Starting CZML precompute.",
-            total_upserted,
-        )
-        try:
-            precomputer = CZMLPrecomputer(db, cache)
-            errors = await precomputer.precompute_all()
-            if errors:
-                logger.warning("CZML precompute had %d errors: %s", len(errors), errors)
-        except Exception as exc:
-            logger.warning("CZML precompute after bootstrap failed: %s", exc)
-    else:
-        logger.warning("Bootstrap produced 0 satellites -- all API fetches failed")
+        total_upserted = 0
+        for category in SATELLITE_CATEGORIES:
+            try:
+                satellites = await fetch_celestrak(cache, category, limit=10_000)
+                if not satellites:
+                    continue
+                entries = [
+                    SatelliteCatalog.from_satellite(sat, source="celestrak", categories=[category])
+                    for sat in satellites
+                ]
+                upserted = await repo.upsert_batch(entries)
+                total_upserted += upserted
+                logger.info("Bootstrap [%s]: %d satellites upserted", category, upserted)
+            except Exception as exc:
+                logger.warning("Bootstrap [%s] failed: %s", category, exc)
+
+        if total_upserted > 0:
+            await db.commit()
+            logger.info(
+                "Bootstrap complete: %d total satellites. Starting CZML precompute.",
+                total_upserted,
+            )
+            try:
+                precomputer = CZMLPrecomputer(db, cache)
+                errors = await precomputer.precompute_all()
+                if errors:
+                    logger.warning("CZML precompute had %d errors: %s", len(errors), errors)
+            except Exception as exc:
+                logger.warning("CZML precompute after bootstrap failed: %s", exc)
+        else:
+            logger.warning("Bootstrap produced 0 satellites -- all API fetches failed")
