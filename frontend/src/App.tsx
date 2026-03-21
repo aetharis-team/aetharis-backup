@@ -15,6 +15,9 @@ const DiscoveryEnginePage = lazy(() => import("@/modules/discovery-engine/Discov
 const LaunchRiskPage = lazy(() => import("@/modules/launch-risk/LaunchRiskPage"));
 const Globe3DPage = lazy(() => import("@/modules/globe-3d/Globe3DPage"));
 
+const FormulasPage = lazy(() => import("@/modules/formulas/FormulasPage"));
+const OverridesPage = lazy(() => import("@/core/settings/OverridesPage"));
+
 const HomePage = lazy(() => import("@/core/home/HomePage"));
 const AdminPage = lazy(() => import("@/core/admin/AdminPage"));
 const SettingsPage = lazy(() => import("@/core/settings/SettingsPage"));
@@ -86,6 +89,8 @@ export default function App() {
               </PremiumRoute>
             }
           />
+          <Route path="/modules/formulas" element={<AdminRoute><ErrorBoundary><Suspense fallback={null}><FormulasPage /></Suspense></ErrorBoundary></AdminRoute>} />
+          <Route path="/settings/overrides" element={<ErrorBoundary><Suspense fallback={null}><OverridesPage /></Suspense></ErrorBoundary>} />
           <Route
             path="/settings"
             element={

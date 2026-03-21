@@ -4,7 +4,7 @@ import ParameterSlider from "./ParameterSlider";
 
 describe("ParameterSlider", () => {
   const defaultProps = {
-    name: "c0",
+    label: "c0",
     value: 0.22,
     defaultValue: 0.22,
     min: 0,
@@ -15,7 +15,7 @@ describe("ParameterSlider", () => {
     onChange: vi.fn(),
   };
 
-  it("renders parameter name and value", () => {
+  it("renders parameter label and value", () => {
     render(<ParameterSlider {...defaultProps} />);
     expect(screen.getByText("c0")).toBeInTheDocument();
     expect(screen.getByText("0.22")).toBeInTheDocument();
@@ -55,9 +55,9 @@ describe("ParameterSlider", () => {
     expect(onChange).toHaveBeenCalledWith(0.22);
   });
 
-  it("applies color to the parameter name", () => {
+  it("applies color to the parameter label", () => {
     render(<ParameterSlider {...defaultProps} />);
-    const nameEl = screen.getByText("c0");
-    expect(nameEl.style.color).toBe("rgb(33, 150, 243)");
+    const labelEl = screen.getByText("c0");
+    expect(labelEl.style.color).toBe("rgb(33, 150, 243)");
   });
 });
