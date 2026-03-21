@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Badge, Card } from "@/shared/components";
-import type { OptimalWindow } from "../types";
+import type { OptimalWindowSchema } from "@/api/types";
 
 interface WindowsTabProps {
-  windows: OptimalWindow[];
+  windows: OptimalWindowSchema[];
 }
 
 const recVariant: Record<string, "success" | "info" | "warning" | "danger"> = {
@@ -37,7 +37,7 @@ export default function WindowsTab({ windows }: WindowsTabProps) {
   }
 
   // Group by day_label
-  const groups = new Map<string, OptimalWindow[]>();
+  const groups = new Map<string, OptimalWindowSchema[]>();
   for (const w of windows) {
     const existing = groups.get(w.day_label) ?? [];
     existing.push(w);

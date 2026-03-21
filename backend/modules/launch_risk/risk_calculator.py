@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from backend.modules.launch_risk.schemas import DensityAnalysisSchema, OptimalWindowSchema
+
 if TYPE_CHECKING:
     from backend.shared.formula_provider import FormulaProvider
 
@@ -93,15 +95,17 @@ def get_risk_level(score: float, formulas: FormulaProvider | None = None) -> str
 # -- Orbital density ----------------------------------------------------------
 
 
-_EMPTY_DENSITY_RESULT: dict[str, Any] = {
-    "total_objects": 0,
-    "debris_count": 0,
-    "satellite_count": 0,
-    "rocket_body_count": 0,
-    "density_per_1000km3": 0,
-    "risk_level": "unknown",
-    "data_available": False,
-}
+def _empty_density_result() -> DensityAnalysisSchema:
+    """Return a DensityAnalysisSchema for the empty/unavailable case."""
+    return DensityAnalysisSchema(
+        total_objects=0,
+        debris_count=0,
+        satellite_count=0,
+        rocket_body_count=0,
+        density_per_1000km3=0,
+        risk_level="unknown",
+        data_available=False,
+    )
 
 
 def _classify_density_risk(density: float) -> str:
@@ -125,10 +129,10 @@ def _count_object_types(objects: list[dict[str, Any]]) -> tuple[int, int, int]:
 
 def calculate_orbital_density(
     objects: list[dict[str, Any]], alt_min: float, alt_max: float
-) -> dict[str, Any]:
+) -> DensityAnalysisSchema:
     """Calculate debris/satellite density in target orbital shell."""
     if not objects:
-        return dict(_EMPTY_DENSITY_RESULT)
+        return _empty_density_result()
 
     debris_count, rocket_count, payload_count = _count_object_types(objects)
 
@@ -138,17 +142,17 @@ def calculate_orbital_density(
 
     density = (len(objects) / volume) * 1000 if volume > 0 else 0
 
-    return {
-        "total_objects": len(objects),
-        "debris_count": debris_count,
-        "rocket_body_count": rocket_count,
-        "satellite_count": payload_count,
-        "altitude_band": f"{alt_min}-{alt_max} km",
-        "shell_volume_km3": round(volume, 0),
-        "density_per_1000km3": round(density, 6),
-        "risk_level": _classify_density_risk(density),
-        "data_available": True,
-    }
+    return DensityAnalysisSchema(
+        total_objects=len(objects),
+        debris_count=debris_count,
+        rocket_body_count=rocket_count,
+        satellite_count=payload_count,
+        altitude_band=f"{alt_min}-{alt_max} km",
+        shell_volume_km3=round(volume, 0),
+        density_per_1000km3=round(density, 6),
+        risk_level=_classify_density_risk(density),
+        data_available=True,
+    )
 
 
 # -- Trajectory ---------------------------------------------------------------
@@ -308,7 +312,7 @@ def calculate_collision_probability(
 
 
 def calculate_risk_factors(
-    density_analysis: dict[str, Any],
+    density_analysis: DensityAnalysisSchema,
     collision_prob: float,
     close_approaches: list[dict[str, Any]],
     launch_hour: int,
@@ -318,7 +322,7 @@ def calculate_risk_factors(
     factors = RiskFactors()
 
     # 1. Debris density (0-25)
-    density = density_analysis.get("density_per_1000km3", 0)
+    density = density_analysis.density_per_1000km3
     dd_k = _fc(formulas, "launch_risk.debris_density_scale", "k", 2500)
     dd_max = _fc(formulas, "launch_risk.debris_density_scale", "max_score", 25)
     factors.debris_density = min(density * dd_k, dd_max)
@@ -341,7 +345,7 @@ def calculate_risk_factors(
     oc_div = _fc(formulas, "launch_risk.orbital_congestion_scale", "divisor", 10)
     oc_div = max(oc_div, 1)
     oc_max = _fc(formulas, "launch_risk.orbital_congestion_scale", "max_score", 15)
-    total_objects = density_analysis.get("total_objects", 0)
+    total_objects = density_analysis.total_objects
     factors.orbital_congestion = min(total_objects / oc_div, oc_max)
 
     # 5. Temporal factor (0-10) -- heuristic
@@ -396,9 +400,9 @@ def _collision_rec(rf: RiskFactors) -> dict[str, Any]:
     }
 
 
-def _high_debris_rec(density_analysis: dict[str, Any]) -> dict[str, Any]:
+def _high_debris_rec(density_analysis: DensityAnalysisSchema) -> dict[str, Any]:
     """Avoidance recommendation for high debris population."""
-    debris_count = density_analysis.get("debris_count", 0)
+    debris_count = density_analysis.debris_count
     return {
         "key": "highDebris",
         "text": "High debris population in target orbit - consider collision avoidance maneuver capability",
@@ -411,7 +415,7 @@ def _high_debris_rec(density_analysis: dict[str, Any]) -> dict[str, Any]:
 
 def check_threshold_recommendations(
     risk_factors: RiskFactors,
-    density_analysis: dict[str, Any],
+    density_analysis: DensityAnalysisSchema,
     close_approaches: list[dict[str, Any]],
     formulas: FormulaProvider | None,
 ) -> list[dict[str, Any]]:
@@ -429,7 +433,7 @@ def check_threshold_recommendations(
         recs.append(_conjunction_rec(close_approaches))
     if risk_factors.collision_probability > coll_t:
         recs.append(_collision_rec(risk_factors))
-    if density_analysis.get("debris_count", 0) > count_t:
+    if density_analysis.debris_count > count_t:
         recs.append(_high_debris_rec(density_analysis))
 
     return recs
@@ -477,7 +481,7 @@ def get_risk_level_recommendation(
 
 def generate_recommendations(
     risk_factors: RiskFactors,
-    density_analysis: dict[str, Any],
+    density_analysis: DensityAnalysisSchema,
     close_approaches: list[dict[str, Any]],
     overall_score: float,
     formulas: FormulaProvider | None = None,
@@ -498,11 +502,11 @@ def generate_optimal_windows(
     overall_risk: float,
     hours_ahead: int = 72,
     interval_hours: int = 4,
-) -> list[dict[str, Any]]:
+) -> list[OptimalWindowSchema]:
     """Generate suggested launch windows over 72h."""
     base_dt = datetime.now(UTC).replace(hour=base_hour, minute=0, second=0, microsecond=0)
     num_windows = hours_ahead // interval_hours
-    windows: list[dict[str, Any]] = []
+    raw_windows: list[dict[str, Any]] = []
 
     for i in range(num_windows):
         window_dt = base_dt + timedelta(hours=i * interval_hours)
@@ -517,7 +521,7 @@ def generate_optimal_windows(
         rec = categorize_window_risk(window_risk, overall_risk)
         label = format_day_label(day_offset)
 
-        windows.append(
+        raw_windows.append(
             {
                 "window_datetime": window_dt.isoformat(),
                 "window_hour_utc": window_hour,
@@ -530,12 +534,12 @@ def generate_optimal_windows(
             }
         )
 
-    windows.sort(key=lambda x: x["risk_score"])
-    for i, window in enumerate(windows):
+    raw_windows.sort(key=lambda x: x["risk_score"])
+    for i, window in enumerate(raw_windows):
         window["is_best"] = i < 3
         window["rank"] = i + 1 if i < 3 else None
 
-    return windows
+    return [OptimalWindowSchema(**w) for w in raw_windows]
 
 
 def categorize_window_risk(window_risk: float, overall_risk: float) -> str:
@@ -637,6 +641,6 @@ def assess_launch_risk(
         "risk_factors": risk_factors.to_dict(),
         "high_risk_objects": close_approaches[:10],
         "recommendations": recommendations,
-        "optimal_windows": optimal_windows,
-        "density_analysis": density_analysis,
+        "optimal_windows": [w.model_dump() for w in optimal_windows],
+        "density_analysis": density_analysis.model_dump(),
     }

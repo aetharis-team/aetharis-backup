@@ -62,7 +62,7 @@ class TestCatalogConfig:
     def test_catalog_info_matches_catalogs(self):
         for key in ["gaia", "2mass", "sdss", "allwise"]:
             assert key in CATALOG_INFO
-            assert "name" in CATALOG_INFO[key]
+            assert hasattr(CATALOG_INFO[key], "name")
 
     def test_get_available_catalogs(self):
         assert get_available_catalogs() is CATALOG_INFO

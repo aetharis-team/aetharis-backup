@@ -42,6 +42,10 @@ export type HighRiskObject = components["schemas"]["HighRiskObjectSchema"];
 export type LaunchSite = components["schemas"]["LaunchSiteSchema"];
 export type TargetOrbit = components["schemas"]["TargetOrbitSchema"];
 export type Recommendation = components["schemas"]["RecommendationSchema"];
+export type OptimalWindowSchema = components["schemas"]["OptimalWindowSchema"];
+export type DensityAnalysisSchema = components["schemas"]["DensityAnalysisSchema"];
+export type CelestrakStatusSchema = components["schemas"]["CelestrakStatusSchema"];
+export type SpaceTrackStatusSchema = components["schemas"]["SpaceTrackStatusSchema"];
 export type RiskAssessmentResponse = components["schemas"]["RiskAssessmentResponse"];
 export type LaunchSitesResponse = components["schemas"]["LaunchSitesResponse"];
 export type TargetOrbitsResponse = components["schemas"]["TargetOrbitsResponse"];
@@ -67,6 +71,7 @@ export type InterpretQueryResponse = components["schemas"]["InterpretQueryRespon
 export type SEDMagnitude = components["schemas"]["SEDMagnitude"];
 export type SEDRequest = components["schemas"]["SEDRequest"];
 export type SEDResponse = components["schemas"]["SEDResponse"];
+export type CatalogInfoSchema = components["schemas"]["CatalogInfoSchema"];
 export type CatalogsResponse = components["schemas"]["CatalogsResponse"];
 
 // ---------------------------------------------------------------------------

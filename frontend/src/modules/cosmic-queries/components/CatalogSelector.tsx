@@ -1,7 +1,7 @@
-import type { CatalogInfo } from "../types";
+import type { CatalogInfoSchema } from "@/api/types";
 
 interface CatalogSelectorProps {
-  catalogs: Record<string, CatalogInfo>;
+  catalogs: Record<string, CatalogInfoSchema>;
   selected: string[];
   onSelectionChange: (selected: string[]) => void;
 }

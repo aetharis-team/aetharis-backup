@@ -4,7 +4,9 @@ import pytest
 from pydantic import ValidationError
 
 from backend.modules.launch_risk.schemas import (
+    CelestrakStatusSchema,
     DataSourcesStatusResponse,
+    DensityAnalysisSchema,
     HighRiskObjectSchema,
     LaunchSiteSchema,
     LaunchSitesResponse,
@@ -12,6 +14,7 @@ from backend.modules.launch_risk.schemas import (
     RiskAssessmentRequest,
     RiskAssessmentResponse,
     RiskFactorsSchema,
+    SpaceTrackStatusSchema,
     TargetOrbitSchema,
     TargetOrbitsResponse,
 )
@@ -105,7 +108,15 @@ class TestRiskAssessmentResponse:
                 }
             ],
             optimal_windows=[],
-            density_analysis={"total_objects": 120, "density": 0.04},
+            density_analysis=DensityAnalysisSchema(
+                total_objects=120,
+                debris_count=0,
+                rocket_body_count=0,
+                satellite_count=0,
+                density_per_1000km3=0.04,
+                risk_level="low",
+                data_available=True,
+            ),
         )
         assert resp.risk_level == "Medium"
         assert resp.overall_score == 35.0
@@ -195,11 +206,11 @@ class TestDataSourcesStatusResponse:
 
     def test_valid_response(self):
         resp = DataSourcesStatusResponse(
-            celestrak={"available": True, "categories": 5},
-            spacetrack={"available": False, "reason": "Not configured"},
+            celestrak=CelestrakStatusSchema(available=True, categories=5),
+            spacetrack=SpaceTrackStatusSchema(available=False),
         )
-        assert resp.celestrak["available"] is True
-        assert resp.spacetrack["available"] is False
+        assert resp.celestrak.available is True
+        assert resp.spacetrack.available is False
 
 
 class TestHighRiskObjectSchema:

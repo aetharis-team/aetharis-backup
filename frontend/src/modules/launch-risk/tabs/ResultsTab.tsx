@@ -4,7 +4,6 @@ import RiskFactorsCard from "../components/RiskFactorsCard";
 import HighRiskObjectsTable from "../components/HighRiskObjectsTable";
 import DensityAnalysisCard from "../components/DensityAnalysisCard";
 import type { RiskAssessmentResponse, Recommendation } from "@/api/types";
-import type { DensityAnalysis } from "../types";
 
 interface ResultsTabProps {
   result: RiskAssessmentResponse | null;
@@ -94,7 +93,7 @@ export default function ResultsTab({ result }: ResultsTabProps) {
         <HighRiskObjectsTable objects={result.high_risk_objects} />
       </div>
 
-      <DensityAnalysisCard density={result.density_analysis as unknown as DensityAnalysis} />
+      <DensityAnalysisCard density={result.density_analysis} />
 
       {result.recommendations.length > 0 && (
         <div>

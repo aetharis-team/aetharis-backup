@@ -127,7 +127,7 @@ class TestListCatalogs:
     async def test_catalog_has_name_field(self, service: CatalogService):
         catalogs = await service.list_catalogs()
         for cat_info in catalogs.values():
-            assert "name" in cat_info
+            assert hasattr(cat_info, "name")
 
 
 # -- Object resolution ------------------------------------------------------

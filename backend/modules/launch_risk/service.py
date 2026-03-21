@@ -243,7 +243,7 @@ class RiskService:
     async def get_spacetrack_objects(self, *, limit: int = 200) -> dict[str, Any]:
         return await self._orbital.get_spacetrack_objects(limit=limit)
 
-    def get_data_sources_status(self) -> dict[str, dict[str, Any]]:
+    def get_data_sources_status(self) -> dict[str, Any]:
         return self._orbital.get_data_sources_status()
 
     # -- Formula loading ------------------------------------------------------

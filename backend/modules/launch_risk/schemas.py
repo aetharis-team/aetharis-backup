@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # -- Request schemas ----------------------------------------------------------
 
@@ -81,6 +81,50 @@ class TargetOrbitSchema(BaseModel):
     requires_equatorial: bool = False
 
 
+class OptimalWindowSchema(BaseModel):
+    """A single suggested launch window."""
+
+    window_datetime: str
+    window_hour_utc: int
+    day_offset: int
+    day_label: str
+    hours_from_now: int
+    risk_score: float
+    risk_level: str
+    recommendation: str
+    is_best: bool
+    rank: int | None
+
+
+class DensityAnalysisSchema(BaseModel):
+    """Orbital debris/satellite density analysis for a target shell."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    total_objects: int
+    debris_count: int
+    rocket_body_count: int
+    satellite_count: int
+    altitude_band: str | None = None
+    shell_volume_km3: float | None = None
+    density_per_1000km3: float
+    risk_level: str
+    data_available: bool
+
+
+class CelestrakStatusSchema(BaseModel):
+    """Celestrak data source status."""
+
+    available: bool
+    categories: int
+
+
+class SpaceTrackStatusSchema(BaseModel):
+    """SpaceTrack data source status."""
+
+    available: bool
+
+
 # -- Response schemas ---------------------------------------------------------
 
 
@@ -95,8 +139,8 @@ class RiskAssessmentResponse(BaseModel):
     risk_factors: RiskFactorsSchema
     high_risk_objects: list[HighRiskObjectSchema]
     recommendations: list[RecommendationSchema]
-    optimal_windows: list[dict[str, Any]]
-    density_analysis: dict[str, Any]
+    optimal_windows: list[OptimalWindowSchema]
+    density_analysis: DensityAnalysisSchema
     data_warnings: list[str] = Field(default_factory=list)
 
 
@@ -126,8 +170,8 @@ class OrbitalDataResponse(BaseModel):
 class DataSourcesStatusResponse(BaseModel):
     """Status of data sources (Celestrak, SpaceTrack)."""
 
-    celestrak: dict[str, Any]
-    spacetrack: dict[str, Any]
+    celestrak: CelestrakStatusSchema
+    spacetrack: SpaceTrackStatusSchema
 
 
 class TLECategoriesResponse(BaseModel):

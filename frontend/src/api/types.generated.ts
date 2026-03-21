@@ -1662,13 +1662,8 @@ export interface components {
             /** Recommendations */
             recommendations: components["schemas"]["RecommendationSchema"][];
             /** Optimal Windows */
-            optimal_windows: {
-                [key: string]: unknown;
-            }[];
-            /** Density Analysis */
-            density_analysis: {
-                [key: string]: unknown;
-            };
+            optimal_windows: components["schemas"]["OptimalWindowSchema"][];
+            density_analysis: components["schemas"]["DensityAnalysisSchema"];
             /** Data Warnings */
             data_warnings?: string[];
             /** Id */
@@ -1826,16 +1821,40 @@ export interface components {
             height: number;
         };
         /**
+         * CatalogInfoSchema
+         * @description Metadata for a single astronomical catalog.
+         */
+        CatalogInfoSchema: {
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Bands */
+            bands: string[];
+            /** Wavelength */
+            wavelength: string;
+            /** Coverage */
+            coverage: string;
+        };
+        /**
          * CatalogsResponse
          * @description Response listing available catalogs.
          */
         CatalogsResponse: {
             /** Catalogs */
             catalogs: {
-                [key: string]: {
-                    [key: string]: unknown;
-                };
+                [key: string]: components["schemas"]["CatalogInfoSchema"];
             };
+        };
+        /**
+         * CelestrakStatusSchema
+         * @description Celestrak data source status.
+         */
+        CelestrakStatusSchema: {
+            /** Available */
+            available: boolean;
+            /** Categories */
+            categories: number;
         };
         /**
          * ClientError
@@ -1882,14 +1901,8 @@ export interface components {
          * @description Status of data sources (Celestrak, SpaceTrack).
          */
         DataSourcesStatusResponse: {
-            /** Celestrak */
-            celestrak: {
-                [key: string]: unknown;
-            };
-            /** Spacetrack */
-            spacetrack: {
-                [key: string]: unknown;
-            };
+            celestrak: components["schemas"]["CelestrakStatusSchema"];
+            spacetrack: components["schemas"]["SpaceTrackStatusSchema"];
         };
         /**
          * DeletionResponse
@@ -1903,6 +1916,30 @@ export interface components {
              * @default 48
              */
             grace_period_hours: number;
+        };
+        /**
+         * DensityAnalysisSchema
+         * @description Orbital debris/satellite density analysis for a target shell.
+         */
+        DensityAnalysisSchema: {
+            /** Total Objects */
+            total_objects: number;
+            /** Debris Count */
+            debris_count: number;
+            /** Rocket Body Count */
+            rocket_body_count: number;
+            /** Satellite Count */
+            satellite_count: number;
+            /** Altitude Band */
+            altitude_band?: string | null;
+            /** Shell Volume Km3 */
+            shell_volume_km3?: number | null;
+            /** Density Per 1000Km3 */
+            density_per_1000km3: number;
+            /** Risk Level */
+            risk_level: string;
+            /** Data Available */
+            data_available: boolean;
         };
         /**
          * DiscoveryRuleCreate
@@ -2484,6 +2521,32 @@ export interface components {
             error?: string | null;
         };
         /**
+         * OptimalWindowSchema
+         * @description A single suggested launch window.
+         */
+        OptimalWindowSchema: {
+            /** Window Datetime */
+            window_datetime: string;
+            /** Window Hour Utc */
+            window_hour_utc: number;
+            /** Day Offset */
+            day_offset: number;
+            /** Day Label */
+            day_label: string;
+            /** Hours From Now */
+            hours_from_now: number;
+            /** Risk Score */
+            risk_score: number;
+            /** Risk Level */
+            risk_level: string;
+            /** Recommendation */
+            recommendation: string;
+            /** Is Best */
+            is_best: boolean;
+            /** Rank */
+            rank: number | null;
+        };
+        /**
          * POIListResponse
          * @description Paginated list of POIs.
          */
@@ -2755,13 +2818,8 @@ export interface components {
             /** Recommendations */
             recommendations: components["schemas"]["RecommendationSchema"][];
             /** Optimal Windows */
-            optimal_windows: {
-                [key: string]: unknown;
-            }[];
-            /** Density Analysis */
-            density_analysis: {
-                [key: string]: unknown;
-            };
+            optimal_windows: components["schemas"]["OptimalWindowSchema"][];
+            density_analysis: components["schemas"]["DensityAnalysisSchema"];
             /** Data Warnings */
             data_warnings?: string[];
         };
@@ -3033,6 +3091,14 @@ export interface components {
          * @description SpaceTrack API availability status.
          */
         SpaceTrackStatusResponse: {
+            /** Available */
+            available: boolean;
+        };
+        /**
+         * SpaceTrackStatusSchema
+         * @description SpaceTrack data source status.
+         */
+        SpaceTrackStatusSchema: {
             /** Available */
             available: boolean;
         };

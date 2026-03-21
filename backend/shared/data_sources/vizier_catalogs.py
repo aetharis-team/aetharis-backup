@@ -9,9 +9,21 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
+from pydantic import BaseModel
 
 if TYPE_CHECKING:
     import pandas as pd
+
+
+class CatalogInfoSchema(BaseModel):
+    """Metadata for a single astronomical catalog."""
+
+    name: str
+    description: str
+    bands: list[str]
+    wavelength: str
+    coverage: str
+
 
 # -- Catalog identifiers (key -> VizieR catalog ID) ---------------------------
 
@@ -29,74 +41,74 @@ CATALOGS = {
 
 # -- Catalog metadata (for UI / documentation) --------------------------------
 
-CATALOG_INFO: dict[str, dict[str, Any]] = {
-    "gaia": {
-        "name": "Gaia DR3",
-        "description": "ESA Gaia - positions, parallaxes, proper motions, photometry",
-        "bands": ["G", "BP", "RP"],
-        "wavelength": "optical",
-        "coverage": "all-sky",
-    },
-    "2mass": {
-        "name": "2MASS",
-        "description": "Two Micron All Sky Survey - near-infrared photometry",
-        "bands": ["J", "H", "K"],
-        "wavelength": "near-infrared (1.2-2.2 um)",
-        "coverage": "all-sky",
-    },
-    "sdss": {
-        "name": "SDSS DR16",
-        "description": "Sloan Digital Sky Survey - optical photometry",
-        "bands": ["u", "g", "r", "i", "z"],
-        "wavelength": "optical",
-        "coverage": "northern sky (14,555 sq deg)",
-    },
-    "allwise": {
-        "name": "AllWISE",
-        "description": "Wide-field Infrared Survey Explorer - mid-infrared",
-        "bands": ["W1", "W2", "W3", "W4"],
-        "wavelength": "mid-infrared (3.4-22 um)",
-        "coverage": "all-sky",
-    },
-    "panstarrs": {
-        "name": "Pan-STARRS DR1",
-        "description": "Panoramic Survey Telescope - optical photometry",
-        "bands": ["g", "r", "i", "z", "y"],
-        "wavelength": "optical",
-        "coverage": "dec > -30 deg",
-    },
-    "hipparcos": {
-        "name": "Hipparcos",
-        "description": "ESA Hipparcos - high precision astrometry for bright stars",
-        "bands": ["Hp", "BT", "VT"],
-        "wavelength": "optical",
-        "coverage": "all-sky (bright stars)",
-    },
-    "apass": {
-        "name": "APASS DR9",
-        "description": "AAVSO Photometric All-Sky Survey",
-        "bands": ["B", "V", "g", "r", "i"],
-        "wavelength": "optical",
-        "coverage": "all-sky",
-    },
-    "galex": {
-        "name": "GALEX AIS",
-        "description": "Galaxy Evolution Explorer - UV photometry",
-        "bands": ["FUV", "NUV"],
-        "wavelength": "ultraviolet",
-        "coverage": "all-sky",
-    },
-    "rosat": {
-        "name": "ROSAT",
-        "description": "ROSAT All-Sky Survey - X-ray sources",
-        "bands": ["X-ray"],
-        "wavelength": "X-ray",
-        "coverage": "all-sky",
-    },
+CATALOG_INFO: dict[str, CatalogInfoSchema] = {
+    "gaia": CatalogInfoSchema(
+        name="Gaia DR3",
+        description="ESA Gaia - positions, parallaxes, proper motions, photometry",
+        bands=["G", "BP", "RP"],
+        wavelength="optical",
+        coverage="all-sky",
+    ),
+    "2mass": CatalogInfoSchema(
+        name="2MASS",
+        description="Two Micron All Sky Survey - near-infrared photometry",
+        bands=["J", "H", "K"],
+        wavelength="near-infrared (1.2-2.2 um)",
+        coverage="all-sky",
+    ),
+    "sdss": CatalogInfoSchema(
+        name="SDSS DR16",
+        description="Sloan Digital Sky Survey - optical photometry",
+        bands=["u", "g", "r", "i", "z"],
+        wavelength="optical",
+        coverage="northern sky (14,555 sq deg)",
+    ),
+    "allwise": CatalogInfoSchema(
+        name="AllWISE",
+        description="Wide-field Infrared Survey Explorer - mid-infrared",
+        bands=["W1", "W2", "W3", "W4"],
+        wavelength="mid-infrared (3.4-22 um)",
+        coverage="all-sky",
+    ),
+    "panstarrs": CatalogInfoSchema(
+        name="Pan-STARRS DR1",
+        description="Panoramic Survey Telescope - optical photometry",
+        bands=["g", "r", "i", "z", "y"],
+        wavelength="optical",
+        coverage="dec > -30 deg",
+    ),
+    "hipparcos": CatalogInfoSchema(
+        name="Hipparcos",
+        description="ESA Hipparcos - high precision astrometry for bright stars",
+        bands=["Hp", "BT", "VT"],
+        wavelength="optical",
+        coverage="all-sky (bright stars)",
+    ),
+    "apass": CatalogInfoSchema(
+        name="APASS DR9",
+        description="AAVSO Photometric All-Sky Survey",
+        bands=["B", "V", "g", "r", "i"],
+        wavelength="optical",
+        coverage="all-sky",
+    ),
+    "galex": CatalogInfoSchema(
+        name="GALEX AIS",
+        description="Galaxy Evolution Explorer - UV photometry",
+        bands=["FUV", "NUV"],
+        wavelength="ultraviolet",
+        coverage="all-sky",
+    ),
+    "rosat": CatalogInfoSchema(
+        name="ROSAT",
+        description="ROSAT All-Sky Survey - X-ray sources",
+        bands=["X-ray"],
+        wavelength="X-ray",
+        coverage="all-sky",
+    ),
 }
 
 
-def get_available_catalogs() -> dict[str, dict[str, Any]]:
+def get_available_catalogs() -> dict[str, CatalogInfoSchema]:
     """Return catalog metadata."""
     return CATALOG_INFO
 
