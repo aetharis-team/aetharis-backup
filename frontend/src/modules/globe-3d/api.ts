@@ -4,6 +4,7 @@ import type {
   CZMLGenerateRequest,
   CZMLResponse,
   OrbitalInfoResponse,
+  GroundTrackResponse,
   TrackedObjectCreate,
   TrackedObjectUpdate,
   TrackedObjectResponse,
@@ -20,6 +21,8 @@ export const globe3dKeys = {
   tracked: () => [...globe3dKeys.all, "tracked"] as const,
   orbitalInfo: (noradId: number) =>
     [...globe3dKeys.all, "orbital-info", noradId] as const,
+  groundTrack: (noradId: number, durationMinutes: number, stepSeconds: number) =>
+    [...globe3dKeys.all, "ground-track", noradId, durationMinutes, stepSeconds] as const,
 };
 
 const BASE = "/modules/globe-3d";
@@ -58,6 +61,26 @@ export function useOrbitalInfo(noradId: number, enabled = true) {
       return data;
     },
     enabled,
+  });
+}
+
+export function useGroundTrack(
+  noradId: number,
+  durationMinutes = 90,
+  stepSeconds = 60,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: globe3dKeys.groundTrack(noradId, durationMinutes, stepSeconds),
+    queryFn: async () => {
+      const { data } = await apiClient.get<GroundTrackResponse>(
+        `${BASE}/ground-track/${noradId}`,
+        { params: { duration_minutes: durationMinutes, step_seconds: stepSeconds } },
+      );
+      return data;
+    },
+    enabled,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

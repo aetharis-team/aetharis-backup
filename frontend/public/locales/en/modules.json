@@ -516,7 +516,14 @@
       "raan": "RAAN",
       "argPerigee": "Arg. Perigee",
       "meanMotion": "Mean Motion",
-      "revDay": "rev/day"
+      "revDay": "rev/day",
+      "groundTrack": "Ground Track",
+      "groundTrack3D": "3D Track",
+      "groundTrackDuration": "Duration",
+      "groundTrackStep": "Resolution",
+      "groundTrackDurationUnit": "min",
+      "groundTrackStepUnit": "sec",
+      "groundTrackLoading": "Computing track..."
     }
   }
 }

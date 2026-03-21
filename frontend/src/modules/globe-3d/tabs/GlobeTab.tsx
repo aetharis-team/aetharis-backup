@@ -6,8 +6,8 @@ import { Button } from "@/shared/components";
 import CesiumGlobe from "../components/CesiumGlobe";
 import CategorySelector from "../components/CategorySelector";
 import OrbitalInfoPanel from "../components/OrbitalInfoPanel";
-import { useGenerateCZML, useTrackedCZML, useOrbitalInfo } from "../api";
-import type { CameraPosition } from "../types";
+import { useGenerateCZML, useTrackedCZML, useOrbitalInfo, useGroundTrack } from "../api";
+import type { CameraPosition, GroundTrackSettings } from "../types";
 
 interface GlobeTabProps {
   czmlData: Record<string, unknown>[] | null;
@@ -53,10 +53,22 @@ export default function GlobeTab({
   const [searchQuery, setSearchQuery] = useState("");
   const [showOrbits, setShowOrbits] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
+  const [groundTrackSettings, setGroundTrackSettings] = useState<GroundTrackSettings>({
+    showGroundTrack: false,
+    show3DTrack: false,
+    durationMinutes: 90,
+    stepSeconds: 60,
+  });
 
   const generateCZML = useGenerateCZML();
   const trackedCZML = useTrackedCZML();
   const orbitalInfo = useOrbitalInfo(selectedNoradId ?? 0, !!selectedNoradId);
+  const groundTrack = useGroundTrack(
+    selectedNoradId ?? 0,
+    groundTrackSettings.durationMinutes,
+    groundTrackSettings.stepSeconds,
+    !!selectedNoradId && (groundTrackSettings.showGroundTrack || groundTrackSettings.show3DTrack),
+  );
 
   const buildRequest = useCallback((cat: string) => {
     const req: Record<string, unknown> = {
@@ -138,6 +150,9 @@ export default function GlobeTab({
           showOrbits={showOrbits}
           showLabels={showLabels}
           flyToVersion={flyToVersion}
+          groundTrackData={groundTrack.data}
+          showGroundTrack={groundTrackSettings.showGroundTrack}
+          show3DTrack={groundTrackSettings.show3DTrack}
         />
         <button
           onClick={() => setShowPanel((p) => !p)}
@@ -300,6 +315,9 @@ export default function GlobeTab({
         <OrbitalInfoPanel
           data={orbitalInfo.data}
           isLoading={orbitalInfo.isLoading && !!selectedNoradId}
+          groundTrackSettings={selectedNoradId ? groundTrackSettings : undefined}
+          onGroundTrackSettingsChange={selectedNoradId ? setGroundTrackSettings : undefined}
+          groundTrackLoading={groundTrack.isLoading}
         />
       </div>
       </motion.div>

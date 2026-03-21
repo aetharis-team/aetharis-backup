@@ -516,7 +516,14 @@
       "raan": "RAAN",
       "argPerigee": "Arg. Perigee",
       "meanMotion": "Mouvement moyen",
-      "revDay": "rev/jour"
+      "revDay": "rev/jour",
+      "groundTrack": "Trace au sol",
+      "groundTrack3D": "Trace 3D",
+      "groundTrackDuration": "Duree",
+      "groundTrackStep": "Resolution",
+      "groundTrackDurationUnit": "min",
+      "groundTrackStepUnit": "sec",
+      "groundTrackLoading": "Calcul de la trace..."
     }
   }
 }

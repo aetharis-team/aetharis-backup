@@ -99,3 +99,23 @@ export interface SavedViewResponse {
   created_at: string;
   updated_at: string | null;
 }
+
+export interface GroundTrackPoint {
+  lat: number;
+  lon: number;
+  alt_km: number;
+  time: string;
+}
+
+export interface GroundTrackResponse {
+  norad_id: number;
+  points: GroundTrackPoint[];
+  duration_minutes: number;
+}
+
+export interface GroundTrackSettings {
+  showGroundTrack: boolean;
+  show3DTrack: boolean;
+  durationMinutes: number;
+  stepSeconds: number;
+}

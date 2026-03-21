@@ -10,12 +10,24 @@ vi.mock("resium", () => ({
     <div data-testid="cesium-viewer">{children}</div>
   ),
   CzmlDataSource: () => <div data-testid="czml-datasource" />,
+  Entity: ({ children, id }: { children?: React.ReactNode; id?: string }) => (
+    <div data-testid={`entity-${id ?? "unnamed"}`}>{children}</div>
+  ),
+  PolylineGraphics: () => <div data-testid="polyline-graphics" />,
 }));
 
 vi.mock("cesium", () => ({
   Ion: { defaultAccessToken: "" },
-  Cartesian3: { fromDegrees: vi.fn(() => ({ x: 0, y: 0, z: 0 })) },
+  Cartesian3: {
+    fromDegrees: vi.fn(() => ({ x: 0, y: 0, z: 0 })),
+    fromDegreesArray: vi.fn(() => [{ x: 0, y: 0, z: 0 }]),
+    fromDegreesArrayHeights: vi.fn(() => [{ x: 0, y: 0, z: 0 }]),
+  },
   Math: { toDegrees: vi.fn((rad: number) => rad * (180 / Math.PI)) },
+  Color: {
+    CYAN: { withAlpha: vi.fn(() => "cyan-alpha") },
+    YELLOW: { withAlpha: vi.fn(() => "yellow-alpha") },
+  },
   OpenStreetMapImageryProvider: vi.fn(),
   ImageryLayer: Object.assign(vi.fn(), { fromWorldImagery: vi.fn() }),
 }));
@@ -119,5 +131,11 @@ describe("GlobeTab", () => {
     expect(screen.getByLabelText("Show orbits")).toBeInTheDocument();
     expect(screen.getByLabelText("Show labels")).toBeInTheDocument();
     expect(screen.getByText("Reset view")).toBeInTheDocument();
+  });
+
+  it("does not render ground track controls when no satellite selected", () => {
+    render(<GlobeTab {...defaultProps} />, { wrapper: createWrapper() });
+    expect(screen.queryByLabelText(/Duration/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Resolution/)).not.toBeInTheDocument();
   });
 });
