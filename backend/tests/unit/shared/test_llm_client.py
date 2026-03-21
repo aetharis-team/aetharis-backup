@@ -314,17 +314,33 @@ class TestCheckHealth:
 
 
 class TestGetStatus:
-    def test_lmstudio_provider(self):
-        llm = LLMClient(client=MagicMock(), model="local-model", timeout=60)
+    async def test_lmstudio_provider_reachable(self):
+        mock_client = AsyncMock()
+        mock_model_info = MagicMock()
+        mock_model_info.identifier = "local-model"
+        mock_client.list_loaded_models.return_value = [mock_model_info]
+
+        llm = LLMClient(client=mock_client, model="local-model", timeout=60)
         llm._provider = "lmstudio"
-        status = llm.get_status()
+        status = await llm.get_status()
         assert status["provider"] == "lmstudio"
         assert status["model"] == "local-model"
         assert status["available"] is True
 
-    def test_no_provider(self):
+    async def test_lmstudio_provider_unreachable(self):
+        mock_client = AsyncMock()
+        mock_client.list_loaded_models.side_effect = Exception("Connection refused")
+
+        llm = LLMClient(client=mock_client, model="local-model", timeout=60)
+        llm._provider = "lmstudio"
+        status = await llm.get_status()
+        assert status["available"] is False
+        assert status["provider"] == "lmstudio"
+        assert "error" in status
+
+    async def test_no_provider(self):
         llm = LLMClient(client=None, model="test", timeout=60)
-        status = llm.get_status()
+        status = await llm.get_status()
         assert status["available"] is False
 
 

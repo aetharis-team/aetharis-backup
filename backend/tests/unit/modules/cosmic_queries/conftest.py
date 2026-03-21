@@ -35,11 +35,13 @@ def mock_llm_client():
     """Mock LLMClient for router-level tests."""
     llm = MagicMock()
     llm.is_available = True
-    llm.get_status.return_value = {
-        "available": True,
-        "provider": "local",
-        "model": "qwen2.5",
-    }
+    llm.get_status = AsyncMock(
+        return_value={
+            "available": True,
+            "provider": "local",
+            "model": "qwen2.5",
+        }
+    )
     return llm
 
 

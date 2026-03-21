@@ -99,7 +99,7 @@ class DataSourceHealthChecker:
         except Exception as exc:
             latency = (time.monotonic() - start) * 1000
             healthy = False
-            error = str(exc)
+            error = str(exc) or type(exc).__name__
 
         result = HealthStatus(
             source="spacetrack",
@@ -135,7 +135,7 @@ class DataSourceHealthChecker:
         except Exception as exc:
             latency = (time.monotonic() - start) * 1000
             healthy = False
-            error = str(exc)
+            error = str(exc) or type(exc).__name__
 
         result = HealthStatus(
             source="celestrak",
@@ -170,7 +170,7 @@ class DataSourceHealthChecker:
         except Exception as exc:
             latency = (time.monotonic() - start) * 1000
             healthy = False
-            error = str(exc)
+            error = str(exc) or type(exc).__name__
 
         result = HealthStatus(
             source="vizier",
