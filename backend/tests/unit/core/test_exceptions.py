@@ -1,6 +1,6 @@
 """Tests for backend.core.exceptions -- TDD: written before implementation."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
 from backend.core.correlation import correlation_id_var
@@ -79,6 +79,19 @@ class TestExceptionHandler:
         assert resp.status_code == 409
         assert resp.json()["detail"] == "duplicate"
 
+    def test_handler_http_exception_401(self) -> None:
+        app = FastAPI()
+        install_exception_handlers(app)
+
+        @app.get("/unauthorized")
+        async def unauthorized() -> None:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+
+        client = TestClient(app, raise_server_exceptions=False)
+        resp = client.get("/unauthorized")
+        assert resp.status_code == 401
+        assert resp.json()["detail"] == "Invalid credentials"
+
     def test_handler_generic_exception_500(self) -> None:
         app = FastAPI()
         install_exception_handlers(app)
@@ -109,6 +122,22 @@ class TestExceptionHandlerCorrelationId:
         resp = client.get("/fail")
         body = resp.json()
         assert body["detail"] == "gone"
+        assert "correlation_id" in body
+        assert body["correlation_id"] == resp.headers["x-request-id"]
+
+    def test_http_exception_includes_correlation_id(self) -> None:
+        app = FastAPI()
+        app.add_middleware(RequestIdMiddleware)
+        install_exception_handlers(app)
+
+        @app.get("/unauthorized")
+        async def unauthorized() -> None:
+            raise HTTPException(status_code=401, detail="Invalid credentials")
+
+        client = TestClient(app, raise_server_exceptions=False)
+        resp = client.get("/unauthorized")
+        body = resp.json()
+        assert body["detail"] == "Invalid credentials"
         assert "correlation_id" in body
         assert body["correlation_id"] == resp.headers["x-request-id"]
 

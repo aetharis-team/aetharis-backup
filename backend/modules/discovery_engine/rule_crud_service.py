@@ -66,7 +66,7 @@ class RuleCRUDService:
         """Delete a custom rule with authorization check. Presets cannot be deleted."""
         rule = await self._get_rule_or_404(rule_id)
         if rule.is_preset:
-            raise NotFoundError("Rule not found or is a preset")
+            raise ForbiddenError("Preset rules cannot be deleted")
         if rule.user_id != user.id:
-            raise NotFoundError("Rule not found or is a preset")
+            raise NotFoundError("Rule not found")
         await self._repo.delete_rule(rule_id)

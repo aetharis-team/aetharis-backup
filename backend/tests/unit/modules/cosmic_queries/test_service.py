@@ -10,7 +10,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.exceptions import ConflictError
+from backend.core.exceptions import ConflictError, NotFoundError
 from backend.modules.cosmic_queries.models import QueryHistory
 from backend.modules.cosmic_queries.service import CatalogService
 
@@ -228,8 +228,8 @@ class TestQueryCatalog:
         assert result["count"] == 0
 
     async def test_query_invalid_catalog(self, service: CatalogService):
-        result = await service.query_catalog("invalid_cat", ra=10.0, dec=41.0)
-        assert result["success"] is False
+        with pytest.raises(NotFoundError, match="Unknown catalog"):
+            await service.query_catalog("invalid_cat", ra=10.0, dec=41.0)
 
     async def test_query_with_offset(self, service: CatalogService, mock_vizier):
         df = _make_gaia_df(n=10)

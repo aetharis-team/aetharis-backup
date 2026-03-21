@@ -11,7 +11,12 @@ import numpy as np
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from backend.core.exceptions import ForbiddenError, NotFoundError, ServiceUnavailableError
+from backend.core.exceptions import (
+    ForbiddenError,
+    NotFoundError,
+    ServiceUnavailableError,
+    ValidationError,
+)
 from backend.modules.discovery_engine.models import DiscoveryRule as RuleModel
 from backend.modules.discovery_engine.poi_service import POIService
 from backend.modules.discovery_engine.rule_repository import RuleRepository
@@ -108,7 +113,7 @@ class DiscoveryService:
             ra = resolved["ra"]
             dec = resolved["dec"]
         if ra is None or dec is None:
-            raise NotFoundError("Coordinates or target name required")
+            raise ValidationError("Coordinates or target name required")
         return ra, dec
 
     async def _query_gaia(self, ra: float, dec: float, radius_deg: float) -> list[dict[str, Any]]:

@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from backend.core.correlation import get_correlation_id
@@ -70,6 +70,16 @@ def _error_body(detail: str, request: Request) -> dict[str, str | None]:
 
 def install_exception_handlers(app: FastAPI) -> None:
     """Register exception handlers on the FastAPI app."""
+
+    @app.exception_handler(HTTPException)
+    async def http_exception_handler(
+        request: Request,
+        exc: HTTPException,
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=_error_body(str(exc.detail), request),
+        )
 
     @app.exception_handler(AetharisError)
     async def aetharis_error_handler(

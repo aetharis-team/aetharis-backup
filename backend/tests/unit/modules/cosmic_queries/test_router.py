@@ -191,9 +191,8 @@ class TestCatalogEndpoints:
             f"{MODULE_PREFIX}/query/invalid_xyz?ra=10&dec=41",
             headers=cq_auth_headers,
         )
-        assert resp.status_code == 200
-        data = resp.json()
-        assert data["success"] is False
+        assert resp.status_code == 404
+        assert "Unknown catalog" in resp.json()["detail"]
 
     async def test_query_multi(self, cq_client: AsyncClient, cq_auth_headers):
         resp = await cq_client.get(

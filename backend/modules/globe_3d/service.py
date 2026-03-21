@@ -20,6 +20,7 @@ from backend.modules.globe_3d.schemas import (
     OrbitalInfoResponse,
     VisibilityResponse,
 )
+from backend.modules.launch_risk.risk_calculator import detect_object_type
 from backend.shared.data_sources.celestrak import get_satellite_by_norad
 from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
@@ -222,7 +223,8 @@ class Globe3DService:
 
             sat_dict = sat.to_dict()
             sat_dict["trajectory"] = cartographic
-            sat_dict["object_type"] = "PAYLOAD"
+            if "object_type" not in sat_dict or not sat_dict["object_type"]:
+                sat_dict["object_type"] = detect_object_type(sat.name)
             sat_dicts.append(sat_dict)
 
         if satellites and not sat_dicts:

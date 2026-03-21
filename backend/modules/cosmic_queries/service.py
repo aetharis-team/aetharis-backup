@@ -214,12 +214,7 @@ class CatalogService:
         offset: int = 0,
     ) -> dict[str, Any]:
         if catalog_name.lower() not in VALID_CATALOGS:
-            return {
-                "success": False,
-                "count": 0,
-                "data": [],
-                "message": f"Unknown catalog: {catalog_name}",
-            }
+            raise NotFoundError(f"Unknown catalog: {catalog_name}")
 
         df = await self._vizier.query_catalog(catalog_name.lower(), ra, dec, radius, limit)
 

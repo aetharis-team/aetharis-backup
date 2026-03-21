@@ -193,13 +193,13 @@ class TestDeleteRule:
 
     @pytest.mark.asyncio
     async def test_regression_F379_delete_preset(self):
-        """Preset rule -> NotFoundError (presets cannot be deleted)."""
+        """Preset rule -> ForbiddenError (presets cannot be deleted)."""
         svc, repo = _build_service()
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user()
 
-        with pytest.raises(NotFoundError):
+        with pytest.raises(ForbiddenError):
             await svc.delete_rule(uuid.uuid4(), user)
 
     @pytest.mark.asyncio
