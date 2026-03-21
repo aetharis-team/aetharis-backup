@@ -40,7 +40,7 @@ def cache(fake_redis: FakeRedis) -> RedisCache:
 def settings() -> Settings:
     return Settings(
         scheduler_enabled=True,
-        satellite_refresh_interval_hours=6,
+        satellite_sync_interval_hours=2,
         vizier_refresh_interval_hours=168,
     )
 
@@ -58,7 +58,7 @@ class TestSchedulerInit:
     def test_default_config(self) -> None:
         s = Settings()
         assert s.scheduler_enabled is True
-        assert s.satellite_refresh_interval_hours == 6
+        assert s.satellite_sync_interval_hours == 2
         assert s.vizier_refresh_interval_hours == 168
 
     def test_valid_jobs(self) -> None:
@@ -98,71 +98,56 @@ class TestSchedulerLifecycle:
 
 
 class TestRefreshSatellites:
-    @patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock)
-    @patch("backend.core.scheduler.SpaceTrackClient")
-    async def test_success(
-        self, mock_st_cls, mock_celestrak, scheduler: PipelineScheduler, session_factory
-    ) -> None:
-        # Mock SpaceTrack (now uses fetch_comprehensive_catalog)
-        mock_client = AsyncMock()
-        mock_client.fetch_comprehensive_catalog.return_value = [MagicMock()] * 5
-        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-        # Mock fetch_satellites (called once per category, 10 categories)
-        mock_celestrak.return_value = [MagicMock()]
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_success(self, mock_sync_cls, scheduler: PipelineScheduler) -> None:
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (150, [])
+        mock_sync_cls.return_value = mock_sync
 
         run = await scheduler.refresh_satellites()
 
         assert run.status == PipelineStatus.SUCCESS
-        assert run.records_fetched == 15  # 5 SpaceTrack + 10 categories x 1
+        assert run.records_fetched == 150
         assert run.finished_at is not None
-        # Verify fetch_comprehensive_catalog is called with force_refresh=True
-        mock_client.fetch_comprehensive_catalog.assert_awaited_once_with(force_refresh=True)
+        mock_sync.sync_all.assert_awaited_once()
 
-    @patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock)
-    @patch("backend.core.scheduler.SpaceTrackClient")
-    async def test_partial_failure(
-        self, mock_st_cls, mock_celestrak, scheduler: PipelineScheduler
-    ) -> None:
-        mock_client = AsyncMock()
-        mock_client.fetch_comprehensive_catalog.side_effect = Exception("auth failed")
-        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-        # fetch_satellites returns 1 per category
-        mock_celestrak.return_value = [MagicMock()]
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_partial_failure(self, mock_sync_cls, scheduler: PipelineScheduler) -> None:
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (100, ["SpaceTrack sync failed: auth"])
+        mock_sync_cls.return_value = mock_sync
 
         run = await scheduler.refresh_satellites()
-        # Partial failure: SpaceTrack fails but Celestrak succeeds
         assert run.status == PipelineStatus.SUCCESS
-        assert run.records_fetched == 10  # 10 categories x 1
+        assert run.records_fetched == 100
 
-    async def test_triggered_by_default(self, scheduler: PipelineScheduler) -> None:
-        with (
-            patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
-        ):
-            mock_client = AsyncMock()
-            mock_client.fetch_comprehensive_catalog.return_value = []
-            mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-            mock_cel.return_value = []
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_all_sources_fail(self, mock_sync_cls, scheduler: PipelineScheduler) -> None:
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (0, ["SpaceTrack down", "CelesTrak down"])
+        mock_sync_cls.return_value = mock_sync
 
-            run = await scheduler.refresh_satellites()
-            assert run.triggered_by == "scheduler"
+        run = await scheduler.refresh_satellites()
+        assert run.status == PipelineStatus.FAILED
+        assert "SpaceTrack down" in (run.error_message or "")
 
-    async def test_triggered_by_admin(self, scheduler: PipelineScheduler) -> None:
-        with (
-            patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
-        ):
-            mock_client = AsyncMock()
-            mock_client.fetch_comprehensive_catalog.return_value = []
-            mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-            mock_cel.return_value = []
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_triggered_by_default(self, mock_sync_cls, scheduler: PipelineScheduler) -> None:
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (0, [])
+        mock_sync_cls.return_value = mock_sync
 
-            run = await scheduler.refresh_satellites(triggered_by="admin:admin@test.com")
-            assert run.triggered_by == "admin:admin@test.com"
+        run = await scheduler.refresh_satellites()
+        assert run.triggered_by == "scheduler"
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_triggered_by_admin(self, mock_sync_cls, scheduler: PipelineScheduler) -> None:
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (0, [])
+        mock_sync_cls.return_value = mock_sync
+
+        run = await scheduler.refresh_satellites(triggered_by="admin:admin@test.com")
+        assert run.triggered_by == "admin:admin@test.com"
 
 
 class TestRefreshVizier:
@@ -178,20 +163,15 @@ class TestRunJobNow:
         with pytest.raises(ValueError, match="Unknown job"):
             await scheduler.run_job_now("nonexistent", triggered_by="admin:test")
 
-    async def test_satellite_job(self, scheduler: PipelineScheduler) -> None:
-        with (
-            patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
-        ):
-            mock_client = AsyncMock()
-            mock_client.fetch_comprehensive_catalog.return_value = []
-            mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-            mock_cel.return_value = []
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_satellite_job(self, mock_sync_cls, scheduler: PipelineScheduler) -> None:
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (0, [])
+        mock_sync_cls.return_value = mock_sync
 
-            run = await scheduler.run_job_now(JOB_REFRESH_SATELLITES, triggered_by="admin:x")
-            assert isinstance(run, PipelineRun)
-            assert run.triggered_by == "admin:x"
+        run = await scheduler.run_job_now(JOB_REFRESH_SATELLITES, triggered_by="admin:x")
+        assert isinstance(run, PipelineRun)
+        assert run.triggered_by == "admin:x"
 
     async def test_vizier_job(self, scheduler: PipelineScheduler) -> None:
         run = await scheduler.run_job_now(JOB_REFRESH_VIZIER, triggered_by="admin:y")
@@ -228,19 +208,12 @@ class TestRegressionF146:
             settings=settings,
         )
 
-        with (
-            patch("backend.core.scheduler.SpaceTrackClient") as mock_st_cls,
-            patch("backend.core.scheduler.fetch_satellites", new_callable=AsyncMock) as mock_cel,
-        ):
-            mock_client = AsyncMock()
-            mock_client.fetch_comprehensive_catalog.side_effect = Exception(
-                "SpaceTrack auth failure"
-            )
-            mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
-            mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
-            mock_cel.side_effect = Exception("Celestrak down")
+        with patch("backend.core.scheduler.SatelliteSyncService") as mock_sync_cls:
+            mock_sync = AsyncMock()
+            mock_sync.sync_all.side_effect = Exception("sync crashed")
+            mock_sync_cls.return_value = mock_sync
 
-            # Should not raise even though both data sources AND the error commit fail
+            # Should not raise even though sync AND the error commit fail
             run = await scheduler.refresh_satellites()
 
         assert run.status == PipelineStatus.FAILED

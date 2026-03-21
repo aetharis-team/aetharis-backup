@@ -59,7 +59,7 @@ class Settings(BaseSettings):
 
     # Scheduler
     scheduler_enabled: bool = True
-    satellite_refresh_interval_hours: int = 6
+    satellite_sync_interval_hours: int = 2
     vizier_refresh_interval_hours: int = 168  # 7 days
 
     # History
