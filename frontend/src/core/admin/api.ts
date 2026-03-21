@@ -8,6 +8,7 @@ import type {
   CacheStats,
   UserListResponse,
   ModuleUsageResponse,
+  PendingDeletionsResponse,
 } from "./types";
 
 // -- Query key factory --------------------------------------------------------
@@ -22,6 +23,7 @@ export const adminKeys = {
     [...adminKeys.all, "pipeline-history", params] as const,
   sourceHealth: () => [...adminKeys.all, "source-health"] as const,
   cacheStats: () => [...adminKeys.all, "cache-stats"] as const,
+  gdprPendingDeletions: () => [...adminKeys.all, "gdpr-pending-deletions"] as const,
 };
 
 const BASE = "/admin";
@@ -133,6 +135,36 @@ export function useClearCache() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminKeys.cacheStats() });
+    },
+  });
+}
+
+// -- GDPR hooks ---------------------------------------------------------------
+
+export function useGdprPendingDeletions() {
+  return useQuery({
+    queryKey: adminKeys.gdprPendingDeletions(),
+    queryFn: async () => {
+      const { data } = await apiClient.get<PendingDeletionsResponse>(
+        `${BASE}/gdpr/pending-deletions`,
+      );
+      return data;
+    },
+  });
+}
+
+export function usePurgeUser() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { data } = await apiClient.post<{ message: string }>(
+        `${BASE}/gdpr/purge/${userId}`,
+      );
+      return data;
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.gdprPendingDeletions() });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.users() });
     },
   });
 }

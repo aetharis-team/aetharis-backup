@@ -21,6 +21,8 @@ vi.mock("../api", () => ({
     isLoading: false,
   })),
   useUpdateUserRole: () => ({ mutate: mockMutate, isPending: false }),
+  useGdprPendingDeletions: vi.fn(() => ({ data: { users: [] }, isLoading: false })),
+  usePurgeUser: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 function renderTab() {
@@ -76,7 +78,7 @@ describe("UsersTab", () => {
     vi.mocked(useUsers).mockReturnValue({
       data: { users: [], total: 0 },
       isLoading: false,
-    } as unknown as ReturnType<typeof api.useUsers>);
+    } as unknown as ReturnType<typeof useUsers>);
     renderTab();
     expect(screen.getByText("No users found")).toBeInTheDocument();
   });

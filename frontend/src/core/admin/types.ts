@@ -51,3 +51,18 @@ export interface UserListResponse {
 export interface ModuleUsageResponse {
   modules: Record<string, Record<string, number>>;
 }
+
+export interface GdprUser {
+  id: string;
+  email: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
+  consented_at: string | null;
+  newsletter_opt_in: boolean;
+  deletion_requested_at: string;
+}
+
+export interface PendingDeletionsResponse {
+  users: GdprUser[];
+}
