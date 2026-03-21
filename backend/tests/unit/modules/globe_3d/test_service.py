@@ -6,11 +6,13 @@ import uuid
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import numpy as np
 import pytest
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
 from backend.modules.globe_3d.service import Globe3DService
+from backend.shared.orbital.propagator import BatchPropagationResult
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -61,6 +63,36 @@ def _camera() -> dict:
     return {"longitude": 2.35, "latitude": 48.86, "height": 10_000_000}
 
 
+def _make_batch_result(
+    n_sats: int = 1,
+    lat: float = 10.0,
+    lon: float = 20.0,
+    alt_km: float = 408.0,
+    n_steps: int = 1,
+) -> BatchPropagationResult:
+    """Create a mock BatchPropagationResult for testing."""
+    return BatchPropagationResult(
+        lats=np.full((n_sats, n_steps), lat),
+        lons=np.full((n_sats, n_steps), lon),
+        alts_km=np.full((n_sats, n_steps), alt_km),
+        times_iso=[f"2026-01-01T00:0{i}:00" for i in range(n_steps)],
+        valid_mask=np.ones((n_sats, n_steps), dtype=bool),
+        norad_ids=[25544 + i for i in range(n_sats)],
+    )
+
+
+def _make_batch_result_all_failed(n_sats: int = 1, n_steps: int = 1) -> BatchPropagationResult:
+    """Create a BatchPropagationResult where all steps have errors."""
+    return BatchPropagationResult(
+        lats=np.zeros((n_sats, n_steps)),
+        lons=np.zeros((n_sats, n_steps)),
+        alts_km=np.zeros((n_sats, n_steps)),
+        times_iso=[f"2026-01-01T00:0{i}:00" for i in range(n_steps)],
+        valid_mask=np.zeros((n_sats, n_steps), dtype=bool),
+        norad_ids=[25544 + i for i in range(n_sats)],
+    )
+
+
 # -- CZML / Orbital -----------------------------------------------------------
 
 
@@ -78,17 +110,8 @@ class TestGenerateCZML:
                 return_value=[sat],
             ),
             patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                return_value=[
-                    {
-                        "time": "2026-01-01T00:00:00",
-                        "lat": 10.0,
-                        "lon": 20.0,
-                        "alt_km": 408.0,
-                        "velocity_km_s": 7.66,
-                    },
-                ],
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result(n_sats=1),
             ),
             patch(
                 "backend.modules.globe_3d.service.generate_czml",
@@ -111,17 +134,8 @@ class TestGenerateCZML:
                 return_value=sats,
             ),
             patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                return_value=[
-                    {
-                        "time": "2026-01-01T00:00:00",
-                        "lat": 10.0,
-                        "lon": 20.0,
-                        "alt_km": 408.0,
-                        "velocity_km_s": 7.66,
-                    },
-                ],
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result(n_sats=2),
             ),
             patch(
                 "backend.modules.globe_3d.service.generate_czml",
@@ -145,11 +159,8 @@ class TestGenerateCZML:
                 return_value=sats,
             ),
             patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                return_value=[
-                    {"time": "t", "lat": 0, "lon": 0, "alt_km": 400, "velocity_km_s": 7.66}
-                ],
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result(n_sats=5),
             ),
             patch(
                 "backend.modules.globe_3d.service.generate_czml",
@@ -174,11 +185,8 @@ class TestGenerateCZML:
                 return_value=sats,
             ),
             patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                return_value=[
-                    {"time": "t", "lat": 0, "lon": 0, "alt_km": 400, "velocity_km_s": 7.66}
-                ],
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result(n_sats=3),
             ),
             patch(
                 "backend.modules.globe_3d.service.generate_czml",
@@ -212,11 +220,8 @@ class TestGenerateCZML:
         sat = _make_satellite()
 
         with patch(
-            "backend.modules.globe_3d.service.propagate_orbit",
-            new_callable=AsyncMock,
-            return_value=[
-                {"time": "t", "lat": 10.0, "lon": 20.0, "alt_km": 408.0, "velocity_km_s": 7.66},
-            ],
+            "backend.modules.globe_3d.service.propagate_batch",
+            return_value=_make_batch_result(n_sats=1, lat=10.0, lon=20.0, alt_km=408.0),
         ):
             result = await svc._propagate_satellites([sat], hours_ahead=2, step_minutes=1)
 
@@ -316,9 +321,8 @@ class TestSilentErrorHandling:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                side_effect=RuntimeError("SGP4 boom"),
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result_all_failed(n_sats=3),
             ),
             pytest.raises(ServiceUnavailableError, match="All satellite propagations failed"),
         ):
@@ -338,9 +342,8 @@ class TestSilentErrorHandling:
                 return_value=sats,
             ),
             patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                side_effect=RuntimeError("SGP4 boom"),
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result_all_failed(n_sats=1),
             ),
         ):
             resp = await svc.generate_czml(norad_ids=[25544])
@@ -674,11 +677,8 @@ class TestTrackedObjectsCRUD:
                 return_value=[sat],
             ),
             patch(
-                "backend.modules.globe_3d.service.propagate_orbit",
-                new_callable=AsyncMock,
-                return_value=[
-                    {"time": "t", "lat": 0, "lon": 0, "alt_km": 400, "velocity_km_s": 7.66}
-                ],
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result(n_sats=1),
             ),
             patch(
                 "backend.modules.globe_3d.service.generate_czml",

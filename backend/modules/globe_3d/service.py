@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 from datetime import UTC, datetime
@@ -24,7 +25,7 @@ from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 from backend.shared.orbital.calculations import get_orbit_info
 from backend.shared.orbital.czml import generate_czml
-from backend.shared.orbital.propagator import check_visibility, propagate_orbit
+from backend.shared.orbital.propagator import check_visibility, propagate_batch, propagate_orbit
 
 if TYPE_CHECKING:
     import uuid
@@ -178,31 +179,52 @@ class Globe3DService:
         hours_ahead: int,
         step_minutes: int,
     ) -> list[dict[str, Any]]:
-        """Propagate orbits and build satellite dicts with cartographic arrays."""
-        sat_dicts: list[dict[str, Any]] = []
-        for sat in satellites:
-            try:
-                trajectory = await propagate_orbit(
-                    sat.omm,
-                    hours_ahead=hours_ahead,
-                    step_minutes=step_minutes,
-                )
-                cartographic: list[float] = []
-                for i, pt in enumerate(trajectory):
-                    time_offset = i * step_minutes * 60.0
-                    cartographic.extend([time_offset, pt["lon"], pt["lat"], pt["alt_km"] * 1000])
+        """Propagate orbits and build satellite dicts with cartographic arrays.
 
-                sat_dict = sat.to_dict()
-                sat_dict["trajectory"] = cartographic
-                sat_dict["object_type"] = "PAYLOAD"
-                sat_dicts.append(sat_dict)
-            except Exception as exc:
+        Uses batch SGP4 propagation via SatrecArray for performance.
+        """
+        if not satellites:
+            return []
+
+        omm_list = [sat.omm for sat in satellites]
+
+        loop = asyncio.get_running_loop()
+        result = await loop.run_in_executor(
+            None, propagate_batch, omm_list, hours_ahead, step_minutes
+        )
+
+        n_steps = len(result.times_iso)
+        time_offsets = [i * step_minutes * 60.0 for i in range(n_steps)]
+
+        sat_dicts: list[dict[str, Any]] = []
+        for sat_idx, sat in enumerate(satellites):
+            # Check if this satellite has at least one valid step
+            if not result.valid_mask[sat_idx].any():
                 logger.warning(
-                    "Failed to propagate orbit for %s (NORAD %d): %s",
+                    "Failed to propagate orbit for %s (NORAD %d): all steps had SGP4 errors",
                     sat.name,
                     sat.norad_id,
-                    exc,
                 )
+                continue
+
+            # Build cartographic array: [time_offset_s, lon, lat, alt_m, ...]
+            cartographic: list[float] = []
+            for step_idx in range(n_steps):
+                if result.valid_mask[sat_idx, step_idx]:
+                    cartographic.extend(
+                        [
+                            time_offsets[step_idx],
+                            float(result.lons[sat_idx, step_idx]),
+                            float(result.lats[sat_idx, step_idx]),
+                            float(result.alts_km[sat_idx, step_idx]) * 1000,
+                        ]
+                    )
+
+            sat_dict = sat.to_dict()
+            sat_dict["trajectory"] = cartographic
+            sat_dict["object_type"] = "PAYLOAD"
+            sat_dicts.append(sat_dict)
+
         if satellites and not sat_dicts:
             raise ServiceUnavailableError(
                 "All satellite propagations failed -- orbital data may be corrupted or stale"
