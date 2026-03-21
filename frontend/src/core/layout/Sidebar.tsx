@@ -11,6 +11,7 @@ import {
   Shield,
   Settings,
   BookOpen,
+  Sigma,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { useAuthStore } from "@/store/auth";
@@ -171,9 +172,21 @@ export default function Sidebar({ collapsed, onToggle, modules }: SidebarProps) 
         </div>
       )}
 
-      {/* Admin link */}
+      {/* Admin links */}
       {isAdmin && (
-        <div className="px-2">
+        <div className="space-y-1 px-2">
+          <button
+            onClick={() => navigate("/modules/formulas")}
+            aria-label={t("nav.formulas", "Formulas")}
+            className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
+              location.pathname.startsWith("/modules/formulas")
+                ? "bg-stellar/10 text-stellar"
+                : "text-text-secondary hover:bg-slate hover:text-text-primary"
+            }`}
+          >
+            <Sigma size={20} />
+            {!collapsed && <span>{t("nav.formulas", "Formulas")}</span>}
+          </button>
           <button
             onClick={() => navigate("/admin")}
             aria-label={t("nav.admin")}

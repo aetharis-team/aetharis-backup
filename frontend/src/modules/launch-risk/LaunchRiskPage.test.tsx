@@ -34,11 +34,12 @@ vi.mock("react-katex", () => ({
   BlockMath: ({ math }: { math: string }) => <div>{math}</div>,
 }));
 
-vi.mock("@/api/hooks/useFormulas", () => ({
-  useModuleFormulas: () => ({ data: { formulas: [], total: 0, offset: 0, limit: 50 }, isLoading: false, error: null }),
+vi.mock("@/features/formulas/hooks", () => ({
+  useModuleFormulas: () => ({ data: [], isLoading: false, error: null }),
   useUserOverrides: () => ({ data: [], isLoading: false }),
   useUpdateOverride: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteOverride: () => ({ mutate: vi.fn() }),
+  formulaKeys: { all: ["formulas"], module: (m: string) => ["formulas", "module", m], overrides: () => ["formulas", "overrides"] },
 }));
 
 function createWrapper() {
