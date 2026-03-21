@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.shared.cache import RedisCache
+    from backend.shared.orbital.czml_precomputer import CZMLPrecomputer
 
 logger = logging.getLogger(__name__)
 
@@ -41,10 +42,16 @@ class SatelliteSyncService:
     ON CONFLICT with epoch comparison.
     """
 
-    def __init__(self, db: AsyncSession, cache: RedisCache) -> None:
+    def __init__(
+        self,
+        db: AsyncSession,
+        cache: RedisCache,
+        precomputer: CZMLPrecomputer | None = None,
+    ) -> None:
         self._db = db
         self._cache = cache
         self._repo = SatelliteRepository(db)
+        self._precomputer = precomputer
 
     async def sync_all(self) -> tuple[int, list[str]]:
         """Run full sync: SpaceTrack then CelesTrak.
@@ -69,7 +76,10 @@ class SatelliteSyncService:
         # Invalidate Redis satellite caches so endpoints serve fresh data
         await self._invalidate_caches()
 
-        # TODO: trigger pre-computed CZML pipeline (#307)
+        # Pre-compute CZML per category (#307)
+        if self._precomputer is not None:
+            precompute_errors = await self._precomputer.precompute_all()
+            errors.extend(precompute_errors)
 
         return total, errors
 

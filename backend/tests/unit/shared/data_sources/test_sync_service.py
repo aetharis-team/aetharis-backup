@@ -314,3 +314,71 @@ class TestCacheInvalidation:
         st_val = await cache.get("spacetrack", "comprehensive_catalog")
         assert ct_val is None
         assert st_val is None
+
+
+class TestPrecomputerIntegration:
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_precomputer_called_after_sync(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        test_session: AsyncSession,
+        cache: RedisCache,
+    ) -> None:
+        mock_client = AsyncMock()
+        mock_client.fetch_comprehensive_catalog.return_value = []
+        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        mock_fetch.return_value = []
+
+        mock_precomputer = AsyncMock()
+        mock_precomputer.precompute_all.return_value = []
+
+        svc = SatelliteSyncService(test_session, cache, precomputer=mock_precomputer)
+        await svc.sync_all()
+
+        mock_precomputer.precompute_all.assert_called_once()
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_precomputer_errors_in_sync_errors(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        test_session: AsyncSession,
+        cache: RedisCache,
+    ) -> None:
+        mock_client = AsyncMock()
+        mock_client.fetch_comprehensive_catalog.return_value = []
+        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        mock_fetch.return_value = []
+
+        mock_precomputer = AsyncMock()
+        mock_precomputer.precompute_all.return_value = ["CZML precompute [stations] failed: boom"]
+
+        svc = SatelliteSyncService(test_session, cache, precomputer=mock_precomputer)
+        _total, errors = await svc.sync_all()
+
+        assert any("CZML precompute" in e for e in errors)
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_no_precomputer_skips(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        test_session: AsyncSession,
+        cache: RedisCache,
+    ) -> None:
+        mock_client = AsyncMock()
+        mock_client.fetch_comprehensive_catalog.return_value = []
+        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        mock_fetch.return_value = []
+
+        svc = SatelliteSyncService(test_session, cache)  # no precomputer
+        _total, errors = await svc.sync_all()
+
+        assert errors == []

@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     satellite_sync_interval_hours: int = 2
     vizier_refresh_interval_hours: int = 168  # 7 days
 
+    # CZML Precomputation
+    czml_precompute_categories_str: str = (
+        "stations,active,starlink,oneweb,visual,weather,noaa,gps-ops,galileo,debris"
+    )
+    czml_precompute_propagation_minutes: int = 120
+
     # History
     history_max_active_entries: int = 50
 
@@ -114,6 +120,11 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.cors_origins_str.split(",") if o.strip()]
+
+    @computed_field  # type: ignore[prop-decorator]  # Pydantic v2 @computed_field incompatible with mypy prop-decorator check
+    @property
+    def czml_precompute_categories(self) -> set[str]:
+        return {c.strip() for c in self.czml_precompute_categories_str.split(",") if c.strip()}
 
     @computed_field  # type: ignore[prop-decorator]  # Pydantic v2 @computed_field incompatible with mypy prop-decorator check
     @property

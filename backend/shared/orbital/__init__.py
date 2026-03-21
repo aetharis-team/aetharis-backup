@@ -9,6 +9,7 @@ from backend.shared.orbital.calculations import (
     get_orbital_period,
 )
 from backend.shared.orbital.czml import generate_czml, get_satellite_color
+from backend.shared.orbital.czml_precomputer import CZMLPrecomputer
 from backend.shared.orbital.propagator import (
     BatchPropagationResult,
     check_visibility,
@@ -23,6 +24,7 @@ __all__ = [
     "EARTH_RADIUS_KM",
     "MINUTES_PER_DAY",
     "BatchPropagationResult",
+    "CZMLPrecomputer",
     "check_visibility",
     "generate_czml",
     "get_altitude",

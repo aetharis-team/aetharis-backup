@@ -11,6 +11,7 @@ from sqlalchemy import select
 
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.shared.data_sources.sync_service import SatelliteSyncService
+from backend.shared.orbital.czml_precomputer import CZMLPrecomputer
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -134,7 +135,13 @@ class PipelineScheduler:
                 session.add(run)
                 await session.commit()
 
-                sync_service = SatelliteSyncService(session, self._cache)
+                precomputer = CZMLPrecomputer(
+                    db=session,
+                    cache=self._cache,
+                    categories=self._settings.czml_precompute_categories,
+                    propagation_minutes=self._settings.czml_precompute_propagation_minutes,
+                )
+                sync_service = SatelliteSyncService(session, self._cache, precomputer=precomputer)
                 total, errors = await sync_service.sync_all()
 
                 run.records_fetched = total
