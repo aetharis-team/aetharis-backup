@@ -10,9 +10,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from sqlalchemy import select
 
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
-from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
-from backend.shared.data_sources.satellite_fetcher import fetch_satellites
-from backend.shared.data_sources.spacetrack import SpaceTrackClient
+from backend.shared.data_sources.sync_service import SatelliteSyncService
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -91,9 +89,9 @@ class PipelineScheduler:
         self._scheduler.add_job(
             self.refresh_satellites,
             "interval",
-            hours=self._settings.satellite_refresh_interval_hours,
+            hours=self._settings.satellite_sync_interval_hours,
             id=JOB_REFRESH_SATELLITES,
-            name="Refresh satellite data (SpaceTrack + Celestrak)",
+            name="Sync satellite data (SpaceTrack + Celestrak -> DB)",
             replace_existing=True,
         )
         self._scheduler.add_job(
@@ -125,7 +123,7 @@ class PipelineScheduler:
     # -- Jobs ------------------------------------------------------------------
 
     async def refresh_satellites(self, triggered_by: str = "scheduler") -> PipelineRun:
-        """Refresh satellite data from SpaceTrack + Celestrak."""
+        """Sync satellite data from SpaceTrack + Celestrak into PostgreSQL."""
         run = PipelineRun(
             source="satellites",
             status=PipelineStatus.RUNNING,
@@ -136,45 +134,30 @@ class PipelineScheduler:
                 session.add(run)
                 await session.commit()
 
-                total = 0
-
-                # SpaceTrack (with Redis-cached comprehensive catalog)
-                try:
-                    async with SpaceTrackClient(cache=self._cache) as client:
-                        objects = await client.fetch_comprehensive_catalog(force_refresh=True)
-                        total += len(objects)
-                except Exception as exc:
-                    logger.warning("SpaceTrack refresh failed: %s", exc)
-
-                # Celestrak (with Space-Track fallback per category)
-                for cat in SATELLITE_CATEGORIES:
-                    try:
-                        satellites = await fetch_satellites(
-                            self._cache, cat, limit=200, force_refresh=True
-                        )
-                        total += len(satellites)
-                    except Exception as exc:
-                        logger.warning("Satellite refresh failed for '%s': %s", cat, exc)
+                sync_service = SatelliteSyncService(session, self._cache)
+                total, errors = await sync_service.sync_all()
 
                 run.records_fetched = total
                 if total > 0:
                     run.status = PipelineStatus.SUCCESS
-                    logger.info("Satellite refresh completed: %d records", total)
+                    logger.info("Satellite sync completed: %d records", total)
                 else:
                     run.status = PipelineStatus.FAILED
-                    run.error_message = "All sources failed: 0 records fetched"
-                    logger.error("Satellite refresh: all sources failed, 0 records")
+                    run.error_message = "; ".join(errors) if errors else "0 records synced"
+                    logger.error("Satellite sync: all sources failed, 0 records")
+                if errors:
+                    logger.warning("Satellite sync partial errors: %s", "; ".join(errors))
                 run.finished_at = datetime.now(UTC)
                 await session.commit()
             except Exception as exc:
-                logger.error("Satellite refresh failed: %s", exc)
+                logger.error("Satellite sync failed: %s", exc)
                 run.status = PipelineStatus.FAILED
                 run.error_message = str(exc)
                 run.finished_at = datetime.now(UTC)
                 try:
                     await session.commit()
                 except Exception:
-                    logger.warning("Failed to record satellite refresh error in DB")
+                    logger.warning("Failed to record satellite sync error in DB")
 
         return run
 

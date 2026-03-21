@@ -139,14 +139,22 @@ class TestUpsertBatch:
         assert found[0].categories == ["stations"]
 
     async def test_upsert_batch_dedup(self, satellite_repo: SatelliteRepository) -> None:
-        """Insert same norad_ids with updated data, verify update wins."""
+        """Insert same norad_ids with newer epoch, verify update wins."""
         original = _make_catalog(
             25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["stations"]
         )
         await satellite_repo.upsert_batch([original])
 
-        updated = _make_catalog(
-            25544, "ISS (ZARYA) UPDATED", "1998-067A", _ISS_OMM, categories=["stations", "active"]
+        # Newer epoch triggers the update (ON CONFLICT WHERE epoch > existing)
+        newer_epoch = datetime(2026, 3, 21, 12, 0, 0, tzinfo=UTC)
+        updated = SatelliteCatalog(
+            norad_id=25544,
+            object_name="ISS (ZARYA) UPDATED",
+            object_id="1998-067A",
+            epoch=newer_epoch,
+            omm_fields=_ISS_OMM,
+            source="celestrak",
+            categories=["stations", "active"],
         )
         count = await satellite_repo.upsert_batch([updated])
         assert count == 1

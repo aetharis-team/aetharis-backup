@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import func, literal, select
+from sqlalchemy import func, literal, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from backend.shared.data_sources.models import SatelliteCatalog
@@ -62,6 +62,10 @@ class SatelliteRepository:
                     "object_type": stmt.excluded.object_type,
                     "updated_at": datetime.now(UTC),
                 },
+                where=or_(
+                    SatelliteCatalog.epoch.is_(None),
+                    stmt.excluded.epoch > SatelliteCatalog.epoch,
+                ),
             )
             result = await self._db.execute(stmt)
             total += result.rowcount
