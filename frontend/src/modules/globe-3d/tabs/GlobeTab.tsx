@@ -6,6 +6,7 @@ import { Button } from "@/shared/components";
 import CesiumGlobe from "../components/CesiumGlobe";
 import CategorySelector from "../components/CategorySelector";
 import OrbitalInfoPanel from "../components/OrbitalInfoPanel";
+import VisibilityPanel from "../components/VisibilityPanel";
 import { useGenerateCZML, useTrackedCZML, useOrbitalInfo, useGroundTrack } from "../hooks";
 import type { CameraPosition } from "@/api/types";
 import type { GroundTrackSettings } from "../types";
@@ -320,6 +321,8 @@ export default function GlobeTab({
           onGroundTrackSettingsChange={selectedNoradId ? setGroundTrackSettings : undefined}
           groundTrackLoading={groundTrack.isLoading}
         />
+
+        <VisibilityPanel noradId={selectedNoradId} />
       </div>
       </motion.div>
     </div>

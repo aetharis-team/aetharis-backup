@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   fetchViews,
+  fetchView,
   fetchTracked,
   fetchOrbitalInfo,
   fetchGroundTrack,
@@ -12,6 +13,7 @@ import {
   createView,
   updateView,
   deleteView,
+  checkVisibility,
 } from "./api";
 import { globe3dKeys } from "./keys";
 import type {
@@ -20,6 +22,7 @@ import type {
   TrackedObjectUpdate,
   SavedViewCreate,
   SavedViewUpdate,
+  VisibilityParams,
 } from "@/api/types";
 
 export function useViews() {
@@ -129,5 +132,20 @@ export function useDeleteView() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: globe3dKeys.views() });
     },
+  });
+}
+
+export function useView(viewId: string | null) {
+  return useQuery({
+    queryKey: globe3dKeys.view(viewId ?? ""),
+    queryFn: () => fetchView(viewId!),
+    enabled: viewId !== null,
+  });
+}
+
+export function useCheckVisibility() {
+  return useMutation({
+    mutationFn: ({ noradId, ...body }: VisibilityParams & { noradId: number }) =>
+      checkVisibility(noradId, body),
   });
 }
