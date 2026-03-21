@@ -33,7 +33,7 @@ export default function POICard({ poi, onStatusChange, onInterpret, isInterpreti
     onInterpret(poi.id);
   }, [poi.id, onInterpret]);
 
-  const matchCount = poi.external_matches.length;
+  const matchCount = poi.external_matches?.length ?? 0;
 
   return (
     <Card spectralColor={scoreColor(poi.score)}>

@@ -43,7 +43,6 @@ export interface FormulaVersionResponse {
   parameters: Record<string, unknown>;
   latex: string;
   change_summary: string;
-  changed_by: string | null;
   created_at: string;
 }
 

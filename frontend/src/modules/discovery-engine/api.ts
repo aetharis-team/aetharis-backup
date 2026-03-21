@@ -122,7 +122,7 @@ export function useUpdatePOIStatus() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ poiId, body }: { poiId: string; body: StatusUpdateRequest }) => {
-      const { data } = await apiClient.post<{ status: string }>(`${BASE}/pois/${poiId}/status`, body);
+      const { data } = await apiClient.post<{ success: boolean }>(`${BASE}/pois/${poiId}/status`, body);
       return data;
     },
     onSuccess: () => {
