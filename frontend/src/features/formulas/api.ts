@@ -7,7 +7,7 @@ import type {
   UserFormulaOverrideResponse,
   FormulaPreviewRequest,
   FormulaPreviewResponse,
-} from "./types";
+} from "@/api/types";
 
 export async function fetchModuleFormulas(
   module: string,

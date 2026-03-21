@@ -89,3 +89,27 @@ export type TrackedObjectResponse = components["schemas"]["TrackedObjectResponse
 export type SavedViewResponse = components["schemas"]["SavedViewResponse"];
 export type GroundTrackPoint = components["schemas"]["GroundTrackPoint"];
 export type GroundTrackResponse = components["schemas"]["GroundTrackResponse"];
+
+// ---------------------------------------------------------------------------
+// Formulas
+// ---------------------------------------------------------------------------
+export type FormulaResponse = components["schemas"]["FormulaResponse"];
+export type FormulaListResponse = components["schemas"]["FormulaListResponse"];
+export type UserFormulaOverrideResponse = components["schemas"]["UserFormulaOverrideResponse"];
+export type FormulaVersionResponse = components["schemas"]["FormulaVersionResponse"];
+export type FormulaVersionListResponse = components["schemas"]["FormulaVersionListResponse"];
+export type FormulaUpdateRequest = components["schemas"]["FormulaUpdateRequest"];
+export type FormulaPreviewRequest = components["schemas"]["FormulaPreviewRequest"];
+export type FormulaPreviewResponse = components["schemas"]["FormulaPreviewResponse"];
+
+// ---------------------------------------------------------------------------
+// Admin
+// ---------------------------------------------------------------------------
+export type PipelineRunResponse = components["schemas"]["PipelineRunResponse"];
+export type PipelineJobStatusResponse = components["schemas"]["PipelineJobStatusResponse"];
+export type PipelineHistoryResponse = components["schemas"]["PipelineHistoryResponse"];
+export type DataSourceHealthResponse = components["schemas"]["DataSourceHealthResponse"];
+export type CacheStatsResponse = components["schemas"]["CacheStatsResponse"];
+export type UserListResponse = components["schemas"]["UserListResponse"];
+export type ModuleUsageResponse = components["schemas"]["ModuleUsageResponse"];
+export type PendingDeletionsResponse = components["schemas"]["PendingDeletionsResponse"];

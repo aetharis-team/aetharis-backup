@@ -19,7 +19,7 @@ import type {
   FormulaResponse,
   FormulaUpdateRequest,
   FormulaVersionResponse,
-} from "@/features/formulas/types";
+} from "@/api/types";
 
 export default function ManageTab() {
   const { t } = useTranslation("modules");

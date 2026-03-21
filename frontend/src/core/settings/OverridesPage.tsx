@@ -19,8 +19,8 @@ import {
 import type {
   UserFormulaOverrideResponse,
   FormulaResponse,
-  ParameterSpec,
-} from "@/features/formulas/types";
+} from "@/api/types";
+import type { ParameterSpec } from "@/features/formulas/types";
 
 export default function OverridesPage() {
   const { t } = useTranslation("common");

@@ -4,9 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import CatalogSelector from "./CatalogSelector";
-import type { CatalogInfo } from "../types";
+import type { CatalogInfoSchema } from "@/api/types";
 
-const mockCatalogs: Record<string, CatalogInfo> = {
+const mockCatalogs: Record<string, CatalogInfoSchema> = {
   gaia: { name: "Gaia DR3", description: "ESA Gaia mission", bands: ["G"], wavelength: "optical", coverage: "all-sky" },
   "2mass": { name: "2MASS", description: "Two Micron All Sky Survey", bands: ["J", "H", "K"], wavelength: "infrared", coverage: "all-sky" },
   sdss: { name: "SDSS DR17", description: "Sloan Digital Sky Survey", bands: ["u", "g", "r", "i", "z"], wavelength: "optical", coverage: "partial" },

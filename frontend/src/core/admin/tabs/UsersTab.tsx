@@ -10,7 +10,7 @@ import Button from "@/shared/components/Button";
 import LoadingSpinner from "@/shared/components/LoadingSpinner";
 import { useUsers, useUpdateUserRole, useGdprPendingDeletions, usePurgeUser } from "../api";
 import type { Column } from "@/shared/components/Table";
-import type { AdminUser, GdprUser } from "../types";
+import type { UserResponse } from "@/api/types";
 
 const PAGE_SIZE = 20;
 
@@ -43,7 +43,7 @@ export default function UsersTab() {
     { value: "admin", label: t("users.roleAdmin") },
   ];
 
-  const columns: Column<AdminUser>[] = [
+  const columns: Column<UserResponse>[] = [
     { key: "email", header: t("users.email") },
     {
       key: "role",
@@ -78,7 +78,7 @@ export default function UsersTab() {
 
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
 
-  const gdprColumns: Column<GdprUser>[] = [
+  const gdprColumns: Column<UserResponse>[] = [
     { key: "email", header: t("users.email") },
     {
       key: "role",
@@ -90,7 +90,7 @@ export default function UsersTab() {
     {
       key: "deletion_requested_at",
       header: t("users.gdprDeletionRequestedAt"),
-      render: (user) => new Date(user.deletion_requested_at).toLocaleDateString(),
+      render: (user) => user.deletion_requested_at ? new Date(user.deletion_requested_at).toLocaleDateString() : "--",
     },
     {
       key: "actions",

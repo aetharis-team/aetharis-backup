@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Card, LoadingSpinner } from "@/shared/components";
 import { useAllFormulas, useFormulaVersions } from "@/features/formulas/hooks";
-import type { FormulaResponse, FormulaVersionResponse } from "@/features/formulas/types";
+import type { FormulaResponse, FormulaVersionResponse } from "@/api/types";
 
 export default function VersionsTab() {
   const { t } = useTranslation("modules");

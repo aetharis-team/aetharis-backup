@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button } from "@/shared/components";
 import { useAllFormulas } from "@/features/formulas/hooks";
-import type { FormulaResponse } from "@/features/formulas/types";
+import type { FormulaResponse } from "@/api/types";
 
 function groupByModule(formulas: FormulaResponse[]): Record<string, FormulaResponse[]> {
   const groups: Record<string, FormulaResponse[]> = {};
