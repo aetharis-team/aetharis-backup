@@ -1,36 +1,36 @@
 {
   "version": "1.0.0",
-  "generated_at": "2026-03-18T00:00:00Z",
-  "commit": "9423817",
-  "source_file_count": 486,
+  "generated_at": "2026-03-21T00:00:00Z",
+  "commit": "734fb9f",
+  "source_file_count": 512,
   "sections": {
     "backend_src": {
-      "hash": "bf3c062cc3e23b106ea7ef81bffc3ec3",
+      "hash": "c032e852272fc70d18c5bfa21c738a23",
       "paths": ["backend/core/", "backend/modules/", "backend/shared/", "backend/api/", "backend/main.py"],
-      "file_count_approx": 88
+      "file_count_approx": 90
     },
     "backend_tests": {
-      "hash": "1ac56dd1f9f4638d2d78b0640c40d08a",
+      "hash": "da4d845e6d6071bc9627e558d80d6448",
       "paths": ["backend/tests/"],
-      "file_count_approx": 101
+      "file_count_approx": 105
     },
     "frontend_src": {
-      "hash": "ae78c6886ff6c437e557b5b20740804d",
+      "hash": "a1954ad6eb7c2130261890a504ef6d26",
       "paths": ["frontend/src/"],
-      "file_count_approx": 227
+      "file_count_approx": 281
     },
     "scripts": {
-      "hash": "2d975a2d5683fa40999af07152d03fb3",
+      "hash": "a8a6f1c304b49917e55bfeec29f3bab3",
       "paths": ["scripts/"],
       "file_count_approx": 11
     },
     "ci": {
-      "hash": "cb9a9f0a5f0459d9c9b8d9914d6651f7",
+      "hash": "6edbbfeba8f9a7f58834a5aac321a428",
       "paths": [".github/"],
       "file_count_approx": 8
     },
     "config": {
-      "hash": "594d81324902f3b2c657b46e9d7b5760",
+      "hash": "4806b96139fd39a52cf474b32ea55662",
       "paths": ["pyproject.toml", "docker-compose.yml", "docker-compose.prod.yml", "frontend/package.json", "frontend/vite.config.ts"],
       "file_count_approx": 5
     }
