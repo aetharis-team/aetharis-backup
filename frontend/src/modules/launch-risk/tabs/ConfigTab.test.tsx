@@ -77,6 +77,7 @@ describe("ConfigTab", () => {
     expect(handleAssess).toHaveBeenCalledWith({
       launch_site: "Kourou (CSG)",
       target_orbit: "LEO (400km)",
+      source: "celestrak",
     });
   });
 
