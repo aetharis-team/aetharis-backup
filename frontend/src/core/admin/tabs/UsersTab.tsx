@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import Table from "@/shared/components/Table";
 import Pagination from "@/shared/components/Pagination";
 import Select from "@/shared/components/Select";
 import Badge from "@/shared/components/Badge";
 import Modal from "@/shared/components/Modal";
 import Button from "@/shared/components/Button";
-import { useUsers, useUpdateUserRole } from "../api";
+import LoadingSpinner from "@/shared/components/LoadingSpinner";
+import { useUsers, useUpdateUserRole, useGdprPendingDeletions, usePurgeUser } from "../api";
 import type { Column } from "@/shared/components/Table";
-import type { AdminUser } from "../types";
+import type { AdminUser, GdprUser } from "../types";
 
 const PAGE_SIZE = 20;
 
@@ -23,6 +25,7 @@ export default function UsersTab() {
   const [roleFilter, setRoleFilter] = useState("");
   const [page, setPage] = useState(1);
   const [pendingChange, setPendingChange] = useState<{ userId: string; email: string; role: string } | null>(null);
+  const [pendingPurge, setPendingPurge] = useState<{ userId: string; email: string } | null>(null);
 
   const { data, isLoading } = useUsers({
     role: roleFilter || undefined,
@@ -30,6 +33,8 @@ export default function UsersTab() {
     offset: (page - 1) * PAGE_SIZE,
   });
   const updateRole = useUpdateUserRole();
+  const { data: gdprData, isLoading: gdprLoading } = useGdprPendingDeletions();
+  const purgeUser = usePurgeUser();
 
   const ROLES = [
     { value: "", label: t("users.allRoles") },
@@ -72,6 +77,34 @@ export default function UsersTab() {
   ];
 
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / PAGE_SIZE));
+
+  const gdprColumns: Column<GdprUser>[] = [
+    { key: "email", header: t("users.email") },
+    {
+      key: "role",
+      header: t("users.role"),
+      render: (user) => (
+        <Badge variant={ROLE_VARIANTS[user.role] ?? "info"}>{user.role}</Badge>
+      ),
+    },
+    {
+      key: "deletion_requested_at",
+      header: t("users.gdprDeletionRequestedAt"),
+      render: (user) => new Date(user.deletion_requested_at).toLocaleDateString(),
+    },
+    {
+      key: "actions",
+      header: t("users.actions"),
+      render: (user) => (
+        <Button
+          variant="danger"
+          onClick={() => setPendingPurge({ userId: user.id, email: user.email })}
+        >
+          {t("users.gdprPurge")}
+        </Button>
+      ),
+    },
+  ];
 
   return (
     <div className="space-y-4">
@@ -120,6 +153,54 @@ export default function UsersTab() {
             {t("users.confirmButton")}
           </Button>
           <Button variant="secondary" onClick={() => setPendingChange(null)}>
+            {t("users.cancelButton")}
+          </Button>
+        </div>
+      </Modal>
+
+      <div className="mt-8 space-y-4">
+        <h2 className="text-lg font-semibold text-text-primary">{t("users.gdprTitle")}</h2>
+        {gdprLoading ? (
+          <LoadingSpinner />
+        ) : (
+          <Table
+            columns={gdprColumns}
+            data={gdprData?.users ?? []}
+            keyExtractor={(u) => u.id}
+            emptyMessage={t("users.gdprNoUsers")}
+          />
+        )}
+      </div>
+
+      <Modal open={!!pendingPurge} onClose={() => setPendingPurge(null)}>
+        <h3 className="mb-2 text-lg font-semibold text-text-primary">
+          {t("users.gdprConfirmTitle")}
+        </h3>
+        <p className="mb-4 text-sm text-text-tertiary">
+          {t("users.gdprConfirmText", { email: pendingPurge?.email })}
+        </p>
+        <div className="flex gap-3">
+          <Button
+            variant="danger"
+            disabled={purgeUser.isPending}
+            onClick={() => {
+              if (pendingPurge) {
+                purgeUser.mutate(pendingPurge.userId, {
+                  onSuccess: () => {
+                    toast.success(t("users.gdprPurgeSuccess", { email: pendingPurge.email }));
+                    setPendingPurge(null);
+                  },
+                  onError: () => {
+                    toast.error(t("users.gdprPurgeError", { email: pendingPurge.email }));
+                    setPendingPurge(null);
+                  },
+                });
+              }
+            }}
+          >
+            {t("users.gdprConfirmButton")}
+          </Button>
+          <Button variant="secondary" onClick={() => setPendingPurge(null)}>
             {t("users.cancelButton")}
           </Button>
         </div>

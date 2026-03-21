@@ -17,7 +17,16 @@
     "confirmRoleChange": "Changer {{email}} en {{role}} ?",
     "confirmTitle": "Confirmer le changement de role",
     "confirmButton": "Confirmer",
-    "cancelButton": "Annuler"
+    "cancelButton": "Annuler",
+    "gdprTitle": "RGPD - Suppressions en attente",
+    "gdprNoUsers": "Aucune demande de suppression en attente",
+    "gdprDeletionRequestedAt": "Demande le",
+    "gdprPurge": "Purger",
+    "gdprConfirmTitle": "Confirmer la suppression definitive",
+    "gdprConfirmText": "Cette action supprimera definitivement toutes les donnees de {{email}}. Cette action est irreversible.",
+    "gdprConfirmButton": "Confirmer la suppression",
+    "gdprPurgeSuccess": "Utilisateur {{email}} purge avec succes",
+    "gdprPurgeError": "Echec de la suppression de {{email}}"
   },
   "pipeline": {
     "healthTitle": "Sante des sources de donnees",

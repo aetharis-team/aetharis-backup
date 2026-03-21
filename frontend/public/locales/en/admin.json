@@ -17,7 +17,16 @@
     "confirmRoleChange": "Change {{email}} to {{role}}?",
     "confirmTitle": "Confirm role change",
     "confirmButton": "Confirm",
-    "cancelButton": "Cancel"
+    "cancelButton": "Cancel",
+    "gdprTitle": "GDPR - Pending deletions",
+    "gdprNoUsers": "No pending deletion requests",
+    "gdprDeletionRequestedAt": "Requested",
+    "gdprPurge": "Purge",
+    "gdprConfirmTitle": "Confirm permanent deletion",
+    "gdprConfirmText": "This action will permanently delete all data for {{email}}. This cannot be undone.",
+    "gdprConfirmButton": "Confirm deletion",
+    "gdprPurgeSuccess": "User {{email}} has been purged",
+    "gdprPurgeError": "Failed to purge user {{email}}"
   },
   "pipeline": {
     "healthTitle": "Data Source Health",
