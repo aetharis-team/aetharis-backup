@@ -4,7 +4,8 @@ import { Tabs } from "@/shared/components";
 import GlobeTab from "./tabs/GlobeTab";
 import TrackedTab from "./tabs/TrackedTab";
 import ViewsTab from "./tabs/ViewsTab";
-import type { TabId, CameraPosition, SavedViewResponse } from "./types";
+import type { CameraPosition, SavedViewResponse } from "@/api/types";
+import type { TabId } from "./types";
 
 export default function Globe3DPage() {
   const { t } = useTranslation("modules");
@@ -26,7 +27,7 @@ export default function Globe3DPage() {
   ];
 
   function handleLoadView(view: SavedViewResponse) {
-    handleFlyTo(view.camera_position);
+    handleFlyTo(view.camera_position as CameraPosition);
     setActiveTab("globe");
   }
 

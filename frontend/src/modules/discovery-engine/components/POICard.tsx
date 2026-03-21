@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card } from "@/shared/components";
-import type { POIResponse, POIStatus } from "../types";
+import type { POIResponse, POIStatus } from "@/api/types";
 import StatusBadge from "./StatusBadge";
 
 interface POICardProps {

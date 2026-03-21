@@ -1,16 +1,4 @@
-export interface UserResponse {
-  id: string;
-  email: string;
-  role: "user" | "premium" | "admin";
-  is_active: boolean;
-  created_at: string;
-  consented_at: string | null;
-  newsletter_opt_in?: boolean;
-  deletion_requested_at: string | null;
-}
-
-export interface LoginResponse {
-  access_token: string;
-  token_type?: "bearer";
-}
-
+// API types are now served by the central bridge at @/api/types.
+// This file is kept for backward compatibility but re-exports nothing.
+// Consumers should import from "@/api/types" instead.
+export {};

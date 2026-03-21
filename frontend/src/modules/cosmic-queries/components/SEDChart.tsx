@@ -10,7 +10,7 @@ import { useCosmicSelectionStore } from "../store/selectionStore";
 import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { magToFlux, type SEDPoint } from "../utils/astronomyUtils";
 import { useSED } from "../api";
-import type { SEDResponse } from "../types";
+import type { SEDResponse } from "@/api/types";
 
 interface SEDChartProps {
   data: Record<string, unknown>[];

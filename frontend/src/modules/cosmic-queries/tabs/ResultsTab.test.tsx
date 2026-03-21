@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import ResultsTab from "./ResultsTab";
-import type { QueryResponse } from "../types";
+import type { QueryResponse } from "@/api/types";
 
 const mockResponse: QueryResponse = {
   success: true,

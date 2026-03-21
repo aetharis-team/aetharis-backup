@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/components";
-import type { OrbitalInfoResponse, GroundTrackSettings } from "../types";
+import type { OrbitalInfoResponse } from "@/api/types";
+import type { GroundTrackSettings } from "../types";
 
 interface OrbitalInfoPanelProps {
   data?: OrbitalInfoResponse | null;
@@ -19,8 +20,8 @@ export default function OrbitalInfoPanel({
 }: OrbitalInfoPanelProps) {
   const { t } = useTranslation("modules");
 
-  function formatValue(val: number | null, unit: string, decimals = 2): string {
-    if (val === null) return t("globe3d.orbital.na");
+  function formatValue(val: number | null | undefined, unit: string, decimals = 2): string {
+    if (val == null) return t("globe3d.orbital.na");
     return `${val.toFixed(decimals)} ${unit}`;
   }
   if (!data && !isLoading) {
@@ -60,7 +61,7 @@ export default function OrbitalInfoPanel({
         <dd className="text-text-primary">{formatValue(data!.inclination_deg, t("globe3d.orbital.deg"))}</dd>
 
         <dt className="text-text-secondary">{t("globe3d.orbital.eccentricity")}</dt>
-        <dd className="text-text-primary">{data!.eccentricity !== null ? data!.eccentricity.toFixed(6) : t("globe3d.orbital.na")}</dd>
+        <dd className="text-text-primary">{data!.eccentricity != null ? data!.eccentricity.toFixed(6) : t("globe3d.orbital.na")}</dd>
 
         <dt className="text-text-secondary">{t("globe3d.orbital.period")}</dt>
         <dd className="text-text-primary">{formatValue(data!.period_minutes, t("globe3d.orbital.min"))}</dd>

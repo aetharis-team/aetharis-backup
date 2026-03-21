@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SavedViewCard from "./SavedViewCard";
-import type { SavedViewResponse } from "../types";
+import type { SavedViewResponse } from "@/api/types";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 

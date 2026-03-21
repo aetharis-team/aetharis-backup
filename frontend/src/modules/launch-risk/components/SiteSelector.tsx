@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/components";
-import type { LaunchSite } from "../types";
+import type { LaunchSite } from "@/api/types";
 
 interface SiteSelectorProps {
   sites: LaunchSite[];

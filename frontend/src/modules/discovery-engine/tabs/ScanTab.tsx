@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, LoadingSpinner } from "@/shared/components";
 import { useScan } from "../api";
-import type { ScanRequest, ScanResponse } from "../types";
+import type { ScanRequest, ScanResponse } from "@/api/types";
 import ScanForm from "../components/ScanForm";
 import StatusBadge from "../components/StatusBadge";
 
@@ -58,10 +58,10 @@ export default function ScanTab() {
             </div>
           </div>
 
-          {results.pois.length > 0 && (
+          {(results.pois?.length ?? 0) > 0 && (
             <div className="space-y-3">
               <h3 className="text-sm font-medium text-text-secondary">{t("discoveryEngine.scan.poisTitle")}</h3>
-              {results.pois.map((poi) => (
+              {results.pois!.map((poi) => (
                 <Card key={poi.id} spectralColor={scoreColor(poi.score)}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">

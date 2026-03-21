@@ -1,5 +1,5 @@
 import { create, type StateCreator } from "zustand";
-import type { LoginResponse, UserResponse } from "@/shared/types/api";
+import type { LoginResponse, UserResponse } from "@/api/types";
 import { apiClient } from "@/api/client";
 
 type PydanticErrorItem = { msg: string };

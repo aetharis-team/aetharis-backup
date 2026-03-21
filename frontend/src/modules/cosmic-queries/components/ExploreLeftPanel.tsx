@@ -6,7 +6,8 @@ import SkyViewPanel from "./SkyViewPanel";
 import PDFExportButton from "./PDFExportButton";
 import SourceDetailDrawer from "./SourceDetailDrawer";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
-import type { QueryResponse, AnomalyResponse, AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
+import type { QueryResponse, AnomalyResponse } from "@/api/types";
+import type { AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
 
 interface ExploreLeftPanelProps {
   searchResults: QueryResponse | null;

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import type { POIStatus } from "../types";
+import type { POIStatus } from "@/api/types";
 
 interface StatusBadgeProps {
   status: POIStatus;

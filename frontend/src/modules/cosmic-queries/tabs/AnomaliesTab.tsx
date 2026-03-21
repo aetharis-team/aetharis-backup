@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Button, LoadingSpinner } from "@/shared/components";
 import AnomalyCard from "../components/AnomalyCard";
 import { useDetectAnomalies, useInterpretAnomaly, useLLMStatus } from "../api";
-import type { AnomalyResponse } from "../types";
+import type { AnomalyResponse } from "@/api/types";
 
 interface AnomaliesTabProps {
   data: Record<string, unknown>[];

@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import RiskFactorsCard from "./RiskFactorsCard";
-import type { RiskFactors } from "../types";
+import type { RiskFactors } from "@/api/types";
 
 const mockFactors: RiskFactors = {
   debris_density: 12.5,

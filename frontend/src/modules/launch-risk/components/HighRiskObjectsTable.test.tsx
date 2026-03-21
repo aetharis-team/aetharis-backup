@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import HighRiskObjectsTable from "./HighRiskObjectsTable";
-import type { HighRiskObject } from "../types";
+import type { HighRiskObject } from "@/api/types";
 
 const mockObjects: HighRiskObject[] = [
   { norad_id: 25544, name: "ISS (ZARYA)", distance_km: 12.3, risk_level: "moderate", object_type: "PAYLOAD" },

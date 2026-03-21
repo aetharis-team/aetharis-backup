@@ -1,5 +1,5 @@
 import { Document } from "@react-pdf/renderer";
-import type { AnomalyResponse } from "../../types";
+import type { AnomalyResponse } from "@/api/types";
 import ReportAnalysisPage from "./ReportAnalysisPage";
 import ReportDataPage from "./ReportDataPage";
 

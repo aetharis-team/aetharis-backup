@@ -13,7 +13,7 @@ import type {
   StatsResponse,
   InterpretResponse,
   BatchCreateResponse,
-} from "./types";
+} from "@/api/types";
 
 // -- Query key factory -------------------------------------------------------
 

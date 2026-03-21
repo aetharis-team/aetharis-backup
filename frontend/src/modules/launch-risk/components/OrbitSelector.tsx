@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/components";
-import type { TargetOrbit } from "../types";
+import type { TargetOrbit } from "@/api/types";
 
 interface OrbitSelectorProps {
   orbits: TargetOrbit[];

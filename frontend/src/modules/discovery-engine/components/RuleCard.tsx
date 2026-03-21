@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Button, Card } from "@/shared/components";
-import type { RuleResponse } from "../types";
+import type { RuleResponse } from "@/api/types";
 
 interface RuleCardProps {
   rule: RuleResponse;

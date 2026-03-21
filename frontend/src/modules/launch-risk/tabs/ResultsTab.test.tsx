@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import ResultsTab from "./ResultsTab";
-import type { RiskAssessmentResponse } from "../types";
+import type { RiskAssessmentResponse } from "@/api/types";
 
 const mockResult: RiskAssessmentResponse = {
   overall_score: 42.5,

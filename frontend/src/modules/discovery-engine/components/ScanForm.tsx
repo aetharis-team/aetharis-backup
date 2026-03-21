@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
-import type { ScanRequest } from "../types";
+import type { ScanRequest } from "@/api/types";
 
 interface ScanFormProps {
   onScan: (req: ScanRequest) => void;

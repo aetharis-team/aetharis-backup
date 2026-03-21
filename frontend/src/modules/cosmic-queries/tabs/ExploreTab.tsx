@@ -3,7 +3,7 @@ import ExploreLeftPanel from "../components/ExploreLeftPanel";
 import ExploreDiagramPanel from "../components/ExploreDiagramPanel";
 import SelectionIndicator from "../components/SelectionIndicator";
 import { useHorizontalResize } from "../hooks/useHorizontalResize";
-import type { QueryResponse, AnomalyResponse } from "../types";
+import type { QueryResponse, AnomalyResponse } from "@/api/types";
 
 interface ExploreTabProps {
   searchResults: QueryResponse | null;

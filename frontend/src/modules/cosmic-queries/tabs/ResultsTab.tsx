@@ -5,7 +5,8 @@ import ResultsTable from "../components/ResultsTable";
 import SourceDetailPanel from "../components/SourceDetailPanel";
 import SkyViewPanel from "../components/SkyViewPanel";
 import PDFExportButton from "../components/PDFExportButton";
-import type { QueryResponse, AnomalyResponse, AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
+import type { QueryResponse, AnomalyResponse } from "@/api/types";
+import type { AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
 
 interface ResultsTabProps {
   searchResults: QueryResponse | null;

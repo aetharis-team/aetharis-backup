@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import ViewsTab from "./ViewsTab";
-import type { CameraPosition } from "../types";
+import type { CameraPosition } from "@/api/types";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 

@@ -8,7 +8,8 @@ import NameResolver from "../components/NameResolver";
 import NLQueryInput from "../components/NLQueryInput";
 import { useCatalogs, useQueryCatalog, useCrossmatch, useLLMStatus } from "../api";
 import { defaultCrossmatchOptions, crossmatchCatalogLabels } from "../types";
-import type { QueryResponse, CrossmatchParams, InterpretQueryResponse } from "../types";
+import type { QueryResponse, InterpretQueryResponse } from "@/api/types";
+import type { CrossmatchParams, CatalogInfo } from "../types";
 
 type SearchMode = "search" | "crossmatch";
 
@@ -208,7 +209,7 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
         <div>
           <p className="mb-2 text-sm font-medium text-text-secondary">{t("cosmicQueries.search.catalogs")}</p>
           <CatalogSelector
-            catalogs={catalogsQuery.data.catalogs}
+            catalogs={catalogsQuery.data.catalogs as unknown as Record<string, CatalogInfo>}
             selected={selectedCatalogs}
             onSelectionChange={setSelectedCatalogs}
           />
