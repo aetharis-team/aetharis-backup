@@ -8,7 +8,7 @@ import type {
   TargetOrbitsResponse,
   DataSourcesStatusResponse,
   AssessmentHistoryResponse,
-} from "./types";
+} from "@/api/types";
 export { launchRiskKeys } from "./keys";
 import { launchRiskKeys } from "./keys";
 

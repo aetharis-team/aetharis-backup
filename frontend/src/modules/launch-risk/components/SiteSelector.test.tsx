@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import SiteSelector from "./SiteSelector";
-import type { LaunchSite } from "../types";
+import type { LaunchSite } from "@/api/types";
 
 const mockSites: LaunchSite[] = [
   { name: "Kourou (CSG)", lat: 5.236, lon: -52.775, country: "French Guiana", operator: "ESA/Arianespace", description: "Europe's Spaceport" },

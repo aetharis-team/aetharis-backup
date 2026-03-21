@@ -4,7 +4,8 @@ import { Button } from "@/shared/components";
 import SiteSelector from "../components/SiteSelector";
 import OrbitSelector from "../components/OrbitSelector";
 import { useDataSources } from "../api";
-import type { LaunchSite, TargetOrbit, RiskAssessmentRequest } from "../types";
+import type { LaunchSite, TargetOrbit, RiskAssessmentRequest } from "@/api/types";
+import type { CelestrakStatus, SpaceTrackStatus } from "../types";
 
 interface ConfigTabProps {
   sites: LaunchSite[];
@@ -20,7 +21,9 @@ export default function ConfigTab({ sites, orbits, onAssess, isLoading }: Config
   const [launchDatetime, setLaunchDatetime] = useState("");
   const [customAltitude, setCustomAltitude] = useState(400);
   const [customInclination, setCustomInclination] = useState(51.6);
-  const { data: dataSources, isLoading: dsLoading } = useDataSources();
+  const { data: rawDataSources, isLoading: dsLoading } = useDataSources();
+  const celestrak = rawDataSources?.celestrak as unknown as CelestrakStatus | undefined;
+  const spacetrack = rawDataSources?.spacetrack as unknown as SpaceTrackStatus | undefined;
 
   const canAssess = selectedSite !== "" && selectedOrbit !== "";
 
@@ -69,7 +72,7 @@ export default function ConfigTab({ sites, orbits, onAssess, isLoading }: Config
         />
       </div>
 
-      {!dsLoading && dataSources && (
+      {!dsLoading && celestrak && spacetrack && (
         <div className="rounded-md border border-graphite bg-slate p-4">
           <h3 className="mb-3 text-sm font-medium text-text-secondary">
             {t("launchRisk.dataSources.title")}
@@ -77,24 +80,24 @@ export default function ConfigTab({ sites, orbits, onAssess, isLoading }: Config
           <div className="flex gap-4">
             <div className="flex items-center gap-2">
               <span
-                className={`inline-block h-2 w-2 rounded-full ${dataSources.celestrak.available ? "bg-green-500" : "bg-red-500"}`}
+                className={`inline-block h-2 w-2 rounded-full ${celestrak.available ? "bg-green-500" : "bg-red-500"}`}
               />
               <span className="text-sm text-text-primary">
                 Celestrak
-                {dataSources.celestrak.available && (
+                {celestrak.available && (
                   <span className="ml-1 text-text-tertiary">
-                    ({dataSources.celestrak.categories} {t("launchRisk.dataSources.categories")})
+                    ({celestrak.categories} {t("launchRisk.dataSources.categories")})
                   </span>
                 )}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <span
-                className={`inline-block h-2 w-2 rounded-full ${dataSources.spacetrack.available ? "bg-green-500" : "bg-red-500"}`}
+                className={`inline-block h-2 w-2 rounded-full ${spacetrack.available ? "bg-green-500" : "bg-red-500"}`}
               />
               <span className="text-sm text-text-primary">
                 Space-Track
-                {!dataSources.spacetrack.available && (
+                {!spacetrack.available && (
                   <span className="ml-1 text-text-tertiary">
                     ({t("launchRisk.dataSources.notConfigured")})
                   </span>

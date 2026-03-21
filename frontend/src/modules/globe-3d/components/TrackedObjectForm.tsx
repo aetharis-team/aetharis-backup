@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
-import type { TrackedObjectCreate, TrackedObjectUpdate, TrackedObjectResponse } from "../types";
+import type { TrackedObjectCreate, TrackedObjectUpdate, TrackedObjectResponse } from "@/api/types";
 
 interface TrackedObjectFormProps {
   editingObject?: TrackedObjectResponse | null;

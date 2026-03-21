@@ -6,7 +6,8 @@ import ExploreTab from "./tabs/ExploreTab";
 import AnomaliesTab from "./tabs/AnomaliesTab";
 import HistoryTab from "./tabs/HistoryTab";
 import DiagramTab from "./tabs/DiagramTab";
-import type { TabId, QueryResponse, AnomalyResponse } from "./types";
+import type { QueryResponse, AnomalyResponse } from "@/api/types";
+import type { TabId } from "./types";
 
 export default function CosmicQueriesPage() {
   const { t } = useTranslation("modules");

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Badge } from "@/shared/components";
-import type { HighRiskObject } from "../types";
+import type { HighRiskObject } from "@/api/types";
 
 interface HighRiskObjectsTableProps {
   objects: HighRiskObject[];

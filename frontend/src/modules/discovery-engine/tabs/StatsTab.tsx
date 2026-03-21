@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "@/shared/components";
 import { useStats } from "../api";
-import type { StatsResponse } from "../types";
+import type { StatsResponse } from "@/api/types";
 
 const STATUS_COLORS: Record<string, string> = {
   new: "bg-signal",

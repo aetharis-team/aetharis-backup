@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useAuthStore } from "./auth";
-import type { LoginResponse, UserResponse } from "@/shared/types/api";
+import type { LoginResponse, UserResponse } from "@/api/types";
 
 // Mock apiClient
 vi.mock("@/api/client", () => ({

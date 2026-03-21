@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useAssessmentHistory, useDeleteAssessment } from "../api";
-import type { AssessmentHistoryItem } from "../types";
+import type { AssessmentHistoryItem } from "@/api/types";
 
 interface HistoryTabProps {
   onLoad: (id: string) => void;

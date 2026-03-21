@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/components";
-import type { RiskFactors } from "../types";
+import type { RiskFactors } from "@/api/types";
 
 interface RiskFactorsCardProps {
   factors: RiskFactors;

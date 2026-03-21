@@ -7,7 +7,8 @@ import ConfigTab from "./tabs/ConfigTab";
 import ResultsTab from "./tabs/ResultsTab";
 import WindowsTab from "./tabs/WindowsTab";
 import HistoryTab from "./tabs/HistoryTab";
-import type { TabId, RiskAssessmentRequest, RiskAssessmentResponse } from "./types";
+import type { RiskAssessmentRequest, RiskAssessmentResponse } from "@/api/types";
+import type { TabId, OptimalWindow } from "./types";
 
 type ExtendedTabId = TabId | "history";
 
@@ -75,7 +76,7 @@ export default function LaunchRiskPage() {
         )}
         {activeTab === "results" && <ResultsTab result={displayResult} />}
         {activeTab === "windows" && (
-          <WindowsTab windows={displayResult?.optimal_windows ?? []} />
+          <WindowsTab windows={(displayResult?.optimal_windows ?? []) as unknown as OptimalWindow[]} />
         )}
         {activeTab === "history" && <HistoryTab onLoad={handleLoadHistory} />}
         {activeTab === "options" && <FormulaParameterPanel module="launch_risk" />}

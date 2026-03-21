@@ -1,4 +1,4 @@
-// -- Request types -----------------------------------------------------------
+// -- Frontend-only request params (not in OpenAPI) ---------------------------
 
 export interface QueryParams {
   ra: number;
@@ -48,30 +48,7 @@ export const crossmatchCatalogLabels: Record<string, string> = {
   include_hipparcos: "Hipparcos",
 };
 
-export interface AnomalyRequest {
-  data: Record<string, unknown>[];
-  sigma_threshold?: number;
-  detect_photometric?: boolean;
-  detect_astrometric?: boolean;
-  detect_color?: boolean;
-  detect_missing?: boolean;
-}
-
-export interface SavedQueryCreate {
-  name: string;
-  description?: string;
-  query_params: Record<string, unknown>;
-}
-
-// -- Response types ----------------------------------------------------------
-
-export interface QueryResponse {
-  success: boolean;
-  count: number;
-  data: Record<string, unknown>[];
-  message?: string;
-  catalog?: string;
-}
+// -- Frontend-only response extensions ---------------------------------------
 
 export interface CatalogInfo {
   name: string;
@@ -81,89 +58,12 @@ export interface CatalogInfo {
   coverage: string;
 }
 
-export interface CatalogsResponse {
-  catalogs: Record<string, CatalogInfo>;
-}
-
-export interface ObjectResolveResponse {
-  name: string;
-  ra: number;
-  dec: number;
-}
-
-export interface AnomalyResponse {
-  success: boolean;
-  total_sources: number;
-  sources_with_anomalies: number;
-  total_anomalies: number;
-  anomaly_rate: number;
-  by_type: Record<string, number>;
-  by_severity: Record<string, number>;
-  top_anomalies: Record<string, unknown>[];
-  source_anomalies: Record<string, unknown>;
-}
-
-export interface InterpretAnomalyResponse {
-  success: boolean;
-  interpretation?: string;
-  error?: string;
-}
-
-export interface LLMStatusResponse {
-  available: boolean;
-  provider?: string;
-  model?: string;
-  error?: string;
-}
-
-export interface QueryHistoryEntry {
-  id: string;
-  catalog_type: string;
-  catalog_name: string;
-  query_params: Record<string, unknown>;
-  result_count: number;
-  result_summary?: Record<string, unknown>;
-  display_label: string;
-  is_favorite: boolean;
-  created_at: string;
-}
-
-export interface SavedQueryEntry {
-  id: string;
-  name: string;
-  description?: string;
-  query_params: Record<string, unknown>;
-  created_at: string;
-  updated_at?: string;
-}
-
-// -- Natural language interpretation -----------------------------------------
-
-export interface InterpretQueryRequest {
-  query: string;
-  context?: Record<string, unknown>;
-}
-
-export interface InterpretQueryResponse {
-  success: boolean;
-  intent?: string;
-  object_name?: string;
-  ra?: number;
-  dec?: number;
-  radius_deg?: number;
-  catalogs?: string[];
-  resolved_coords?: { ra: number; dec: number };
-  adql?: string;
-  error?: string;
-}
-
-export type InterpretStep = "analyzing" | "resolving" | "ready";
-
 // -- UI types ----------------------------------------------------------------
 
 export type TabId = "search" | "explore" | "anomalies" | "history" | "diagrams" | "options";
 export type AnomalyType = "photometric" | "astrometric" | "color" | "missing";
 export type AnomalySeverity = "high" | "medium" | "low";
+export type InterpretStep = "analyzing" | "resolving" | "ready";
 
 // -- Aladin Lite / Sky View types -------------------------------------------
 
@@ -229,26 +129,3 @@ export interface DiagramPreset {
 }
 
 export type DiagramType = "hr" | "colourColour" | "histogram" | "sed";
-
-// -- SED types ---------------------------------------------------------------
-
-export interface SEDMagnitude {
-  band: string;
-  value: number;
-  error?: number | null;
-}
-
-export interface SEDRequest {
-  magnitudes: SEDMagnitude[];
-  teff?: number;
-}
-
-export interface SEDResponse {
-  wavelengths_um: number[];
-  fluxes_jy: number[];
-  errors_jy: (number | null)[];
-  bands: string[];
-  blackbody_wavelengths_um?: number[];
-  blackbody_fluxes_jy?: number[];
-}
-

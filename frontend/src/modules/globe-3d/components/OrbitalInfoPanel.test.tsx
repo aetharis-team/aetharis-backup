@@ -2,7 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import OrbitalInfoPanel from "./OrbitalInfoPanel";
-import type { OrbitalInfoResponse, GroundTrackSettings } from "../types";
+import type { OrbitalInfoResponse } from "@/api/types";
+import type { GroundTrackSettings } from "../types";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 

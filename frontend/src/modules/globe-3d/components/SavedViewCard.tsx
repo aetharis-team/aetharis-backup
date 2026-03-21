@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Card, Button, Badge } from "@/shared/components";
-import type { SavedViewResponse } from "../types";
+import type { SavedViewResponse } from "@/api/types";
 
 interface SavedViewCardProps {
   view: SavedViewResponse;

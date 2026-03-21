@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import { launchRiskKeys } from "./keys";
 import type { OrbitalDataResponse } from "./types-orbital";
-import type { LaunchSite, TargetOrbit } from "./types";
+import type { LaunchSite, TargetOrbit } from "@/api/types";
 
 const BASE = "/modules/launch-risk";
 

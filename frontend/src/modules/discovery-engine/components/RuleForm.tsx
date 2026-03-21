@@ -1,7 +1,10 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
-import type { RuleCreate, RuleCondition, RulePriority } from "../types";
+import type { RuleCreate, RuleCondition, RulePriority } from "@/api/types";
+
+/** RuleCondition extended with a frontend-only key for React list rendering. */
+type FormCondition = RuleCondition & { _id: string };
 
 interface RuleFormProps {
   onSubmit: (rule: RuleCreate) => void;
@@ -22,7 +25,7 @@ function generateId(): string {
     .join("");
 }
 
-const EMPTY_CONDITION = (): RuleCondition => ({ _id: generateId(), field: "", operator: ">", value: undefined });
+const EMPTY_CONDITION = (): FormCondition => ({ _id: generateId(), field: "", operator: ">", value: undefined });
 
 export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFormProps) {
   const { t } = useTranslation("modules");
@@ -30,7 +33,7 @@ export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFor
   const [name, setName] = useState(initialValues?.name ?? "");
   const [description, setDescription] = useState(initialValues?.description ?? "");
   const [priority, setPriority] = useState<RulePriority>(initialValues?.priority ?? "medium");
-  const [conditions, setConditions] = useState<RuleCondition[]>(
+  const [conditions, setConditions] = useState<FormCondition[]>(
     initialValues?.conditions.map((c) => ({ ...c, _id: generateId() })) ?? [EMPTY_CONDITION()],
   );
   const [tagInput, setTagInput] = useState("");

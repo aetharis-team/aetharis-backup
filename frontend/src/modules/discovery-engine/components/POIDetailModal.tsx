@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner, Modal } from "@/shared/components";
 import { usePOI } from "../api";
-import type { POIStatus } from "../types";
+import type { POIStatus } from "@/api/types";
 import StatusBadge from "./StatusBadge";
 
 interface POIDetailModalProps {

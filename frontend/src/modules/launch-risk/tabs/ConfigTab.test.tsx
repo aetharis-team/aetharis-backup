@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import ConfigTab from "./ConfigTab";
-import type { LaunchSite, TargetOrbit } from "../types";
+import type { LaunchSite, TargetOrbit } from "@/api/types";
 
 vi.mock("../api", () => ({
   useDataSources: () => ({

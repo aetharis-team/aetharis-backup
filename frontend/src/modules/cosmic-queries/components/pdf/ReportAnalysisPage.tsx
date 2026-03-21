@@ -1,5 +1,5 @@
 import { Page, View, Text, Image } from "@react-pdf/renderer";
-import type { AnomalyResponse } from "../../types";
+import type { AnomalyResponse } from "@/api/types";
 import { colors, styles } from "./reportStyles";
 
 interface ReportAnalysisPageProps {

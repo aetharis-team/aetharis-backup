@@ -7,9 +7,8 @@ import hrReferenceRaw from "../data/hr-reference.json";
 import ColourColourDiagram from "./ColourColourDiagram";
 import HistogramChart from "./HistogramChart";
 import SEDChart from "./SEDChart";
+import type { QueryResponse, AnomalyResponse } from "@/api/types";
 import type {
-  QueryResponse,
-  AnomalyResponse,
   HRDataPoint,
   HRReferenceData,
   DiagramType,

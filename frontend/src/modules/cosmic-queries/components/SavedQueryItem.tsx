@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
-import type { SavedQueryEntry } from "../types";
+import type { SavedQueryEntry } from "@/api/types";
 
 interface SavedQueryItemProps {
   query: SavedQueryEntry;

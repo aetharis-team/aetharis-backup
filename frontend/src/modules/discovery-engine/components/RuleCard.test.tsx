@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import RuleCard from "./RuleCard";
-import type { RuleResponse } from "../types";
+import type { RuleResponse } from "@/api/types";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 

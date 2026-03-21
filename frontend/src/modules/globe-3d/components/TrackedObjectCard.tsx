@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { Card, Button, Badge } from "@/shared/components";
-import type { TrackedObjectResponse } from "../types";
+import type { TrackedObjectResponse } from "@/api/types";
 
 interface TrackedObjectCardProps {
   object: TrackedObjectResponse;

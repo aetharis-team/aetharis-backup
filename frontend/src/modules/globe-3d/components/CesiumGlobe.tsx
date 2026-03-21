@@ -11,7 +11,7 @@ import {
   ImageryLayer,
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
-import type { CameraPosition, GroundTrackResponse } from "../types";
+import type { CameraPosition, GroundTrackResponse } from "@/api/types";
 import { updateEntityVisibility } from "../utils/cesiumUtils";
 
 function isWebGLAvailable(): boolean {

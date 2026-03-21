@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import OrbitSelector from "./OrbitSelector";
-import type { TargetOrbit } from "../types";
+import type { TargetOrbit } from "@/api/types";
 
 const mockOrbits: TargetOrbit[] = [
   { name: "LEO (400km)", alt_min: 350, alt_max: 450, typical_inc: 51.6, description: "Low Earth Orbit - ISS altitude", use_cases: ["ISS resupply", "Crewed missions"] },

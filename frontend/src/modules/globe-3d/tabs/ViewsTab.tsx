@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button, Card, LoadingSpinner } from "@/shared/components";
 import SavedViewCard from "../components/SavedViewCard";
 import { useViews, useCreateView, useUpdateView, useDeleteView } from "../api";
-import type { CameraPosition, SavedViewResponse } from "../types";
+import type { CameraPosition, SavedViewResponse } from "@/api/types";
 
 interface ViewsTabProps {
   cameraPosition: CameraPosition | null;

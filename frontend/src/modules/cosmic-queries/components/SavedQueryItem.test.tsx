@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import SavedQueryItem from "./SavedQueryItem";
-import type { SavedQueryEntry } from "../types";
+import type { SavedQueryEntry } from "@/api/types";
 
 const mockQuery: SavedQueryEntry = {
   id: "q-1",

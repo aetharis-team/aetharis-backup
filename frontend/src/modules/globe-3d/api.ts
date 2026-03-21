@@ -11,7 +11,7 @@ import type {
   SavedViewCreate,
   SavedViewUpdate,
   SavedViewResponse,
-} from "./types";
+} from "@/api/types";
 
 // -- Query key factory -------------------------------------------------------
 
@@ -88,7 +88,7 @@ export function useGroundTrack(
 
 export function useGenerateCZML() {
   return useMutation({
-    mutationFn: async (req: CZMLGenerateRequest) => {
+    mutationFn: async (req: Partial<CZMLGenerateRequest>) => {
       const { data } = await apiClient.post<CZMLResponse>(`${BASE}/czml`, req);
       return data;
     },

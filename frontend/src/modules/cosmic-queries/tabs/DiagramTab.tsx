@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCosmicSelectionStore } from "../store/selectionStore";
 import ExploreDiagramPanel from "../components/ExploreDiagramPanel";
-import type { QueryResponse, AnomalyResponse } from "../types";
+import type { QueryResponse, AnomalyResponse } from "@/api/types";
 
 const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
 

@@ -4,7 +4,7 @@ import { Button, Card, LoadingSpinner } from "@/shared/components";
 import TrackedObjectCard from "../components/TrackedObjectCard";
 import TrackedObjectForm from "../components/TrackedObjectForm";
 import { useTracked, useTrackObject, useUpdateTracked, useUntrackObject } from "../api";
-import type { TrackedObjectCreate, TrackedObjectUpdate, TrackedObjectResponse } from "../types";
+import type { TrackedObjectCreate, TrackedObjectUpdate, TrackedObjectResponse } from "@/api/types";
 
 export default function TrackedTab() {
   const { t } = useTranslation("modules");
