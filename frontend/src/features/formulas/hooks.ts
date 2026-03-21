@@ -11,7 +11,7 @@ import {
   revertFormula,
   previewFormula,
 } from "./api";
-import type { FormulaPreviewRequest, FormulaUpdateRequest } from "./types";
+import type { FormulaPreviewRequest, FormulaUpdateRequest } from "@/api/types";
 
 export const formulaKeys = {
   all: ["formulas"] as const,

@@ -1,4 +1,4 @@
-// Re-export shim -- canonical location: @/features/formulas/
+// Re-export shim -- canonical location: @/api/types + @/features/formulas/types
 export type {
   FormulaResponse,
   FormulaListResponse,
@@ -8,8 +8,8 @@ export type {
   FormulaUpdateRequest,
   FormulaPreviewRequest,
   FormulaPreviewResponse,
-  ParameterSpec,
-} from "@/features/formulas/types";
+} from "@/api/types";
+export type { ParameterSpec } from "@/features/formulas/types";
 
 export {
   fetchModuleFormulas,

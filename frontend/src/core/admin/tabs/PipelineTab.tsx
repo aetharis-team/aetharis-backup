@@ -14,7 +14,7 @@ import {
   useCacheStats,
 } from "../api";
 import type { Column } from "@/shared/components/Table";
-import type { DataSourceHealth, PipelineRun, PipelineJobStatus } from "../types";
+import type { DataSourceHealthResponse, PipelineRunResponse, PipelineJobStatusResponse } from "@/api/types";
 
 const PAGE_SIZE = 10;
 
@@ -49,7 +49,7 @@ export default function PipelineTab() {
 
   // -- Health cards -----------------------------------------------------------
 
-  const healthCards = (healthData ?? []).map((src: DataSourceHealth) => (
+  const healthCards = (healthData ?? []).map((src: DataSourceHealthResponse) => (
     <Card key={src.source} className="flex-1">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium text-text-primary">{src.source}</span>
@@ -68,7 +68,7 @@ export default function PipelineTab() {
 
   // -- Jobs table -------------------------------------------------------------
 
-  const jobColumns: Column<PipelineJobStatus>[] = [
+  const jobColumns: Column<PipelineJobStatusResponse>[] = [
     { key: "name", header: t("pipeline.job") },
     { key: "job_id", header: t("pipeline.id") },
     {
@@ -95,7 +95,7 @@ export default function PipelineTab() {
 
   // -- History table ----------------------------------------------------------
 
-  const historyColumns: Column<PipelineRun>[] = [
+  const historyColumns: Column<PipelineRunResponse>[] = [
     { key: "source", header: t("pipeline.source") },
     {
       key: "status",

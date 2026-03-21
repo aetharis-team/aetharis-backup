@@ -8,7 +8,7 @@ import {
   FormulaDisplay,
 } from "@/shared/components";
 import { useAllFormulas, usePreviewFormula } from "@/features/formulas/hooks";
-import type { FormulaResponse } from "@/features/formulas/types";
+import type { FormulaResponse } from "@/api/types";
 
 export default function PreviewTab() {
   const { t } = useTranslation("modules");
