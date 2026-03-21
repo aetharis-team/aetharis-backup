@@ -502,6 +502,7 @@ def generate_optimal_windows(
     overall_risk: float,
     hours_ahead: int = 72,
     interval_hours: int = 4,
+    formulas: FormulaProvider | None = None,
 ) -> list[OptimalWindowSchema]:
     """Generate suggested launch windows over 72h."""
     base_dt = datetime.now(UTC).replace(hour=base_hour, minute=0, second=0, microsecond=0)
@@ -529,7 +530,7 @@ def generate_optimal_windows(
                 "day_label": label,
                 "hours_from_now": i * interval_hours,
                 "risk_score": round(window_risk, 1),
-                "risk_level": get_risk_level(window_risk),
+                "risk_level": get_risk_level(window_risk, formulas=formulas),
                 "recommendation": rec,
             }
         )
@@ -544,6 +545,8 @@ def generate_optimal_windows(
 
 def categorize_window_risk(window_risk: float, overall_risk: float) -> str:
     """Categorize a window's risk relative to overall risk."""
+    if overall_risk < 1e-9:
+        return "optimal"
     if window_risk < overall_risk * 0.85:
         return "optimal"
     if window_risk < overall_risk:
@@ -629,7 +632,7 @@ def assess_launch_risk(
     )
 
     optimal_windows = generate_optimal_windows(
-        launch_hour, overall_risk, hours_ahead=72, interval_hours=4
+        launch_hour, overall_risk, hours_ahead=72, interval_hours=4, formulas=formulas
     )
 
     return {

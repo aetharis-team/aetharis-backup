@@ -3,6 +3,7 @@
 import logging
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from backend.core.correlation import get_correlation_id
@@ -80,6 +81,17 @@ def install_exception_handlers(app: FastAPI) -> None:
             status_code=exc.status_code,
             content=_error_body(str(exc.detail), request),
         )
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error_handler(
+        request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        body: dict[str, object] = {"detail": exc.errors()}
+        cid = _resolve_correlation_id(request)
+        if cid is not None:
+            body["correlation_id"] = cid
+        return JSONResponse(status_code=422, content=body)
 
     @app.exception_handler(AetharisError)
     async def aetharis_error_handler(
