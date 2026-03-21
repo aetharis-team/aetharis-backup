@@ -16,13 +16,17 @@ export default defineConfig<{ role: AuthRole }>({
     ...devices["Desktop Chrome"],
   },
   projects: [
+    // --- Browser auth setup (generates .auth/ tokens) ---
     {
       name: "setup",
       testMatch: "auth.setup.ts",
     },
+
+    // --- Browser tests (depend on setup) ---
     {
       name: "free",
       dependencies: ["setup"],
+      testIgnore: /api\//,
       use: {
         role: "free",
         storageState: `${AUTH_DIR}/free.json`,
@@ -31,6 +35,7 @@ export default defineConfig<{ role: AuthRole }>({
     {
       name: "premium",
       dependencies: ["setup"],
+      testIgnore: /api\//,
       use: {
         role: "premium",
         storageState: `${AUTH_DIR}/premium.json`,
@@ -39,10 +44,28 @@ export default defineConfig<{ role: AuthRole }>({
     {
       name: "admin",
       dependencies: ["setup"],
+      testIgnore: /api\//,
       use: {
         role: "admin",
         storageState: `${AUTH_DIR}/admin.json`,
       },
+    },
+
+    // --- API tests (no browser, use JWT directly) ---
+    {
+      name: "api-free",
+      testMatch: /api\/.*\.spec\.ts/,
+      use: { role: "free" },
+    },
+    {
+      name: "api-premium",
+      testMatch: /api\/.*\.spec\.ts/,
+      use: { role: "premium" },
+    },
+    {
+      name: "api-admin",
+      testMatch: /api\/.*\.spec\.ts/,
+      use: { role: "admin" },
     },
   ],
 });
