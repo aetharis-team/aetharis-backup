@@ -5,12 +5,12 @@ export interface UserResponse {
   is_active: boolean;
   created_at: string;
   consented_at: string | null;
-  newsletter_opt_in: boolean;
+  newsletter_opt_in?: boolean;
   deletion_requested_at: string | null;
 }
 
 export interface LoginResponse {
   access_token: string;
-  token_type: "bearer";
+  token_type?: "bearer";
 }
 

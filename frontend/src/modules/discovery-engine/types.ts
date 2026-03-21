@@ -35,8 +35,8 @@ export interface ScanRequest {
   target?: string;
   ra?: number;
   dec?: number;
-  radius_deg: number;
-  match_external: boolean;
+  radius_deg?: number;
+  match_external?: boolean;
 }
 
 export interface StatusUpdateRequest {
@@ -84,7 +84,7 @@ export interface POIResponse {
   region?: string;
   created_at: string;
   updated_at?: string;
-  external_matches: ExternalMatch[];
+  external_matches?: ExternalMatch[];
 }
 
 export interface POIListResponse {
@@ -104,7 +104,7 @@ export interface StatsResponse {
   total: number;
   by_status: Record<string, number>;
   avg_score: number;
-  high_priority: number;
+  high_priority?: number;
   rules: Record<string, unknown>;
 }
 

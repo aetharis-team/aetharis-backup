@@ -49,7 +49,7 @@ export interface TargetOrbit {
   typical_inc: number;
   description: string;
   use_cases: string[];
-  requires_equatorial: boolean;
+  requires_equatorial?: boolean;
 }
 
 export interface OptimalWindow {

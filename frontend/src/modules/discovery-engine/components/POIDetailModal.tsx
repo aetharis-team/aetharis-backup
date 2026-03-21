@@ -73,13 +73,13 @@ export default function POIDetailModal({ poi, onClose, onInterpret, isInterpreti
         </div>
 
         {/* External matches */}
-        {poi.external_matches.length > 0 && (
+        {(poi.external_matches?.length ?? 0) > 0 && (
           <div>
             <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-text-secondary">
               {t("discoveryEngine.poiDetail.externalMatches")}
             </h4>
             <div className="space-y-1">
-              {poi.external_matches.map((m) => (
+              {poi.external_matches?.map((m) => (
                 <div key={m.external_id} className="flex items-center justify-between rounded bg-slate px-3 py-1.5">
                   <div>
                     <span className="text-sm text-text-primary">{m.name}</span>

@@ -50,11 +50,11 @@ export const crossmatchCatalogLabels: Record<string, string> = {
 
 export interface AnomalyRequest {
   data: Record<string, unknown>[];
-  sigma_threshold: number;
-  detect_photometric: boolean;
-  detect_astrometric: boolean;
-  detect_color: boolean;
-  detect_missing: boolean;
+  sigma_threshold?: number;
+  detect_photometric?: boolean;
+  detect_astrometric?: boolean;
+  detect_color?: boolean;
+  detect_missing?: boolean;
 }
 
 export interface SavedQueryCreate {
