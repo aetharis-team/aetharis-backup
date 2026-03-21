@@ -5,6 +5,7 @@ import SearchTab from "./tabs/SearchTab";
 import ExploreTab from "./tabs/ExploreTab";
 import AnomaliesTab from "./tabs/AnomaliesTab";
 import HistoryTab from "./tabs/HistoryTab";
+import DiagramTab from "./tabs/DiagramTab";
 import type { TabId, QueryResponse, AnomalyResponse } from "./types";
 
 export default function CosmicQueriesPage() {
@@ -15,6 +16,7 @@ export default function CosmicQueriesPage() {
     { id: "explore" as const, label: t("cosmicQueries.tabs.explore") },
     { id: "anomalies" as const, label: t("cosmicQueries.tabs.anomalies") },
     { id: "history" as const, label: t("cosmicQueries.tabs.history") },
+    { id: "diagrams" as const, label: t("cosmicQueries.tabs.diagrams") },
     { id: "options" as const, label: t("cosmicQueries.tabs.options") },
   ];
   const [activeTab, setActiveTab] = useState<TabId>("search");
@@ -55,6 +57,9 @@ export default function CosmicQueriesPage() {
         )}
         {activeTab === "anomalies" && <AnomaliesTab data={anomalyData} onAnomalyResult={setAnomalyResult} />}
         {activeTab === "history" && <HistoryTab onLoadQuery={handleLoadQuery} />}
+        {activeTab === "diagrams" && (
+          <DiagramTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} />
+        )}
         {activeTab === "options" && <FormulaParameterPanel module="cosmic_queries" />}
       </div>
     </div>

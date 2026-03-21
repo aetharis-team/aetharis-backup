@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import { scaleLog } from "@visx/scale";
 import { Group } from "@visx/group";
 import { AxisBottom, AxisLeft } from "@visx/axis";
@@ -9,7 +9,8 @@ import { LoadingSpinner } from "@/shared/components";
 import { useCosmicSelectionStore } from "../store/selectionStore";
 import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { magToFlux, type SEDPoint } from "../utils/astronomyUtils";
-import { apiClient } from "@/api/client";
+import { useSED } from "../api";
+import type { SEDResponse } from "../types";
 
 interface SEDChartProps {
   data: Record<string, unknown>[];
@@ -55,23 +56,12 @@ function findSourceId(row: Record<string, unknown>): string | null {
   return null;
 }
 
-interface SEDApiResponse {
-  wavelengths_um: number[];
-  fluxes_jy: number[];
-  errors_jy: (number | null)[];
-  bands: string[];
-  blackbody_wavelengths_um?: number[];
-  blackbody_fluxes_jy?: number[];
-}
-
 export default function SEDChart({ data }: SEDChartProps) {
   const { t } = useTranslation("modules");
   const focusedSourceId = useCosmicSelectionStore((s) => s.focusedSourceId);
   const { tooltipData, tooltipLeft, tooltipTop, tooltipOpen, hoveredIdx, handleHover, handleLeave } = useScatterTooltip();
 
-  const [sedData, setSedData] = useState<SEDApiResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const sedMutation = useSED();
 
   // Find the focused source row
   const sourceRow = useMemo(() => {
@@ -106,30 +96,20 @@ export default function SEDChart({ data }: SEDChartProps) {
   }, [sourceMagnitudes]);
 
   // Fetch from backend for blackbody
-  const fetchSED = useCallback(async () => {
+  const fetchSED = useCallback(() => {
     if (sourceMagnitudes.length === 0) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const teff = sourceRow?.teff_gspphot;
-      const body = {
-        magnitudes: sourceMagnitudes,
-        teff: typeof teff === "number" && isFinite(teff) ? teff : undefined,
-      };
-      const response = await apiClient.post<SEDApiResponse>("/modules/cosmic-queries/sed", body);
-      setSedData(response.data);
-    } catch (err) {
-      setError(String(err));
-      setSedData(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [sourceMagnitudes, sourceRow]);
+    const teff = sourceRow?.teff_gspphot;
+    sedMutation.mutate({
+      magnitudes: sourceMagnitudes,
+      teff: typeof teff === "number" && isFinite(teff) ? teff : undefined,
+    });
+  }, [sourceMagnitudes, sourceRow, sedMutation]);
 
   // Use backend data if available, else client-side
+  const sedData: SEDResponse | undefined = sedMutation.data;
   const displayPoints = useMemo(() => {
     if (sedData) {
-      return sedData.wavelengths_um.map((wl, i) => ({
+      return sedData.wavelengths_um.map((wl: number, i: number) => ({
         wavelength_um: wl,
         flux_jy: sedData.fluxes_jy[i]!,
         error_jy: sedData.errors_jy[i] ?? null,
@@ -141,7 +121,7 @@ export default function SEDChart({ data }: SEDChartProps) {
 
   const blackbody = useMemo(() => {
     if (!sedData?.blackbody_wavelengths_um || !sedData?.blackbody_fluxes_jy) return null;
-    return sedData.blackbody_wavelengths_um.map((wl, i) => ({
+    return sedData.blackbody_wavelengths_um.map((wl: number, i: number) => ({
       x: wl,
       y: sedData.blackbody_fluxes_jy![i]!,
     }));
@@ -183,12 +163,12 @@ export default function SEDChart({ data }: SEDChartProps) {
         <span className="text-xs text-text-secondary">SED: {focusedSourceId}</span>
         <button
           onClick={fetchSED}
-          disabled={loading}
+          disabled={sedMutation.isPending}
           className="rounded border border-graphite px-2 py-0.5 text-xs text-text-primary hover:bg-slate disabled:opacity-50"
         >
-          {loading ? <LoadingSpinner size="sm" /> : "Fetch blackbody"}
+          {sedMutation.isPending ? <LoadingSpinner size="sm" /> : "Fetch blackbody"}
         </button>
-        {error && <span className="text-xs text-red-400">{error}</span>}
+        {sedMutation.isError && <span className="text-xs text-red-400">{String(sedMutation.error)}</span>}
       </div>
 
       <svg width={WIDTH} height={HEIGHT}>
