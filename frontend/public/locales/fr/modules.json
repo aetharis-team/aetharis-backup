@@ -536,6 +536,25 @@
       "groundTrackDurationUnit": "min",
       "groundTrackStepUnit": "sec",
       "groundTrackLoading": "Calcul de la trace..."
+    },
+    "visibility": {
+      "title": "Visibilite -- NORAD",
+      "lat": "Latitude",
+      "lon": "Longitude",
+      "alt": "Altitude (m)",
+      "source": "Source de donnees",
+      "sourceCelestrak": "Celestrak",
+      "sourceSpacetrack": "Space-Track",
+      "sourceCombined": "Combinee",
+      "compute": "Verifier la visibilite",
+      "visible": "Visible",
+      "notVisible": "Non visible",
+      "altitude": "Elevation",
+      "azimuth": "Azimut",
+      "distance": "Distance",
+      "invalidLat": "La latitude doit etre entre -90 et 90",
+      "invalidLon": "La longitude doit etre entre -180 et 180",
+      "computeError": "Echec du calcul de visibilite. Veuillez reessayer."
     }
   }
 }

@@ -89,6 +89,8 @@ export type TrackedObjectResponse = components["schemas"]["TrackedObjectResponse
 export type SavedViewResponse = components["schemas"]["SavedViewResponse"];
 export type GroundTrackPoint = components["schemas"]["GroundTrackPoint"];
 export type GroundTrackResponse = components["schemas"]["GroundTrackResponse"];
+export type VisibilityParams = components["schemas"]["VisibilityParams"];
+export type VisibilityResponse = components["schemas"]["VisibilityResponse"];
 
 // ---------------------------------------------------------------------------
 // Formulas

@@ -6,6 +6,7 @@ import { apiClient } from "@/api/client";
 import { globe3dKeys } from "./keys";
 import {
   useViews,
+  useView,
   useTracked,
   useOrbitalInfo,
   useGroundTrack,
@@ -13,6 +14,7 @@ import {
   useTrackedCZML,
   useTrackObject,
   useUntrackObject,
+  useCheckVisibility,
 } from "./hooks";
 
 vi.mock("@/api/client", () => ({
@@ -53,6 +55,7 @@ describe("globe3dKeys", () => {
       90,
       60,
     ]);
+    expect(globe3dKeys.view("v1")).toEqual(["globe-3d", "view", "v1"]);
   });
 });
 
@@ -223,5 +226,63 @@ describe("useUntrackObject", () => {
     result.current.mutate("t1");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.delete).toHaveBeenCalledWith("/modules/globe-3d/tracked/t1");
+  });
+});
+
+describe("useView", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("calls GET /globe-3d/views/{viewId}", async () => {
+    const mockData = { id: "v1", name: "Default", is_default: true };
+    vi.mocked(apiClient.get).mockResolvedValue({ data: mockData });
+
+    const { result } = renderHook(() => useView("v1"), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.get).toHaveBeenCalledWith("/modules/globe-3d/views/v1");
+    expect(result.current.data).toEqual(mockData);
+  });
+
+  it("does not fetch when viewId is null", async () => {
+    const { result } = renderHook(() => useView(null), {
+      wrapper: createWrapper(),
+    });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(result.current.fetchStatus).toBe("idle");
+    expect(apiClient.get).not.toHaveBeenCalled();
+  });
+});
+
+describe("useCheckVisibility", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("POSTs to /globe-3d/visibility with norad_id as query param", async () => {
+    const mockResponse = {
+      norad_id: 25544,
+      altitude_deg: 45.2,
+      azimuth_deg: 120.3,
+      distance_km: 800.5,
+      is_visible: true,
+    };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockResponse });
+
+    const { result } = renderHook(() => useCheckVisibility(), {
+      wrapper: createWrapper(),
+    });
+    result.current.mutate({
+      noradId: 25544,
+      observer_lat: 48.8566,
+      observer_lon: 2.3522,
+      observer_alt: 0,
+      source: "celestrak",
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/modules/globe-3d/visibility",
+      { observer_lat: 48.8566, observer_lon: 2.3522, observer_alt: 0, source: "celestrak" },
+      { params: { norad_id: 25544 } },
+    );
+    expect(result.current.data).toEqual(mockResponse);
   });
 });

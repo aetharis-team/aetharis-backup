@@ -10,6 +10,8 @@ import type {
   SavedViewCreate,
   SavedViewUpdate,
   SavedViewResponse,
+  VisibilityParams,
+  VisibilityResponse,
 } from "@/api/types";
 
 const BASE = "/modules/globe-3d";
@@ -109,4 +111,23 @@ export async function updateView(
 
 export async function deleteView(id: string): Promise<void> {
   await apiClient.delete(`${BASE}/views/${id}`);
+}
+
+export async function fetchView(viewId: string): Promise<SavedViewResponse> {
+  const { data } = await apiClient.get<SavedViewResponse>(
+    `${BASE}/views/${viewId}`,
+  );
+  return data;
+}
+
+export async function checkVisibility(
+  noradId: number,
+  body: VisibilityParams,
+): Promise<VisibilityResponse> {
+  const { data } = await apiClient.post<VisibilityResponse>(
+    `${BASE}/visibility`,
+    body,
+    { params: { norad_id: noradId } },
+  );
+  return data;
 }
