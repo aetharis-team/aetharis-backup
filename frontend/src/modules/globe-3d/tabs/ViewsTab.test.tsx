@@ -24,7 +24,7 @@ const mockViews = [
 const mockUseViews = vi.fn();
 const mockCreateMutate = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useViews: () => mockUseViews(),
   useCreateView: () => ({ mutate: mockCreateMutate, isPending: false }),
   useUpdateView: () => ({ mutate: vi.fn(), isPending: false }),

@@ -9,7 +9,7 @@ import { LoadingSpinner } from "@/shared/components";
 import { useCosmicSelectionStore } from "../store/selectionStore";
 import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { magToFlux, type SEDPoint } from "../utils/astronomyUtils";
-import { useSED } from "../api";
+import { useSED } from "../hooks";
 import type { SEDResponse } from "@/api/types";
 
 interface SEDChartProps {

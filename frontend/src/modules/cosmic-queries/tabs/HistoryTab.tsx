@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Modal, LoadingSpinner } from "@/shared/components";
 import SavedQueryItem from "../components/SavedQueryItem";
-import { useHistory, useSavedQueries, useToggleFavorite, useSaveQuery, useDeleteSavedQuery, useDeleteHistoryEntry, useRenameHistoryEntry } from "../api";
+import { useHistory, useSavedQueries, useToggleFavorite, useSaveQuery, useDeleteSavedQuery, useDeleteHistoryEntry, useRenameHistoryEntry } from "../hooks";
 
 const PAGE_SIZE = 10;
 

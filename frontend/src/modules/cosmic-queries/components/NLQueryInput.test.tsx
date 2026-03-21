@@ -9,7 +9,7 @@ import NLQueryInput from "./NLQueryInput";
 const mockMutate = vi.fn();
 const mockUseInterpretQuery = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useInterpretQuery: () => mockUseInterpretQuery(),
 }));
 

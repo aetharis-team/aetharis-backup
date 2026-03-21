@@ -3,7 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
 import { apiClient } from "@/api/client";
-import { useSpaceTrackObjects, useSpaceTrackStatus } from "./api-spacetrack";
+import { useSpaceTrackObjects, useSpaceTrackStatus } from "./hooks";
 
 vi.mock("@/api/client", () => ({
   apiClient: {

@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, LoadingSpinner } from "@/shared/components";
-import { useScan } from "../api";
+import { useScan } from "../hooks";
 import type { ScanRequest, ScanResponse } from "@/api/types";
 import ScanForm from "../components/ScanForm";
 import StatusBadge from "../components/StatusBadge";

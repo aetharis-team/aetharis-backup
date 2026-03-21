@@ -11,7 +11,7 @@ const mockUpdateRule = { mutate: vi.fn(), isPending: false };
 const mockToggleRule = { mutate: vi.fn(), isPending: false };
 const mockDeleteRule = { mutate: vi.fn(), isPending: false };
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useRules: () => mockUseRules(),
   useCreateRule: () => mockCreateRule,
   useUpdateRule: () => mockUpdateRule,

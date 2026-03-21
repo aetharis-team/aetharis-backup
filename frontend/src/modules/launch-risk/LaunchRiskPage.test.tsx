@@ -10,7 +10,7 @@ import LaunchRiskPage from "./LaunchRiskPage";
 
 const mockAssessMutate = vi.fn();
 
-vi.mock("./api", () => ({
+vi.mock("./hooks", () => ({
   useSites: () => ({
     data: { sites: [{ name: "Kourou (CSG)", lat: 5.236, lon: -52.775, country: "French Guiana", operator: "ESA", description: "Spaceport" }], count: 1 },
     isLoading: false,

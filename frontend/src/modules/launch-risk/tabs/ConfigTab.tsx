@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import SiteSelector from "../components/SiteSelector";
 import OrbitSelector from "../components/OrbitSelector";
-import { useDataSources } from "../api";
+import { useDataSources } from "../hooks";
 import type {
   LaunchSite,
   TargetOrbit,

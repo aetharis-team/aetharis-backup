@@ -6,7 +6,7 @@ import { testI18n } from "@/test/test-utils";
 
 const mockUseStats = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useStats: () => mockUseStats(),
 }));
 

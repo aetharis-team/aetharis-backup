@@ -7,7 +7,7 @@ import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import UsageTab from "./UsageTab";
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useUsers: () => ({
     data: {
       users: [

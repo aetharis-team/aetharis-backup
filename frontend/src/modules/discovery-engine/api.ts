@@ -1,4 +1,3 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import type {
   RuleCreate,
@@ -15,181 +14,96 @@ import type {
   BatchCreateResponse,
 } from "@/api/types";
 
-// -- Query key factory -------------------------------------------------------
-
-export const discoveryKeys = {
-  all: ["discovery-engine"] as const,
-  rules: () => [...discoveryKeys.all, "rules"] as const,
-  pois: (filters?: object) => [...discoveryKeys.all, "pois", filters] as const,
-  poi: (id: string) => [...discoveryKeys.all, "poi", id] as const,
-  stats: () => [...discoveryKeys.all, "stats"] as const,
-};
-
 const BASE = "/modules/discovery-engine";
 
-// -- Query hooks -------------------------------------------------------------
-
-export function useRules() {
-  return useQuery({
-    queryKey: discoveryKeys.rules(),
-    queryFn: async () => {
-      const { data } = await apiClient.get<RuleResponse[]>(`${BASE}/rules`);
-      return data;
-    },
-  });
+export async function fetchRules(): Promise<RuleResponse[]> {
+  const { data } = await apiClient.get<RuleResponse[]>(`${BASE}/rules`);
+  return data;
 }
 
-export function usePOIs(filters?: Record<string, unknown>) {
-  return useQuery({
-    queryKey: discoveryKeys.pois(filters),
-    queryFn: async () => {
-      const { data } = await apiClient.get<POIListResponse>(`${BASE}/pois`, { params: filters });
-      return data;
-    },
+export async function fetchPOIs(
+  filters?: Record<string, unknown>,
+): Promise<POIListResponse> {
+  const { data } = await apiClient.get<POIListResponse>(`${BASE}/pois`, {
+    params: filters,
   });
+  return data;
 }
 
-export function usePOI(id: string | null) {
-  return useQuery({
-    queryKey: discoveryKeys.poi(id ?? ""),
-    queryFn: async () => {
-      const { data } = await apiClient.get<POIResponse>(`${BASE}/pois/${id}`);
-      return data;
-    },
-    enabled: id !== null,
-  });
+export async function fetchPOI(id: string): Promise<POIResponse> {
+  const { data } = await apiClient.get<POIResponse>(`${BASE}/pois/${id}`);
+  return data;
 }
 
-export function useStats() {
-  return useQuery({
-    queryKey: discoveryKeys.stats(),
-    queryFn: async () => {
-      const { data } = await apiClient.get<StatsResponse>(`${BASE}/stats`);
-      return data;
-    },
-  });
+export async function fetchStats(): Promise<StatsResponse> {
+  const { data } = await apiClient.get<StatsResponse>(`${BASE}/stats`);
+  return data;
 }
 
-// -- Mutation hooks ----------------------------------------------------------
-
-export function useScan() {
-  return useMutation({
-    mutationFn: async (req: ScanRequest) => {
-      const { data } = await apiClient.post<ScanResponse>(`${BASE}/scan`, req);
-      return data;
-    },
-  });
+export async function createScan(req: ScanRequest): Promise<ScanResponse> {
+  const { data } = await apiClient.post<ScanResponse>(`${BASE}/scan`, req);
+  return data;
 }
 
-export function useCreateRule() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (body: RuleCreate) => {
-      const { data } = await apiClient.post<RuleResponse>(`${BASE}/rules`, body);
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.rules() });
-    },
-  });
+export async function createRule(body: RuleCreate): Promise<RuleResponse> {
+  const { data } = await apiClient.post<RuleResponse>(`${BASE}/rules`, body);
+  return data;
 }
 
-export function useUpdateRule() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ ruleId, body }: { ruleId: string; body: RuleUpdate }) => {
-      const { data } = await apiClient.put<RuleResponse>(`${BASE}/rules/${ruleId}`, body);
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.rules() });
-    },
-  });
+export async function updateRule(
+  ruleId: string,
+  body: RuleUpdate,
+): Promise<RuleResponse> {
+  const { data } = await apiClient.put<RuleResponse>(
+    `${BASE}/rules/${ruleId}`,
+    body,
+  );
+  return data;
 }
 
-export function useToggleRule() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (ruleId: string) => {
-      const { data } = await apiClient.post<{ enabled: boolean }>(`${BASE}/rules/${ruleId}/toggle`);
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.rules() });
-    },
-  });
+export async function toggleRule(
+  ruleId: string,
+): Promise<{ enabled: boolean }> {
+  const { data } = await apiClient.post<{ enabled: boolean }>(
+    `${BASE}/rules/${ruleId}/toggle`,
+  );
+  return data;
 }
 
-export function useDeleteRule() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (ruleId: string) => {
-      await apiClient.delete(`${BASE}/rules/${ruleId}`);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.rules() });
-    },
-  });
+export async function deleteRule(ruleId: string): Promise<void> {
+  await apiClient.delete(`${BASE}/rules/${ruleId}`);
 }
 
-export function useDeletePOI() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (poiId: string) => {
-      await apiClient.delete(`${BASE}/pois/${poiId}`);
-    },
-    onSuccess: (_data, poiId) => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
-    },
-  });
+export async function deletePOI(poiId: string): Promise<void> {
+  await apiClient.delete(`${BASE}/pois/${poiId}`);
 }
 
-export function useUpdatePOIStatus() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ poiId, body }: { poiId: string; body: StatusUpdateRequest }) => {
-      const { data } = await apiClient.post<{ success: boolean }>(`${BASE}/pois/${poiId}/status`, body);
-      return data;
-    },
-    onSuccess: (_data, { poiId }) => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
-    },
-    meta: { handlesError: true },
-  });
+export async function updatePOIStatus(
+  poiId: string,
+  body: StatusUpdateRequest,
+): Promise<{ success: boolean }> {
+  const { data } = await apiClient.post<{ success: boolean }>(
+    `${BASE}/pois/${poiId}/status`,
+    body,
+  );
+  return data;
 }
 
-export function useInterpretPOI() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (poiId: string) => {
-      const { data } = await apiClient.post<InterpretResponse>(`${BASE}/pois/${poiId}/interpret`);
-      return data;
-    },
-    onSuccess: (_data, poiId) => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
-    },
-    meta: { handlesError: true },
-  });
+export async function interpretPOI(
+  poiId: string,
+): Promise<InterpretResponse> {
+  const { data } = await apiClient.post<InterpretResponse>(
+    `${BASE}/pois/${poiId}/interpret`,
+  );
+  return data;
 }
 
-export function useBatchCreatePOIs() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (pois: BatchPOIItem[]) => {
-      const { data } = await apiClient.post<BatchCreateResponse>(
-        `${BASE}/pois/batch`,
-        { pois },
-      );
-      return data;
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.stats() });
-    },
-    meta: { handlesError: true },
-  });
+export async function batchCreatePOIs(
+  pois: BatchPOIItem[],
+): Promise<BatchCreateResponse> {
+  const { data } = await apiClient.post<BatchCreateResponse>(
+    `${BASE}/pois/batch`,
+    { pois },
+  );
+  return data;
 }
-

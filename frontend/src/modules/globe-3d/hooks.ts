@@ -1,0 +1,133 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  fetchViews,
+  fetchTracked,
+  fetchOrbitalInfo,
+  fetchGroundTrack,
+  generateCZML,
+  generateTrackedCZML,
+  trackObject,
+  updateTracked,
+  untrackObject,
+  createView,
+  updateView,
+  deleteView,
+} from "./api";
+import { globe3dKeys } from "./keys";
+import type {
+  CZMLGenerateRequest,
+  TrackedObjectCreate,
+  TrackedObjectUpdate,
+  SavedViewCreate,
+  SavedViewUpdate,
+} from "@/api/types";
+
+export function useViews() {
+  return useQuery({
+    queryKey: globe3dKeys.views(),
+    queryFn: fetchViews,
+  });
+}
+
+export function useTracked() {
+  return useQuery({
+    queryKey: globe3dKeys.tracked(),
+    queryFn: fetchTracked,
+  });
+}
+
+export function useOrbitalInfo(noradId: number, enabled = true) {
+  return useQuery({
+    queryKey: globe3dKeys.orbitalInfo(noradId),
+    queryFn: () => fetchOrbitalInfo(noradId),
+    enabled,
+  });
+}
+
+export function useGroundTrack(
+  noradId: number,
+  durationMinutes = 90,
+  stepSeconds = 60,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: globe3dKeys.groundTrack(noradId, durationMinutes, stepSeconds),
+    queryFn: () => fetchGroundTrack(noradId, durationMinutes, stepSeconds),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useGenerateCZML() {
+  return useMutation({
+    mutationFn: (req: Partial<CZMLGenerateRequest>) => generateCZML(req),
+  });
+}
+
+export function useTrackedCZML() {
+  return useMutation({
+    mutationFn: () => generateTrackedCZML(),
+  });
+}
+
+export function useTrackObject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (req: TrackedObjectCreate) => trackObject(req),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: globe3dKeys.tracked() });
+    },
+  });
+}
+
+export function useUpdateTracked() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: TrackedObjectUpdate & { id: string }) =>
+      updateTracked(id, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: globe3dKeys.tracked() });
+    },
+  });
+}
+
+export function useUntrackObject() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => untrackObject(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: globe3dKeys.tracked() });
+    },
+  });
+}
+
+export function useCreateView() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (req: SavedViewCreate) => createView(req),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: globe3dKeys.views() });
+    },
+  });
+}
+
+export function useUpdateView() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: SavedViewUpdate & { id: string }) =>
+      updateView(id, body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: globe3dKeys.views() });
+    },
+  });
+}
+
+export function useDeleteView() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteView(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: globe3dKeys.views() });
+    },
+  });
+}

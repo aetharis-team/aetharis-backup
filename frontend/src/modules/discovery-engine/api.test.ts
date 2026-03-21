@@ -3,8 +3,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
 import { apiClient } from "@/api/client";
+import { discoveryKeys } from "./keys";
 import {
-  discoveryKeys,
   useRules,
   usePOI,
   usePOIs,
@@ -15,7 +15,7 @@ import {
   useDeletePOI,
   useInterpretPOI,
   useBatchCreatePOIs,
-} from "./api";
+} from "./hooks";
 
 vi.mock("@/api/client", () => ({
   apiClient: {

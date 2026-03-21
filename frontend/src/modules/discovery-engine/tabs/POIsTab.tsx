@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button, LoadingSpinner, Modal } from "@/shared/components";
-import { usePOIs, useUpdatePOIStatus, useInterpretPOI, useDeletePOI } from "../api";
+import { usePOIs, useUpdatePOIStatus, useInterpretPOI, useDeletePOI } from "../hooks";
 import type { POIStatus } from "@/api/types";
 import POICard from "../components/POICard";
 import POIDetailModal from "../components/POIDetailModal";

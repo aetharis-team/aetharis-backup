@@ -33,6 +33,7 @@ python3 -m mypy backend/                                 # Types
 - Python 3.12+, mypy strict, ruff
 - Pas d'emojis (utiliser [OK], [WARN], [TODO])
 - Repondre en francais quand l'utilisateur ecrit en francais
+- Frontend API pattern : `api.ts` (fonctions fetch brutes) + `keys.ts` (query key factory) + `hooks.ts` (React Query hooks). Ne jamais mixer hooks et fetch dans le meme fichier.
 
 ## Type Safety
 

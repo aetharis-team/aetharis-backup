@@ -6,7 +6,7 @@ import { Button } from "@/shared/components";
 import CesiumGlobe from "../components/CesiumGlobe";
 import CategorySelector from "../components/CategorySelector";
 import OrbitalInfoPanel from "../components/OrbitalInfoPanel";
-import { useGenerateCZML, useTrackedCZML, useOrbitalInfo, useGroundTrack } from "../api";
+import { useGenerateCZML, useTrackedCZML, useOrbitalInfo, useGroundTrack } from "../hooks";
 import type { CameraPosition } from "@/api/types";
 import type { GroundTrackSettings } from "../types";
 

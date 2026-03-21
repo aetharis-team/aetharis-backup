@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "@/shared/components";
-import { useStats } from "../api";
+import { useStats } from "../hooks";
 import type { StatsResponse } from "@/api/types";
 
 const STATUS_COLORS: Record<string, string> = {

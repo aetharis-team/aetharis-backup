@@ -3,13 +3,13 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
 import { apiClient } from "@/api/client";
+import { launchRiskKeys } from "./keys";
 import {
-  launchRiskKeys,
   useSites,
   useOrbits,
   useDataSources,
   useAssessRisk,
-} from "./api";
+} from "./hooks";
 
 vi.mock("@/api/client", () => ({
   apiClient: {

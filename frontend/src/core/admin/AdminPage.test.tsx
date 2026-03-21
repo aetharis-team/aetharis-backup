@@ -8,8 +8,7 @@ import { testI18n } from "@/test/test-utils";
 import AdminPage from "./AdminPage";
 
 // Mock all API hooks used by tabs
-vi.mock("./api", () => ({
-  adminKeys: { all: ["admin"] as const },
+vi.mock("./hooks", () => ({
   useUsers: () => ({ data: { users: [], total: 0 }, isLoading: false }),
   useUpdateUserRole: () => ({ mutate: vi.fn(), isPending: false }),
   useUserUsage: () => ({ data: null, isLoading: false }),

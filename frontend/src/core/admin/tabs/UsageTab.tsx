@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import Select from "@/shared/components/Select";
 import Table from "@/shared/components/Table";
-import { useUsers, useUserUsage } from "../api";
+import { useUsers, useUserUsage } from "../hooks";
 import type { Column } from "@/shared/components/Table";
 
 interface ModuleUsageRow {

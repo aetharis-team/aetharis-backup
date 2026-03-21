@@ -6,7 +6,7 @@ import CatalogSelector from "../components/CatalogSelector";
 import CrossmatchOptions from "../components/CrossmatchOptions";
 import NameResolver from "../components/NameResolver";
 import NLQueryInput from "../components/NLQueryInput";
-import { useCatalogs, useQueryCatalog, useCrossmatch, useLLMStatus } from "../api";
+import { useCatalogs, useQueryCatalog, useCrossmatch, useLLMStatus } from "../hooks";
 import { defaultCrossmatchOptions, crossmatchCatalogLabels } from "../types";
 import type { QueryResponse, InterpretQueryResponse } from "@/api/types";
 import type { CrossmatchParams } from "../types";

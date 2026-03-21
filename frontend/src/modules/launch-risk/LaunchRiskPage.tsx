@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { FormulaParameterPanel, LoadingSpinner, Tabs } from "@/shared/components";
-import { useSites, useOrbits, useAssessRisk, useAssessmentDetail } from "./api";
+import { useSites, useOrbits, useAssessRisk, useAssessmentDetail } from "./hooks";
 import ConfigTab from "./tabs/ConfigTab";
 import ResultsTab from "./tabs/ResultsTab";
 import WindowsTab from "./tabs/WindowsTab";

@@ -12,7 +12,7 @@ import {
   usePipelineHistory,
   useTriggerPipeline,
   useCacheStats,
-} from "../api";
+} from "../hooks";
 import type { Column } from "@/shared/components/Table";
 import type { DataSourceHealthResponse, PipelineRunResponse, PipelineJobStatusResponse } from "@/api/types";
 
