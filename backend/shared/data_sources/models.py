@@ -4,16 +4,13 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, Index, Text, UniqueConstraint, Uuid
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.core.database import Base
-
-if TYPE_CHECKING:
-    from backend.shared.data_sources.celestrak import Satellite
+from backend.shared.data_sources.celestrak import Satellite
 
 
 class SatelliteCatalog(Base):
@@ -55,4 +52,14 @@ class SatelliteCatalog(Base):
             source=source,
             categories=categories,
             object_type=sat.omm.get("OBJECT_TYPE"),
+        )
+
+    def to_satellite(self) -> Satellite:
+        """Convert back to a Satellite dataclass for downstream propagation code."""
+        return Satellite(
+            name=self.object_name,
+            norad_id=self.norad_id,
+            intl_designator=self.object_id,
+            omm=self.omm_fields,
+            epoch=self.epoch,
         )

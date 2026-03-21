@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from fakeredis.aioredis import FakeRedis
@@ -104,3 +105,20 @@ def lr_admin_headers(admin_user) -> dict[str, str]:
     settings = get_settings()
     token = create_access_token(admin_user.email, settings.secret_key)
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(autouse=True)
+def _no_bootstrap():
+    """Prevent bootstrap from making real HTTP calls during tests."""
+    with (
+        patch(
+            "backend.shared.data_sources.satellite_fetcher.ensure_catalog_populated",
+            new_callable=AsyncMock,
+        ),
+        patch(
+            "backend.shared.data_sources.satellite_repository.SatelliteRepository.count",
+            new_callable=AsyncMock,
+            return_value=1000,
+        ),
+    ):
+        yield

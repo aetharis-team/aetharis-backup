@@ -62,7 +62,6 @@ async def generate_czml(
         altitude_min=body.altitude_min,
         altitude_max=body.altitude_max,
         object_type=body.object_type,
-        source=body.source,
     )
 
 
@@ -78,7 +77,7 @@ async def get_ground_track(
 ) -> GroundTrackResponse:
     """Get ground track for a satellite."""
     svc = _build_service(db, cache)
-    return await svc.get_ground_track(norad_id, duration_minutes, step_seconds, source=source)
+    return await svc.get_ground_track(norad_id, duration_minutes, step_seconds)
 
 
 @router.post("/visibility", response_model=VisibilityResponse)
@@ -96,7 +95,6 @@ async def check_visibility(
         body.observer_lat,
         body.observer_lon,
         body.observer_alt,
-        source=body.source,
     )
 
 
@@ -110,7 +108,7 @@ async def get_orbital_info(
 ) -> OrbitalInfoResponse:
     """Get orbital parameters for a satellite."""
     svc = _build_service(db, cache)
-    return await svc.get_orbital_info(norad_id, source=source)
+    return await svc.get_orbital_info(norad_id)
 
 
 # -- Saved views --------------------------------------------------------------

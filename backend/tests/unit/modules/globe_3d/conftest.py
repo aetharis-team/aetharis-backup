@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fakeredis.aioredis import FakeRedis
@@ -179,6 +179,23 @@ def mock_visibility_response():
         return _make_mock(**defaults)
 
     return _factory
+
+
+@pytest.fixture(autouse=True)
+def _no_bootstrap():
+    """Prevent bootstrap from making real HTTP calls during tests."""
+    with (
+        patch(
+            "backend.shared.data_sources.satellite_fetcher.ensure_catalog_populated",
+            new_callable=AsyncMock,
+        ),
+        patch(
+            "backend.shared.data_sources.satellite_repository.SatelliteRepository.count",
+            new_callable=AsyncMock,
+            return_value=1000,
+        ),
+    ):
+        yield
 
 
 @pytest.fixture

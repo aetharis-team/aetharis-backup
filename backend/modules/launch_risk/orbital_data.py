@@ -10,13 +10,11 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
-import httpx
-
 from backend.core.exceptions import ServiceUnavailableError
 from backend.modules.launch_risk.risk_calculator import detect_object_type
 from backend.modules.launch_risk.schemas import CelestrakStatusSchema, SpaceTrackStatusSchema
-from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES, CelestrakFetchError
-from backend.shared.data_sources.satellite_fetcher import fetch_satellites
+from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
+from backend.shared.data_sources.satellite_repository import SatelliteRepository
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
 from backend.shared.orbital.calculations import get_altitude
 from backend.shared.orbital.propagator import _create_satrec, datetime_to_jd, teme_to_geodetic
@@ -37,6 +35,7 @@ class OrbitalDataService:
     def __init__(self, db: AsyncSession, cache: RedisCache) -> None:
         self._db = db
         self._cache = cache
+        self._repo = SatelliteRepository(db)
 
     # -- SGP4 propagation -----------------------------------------------------
 
@@ -66,20 +65,26 @@ class OrbitalDataService:
         launch_dt: datetime,
         *,
         limit: int = 200,
-        source: str = "celestrak",
     ) -> tuple[list[dict[str, Any]], list[str]]:
-        """Fetch satellite data and filter/propagate to the target altitude band.
+        """Fetch satellite data from local DB and filter/propagate to the target altitude band.
 
         Returns (space_objects, data_warnings).
         """
         data_warnings: list[str] = []
         try:
-            satellites = await fetch_satellites(
-                self._cache, category="active", limit=limit, source=source
-            )
-            if not satellites:
+            catalog_entries = await self._repo.get_by_category("active", limit=limit)
+
+            if not catalog_entries:
+                total = await self._repo.count()
+                if total == 0:
+                    await self._bootstrap()
+                    catalog_entries = await self._repo.get_by_category("active", limit=limit)
+
+            if not catalog_entries:
                 data_warnings.append("Satellite data unavailable: no data returned")
                 return [], data_warnings
+
+            satellites = [entry.to_satellite() for entry in catalog_entries]
 
             f_alt_min = orbit_details["alt_min"]
             f_alt_max = orbit_details["alt_max"]
@@ -103,15 +108,7 @@ class OrbitalDataService:
             loop = asyncio.get_running_loop()
             space_objects = await loop.run_in_executor(None, _propagate_all)
             return space_objects, data_warnings
-        except (
-            httpx.HTTPStatusError,
-            httpx.ConnectError,
-            httpx.TimeoutException,
-            ServiceUnavailableError,
-            CelestrakFetchError,
-            KeyError,
-            OSError,
-        ) as exc:
+        except (ServiceUnavailableError, KeyError, OSError) as exc:
             logger.warning("Failed to fetch/propagate satellite data for risk assessment: %s", exc)
             data_warnings.append(f"Satellite data unavailable: {exc}")
             return [], data_warnings
@@ -123,12 +120,14 @@ class OrbitalDataService:
         alt_max: float,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
-        """Fetch and filter objects by altitude (for orbital-data endpoint)."""
+        """Fetch from local DB and filter objects by altitude (for orbital-data endpoint)."""
         try:
-            satellites = await fetch_satellites(self._cache, category="active", limit=limit)
+            catalog_entries = await self._repo.get_by_category("active", limit=limit)
         except Exception as exc:
             logger.error("Failed to fetch satellite data: %s", exc)
             return []
+
+        satellites = [entry.to_satellite() for entry in catalog_entries]
 
         filtered: list[dict[str, Any]] = []
         for sat in satellites:
@@ -140,15 +139,22 @@ class OrbitalDataService:
                 filtered.append(obj)
         return filtered
 
+    async def _bootstrap(self) -> None:
+        """If the local catalog is empty (first boot), populate from API."""
+        from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
+
+        await ensure_catalog_populated(self._db, self._cache)
+
     # -- TLE categories -------------------------------------------------------
 
     async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
-        """Fetch satellite data for a category via Celestrak."""
+        """Fetch satellite data for a category from the local catalog."""
         try:
-            satellites = await fetch_satellites(self._cache, category=category, limit=limit)
+            catalog_entries = await self._repo.get_by_category(category, limit=limit)
         except Exception as exc:
             logger.error("Failed to fetch satellite data for %s: %s", category, exc)
             raise ServiceUnavailableError("Satellite data temporarily unavailable") from exc
+        satellites = [entry.to_satellite() for entry in catalog_entries]
         return {
             "category": category,
             "count": len(satellites),
