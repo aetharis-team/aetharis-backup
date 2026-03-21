@@ -100,10 +100,9 @@ class RiskService:
         launch_dt: datetime,
         *,
         limit: int = 200,
-        source: str = "celestrak",
     ) -> tuple[list[dict[str, Any]], list[str]]:
         return await self._orbital.fetch_and_filter_orbital_data(
-            orbit_details, launch_dt, limit=limit, source=source
+            orbit_details, launch_dt, limit=limit
         )
 
     async def filter_orbital_objects(
@@ -166,7 +165,6 @@ class RiskService:
         custom_altitude_km: float | None = None,
         custom_inclination_deg: float | None = None,
         user_id: Any,
-        source: str = "celestrak",
     ) -> dict[str, Any]:
         """Run a full launch risk assessment: validate, compute, persist."""
         from datetime import UTC, datetime
@@ -201,7 +199,7 @@ class RiskService:
 
         await self.load_formulas()
         space_objects, data_warnings = await self.fetch_and_filter_orbital_data(
-            orbit_details, launch_dt, source=source
+            orbit_details, launch_dt
         )
 
         result = RiskService.assess_launch_risk(

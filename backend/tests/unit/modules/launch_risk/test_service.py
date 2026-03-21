@@ -732,11 +732,16 @@ class TestSaveAssessment:
 class TestGetTleByCategory:
     """Service-level TLE fetching."""
 
-    @patch("backend.modules.launch_risk.orbital_data.fetch_satellites", new_callable=AsyncMock)
-    async def test_success(self, mock_fetch):
+    @patch(
+        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
+        new_callable=AsyncMock,
+    )
+    async def test_success(self, mock_repo_get):
         mock_sat = MagicMock()
         mock_sat.to_dict.return_value = {"name": "ISS", "norad_id": 25544}
-        mock_fetch.return_value = [mock_sat]
+        mock_entry = MagicMock()
+        mock_entry.to_satellite.return_value = mock_sat
+        mock_repo_get.return_value = [mock_entry]
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
         result = await svc.get_tle_by_category("active", 100)
@@ -744,11 +749,14 @@ class TestGetTleByCategory:
         assert result["count"] == 1
         assert result["satellites"] == [{"name": "ISS", "norad_id": 25544}]
 
-    @patch("backend.modules.launch_risk.orbital_data.fetch_satellites", new_callable=AsyncMock)
-    async def test_error_raises_service_unavailable(self, mock_fetch):
+    @patch(
+        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
+        new_callable=AsyncMock,
+    )
+    async def test_error_raises_service_unavailable(self, mock_repo_get):
         from backend.core.exceptions import ServiceUnavailableError
 
-        mock_fetch.side_effect = Exception("Connection failed")
+        mock_repo_get.side_effect = Exception("Connection failed")
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
         with pytest.raises(ServiceUnavailableError):
             await svc.get_tle_by_category("active", 100)
@@ -1192,10 +1200,10 @@ class TestRunAssessment:
     @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
-    async def test_source_propagated_to_fetch(
+    async def test_source_not_passed_to_fetch(
         self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
     ):
-        """#174: source param is propagated to fetch_and_filter_orbital_data."""
+        """#308: source param removed from run_assessment -> fetch pipeline."""
         mock_site.return_value = _site()
         mock_orbit.return_value = _orbit()
         mock_fetch.return_value = ([], [])
@@ -1206,12 +1214,10 @@ class TestRunAssessment:
             launch_site="Cape Canaveral",
             target_orbit="LEO (400km)",
             user_id=uuid.uuid4(),
-            source="combined",
         )
 
-        # Verify source was passed through
         call_kwargs = mock_fetch.call_args
-        assert call_kwargs.kwargs.get("source") == "combined"
+        assert "source" not in call_kwargs.kwargs
 
     @patch.object(RiskService, "save_assessment", new_callable=AsyncMock)
     @patch.object(RiskService, "assess_launch_risk", return_value=_fake_assess_result())
@@ -1219,10 +1225,10 @@ class TestRunAssessment:
     @patch.object(RiskService, "load_formulas", new_callable=AsyncMock)
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
-    async def test_source_defaults_to_celestrak(
+    async def test_run_assessment_calls_fetch(
         self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
     ):
-        """#174: source defaults to 'celestrak' for backward compatibility."""
+        """#308: run_assessment calls fetch_and_filter_orbital_data (no source param)."""
         mock_site.return_value = _site()
         mock_orbit.return_value = _orbit()
         mock_fetch.return_value = ([], [])
@@ -1235,5 +1241,6 @@ class TestRunAssessment:
             user_id=uuid.uuid4(),
         )
 
+        mock_fetch.assert_awaited_once()
         call_kwargs = mock_fetch.call_args
-        assert call_kwargs.kwargs.get("source") == "celestrak"
+        assert "source" not in call_kwargs.kwargs

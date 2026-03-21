@@ -3,6 +3,10 @@
 Provides a unified ``fetch_satellites()`` entry point that tries Celestrak first
 (no auth, fast) and falls back to Space-Track (credentials required) when
 Celestrak returns empty or errors out.
+
+Post-#308: ``fetch_satellites()`` is deprecated for request-path use.
+Services should read from ``SatelliteRepository`` (PostgreSQL) instead.
+Use ``ensure_catalog_populated()`` for first-boot bootstrap only.
 """
 
 from __future__ import annotations
@@ -10,10 +14,12 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Literal
 
-from backend.shared.data_sources.celestrak import Satellite, fetch_celestrak
+from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES, Satellite, fetch_celestrak
 from backend.shared.data_sources.spacetrack import SpaceObject, SpaceTrackClient
 
 if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
     from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
@@ -180,3 +186,53 @@ async def fetch_satellites(
         logger.error("Space-Track fallback also failed for '%s': %s", category, exc)
 
     return []
+
+
+async def ensure_catalog_populated(db: AsyncSession, cache: RedisCache) -> None:
+    """One-time bootstrap: if the local catalog is empty, populate from external APIs.
+
+    Fetches from CelesTrak for each known category, upserts into PostgreSQL,
+    then triggers CZML pre-computation so the cache is warm for immediate use.
+    """
+    from backend.shared.data_sources.models import SatelliteCatalog
+    from backend.shared.data_sources.satellite_repository import SatelliteRepository
+    from backend.shared.orbital.czml_precomputer import CZMLPrecomputer
+
+    repo = SatelliteRepository(db)
+    count = await repo.count()
+    if count > 0:
+        return
+
+    logger.info("Local catalog empty -- bootstrapping from external APIs")
+
+    total_upserted = 0
+    for category in SATELLITE_CATEGORIES:
+        try:
+            satellites = await fetch_celestrak(cache, category, limit=10_000)
+            if not satellites:
+                continue
+            entries = [
+                SatelliteCatalog.from_satellite(sat, source="celestrak", categories=[category])
+                for sat in satellites
+            ]
+            upserted = await repo.upsert_batch(entries)
+            total_upserted += upserted
+            logger.info("Bootstrap [%s]: %d satellites upserted", category, upserted)
+        except Exception as exc:
+            logger.warning("Bootstrap [%s] failed: %s", category, exc)
+
+    if total_upserted > 0:
+        await db.commit()
+        logger.info(
+            "Bootstrap complete: %d total satellites. Starting CZML precompute.",
+            total_upserted,
+        )
+        try:
+            precomputer = CZMLPrecomputer(db, cache)
+            errors = await precomputer.precompute_all()
+            if errors:
+                logger.warning("CZML precompute had %d errors: %s", len(errors), errors)
+        except Exception as exc:
+            logger.warning("CZML precompute after bootstrap failed: %s", exc)
+    else:
+        logger.warning("Bootstrap produced 0 satellites -- all API fetches failed")
