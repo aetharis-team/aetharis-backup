@@ -1,13 +1,22 @@
 import { useTranslation } from "react-i18next";
 import { Card } from "@/shared/components";
-import type { OrbitalInfoResponse } from "../types";
+import type { OrbitalInfoResponse, GroundTrackSettings } from "../types";
 
 interface OrbitalInfoPanelProps {
   data?: OrbitalInfoResponse | null;
   isLoading?: boolean;
+  groundTrackSettings?: GroundTrackSettings;
+  onGroundTrackSettingsChange?: (settings: GroundTrackSettings) => void;
+  groundTrackLoading?: boolean;
 }
 
-export default function OrbitalInfoPanel({ data, isLoading }: OrbitalInfoPanelProps) {
+export default function OrbitalInfoPanel({
+  data,
+  isLoading,
+  groundTrackSettings,
+  onGroundTrackSettingsChange,
+  groundTrackLoading,
+}: OrbitalInfoPanelProps) {
   const { t } = useTranslation("modules");
 
   function formatValue(val: number | null, unit: string, decimals = 2): string {
@@ -68,6 +77,94 @@ export default function OrbitalInfoPanel({ data, isLoading }: OrbitalInfoPanelPr
         <dt className="text-text-secondary">{t("globe3d.orbital.meanMotion")}</dt>
         <dd className="text-text-primary">{formatValue(data!.mean_motion_rev_day, t("globe3d.orbital.revDay"), 4)}</dd>
       </dl>
+
+      {groundTrackSettings && onGroundTrackSettingsChange && (
+        <div className="mt-4 pt-3 border-t border-graphite space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-text-primary">
+              {t("globe3d.orbital.groundTrack")}
+            </span>
+            {groundTrackLoading && (
+              <span className="text-xs text-text-secondary">
+                {t("globe3d.orbital.groundTrackLoading")}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-xs text-text-secondary">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={groundTrackSettings.showGroundTrack}
+                onChange={(e) =>
+                  onGroundTrackSettingsChange({
+                    ...groundTrackSettings,
+                    showGroundTrack: e.target.checked,
+                  })
+                }
+                className="accent-stellar"
+              />
+              {t("globe3d.orbital.groundTrack")}
+            </label>
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={groundTrackSettings.show3DTrack}
+                onChange={(e) =>
+                  onGroundTrackSettingsChange({
+                    ...groundTrackSettings,
+                    show3DTrack: e.target.checked,
+                  })
+                }
+                className="accent-stellar"
+              />
+              {t("globe3d.orbital.groundTrack3D")}
+            </label>
+          </div>
+
+          <div>
+            <label htmlFor="gt-duration" className="block text-xs text-text-secondary mb-1">
+              {t("globe3d.orbital.groundTrackDuration")} ({groundTrackSettings.durationMinutes} {t("globe3d.orbital.groundTrackDurationUnit")})
+            </label>
+            <input
+              id="gt-duration"
+              type="range"
+              min={30}
+              max={240}
+              step={30}
+              value={groundTrackSettings.durationMinutes}
+              onChange={(e) =>
+                onGroundTrackSettingsChange({
+                  ...groundTrackSettings,
+                  durationMinutes: Number(e.target.value),
+                })
+              }
+              className="w-full accent-stellar"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="gt-step" className="block text-xs text-text-secondary mb-1">
+              {t("globe3d.orbital.groundTrackStep")} ({groundTrackSettings.stepSeconds} {t("globe3d.orbital.groundTrackStepUnit")})
+            </label>
+            <input
+              id="gt-step"
+              type="range"
+              min={10}
+              max={300}
+              step={10}
+              value={groundTrackSettings.stepSeconds}
+              onChange={(e) =>
+                onGroundTrackSettingsChange({
+                  ...groundTrackSettings,
+                  stepSeconds: Number(e.target.value),
+                })
+              }
+              className="w-full accent-stellar"
+            />
+          </div>
+        </div>
+      )}
     </Card>
   );
 }

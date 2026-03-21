@@ -1,16 +1,17 @@
-import { useRef, useCallback, useEffect, useState } from "react";
+import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Viewer, CzmlDataSource, CameraFlyTo } from "resium";
+import { Viewer, CzmlDataSource, CameraFlyTo, Entity, PolylineGraphics } from "resium";
 import type { Viewer as CesiumViewer } from "cesium";
 import {
   Ion,
   Cartesian3,
   Math as CesiumMath,
+  Color,
   OpenStreetMapImageryProvider,
   ImageryLayer,
 } from "cesium";
 import "cesium/Build/Cesium/Widgets/widgets.css";
-import type { CameraPosition } from "../types";
+import type { CameraPosition, GroundTrackResponse } from "../types";
 import { updateEntityVisibility } from "../utils/cesiumUtils";
 
 function isWebGLAvailable(): boolean {
@@ -47,6 +48,9 @@ interface CesiumGlobeProps {
   showOrbits?: boolean;
   showLabels?: boolean;
   flyToVersion?: number;
+  groundTrackData?: GroundTrackResponse | null;
+  showGroundTrack?: boolean;
+  show3DTrack?: boolean;
 }
 
 interface CesiumViewerRef {
@@ -61,6 +65,9 @@ export default function CesiumGlobe({
   showOrbits = true,
   showLabels = true,
   flyToVersion,
+  groundTrackData,
+  showGroundTrack = false,
+  show3DTrack = false,
 }: CesiumGlobeProps) {
   const { t } = useTranslation("modules");
   const [webglError, setWebglError] = useState<boolean>(() => !isWebGLAvailable());
@@ -161,6 +168,26 @@ export default function CesiumGlobe({
       )
     : undefined;
 
+  const groundTrackPositions = useMemo(() => {
+    if (!groundTrackData?.points?.length) return null;
+    // Cartesian3.fromDegreesArray takes [lon, lat, lon, lat, ...]
+    const coords: number[] = [];
+    for (const pt of groundTrackData.points) {
+      coords.push(pt.lon, pt.lat);
+    }
+    return Cartesian3.fromDegreesArray(coords);
+  }, [groundTrackData]);
+
+  const groundTrack3DPositions = useMemo(() => {
+    if (!groundTrackData?.points?.length) return null;
+    // Cartesian3.fromDegreesArrayHeights takes [lon, lat, height, lon, lat, height, ...]
+    const coords: number[] = [];
+    for (const pt of groundTrackData.points) {
+      coords.push(pt.lon, pt.lat, pt.alt_km * 1000);
+    }
+    return Cartesian3.fromDegreesArrayHeights(coords);
+  }, [groundTrackData]);
+
   if (webglError) {
     return (
       <div data-testid="cesium-container" className="h-full w-full flex items-center justify-center bg-surface-secondary">
@@ -212,6 +239,25 @@ export default function CesiumGlobe({
             once
             cancelFlightOnUnmount
           />
+        )}
+        {showGroundTrack && groundTrackPositions && (
+          <Entity id="ground-track-surface">
+            <PolylineGraphics
+              positions={groundTrackPositions}
+              width={2}
+              material={Color.CYAN.withAlpha(0.8)}
+              clampToGround
+            />
+          </Entity>
+        )}
+        {show3DTrack && groundTrack3DPositions && (
+          <Entity id="ground-track-3d">
+            <PolylineGraphics
+              positions={groundTrack3DPositions}
+              width={1.5}
+              material={Color.YELLOW.withAlpha(0.6)}
+            />
+          </Entity>
         )}
       </Viewer>
     </div>

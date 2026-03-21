@@ -8,6 +8,7 @@ import {
   useViews,
   useTracked,
   useOrbitalInfo,
+  useGroundTrack,
   useGenerateCZML,
   useTrackedCZML,
   useTrackObject,
@@ -44,6 +45,13 @@ describe("globe3dKeys", () => {
       "globe-3d",
       "orbital-info",
       25544,
+    ]);
+    expect(globe3dKeys.groundTrack(25544, 90, 60)).toEqual([
+      "globe-3d",
+      "ground-track",
+      25544,
+      90,
+      60,
     ]);
   });
 });
@@ -104,6 +112,43 @@ describe("useOrbitalInfo", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.get).toHaveBeenCalledWith("/modules/globe-3d/orbital-info/25544");
     expect(result.current.data).toEqual(mockData);
+  });
+});
+
+describe("useGroundTrack", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("calls GET /globe-3d/ground-track/{noradId} with query params", async () => {
+    const mockData = {
+      norad_id: 25544,
+      points: [
+        { lat: 51.6, lon: -0.1, alt_km: 408.0, time: "2026-03-21T00:00:00Z" },
+        { lat: 51.7, lon: 0.5, alt_km: 408.1, time: "2026-03-21T00:01:00Z" },
+      ],
+      duration_minutes: 90,
+    };
+    vi.mocked(apiClient.get).mockResolvedValue({ data: mockData });
+
+    const { result } = renderHook(
+      () => useGroundTrack(25544, 90, 60),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.get).toHaveBeenCalledWith(
+      "/modules/globe-3d/ground-track/25544",
+      { params: { duration_minutes: 90, step_seconds: 60 } },
+    );
+    expect(result.current.data).toEqual(mockData);
+  });
+
+  it("does not fetch when disabled", async () => {
+    renderHook(
+      () => useGroundTrack(25544, 90, 60, false),
+      { wrapper: createWrapper() },
+    );
+    // Give it a tick to ensure it doesn't fire
+    await new Promise((r) => setTimeout(r, 50));
+    expect(apiClient.get).not.toHaveBeenCalled();
   });
 });
 

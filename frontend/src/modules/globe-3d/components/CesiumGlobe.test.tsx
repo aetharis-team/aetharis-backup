@@ -13,12 +13,24 @@ vi.mock("resium", () => ({
     <div data-testid="cesium-viewer">{children}</div>
   ),
   CzmlDataSource: () => <div data-testid="czml-datasource" />,
+  Entity: ({ children, id }: { children?: React.ReactNode; id?: string }) => (
+    <div data-testid={`entity-${id ?? "unnamed"}`}>{children}</div>
+  ),
+  PolylineGraphics: () => <div data-testid="polyline-graphics" />,
 }));
 
 vi.mock("cesium", () => ({
   Ion: { defaultAccessToken: "" },
-  Cartesian3: { fromDegrees: vi.fn(() => ({ x: 0, y: 0, z: 0 })) },
+  Cartesian3: {
+    fromDegrees: vi.fn(() => ({ x: 0, y: 0, z: 0 })),
+    fromDegreesArray: vi.fn(() => [{ x: 0, y: 0, z: 0 }]),
+    fromDegreesArrayHeights: vi.fn(() => [{ x: 0, y: 0, z: 0 }]),
+  },
   Math: { toDegrees: vi.fn((rad: number) => rad * (180 / Math.PI)) },
+  Color: {
+    CYAN: { withAlpha: vi.fn(() => "cyan-alpha") },
+    YELLOW: { withAlpha: vi.fn(() => "yellow-alpha") },
+  },
   OpenStreetMapImageryProvider: vi.fn(),
   ImageryLayer: Object.assign(vi.fn(), { fromWorldImagery: vi.fn() }),
   ConstantProperty: vi.fn(function (this: { _value: unknown }, value: unknown) { this._value = value; }),
@@ -103,6 +115,69 @@ describe("CesiumGlobe -- WebGL available", () => {
       </I18nextProvider>,
     );
     expect(screen.queryByTestId("czml-datasource")).not.toBeInTheDocument();
+  });
+
+  it("renders ground track surface entity when showGroundTrack is true", () => {
+    const groundTrackData = {
+      norad_id: 25544,
+      points: [
+        { lat: 51.6, lon: -0.1, alt_km: 408.0, time: "2026-03-21T00:00:00Z" },
+        { lat: 51.7, lon: 0.5, alt_km: 408.1, time: "2026-03-21T00:01:00Z" },
+      ],
+      duration_minutes: 90,
+    };
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe groundTrackData={groundTrackData} showGroundTrack />
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId("entity-ground-track-surface")).toBeInTheDocument();
+    expect(screen.queryByTestId("entity-ground-track-3d")).not.toBeInTheDocument();
+  });
+
+  it("renders 3D track entity when show3DTrack is true", () => {
+    const groundTrackData = {
+      norad_id: 25544,
+      points: [
+        { lat: 51.6, lon: -0.1, alt_km: 408.0, time: "2026-03-21T00:00:00Z" },
+        { lat: 51.7, lon: 0.5, alt_km: 408.1, time: "2026-03-21T00:01:00Z" },
+      ],
+      duration_minutes: 90,
+    };
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe groundTrackData={groundTrackData} show3DTrack />
+      </I18nextProvider>,
+    );
+    expect(screen.getByTestId("entity-ground-track-3d")).toBeInTheDocument();
+    expect(screen.queryByTestId("entity-ground-track-surface")).not.toBeInTheDocument();
+  });
+
+  it("does not render ground track entities when data is null", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe showGroundTrack show3DTrack />
+      </I18nextProvider>,
+    );
+    expect(screen.queryByTestId("entity-ground-track-surface")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("entity-ground-track-3d")).not.toBeInTheDocument();
+  });
+
+  it("does not render ground track entities when show flags are false", () => {
+    const groundTrackData = {
+      norad_id: 25544,
+      points: [
+        { lat: 51.6, lon: -0.1, alt_km: 408.0, time: "2026-03-21T00:00:00Z" },
+      ],
+      duration_minutes: 90,
+    };
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <CesiumGlobe groundTrackData={groundTrackData} />
+      </I18nextProvider>,
+    );
+    expect(screen.queryByTestId("entity-ground-track-surface")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("entity-ground-track-3d")).not.toBeInTheDocument();
   });
 });
 
