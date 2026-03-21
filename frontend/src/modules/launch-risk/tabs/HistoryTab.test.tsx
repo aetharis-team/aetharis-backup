@@ -22,7 +22,7 @@ const mockHistoryData = {
 
 const mockDeleteMutate = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useAssessmentHistory: () => ({
     data: mockHistoryData,
     isLoading: false,

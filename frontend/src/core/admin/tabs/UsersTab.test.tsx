@@ -5,11 +5,11 @@ import { MemoryRouter } from "react-router";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import UsersTab from "./UsersTab";
-import { useUsers } from "../api";
+import { useUsers } from "../hooks";
 
 const mockMutate = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useUsers: vi.fn(() => ({
     data: {
       users: [

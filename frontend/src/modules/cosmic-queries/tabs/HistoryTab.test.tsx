@@ -8,7 +8,7 @@ import HistoryTab from "./HistoryTab";
 const mockUseHistory = vi.fn();
 const mockUseSavedQueries = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useHistory: () => mockUseHistory(),
   useSavedQueries: () => mockUseSavedQueries(),
   useToggleFavorite: () => ({ mutate: vi.fn() }),

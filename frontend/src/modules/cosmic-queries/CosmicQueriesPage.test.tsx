@@ -8,7 +8,7 @@ import { testI18n } from "@/test/test-utils";
 import CosmicQueriesPage from "./CosmicQueriesPage";
 
 // Mock all API hooks used transitively by child components
-vi.mock("./api", () => ({
+vi.mock("./hooks", () => ({
   useCatalogs: () => ({ data: { catalogs: {} }, isLoading: false }),
   useQueryCatalog: () => ({ data: undefined, isLoading: false, isFetching: false, isError: false }),
   useCrossmatch: () => ({ data: undefined, isLoading: false, isFetching: false, isError: false }),

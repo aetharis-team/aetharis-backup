@@ -7,7 +7,7 @@ import { testI18n } from "@/test/test-utils";
 
 const mockUsePOI = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   usePOI: (...args: unknown[]) => mockUsePOI(...args),
 }));
 

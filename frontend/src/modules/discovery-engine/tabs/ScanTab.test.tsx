@@ -12,7 +12,7 @@ const mockScanMutation = {
   data: undefined as unknown,
 };
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useScan: () => mockScanMutation,
 }));
 

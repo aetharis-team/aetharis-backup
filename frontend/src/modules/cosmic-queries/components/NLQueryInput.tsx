@@ -1,7 +1,7 @@
 import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner } from "@/shared/components";
-import { useInterpretQuery } from "../api";
+import { useInterpretQuery } from "../hooks";
 import type { InterpretQueryResponse } from "@/api/types";
 import type { InterpretStep } from "../types";
 

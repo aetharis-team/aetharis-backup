@@ -13,7 +13,7 @@ const mockUpdateStatus = { mutate: vi.fn(), isPending: false };
 const mockInterpret = { mutate: vi.fn(), isPending: false };
 const mockDeletePOI = { mutate: vi.fn(), isPending: false };
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   usePOIs: (...args: unknown[]) => mockUsePOIs(...args),
   usePOI: (...args: unknown[]) => mockUsePOI(...args),
   useUpdatePOIStatus: () => mockUpdateStatus,

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button, LoadingSpinner } from "@/shared/components";
 import AnomalyCard from "../components/AnomalyCard";
-import { useDetectAnomalies, useInterpretAnomaly, useLLMStatus } from "../api";
+import { useDetectAnomalies, useInterpretAnomaly, useLLMStatus } from "../hooks";
 import type { AnomalyResponse } from "@/api/types";
 
 interface AnomaliesTabProps {

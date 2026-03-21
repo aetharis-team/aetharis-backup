@@ -11,7 +11,7 @@ const mockDetectMutation = { mutate: vi.fn(), isPending: false };
 const mockInterpretMutation = { mutate: vi.fn(), isPending: false };
 const mockLLMStatus = { data: { available: true }, isLoading: false };
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useDetectAnomalies: () => mockDetectMutation,
   useInterpretAnomaly: () => mockInterpretMutation,
   useLLMStatus: () => mockLLMStatus,

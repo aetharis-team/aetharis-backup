@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner, Modal } from "@/shared/components";
-import { useRules, useCreateRule, useUpdateRule, useToggleRule, useDeleteRule } from "../api";
+import { useRules, useCreateRule, useUpdateRule, useToggleRule, useDeleteRule } from "../hooks";
 import type { RuleCreate, RuleResponse } from "@/api/types";
 import RuleCard from "../components/RuleCard";
 import RuleForm from "../components/RuleForm";

@@ -8,7 +8,7 @@ import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 
 // Mock all API hooks used transitively by child components
-vi.mock("./api", () => ({
+vi.mock("./hooks", () => ({
   useScan: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, data: undefined }),
   useRules: () => ({ data: [], isLoading: false }),
   useCreateRule: () => ({ mutate: vi.fn(), isPending: false }),

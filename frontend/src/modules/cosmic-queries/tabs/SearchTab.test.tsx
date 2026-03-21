@@ -12,7 +12,7 @@ const mockUseCrossmatch = vi.fn();
 const mockUseLLMStatus = vi.fn();
 const mockUseInterpretQuery = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useCatalogs: () => mockUseCatalogs(),
   useQueryCatalog: () => mockUseQueryCatalog(),
   useCrossmatch: () => mockUseCrossmatch(),

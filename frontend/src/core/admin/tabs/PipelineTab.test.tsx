@@ -9,7 +9,7 @@ import PipelineTab from "./PipelineTab";
 
 const mockTrigger = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useSourceHealth: () => ({
     data: [
       { source: "spacetrack", healthy: true, latency_ms: 42, last_checked: "2026-02-15T00:00:00Z", error: null },

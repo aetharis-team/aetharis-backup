@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useResolveObject } from "../api";
+import { useResolveObject } from "../hooks";
 import { Button } from "@/shared/components";
 
 interface NameResolverProps {

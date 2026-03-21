@@ -21,7 +21,7 @@ const mockTracked = [
 const mockUseTracked = vi.fn();
 const mockUntrackObject = vi.fn();
 
-vi.mock("../api", () => ({
+vi.mock("../hooks", () => ({
   useTracked: () => mockUseTracked(),
   useTrackObject: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateTracked: () => ({ mutate: vi.fn(), isPending: false }),

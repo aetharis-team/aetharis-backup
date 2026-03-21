@@ -8,7 +8,7 @@ import Badge from "@/shared/components/Badge";
 import Modal from "@/shared/components/Modal";
 import Button from "@/shared/components/Button";
 import LoadingSpinner from "@/shared/components/LoadingSpinner";
-import { useUsers, useUpdateUserRole, useGdprPendingDeletions, usePurgeUser } from "../api";
+import { useUsers, useUpdateUserRole, useGdprPendingDeletions, usePurgeUser } from "../hooks";
 import type { Column } from "@/shared/components/Table";
 import type { UserResponse } from "@/api/types";
 
