@@ -1,8 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { I18nextProvider } from "react-i18next";
-import { testI18n } from "@/test/test-utils";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { act } from "@testing-library/react";
+import { render, screen } from "@/test/test-utils";
+import { useCosmicSelectionStore } from "../store/selectionStore";
 import DiagramTab from "./DiagramTab";
 import { computeAbsoluteMag } from "../utils/astronomyUtils";
 
@@ -14,43 +13,30 @@ vi.mock("../data/hr-reference.json", () => ({
   },
 }));
 
-function createWrapper() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return function Wrapper({ children }: { children: React.ReactNode }) {
-    return (
-      <I18nextProvider i18n={testI18n}>
-        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
-      </I18nextProvider>
-    );
-  };
-}
+vi.mock("@/api/client", () => ({
+  apiClient: {
+    post: vi.fn().mockRejectedValue(new Error("mock")),
+  },
+}));
 
 describe("DiagramTab", () => {
+  beforeEach(() => {
+    act(() => {
+      useCosmicSelectionStore.setState({
+        focusedSourceId: null,
+        selectedSourceIds: {},
+      });
+    });
+  });
+
   it("shows empty state when no results", () => {
     render(
       <DiagramTab searchResults={null} crossmatchResults={null} anomalyResult={null} />,
-      { wrapper: createWrapper() },
     );
     expect(screen.getByText(/run a gaia query/i)).toBeInTheDocument();
   });
 
-  it("shows insufficient data when no valid parallax/bp_rp", () => {
-    const results = {
-      success: true,
-      count: 2,
-      data: [
-        { source_id: "1", phot_g_mean_mag: 10.0, parallax: -1 },
-        { source_id: "2", phot_g_mean_mag: 11.0 },
-      ],
-    };
-    render(
-      <DiagramTab searchResults={results} crossmatchResults={null} anomalyResult={null} />,
-      { wrapper: createWrapper() },
-    );
-    expect(screen.getByText(/no sources with valid parallax/i)).toBeInTheDocument();
-  });
-
-  it("renders HRDiagram when data is valid", () => {
+  it("renders diagram sub-tabs when data is provided", () => {
     const results = {
       success: true,
       count: 2,
@@ -61,40 +47,72 @@ describe("DiagramTab", () => {
     };
     render(
       <DiagramTab searchResults={results} crossmatchResults={null} anomalyResult={null} />,
-      { wrapper: createWrapper() },
     );
-    expect(screen.getByText(/hr diagram/i)).toBeInTheDocument();
-    expect(screen.getByText(/2\/2 sources plotted/i)).toBeInTheDocument();
+    // Sub-tabs from ExploreDiagramPanel should be visible
+    expect(screen.getByText("HR")).toBeInTheDocument();
+    expect(screen.getByText("SED")).toBeInTheDocument();
   });
 
-  it("shows data quality indicator with filtered sources", () => {
+  it("renders source picker with available sources", () => {
     const results = {
       success: true,
-      count: 3,
+      count: 2,
       data: [
-        { source_id: "1", phot_g_mean_mag: 10.0, parallax: 50, bp_rp: 0.5 },
-        { source_id: "2", phot_g_mean_mag: 12.0, parallax: -1, bp_rp: 1.2 }, // invalid parallax
-        { source_id: "3", phot_g_mean_mag: 11.0, parallax: 30, bp_rp: 0.8 },
+        { source_id: "star-1", phot_g_mean_mag: 10.0, parallax: 50, bp_rp: 0.5 },
+        { source_id: "star-2", phot_g_mean_mag: 12.0, parallax: 20, bp_rp: 1.2 },
       ],
     };
     render(
       <DiagramTab searchResults={results} crossmatchResults={null} anomalyResult={null} />,
-      { wrapper: createWrapper() },
     );
-    expect(screen.getByText(/2\/3 sources plotted/i)).toBeInTheDocument();
+    const select = screen.getByRole("combobox");
+    expect(select).toBeInTheDocument();
+    // Options should include the two sources + the placeholder
+    const options = select.querySelectorAll("option");
+    expect(options.length).toBe(3); // placeholder + 2 sources
+  });
+
+  it("updates focused source when picker changes", () => {
+    const results = {
+      success: true,
+      count: 1,
+      data: [{ source_id: "star-42", phot_g_mean_mag: 10.0, parallax: 50, bp_rp: 0.5 }],
+    };
+    render(
+      <DiagramTab searchResults={results} crossmatchResults={null} anomalyResult={null} />,
+    );
+    const select = screen.getByRole("combobox") as HTMLSelectElement;
+    act(() => {
+      select.value = "star-42";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(useCosmicSelectionStore.getState().focusedSourceId).toBe("star-42");
+  });
+
+  it("prefers crossmatchResults over searchResults", () => {
+    const search = { success: true, count: 1, data: [{ source_id: "s1" }] };
+    const crossmatch = {
+      success: true,
+      count: 1,
+      data: [{ source_id: "x1", phot_g_mean_mag: 10, parallax: 50, bp_rp: 0.5 }],
+    };
+    render(
+      <DiagramTab searchResults={search} crossmatchResults={crossmatch} anomalyResult={null} />,
+    );
+    const select = screen.getByRole("combobox");
+    const options = select.querySelectorAll("option");
+    // Should show crossmatch source (x1), not search source (s1)
+    expect(options[1]?.textContent).toContain("x1");
   });
 });
 
 describe("computeAbsoluteMag", () => {
   it("computes known values", () => {
-    // Sun: apparent V~-26.74, parallax=1000 mas -> abs_mag=-26.74 (but that's parallax in arcsec)
-    // For parallax=100 mas (10 pc): M = m - 5*log10(10) + 5 = m - 5 + 5 = m
     const result = computeAbsoluteMag(5.0, 100);
     expect(result).toBeCloseTo(5.0, 1);
   });
 
   it("computes for distant star", () => {
-    // parallax=10 mas (100 pc): M = m - 5*log10(100) + 5 = m - 10 + 5 = m - 5
     const result = computeAbsoluteMag(10.0, 10);
     expect(result).toBeCloseTo(5.0, 1);
   });

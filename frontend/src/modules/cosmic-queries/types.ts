@@ -161,7 +161,7 @@ export type InterpretStep = "analyzing" | "resolving" | "ready";
 
 // -- UI types ----------------------------------------------------------------
 
-export type TabId = "search" | "explore" | "anomalies" | "history" | "options";
+export type TabId = "search" | "explore" | "anomalies" | "history" | "diagrams" | "options";
 export type AnomalyType = "photometric" | "astrometric" | "color" | "missing";
 export type AnomalySeverity = "high" | "medium" | "low";
 
@@ -229,4 +229,26 @@ export interface DiagramPreset {
 }
 
 export type DiagramType = "hr" | "colourColour" | "histogram" | "sed";
+
+// -- SED types ---------------------------------------------------------------
+
+export interface SEDMagnitude {
+  band: string;
+  value: number;
+  error?: number | null;
+}
+
+export interface SEDRequest {
+  magnitudes: SEDMagnitude[];
+  teff?: number;
+}
+
+export interface SEDResponse {
+  wavelengths_um: number[];
+  fluxes_jy: number[];
+  errors_jy: (number | null)[];
+  bands: string[];
+  blackbody_wavelengths_um?: number[];
+  blackbody_fluxes_jy?: number[];
+}
 

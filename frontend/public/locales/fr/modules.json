@@ -7,7 +7,8 @@
       "anomalies": "Anomalies",
       "history": "Historique",
       "explore": "Explorer",
-      "options": "Options"
+      "options": "Options",
+      "diagrams": "Diagrammes"
     },
     "search": {
       "catalogSearch": "Recherche catalogue",
@@ -148,7 +149,10 @@
       "hr": "HR",
       "colourColour": "Couleur-Couleur",
       "histogram": "Histogramme",
-      "sed": "SED"
+      "sed": "SED",
+      "sourceLabel": "Source :",
+      "selectSource": "Selectionner une source...",
+      "focused": "Focus : {{id}}"
     },
     "presets": {
       "gaia": "Gaia BP-RP",

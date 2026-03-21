@@ -11,6 +11,7 @@ import {
   useSaveQuery,
   useToggleFavorite,
   useDeleteSavedQuery,
+  useSED,
 } from "./api";
 
 vi.mock("@/api/client", () => ({
@@ -129,5 +130,52 @@ describe("useDeleteSavedQuery", () => {
     result.current.mutate("query-456");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.delete).toHaveBeenCalledWith("/modules/cosmic-queries/saved-queries/query-456");
+  });
+});
+
+describe("useSED", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("POSTs to /cosmic-queries/sed with magnitudes", async () => {
+    const mockResponse = {
+      wavelengths_um: [0.5, 1.2],
+      fluxes_jy: [100, 50],
+      errors_jy: [5, null],
+      bands: ["phot_g_mean_mag", "j_mag"],
+    };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockResponse });
+
+    const { result } = renderHook(() => useSED(), { wrapper: createWrapper() });
+    result.current.mutate({
+      magnitudes: [
+        { band: "phot_g_mean_mag", value: 12.5 },
+        { band: "j_mag", value: 10.2 },
+      ],
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/cosmic-queries/sed", {
+      magnitudes: [
+        { band: "phot_g_mean_mag", value: 12.5 },
+        { band: "j_mag", value: 10.2 },
+      ],
+    });
+    expect(result.current.data).toEqual(mockResponse);
+  });
+
+  it("POSTs with teff when provided", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({
+      data: { wavelengths_um: [], fluxes_jy: [], errors_jy: [], bands: [], blackbody_wavelengths_um: [], blackbody_fluxes_jy: [] },
+    });
+
+    const { result } = renderHook(() => useSED(), { wrapper: createWrapper() });
+    result.current.mutate({
+      magnitudes: [{ band: "phot_g_mean_mag", value: 12.5 }],
+      teff: 5778,
+    });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith("/modules/cosmic-queries/sed", {
+      magnitudes: [{ band: "phot_g_mean_mag", value: 12.5 }],
+      teff: 5778,
+    });
   });
 });

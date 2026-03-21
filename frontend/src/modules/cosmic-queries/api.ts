@@ -15,6 +15,8 @@ import type {
   LLMStatusResponse,
   QueryHistoryEntry,
   SavedQueryEntry,
+  SEDRequest,
+  SEDResponse,
 } from "./types";
 
 // -- Query key factory -------------------------------------------------------
@@ -213,6 +215,15 @@ export function useRenameHistoryEntry() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: cosmicQueryKeys.history() });
+    },
+  });
+}
+
+export function useSED() {
+  return useMutation({
+    mutationFn: async (req: SEDRequest) => {
+      const { data } = await apiClient.post<SEDResponse>(`${BASE}/sed`, req);
+      return data;
     },
   });
 }
