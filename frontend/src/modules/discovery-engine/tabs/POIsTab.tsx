@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/shared/components";
 import { usePOIs, useUpdatePOIStatus, useInterpretPOI } from "../api";
-import type { POIResponse, POIStatus } from "../types";
+import type { POIStatus } from "../types";
 import POICard from "../components/POICard";
 import POIDetailModal from "../components/POIDetailModal";
 
@@ -16,7 +16,7 @@ export default function POIsTab() {
   const [minScore, setMinScore] = useState<string>("");
   const [sortField, setSortField] = useState<string>("score");
   const [sortDesc, setSortDesc] = useState(true);
-  const [selectedPOI, setSelectedPOI] = useState<POIResponse | null>(null);
+  const [selectedPoiId, setSelectedPoiId] = useState<string | null>(null);
   const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0, order_by: "score", descending: true });
 
   const { data, isLoading } = usePOIs(appliedFilters);
@@ -175,7 +175,7 @@ export default function POIsTab() {
               onStatusChange={handleStatusChange}
               onInterpret={handleInterpret}
               isInterpreting={interpretMutation.isPending}
-              onOpenDetail={setSelectedPOI}
+              onOpenDetail={setSelectedPoiId}
             />
           ))}
         </div>
@@ -206,8 +206,8 @@ export default function POIsTab() {
 
       {/* Detail modal */}
       <POIDetailModal
-        poi={selectedPOI}
-        onClose={() => setSelectedPOI(null)}
+        poiId={selectedPoiId}
+        onClose={() => setSelectedPoiId(null)}
         onInterpret={handleInterpret}
         isInterpreting={interpretMutation.isPending}
       />

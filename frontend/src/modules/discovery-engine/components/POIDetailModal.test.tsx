@@ -1,0 +1,156 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import POIDetailModal from "./POIDetailModal";
+import { I18nextProvider } from "react-i18next";
+import { testI18n } from "@/test/test-utils";
+
+const mockUsePOI = vi.fn();
+
+vi.mock("../api", () => ({
+  usePOI: (...args: unknown[]) => mockUsePOI(...args),
+}));
+
+const samplePOI = {
+  id: "p1",
+  source_id: "src1",
+  rule_id: "r1",
+  rule_name: "High Proper Motion",
+  status: "new",
+  score: 85.5,
+  ra: 83.633100,
+  dec: 22.014500,
+  source_data: { mag_g: 12.5 },
+  anomalies: [{ type: "high_pm", score: 85.5 }],
+  interpretation: null,
+  notes: null,
+  region: "Orion",
+  created_at: "2026-01-01T00:00:00Z",
+  external_matches: [
+    { external_id: "e1", source: "SIMBAD", name: "HD 12345", separation_arcsec: 1.23, confidence: 0.95 },
+  ],
+};
+
+describe("POIDetailModal", () => {
+  it("renders nothing when poiId is null", () => {
+    mockUsePOI.mockReturnValue({ data: null, isLoading: false });
+    const { container } = render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId={null} onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(container.querySelector("[role='dialog']")).toBeNull();
+  });
+
+  it("shows loading spinner while fetching", () => {
+    mockUsePOI.mockReturnValue({ data: null, isLoading: true });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("status")).toBeInTheDocument();
+  });
+
+  it("renders POI details when data is loaded", () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getAllByText(/85\.5/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/High Proper Motion/)).toBeInTheDocument();
+    expect(screen.getByText(/83\.633100/)).toBeInTheDocument();
+    expect(screen.getByText(/Orion/)).toBeInTheDocument();
+  });
+
+  it("renders anomalies list", () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText("high_pm")).toBeInTheDocument();
+  });
+
+  it("renders external matches", () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText("HD 12345")).toBeInTheDocument();
+    expect(screen.getByText("SIMBAD")).toBeInTheDocument();
+  });
+
+  it("shows interpret button when no interpretation exists", () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("button", { name: /interpret/i })).toBeInTheDocument();
+  });
+
+  it("calls onInterpret with poiId when interpret button clicked", async () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    const onInterpret = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={onInterpret} />
+      </I18nextProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: /interpret/i }));
+    expect(onInterpret).toHaveBeenCalledWith("p1");
+  });
+
+  it("shows interpretation text instead of button when present", () => {
+    const poiWithInterpretation = { ...samplePOI, interpretation: "Unusual proper motion detected." };
+    mockUsePOI.mockReturnValue({ data: poiWithInterpretation, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByText(/Unusual proper motion/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /interpret/i })).toBeNull();
+  });
+
+  it("toggles raw JSON view", async () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.queryByText(/"mag_g"/)).toBeNull();
+    await user.click(screen.getByText(/show source data/i));
+    expect(screen.getByText(/"mag_g"/)).toBeInTheDocument();
+  });
+
+  it("shows error message when fetch fails", () => {
+    mockUsePOI.mockReturnValue({ data: null, isLoading: false, isError: true });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
+  it("passes poiId to usePOI hook", () => {
+    mockUsePOI.mockReturnValue({ data: null, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="test-id-123" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(mockUsePOI).toHaveBeenCalledWith("test-id-123");
+  });
+});

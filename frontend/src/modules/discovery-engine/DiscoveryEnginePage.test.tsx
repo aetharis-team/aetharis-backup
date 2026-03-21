@@ -15,6 +15,7 @@ vi.mock("./api", () => ({
   useUpdateRule: () => ({ mutate: vi.fn(), isPending: false }),
   useToggleRule: () => ({ mutate: vi.fn(), isPending: false }),
   useDeleteRule: () => ({ mutate: vi.fn(), isPending: false }),
+  usePOI: () => ({ data: null, isLoading: false, isError: false }),
   usePOIs: () => ({ data: { total: 0, pois: [] }, isLoading: false }),
   useUpdatePOIStatus: () => ({ mutate: vi.fn(), isPending: false }),
   useInterpretPOI: () => ({ mutate: vi.fn(), isPending: false }),
