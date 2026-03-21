@@ -3,9 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import WindowsTab from "./WindowsTab";
-import type { OptimalWindow } from "../types";
+import type { OptimalWindowSchema } from "@/api/types";
 
-const mockWindows: OptimalWindow[] = [
+const mockWindows: OptimalWindowSchema[] = [
   {
     window_datetime: "2026-02-14T06:00:00Z",
     window_hour_utc: 6,

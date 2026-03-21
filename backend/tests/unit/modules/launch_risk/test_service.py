@@ -14,7 +14,31 @@ from backend.modules.launch_risk.risk_calculator import (
     format_day_label,
     get_risk_level_recommendation,
 )
+from backend.modules.launch_risk.schemas import DensityAnalysisSchema
 from backend.modules.launch_risk.service import RiskService
+
+
+def _density(
+    density_per_1000km3: float = 0.0,
+    total_objects: int = 0,
+    debris_count: int = 0,
+    rocket_body_count: int = 0,
+    satellite_count: int = 0,
+    risk_level: str = "unknown",
+    data_available: bool = True,
+    **kw: object,
+) -> DensityAnalysisSchema:
+    """Helper to create a DensityAnalysisSchema for tests."""
+    return DensityAnalysisSchema(
+        density_per_1000km3=density_per_1000km3,
+        total_objects=total_objects,
+        debris_count=debris_count,
+        rocket_body_count=rocket_body_count,
+        satellite_count=satellite_count,
+        risk_level=risk_level,
+        data_available=data_available,
+    )
+
 
 # -- Helpers ------------------------------------------------------------------
 
@@ -84,8 +108,8 @@ class TestCalculateOrbitalDensity:
 
     def test_empty_objects(self):
         result = RiskService.calculate_orbital_density([], 350, 450)
-        assert result["total_objects"] == 0
-        assert result["risk_level"] == "unknown"
+        assert result.total_objects == 0
+        assert result.risk_level == "unknown"
 
     def test_counts_by_type(self):
         objects = [
@@ -95,22 +119,22 @@ class TestCalculateOrbitalDensity:
             _space_object(object_type="PAYLOAD"),
         ]
         result = RiskService.calculate_orbital_density(objects, 350, 450)
-        assert result["debris_count"] == 2
-        assert result["rocket_body_count"] == 1
-        assert result["satellite_count"] == 1
-        assert result["total_objects"] == 4
+        assert result.debris_count == 2
+        assert result.rocket_body_count == 1
+        assert result.satellite_count == 1
+        assert result.total_objects == 4
 
     def test_density_calculation(self):
         objects = [_space_object() for _ in range(10)]
         result = RiskService.calculate_orbital_density(objects, 350, 450)
-        assert result["density_per_1000km3"] >= 0
-        assert result["shell_volume_km3"] > 0
-        assert result["total_objects"] == 10
+        assert result.density_per_1000km3 >= 0
+        assert result.shell_volume_km3 is not None and result.shell_volume_km3 > 0
+        assert result.total_objects == 10
 
     def test_risk_level_low(self):
         result = RiskService.calculate_orbital_density([_space_object()], 350, 450)
         # Single object in large volume -> low
-        assert result["risk_level"] == "low"
+        assert result.risk_level == "low"
 
 
 # -- TestGenerateTrajectoryPoints --------------------------------------------
@@ -257,7 +281,7 @@ class TestCalculateRiskFactors:
     """5-factor risk scoring."""
 
     def test_all_factors_computed(self):
-        density = {"density_per_1000km3": 0.005, "total_objects": 50}
+        density = _density(density_per_1000km3=0.005, total_objects=50)
         factors = RiskService.calculate_risk_factors(density, 5.0, [{}] * 3, 12)
         assert factors.debris_density > 0
         assert factors.collision_probability > 0
@@ -266,13 +290,13 @@ class TestCalculateRiskFactors:
         assert factors.temporal > 0
 
     def test_temporal_day_higher_than_night(self):
-        density = {"density_per_1000km3": 0.001, "total_objects": 10}
+        density = _density(density_per_1000km3=0.001, total_objects=10)
         day = RiskService.calculate_risk_factors(density, 1.0, [], 12)
         night = RiskService.calculate_risk_factors(density, 1.0, [], 2)
         assert day.temporal > night.temporal
 
     def test_factors_capped(self):
-        density = {"density_per_1000km3": 1.0, "total_objects": 500}
+        density = _density(density_per_1000km3=1.0, total_objects=500)
         factors = RiskService.calculate_risk_factors(density, 1000.0, [{}] * 100, 12)
         assert factors.debris_density <= 25
         assert factors.collision_probability <= 30
@@ -282,7 +306,7 @@ class TestCalculateRiskFactors:
 
     def test_log_collision_scoring(self):
         """Verify log-scale collision probability scoring (NASA CARA correction)."""
-        density = {"density_per_1000km3": 0.001, "total_objects": 10}
+        density = _density(density_per_1000km3=0.001, total_objects=10)
         # Low prob should produce low score
         low = RiskService.calculate_risk_factors(density, 0.0001, [], 12)
         # Higher prob should produce higher score
@@ -297,7 +321,7 @@ class TestCalculateRiskFactors:
         formulas.get_coefficient.side_effect = lambda _key, param, default: (
             0 if param == "divisor" else default
         )
-        density = {"density_per_1000km3": 0.001, "total_objects": 50}
+        density = _density(density_per_1000km3=0.001, total_objects=50)
         factors = RiskService.calculate_risk_factors(density, 1e-5, [], 12, formulas=formulas)
         # divisor clamped from 0 to 1; 50/1=50, capped at max_score=15
         assert factors.orbital_congestion == 15
@@ -310,7 +334,7 @@ class TestCalculateRiskFactors:
         formulas.get_coefficient.side_effect = lambda _key, param, default: (
             0 if param == "floor" else default
         )
-        density = {"density_per_1000km3": 0.001, "total_objects": 10}
+        density = _density(density_per_1000km3=0.001, total_objects=10)
         # collision_prob=0 combined with floor=0 would cause math.log10(0) -> ValueError
         factors = RiskService.calculate_risk_factors(density, 0.0, [], 12, formulas=formulas)
         assert factors.collision_probability >= 0
@@ -323,7 +347,7 @@ class TestCalculateRiskFactors:
         formulas.get_coefficient.side_effect = lambda _key, param, default: (
             -1.0 if param == "floor" else default
         )
-        density = {"density_per_1000km3": 0.001, "total_objects": 10}
+        density = _density(density_per_1000km3=0.001, total_objects=10)
         factors = RiskService.calculate_risk_factors(density, 0.0, [], 12, formulas=formulas)
         assert factors.collision_probability >= 0
 
@@ -368,13 +392,13 @@ class TestGenerateRecommendations:
 
     def test_low_risk_nominal(self):
         factors = self._make_factors(debris_density=5.0, collision_probability=3.0)
-        recs = RiskService.generate_recommendations(factors, {}, [], 10.0)
+        recs = RiskService.generate_recommendations(factors, _density(), [], 10.0)
         assert any(r["key"] == "nominal" for r in recs)
         assert all("key" in r and "urgency" in r and "type" in r for r in recs)
 
     def test_high_debris_warning(self):
         factors = self._make_factors(debris_density=20.0)
-        recs = RiskService.generate_recommendations(factors, {"debris_count": 10}, [], 40.0)
+        recs = RiskService.generate_recommendations(factors, _density(debris_count=10), [], 40.0)
         assert any(r["key"] == "altitudeAdjustment" for r in recs)
         alt_rec = next(r for r in recs if r["key"] == "altitudeAdjustment")
         assert alt_rec["urgency"] == "warning"
@@ -384,19 +408,21 @@ class TestGenerateRecommendations:
     def test_many_approaches_warning(self):
         factors = self._make_factors()
         approaches = [{"distance_km": 5.0}] * 6
-        recs = RiskService.generate_recommendations(factors, {}, approaches, 30.0)
+        recs = RiskService.generate_recommendations(factors, _density(), approaches, 30.0)
         assert any(r["key"] == "monitorObjects" for r in recs)
         mon_rec = next(r for r in recs if r["key"] == "monitorObjects")
         assert mon_rec["count"] == 6
 
     def test_high_collision_warning(self):
         factors = self._make_factors(collision_probability=15.0)
-        recs = RiskService.generate_recommendations(factors, {}, [], 40.0)
+        recs = RiskService.generate_recommendations(factors, _density(), [], 40.0)
         assert any(r["key"] == "conjunctionAssessment" for r in recs)
 
     def test_critical_risk_delay(self):
         factors = self._make_factors(debris_density=25, collision_probability=30)
-        recs = RiskService.generate_recommendations(factors, {"debris_count": 100}, [{}] * 10, 70.0)
+        recs = RiskService.generate_recommendations(
+            factors, _density(debris_count=100), [{}] * 10, 70.0
+        )
         assert any(r["key"] == "highRisk" for r in recs)
         hr_rec = next(r for r in recs if r["key"] == "highRisk")
         assert hr_rec["urgency"] == "critical"
@@ -405,7 +431,7 @@ class TestGenerateRecommendations:
         """F-285: check_threshold_recommendations works independently."""
         factors = self._make_factors(debris_density=20.0, collision_probability=15.0)
         recs = check_threshold_recommendations(
-            factors, {"debris_count": 60}, [{}] * 6, formulas=None
+            factors, _density(debris_count=60), [{}] * 6, formulas=None
         )
         keys = {r["key"] for r in recs}
         assert "altitudeAdjustment" in keys
@@ -433,17 +459,17 @@ class TestGenerateOptimalWindows:
 
     def test_sorted_by_risk(self):
         windows = RiskService.generate_optimal_windows(12, 30.0)
-        scores = [w["risk_score"] for w in windows]
+        scores = [w.risk_score for w in windows]
         assert scores == sorted(scores)
 
     def test_top3_marked_best(self):
         windows = RiskService.generate_optimal_windows(12, 30.0)
-        best = [w for w in windows if w.get("is_best")]
+        best = [w for w in windows if w.is_best]
         assert len(best) == min(3, len(windows))
 
     def test_risk_varies(self):
         windows = RiskService.generate_optimal_windows(12, 30.0)
-        scores = {w["risk_score"] for w in windows}
+        scores = {w.risk_score for w in windows}
         assert len(scores) > 1  # Not all identical
 
 
@@ -618,7 +644,15 @@ class TestSaveAssessment:
                 {"key": "nominal", "text": "OK", "urgency": "nominal", "type": "general"}
             ],
             "optimal_windows": [],
-            "density_analysis": {"density_per_1000km3": 0.005, "total_objects": 20},
+            "density_analysis": {
+                "total_objects": 20,
+                "debris_count": 5,
+                "rocket_body_count": 2,
+                "satellite_count": 13,
+                "density_per_1000km3": 0.005,
+                "risk_level": "low",
+                "data_available": True,
+            },
         }
         ra = await svc.save_assessment(
             result=result,
@@ -669,7 +703,15 @@ class TestSaveAssessment:
                 {"key": "nominal", "text": "OK", "urgency": "nominal", "type": "general"}
             ],
             "optimal_windows": [],
-            "density_analysis": {"density_per_1000km3": 0.003, "total_objects": 10},
+            "density_analysis": {
+                "total_objects": 10,
+                "debris_count": 3,
+                "rocket_body_count": 1,
+                "satellite_count": 6,
+                "density_per_1000km3": 0.003,
+                "risk_level": "low",
+                "data_available": True,
+            },
         }
         ra = await svc.save_assessment(
             result=result,
@@ -846,9 +888,9 @@ class TestGetDataSourcesStatus:
         result = svc.get_data_sources_status()
         assert "celestrak" in result
         assert "spacetrack" in result
-        assert result["celestrak"]["available"] is True
-        assert result["spacetrack"]["available"] is True
-        assert result["celestrak"]["categories"] > 0
+        assert result["celestrak"].available is True
+        assert result["spacetrack"].available is True
+        assert result["celestrak"].categories > 0
 
 
 # -- TestGetOrbitalData ------------------------------------------------------

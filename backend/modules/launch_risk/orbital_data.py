@@ -14,6 +14,7 @@ import httpx
 
 from backend.core.exceptions import ServiceUnavailableError
 from backend.modules.launch_risk.risk_calculator import detect_object_type
+from backend.modules.launch_risk.schemas import CelestrakStatusSchema, SpaceTrackStatusSchema
 from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES, CelestrakFetchError
 from backend.shared.data_sources.satellite_fetcher import fetch_satellites
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
@@ -179,16 +180,16 @@ class OrbitalDataService:
 
     # -- Data sources status --------------------------------------------------
 
-    def get_data_sources_status(self) -> dict[str, dict[str, Any]]:
+    def get_data_sources_status(self) -> dict[str, CelestrakStatusSchema | SpaceTrackStatusSchema]:
         """Status of all external data sources."""
-        celestrak_info: dict[str, Any] = {
-            "available": True,
-            "categories": len(SATELLITE_CATEGORIES),
-        }
+        celestrak_info = CelestrakStatusSchema(
+            available=True,
+            categories=len(SATELLITE_CATEGORIES),
+        )
         try:
             client = SpaceTrackClient(cache=self._cache)
-            spacetrack_info: dict[str, Any] = {"available": client.is_configured()}
+            spacetrack_info = SpaceTrackStatusSchema(available=client.is_configured())
         except Exception:
             logger.warning("SpaceTrack status check failed", exc_info=True)
-            spacetrack_info = {"available": False}
+            spacetrack_info = SpaceTrackStatusSchema(available=False)
         return {"celestrak": celestrak_info, "spacetrack": spacetrack_info}

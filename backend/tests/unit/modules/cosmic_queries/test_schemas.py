@@ -176,7 +176,17 @@ class TestResponseSchemas:
         assert qr.message is None
 
     def test_catalogs_response(self):
-        cr = CatalogsResponse(catalogs={"gaia": {"name": "Gaia DR3"}})
+        cr = CatalogsResponse(
+            catalogs={
+                "gaia": {
+                    "name": "Gaia DR3",
+                    "description": "ESA Gaia",
+                    "bands": ["G", "BP", "RP"],
+                    "wavelength": "optical",
+                    "coverage": "all-sky",
+                }
+            }
+        )
         assert "gaia" in cr.catalogs
 
     def test_object_resolve_response(self):

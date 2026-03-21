@@ -15,6 +15,7 @@ from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.shared.data_sources.vizier import crossmatch_catalogs
 from backend.shared.data_sources.vizier_catalogs import (
     CATALOGS,
+    CatalogInfoSchema,
     get_available_catalogs,
 )
 from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly
@@ -191,7 +192,7 @@ class CatalogService:
 
     # -- Catalog listing -------------------------------------------------------
 
-    async def list_catalogs(self) -> dict[str, dict[str, Any]]:
+    async def list_catalogs(self) -> dict[str, CatalogInfoSchema]:
         return get_available_catalogs()
 
     # -- Object resolution -----------------------------------------------------

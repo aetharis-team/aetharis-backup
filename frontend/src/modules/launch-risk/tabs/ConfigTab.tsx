@@ -4,8 +4,13 @@ import { Button } from "@/shared/components";
 import SiteSelector from "../components/SiteSelector";
 import OrbitSelector from "../components/OrbitSelector";
 import { useDataSources } from "../api";
-import type { LaunchSite, TargetOrbit, RiskAssessmentRequest } from "@/api/types";
-import type { CelestrakStatus, SpaceTrackStatus } from "../types";
+import type {
+  LaunchSite,
+  TargetOrbit,
+  RiskAssessmentRequest,
+  CelestrakStatusSchema,
+  SpaceTrackStatusSchema,
+} from "@/api/types";
 
 interface ConfigTabProps {
   sites: LaunchSite[];
@@ -22,8 +27,8 @@ export default function ConfigTab({ sites, orbits, onAssess, isLoading }: Config
   const [customAltitude, setCustomAltitude] = useState(400);
   const [customInclination, setCustomInclination] = useState(51.6);
   const { data: rawDataSources, isLoading: dsLoading } = useDataSources();
-  const celestrak = rawDataSources?.celestrak as unknown as CelestrakStatus | undefined;
-  const spacetrack = rawDataSources?.spacetrack as unknown as SpaceTrackStatus | undefined;
+  const celestrak: CelestrakStatusSchema | undefined = rawDataSources?.celestrak;
+  const spacetrack: SpaceTrackStatusSchema | undefined = rawDataSources?.spacetrack;
 
   const canAssess = selectedSite !== "" && selectedOrbit !== "";
 

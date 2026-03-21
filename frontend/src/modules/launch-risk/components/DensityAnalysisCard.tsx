@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Card, Badge } from "@/shared/components";
-import type { DensityAnalysis } from "../types";
+import type { DensityAnalysisSchema } from "@/api/types";
 
 interface DensityAnalysisCardProps {
-  density: DensityAnalysis;
+  density: DensityAnalysisSchema;
 }
 
 const levelVariant: Record<string, "success" | "warning" | "info" | "danger"> = {

@@ -48,16 +48,6 @@ export const crossmatchCatalogLabels: Record<string, string> = {
   include_hipparcos: "Hipparcos",
 };
 
-// -- Frontend-only response extensions ---------------------------------------
-
-export interface CatalogInfo {
-  name: string;
-  description: string;
-  bands: string[];
-  wavelength: string;
-  coverage: string;
-}
-
 // -- UI types ----------------------------------------------------------------
 
 export type TabId = "search" | "explore" | "anomalies" | "history" | "diagrams" | "options";

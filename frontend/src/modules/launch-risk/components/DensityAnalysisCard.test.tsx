@@ -3,9 +3,9 @@ import { render, screen } from "@testing-library/react";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 import DensityAnalysisCard from "./DensityAnalysisCard";
-import type { DensityAnalysis } from "../types";
+import type { DensityAnalysisSchema } from "@/api/types";
 
-const mockDensity: DensityAnalysis = {
+const mockDensity: DensityAnalysisSchema = {
   total_objects: 500,
   debris_count: 200,
   satellite_count: 250,
@@ -14,6 +14,7 @@ const mockDensity: DensityAnalysis = {
   shell_volume_km3: 1e9,
   density_per_1000km3: 0.5,
   risk_level: "moderate",
+  data_available: true,
 };
 
 describe("DensityAnalysisCard", () => {
@@ -40,7 +41,7 @@ describe("DensityAnalysisCard", () => {
   });
 
   it("shows unavailable state when data_available is false (LR-3 regression)", () => {
-    const unavailableDensity: DensityAnalysis = {
+    const unavailableDensity: DensityAnalysisSchema = {
       total_objects: 0,
       debris_count: 0,
       satellite_count: 0,
@@ -68,7 +69,7 @@ describe("DensityAnalysisCard", () => {
   });
 
   it("regression_ISSUE37A: hides badge when risk_level is unknown", () => {
-    const unknownDensity: DensityAnalysis = {
+    const unknownDensity: DensityAnalysisSchema = {
       ...mockDensity,
       risk_level: "unknown",
     };

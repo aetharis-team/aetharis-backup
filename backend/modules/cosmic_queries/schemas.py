@@ -8,6 +8,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+from backend.shared.data_sources.vizier_catalogs import CatalogInfoSchema  # noqa: TC001
+
 
 class QueryParams(BaseModel):
     """Parameters for a single catalog query."""
@@ -91,7 +93,7 @@ class QueryResponse(BaseModel):
 class CatalogsResponse(BaseModel):
     """Response listing available catalogs."""
 
-    catalogs: dict[str, dict[str, Any]]
+    catalogs: dict[str, CatalogInfoSchema]
 
 
 class ObjectResolveResponse(BaseModel):

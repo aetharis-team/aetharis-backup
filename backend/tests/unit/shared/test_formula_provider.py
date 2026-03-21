@@ -205,9 +205,18 @@ class TestRiskServiceIntegration:
 
     async def test_seed_matches_hardcoded(self) -> None:
         """With seed defaults, calculate_risk_factors returns same results."""
+        from backend.modules.launch_risk.schemas import DensityAnalysisSchema
         from backend.modules.launch_risk.service import RiskService
 
-        density = {"density_per_1000km3": 0.005, "total_objects": 50}
+        density = DensityAnalysisSchema(
+            density_per_1000km3=0.005,
+            total_objects=50,
+            debris_count=0,
+            rocket_body_count=0,
+            satellite_count=0,
+            risk_level="low",
+            data_available=True,
+        )
         collision_prob = 0.01
         close_approaches = [{"norad_id": 1, "distance_km": 3}] * 3
 
@@ -219,6 +228,7 @@ class TestRiskServiceIntegration:
 
     async def test_modified_coefficients(self) -> None:
         """Modified coefficients produce different risk factors."""
+        from backend.modules.launch_risk.schemas import DensityAnalysisSchema
         from backend.modules.launch_risk.service import RiskService
 
         provider = FormulaProvider(db=None)
@@ -226,7 +236,15 @@ class TestRiskServiceIntegration:
         # Double the debris scaling
         provider._cache["launch_risk.debris_density_scale"]["k"] = 5000
 
-        density = {"density_per_1000km3": 0.005, "total_objects": 50}
+        density = DensityAnalysisSchema(
+            density_per_1000km3=0.005,
+            total_objects=50,
+            debris_count=0,
+            rocket_body_count=0,
+            satellite_count=0,
+            risk_level="low",
+            data_available=True,
+        )
         collision_prob = 0.01
         close_approaches = [{"norad_id": 1, "distance_km": 3}] * 3
 
