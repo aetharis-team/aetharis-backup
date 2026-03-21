@@ -303,13 +303,14 @@ async def admin_purge_user(
     user_id: uuid.UUID,
     admin: User = Depends(_require_admin),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> dict[str, str]:
     """Admin force-purge a user immediately."""
     from backend.core.gdpr_service import GDPRService
 
     gdpr = GDPRService()
     try:
-        await gdpr.purge_user(user_id, db)
+        await gdpr.purge_user(user_id, db, redis=cache._redis)
     except ValueError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

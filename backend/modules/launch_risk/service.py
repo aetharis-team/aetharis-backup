@@ -61,7 +61,7 @@ def _normalize_high_risk_objects(raw_hro: list[Any]) -> list[Any]:
     normalized: list[Any] = []
     for obj in raw_hro:
         if isinstance(obj, dict) and "object_name" in obj and "name" not in obj:
-            obj = {**obj, "name": obj.pop("object_name")}
+            obj = {("name" if k == "object_name" else k): v for k, v in obj.items()}
         normalized.append(obj)
     return normalized
 

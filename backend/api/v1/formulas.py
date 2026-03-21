@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 
 from backend.api.v1.formula_schemas import (
     FormulaListResponse,
@@ -75,7 +75,7 @@ async def list_formulas(
 
 @router.get("/by-key/{formula_key}/versions", response_model=FormulaVersionListResponse)
 async def list_versions(
-    formula_key: str,
+    formula_key: Annotated[str, Path(max_length=150)],
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> FormulaVersionListResponse:
@@ -90,7 +90,7 @@ async def list_versions(
 
 @router.post("/by-key/{formula_key}/preview", response_model=FormulaPreviewResponse)
 async def preview_formula(
-    formula_key: str,
+    formula_key: Annotated[str, Path(max_length=150)],
     body: FormulaPreviewRequest,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -124,7 +124,7 @@ async def preview_formula(
 
 @router.post("/by-key/{formula_key}/revert", response_model=FormulaResponse)
 async def revert_formula(
-    formula_key: str,
+    formula_key: Annotated[str, Path(max_length=150)],
     body: FormulaRevertRequest,
     user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
@@ -146,7 +146,7 @@ async def revert_formula(
 
 @router.put("/by-key/{formula_key}", response_model=FormulaResponse)
 async def update_formula(
-    formula_key: str,
+    formula_key: Annotated[str, Path(max_length=150)],
     body: FormulaUpdateRequest,
     user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
@@ -204,7 +204,7 @@ async def list_my_overrides(
 
 @router.get("/by-key/{formula_key}/my-override", response_model=UserFormulaOverrideResponse)
 async def get_my_override(
-    formula_key: str,
+    formula_key: Annotated[str, Path(max_length=150)],
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> UserFormulaOverrideResponse:
@@ -218,7 +218,7 @@ async def get_my_override(
 
 @router.put("/by-key/{formula_key}/my-override", response_model=UserFormulaOverrideResponse)
 async def upsert_my_override(
-    formula_key: str,
+    formula_key: Annotated[str, Path(max_length=150)],
     body: UserFormulaOverrideUpdate,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -233,7 +233,7 @@ async def upsert_my_override(
 
 @router.delete("/by-key/{formula_key}/my-override", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_my_override(
-    formula_key: str,
+    formula_key: Annotated[str, Path(max_length=150)],
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
@@ -250,7 +250,7 @@ async def delete_my_override(
 
 @router.get("/by-key/{formula_key}", response_model=FormulaResponse)
 async def get_formula(
-    formula_key: str,
+    formula_key: Annotated[str, Path(max_length=150)],
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> FormulaResponse:

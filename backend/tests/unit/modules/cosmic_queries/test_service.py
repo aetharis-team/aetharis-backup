@@ -235,7 +235,8 @@ class TestQueryCatalog:
         df = _make_gaia_df(n=10)
         mock_vizier.query_catalog.return_value = df
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0, offset=5)
-        assert result["count"] == 5
+        assert result["count"] == 10  # total before offset
+        assert len(result["data"]) == 5  # actual records after offset
 
     async def test_nan_replaced_in_response(self, service: CatalogService, mock_vizier):
         df = pd.DataFrame({"ra": [10.0], "dec": [float("nan")], "catalog": ["gaia"]})

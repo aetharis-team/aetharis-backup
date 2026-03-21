@@ -226,6 +226,8 @@ class CatalogService:
                 "catalog": catalog_name,
             }
 
+        total_count = len(df)
+
         if offset > 0:
             df = df.iloc[offset:]
 
@@ -234,7 +236,7 @@ class CatalogService:
 
         return {
             "success": True,
-            "count": len(records),
+            "count": total_count,
             "data": records,
             "catalog": catalog_name,
         }
@@ -256,12 +258,14 @@ class CatalogService:
             df = df.fillna("")
             all_records.extend(df.to_dict(orient="records"))
 
+        total_count = len(all_records)
+
         if offset > 0:
             all_records = all_records[offset:]
 
         return {
             "success": True,
-            "count": len(all_records),
+            "count": total_count,
             "data": all_records,
         }
 
@@ -307,13 +311,15 @@ class CatalogService:
                         result_df, cat_df, max_sep_arcsec=max_sep_arcsec
                     )
 
+        total_count = len(result_df)
+
         if offset > 0:
             result_df = result_df.iloc[offset:]
 
         result_df = result_df.fillna("")
         records = result_df.to_dict(orient="records")
 
-        return {"success": True, "count": len(records), "data": records}
+        return {"success": True, "count": total_count, "data": records}
 
     # -- Natural language interpretation ----------------------------------------
 
