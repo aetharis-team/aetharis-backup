@@ -153,4 +153,37 @@ describe("POIDetailModal", () => {
     );
     expect(mockUsePOI).toHaveBeenCalledWith("test-id-123");
   });
+
+  it("renders delete button when onDelete is provided", () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} onDelete={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("button", { name: /delete/i })).toBeInTheDocument();
+  });
+
+  it("does not render delete button when onDelete is not provided", () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.queryByRole("button", { name: /delete/i })).toBeNull();
+  });
+
+  it("calls onDelete with poiId when delete button clicked", async () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    const onDelete = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} onDelete={onDelete} />
+      </I18nextProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: /delete/i }));
+    expect(onDelete).toHaveBeenCalledWith("p1");
+  });
 });

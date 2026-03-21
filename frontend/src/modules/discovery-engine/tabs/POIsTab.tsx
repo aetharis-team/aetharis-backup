@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { LoadingSpinner } from "@/shared/components";
-import { usePOIs, useUpdatePOIStatus, useInterpretPOI } from "../api";
+import { Button, LoadingSpinner, Modal } from "@/shared/components";
+import { usePOIs, useUpdatePOIStatus, useInterpretPOI, useDeletePOI } from "../api";
 import type { POIStatus } from "../types";
 import POICard from "../components/POICard";
 import POIDetailModal from "../components/POIDetailModal";
@@ -18,10 +18,12 @@ export default function POIsTab() {
   const [sortDesc, setSortDesc] = useState(true);
   const [selectedPoiId, setSelectedPoiId] = useState<string | null>(null);
   const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0, order_by: "score", descending: true });
+  const [pendingDelete, setPendingDelete] = useState<{ id: string; sourceId: string } | null>(null);
 
   const { data, isLoading } = usePOIs(appliedFilters);
   const updateStatus = useUpdatePOIStatus();
   const interpretMutation = useInterpretPOI();
+  const deleteMutation = useDeletePOI();
 
   const handleApply = useCallback(() => {
     const filters: Record<string, unknown> = { limit: PAGE_SIZE, offset: 0, order_by: sortField, descending: sortDesc };
@@ -54,6 +56,26 @@ export default function POIsTab() {
     },
     [interpretMutation, t],
   );
+
+  const handleDeleteRequest = useCallback(
+    (poiId: string) => {
+      const poi = data?.pois.find((p) => p.id === poiId);
+      setPendingDelete({ id: poiId, sourceId: poi?.source_id ?? poiId });
+      setSelectedPoiId(null);
+    },
+    [data],
+  );
+
+  const handleDeleteConfirm = useCallback(() => {
+    if (!pendingDelete) return;
+    deleteMutation.mutate(pendingDelete.id, {
+      onSuccess: () => {
+        toast.success(t("discoveryEngine.pois.deleteSuccess"));
+        setPendingDelete(null);
+      },
+      onError: () => toast.error(t("discoveryEngine.pois.deleteError")),
+    });
+  }, [pendingDelete, deleteMutation, t]);
 
   const handlePrev = useCallback(() => {
     setAppliedFilters((prev) => ({
@@ -209,8 +231,35 @@ export default function POIsTab() {
         poiId={selectedPoiId}
         onClose={() => setSelectedPoiId(null)}
         onInterpret={handleInterpret}
+        onDelete={handleDeleteRequest}
         isInterpreting={interpretMutation.isPending}
+        isDeleting={deleteMutation.isPending}
       />
+
+      {/* Delete confirmation modal */}
+      <Modal open={pendingDelete !== null} onClose={() => setPendingDelete(null)}>
+        <div className="space-y-4">
+          <h3 className="text-lg font-medium text-text-primary">
+            {t("discoveryEngine.pois.deleteConfirmTitle")}
+          </h3>
+          <p className="text-sm text-text-secondary">
+            {t("discoveryEngine.pois.deleteConfirmMessage", { sourceId: pendingDelete?.sourceId })}
+          </p>
+          <div className="flex justify-end gap-3">
+            <Button variant="ghost" size="sm" onClick={() => setPendingDelete(null)}>
+              {t("discoveryEngine.pois.cancel")}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={handleDeleteConfirm}
+              isLoading={deleteMutation.isPending}
+            >
+              {t("discoveryEngine.pois.confirmDelete")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
