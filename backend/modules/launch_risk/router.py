@@ -172,7 +172,7 @@ async def data_sources_status(
 ) -> DataSourcesStatusResponse:
     """Status of all data sources."""
     svc = RiskService(db=db, cache=cache)
-    status = svc.get_data_sources_status()
+    status = await svc.get_data_sources_status()
     return DataSourcesStatusResponse(**status)
 
 

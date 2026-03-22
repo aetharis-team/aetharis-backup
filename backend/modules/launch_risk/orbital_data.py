@@ -188,12 +188,22 @@ class OrbitalDataService:
 
     # -- Data sources status --------------------------------------------------
 
-    def get_data_sources_status(self) -> dict[str, CelestrakStatusSchema | SpaceTrackStatusSchema]:
-        """Status of all external data sources."""
-        celestrak_info = CelestrakStatusSchema(
-            available=True,
-            categories=len(SATELLITE_CATEGORIES),
-        )
+    async def get_data_sources_status(
+        self,
+    ) -> dict[str, CelestrakStatusSchema | SpaceTrackStatusSchema]:
+        """Status of all external data sources (uses real health checks)."""
+        from backend.shared.data_sources.health import DataSourceHealthChecker
+
+        checker = DataSourceHealthChecker(self._cache)
+        try:
+            celestrak_health = await checker.check_celestrak()
+            celestrak_info = CelestrakStatusSchema(
+                available=celestrak_health.healthy,
+                categories=len(SATELLITE_CATEGORIES),
+            )
+        except Exception:
+            logger.warning("CelesTrak health check failed", exc_info=True)
+            celestrak_info = CelestrakStatusSchema(available=False, categories=0)
         try:
             client = SpaceTrackClient(cache=self._cache)
             spacetrack_info = SpaceTrackStatusSchema(available=client.is_configured())
