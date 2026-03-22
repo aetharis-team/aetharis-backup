@@ -202,6 +202,13 @@ class RiskService:
             orbit_details, launch_dt
         )
 
+        if not space_objects and data_warnings:
+            from backend.core.exceptions import ServiceUnavailableError
+
+            raise ServiceUnavailableError(
+                "Risk assessment unavailable: orbital data could not be retrieved"
+            )
+
         result = RiskService.assess_launch_risk(
             site_details, orbit_details, launch_dt, space_objects, formulas=self.formulas
         )
