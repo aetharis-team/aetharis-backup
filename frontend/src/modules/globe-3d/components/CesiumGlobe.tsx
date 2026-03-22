@@ -1,6 +1,6 @@
 import { useRef, useCallback, useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Viewer, CzmlDataSource, CameraFlyTo, Entity, PolylineGraphics } from "resium";
+import { Viewer, CzmlDataSource, Entity, PolylineGraphics } from "resium";
 import type { Viewer as CesiumViewer } from "cesium";
 import {
   Ion,
@@ -155,6 +155,26 @@ export default function CesiumGlobe({
     };
   }, [handleCameraMoveEnd, onEntitySelect, webglError]);
 
+  // Fly camera to target position when flyToVersion changes (reset view, load saved view)
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    if (!cameraPosition || !flyToVersion) return;
+    const viewer = viewerRef.current?.cesiumElement;
+    if (!viewer || viewer.isDestroyed()) return;
+    viewer.camera.flyTo({
+      destination: Cartesian3.fromDegrees(
+        cameraPosition.longitude,
+        cameraPosition.latitude,
+        cameraPosition.height,
+      ),
+      duration: 1.5,
+    });
+  }, [flyToVersion]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const viewer = viewerRef.current?.cesiumElement;
     if (!viewer || viewer.isDestroyed()) return;
@@ -228,19 +248,7 @@ export default function CesiumGlobe({
         {czmlData && czmlData.length > 0 && (
           <CzmlDataSource data={czmlData} />
         )}
-        {cameraPosition && flyToVersion != null && flyToVersion > 0 && (
-          <CameraFlyTo
-            key={flyToVersion}
-            destination={Cartesian3.fromDegrees(
-              cameraPosition.longitude,
-              cameraPosition.latitude,
-              cameraPosition.height,
-            )}
-            duration={1.5}
-            once
-            cancelFlightOnUnmount
-          />
-        )}
+        {/* Camera fly-to is handled via useEffect + viewerRef for reliable re-triggering */}
         {showGroundTrack && groundTrackPositions && (
           <Entity id="ground-track-surface">
             <PolylineGraphics
