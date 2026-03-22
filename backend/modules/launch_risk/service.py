@@ -222,7 +222,7 @@ class RiskService:
                 launch_datetime=launch_datetime_str,
             )
         except Exception:
-            logger.warning("Failed to persist risk assessment (result still returned)")
+            logger.error("Failed to persist risk assessment (result still returned)", exc_info=True)
 
         rf = result["risk_factors"]
         return {
