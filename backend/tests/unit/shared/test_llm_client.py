@@ -302,7 +302,7 @@ class TestCheckHealth:
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.check_health()
         assert result["connected"] is False
-        assert "Connection refused" in result["error"]
+        assert result["error"] == "LLM service unavailable"
 
     async def test_no_client(self):
         llm = LLMClient(client=None, model="test", timeout=60)

@@ -150,8 +150,8 @@ class LLMClient:
             loaded = await self._client.list_loaded_models(namespace="llm")
             model_ids = [m.identifier for m in loaded] if loaded else []
             return {"connected": True, "models": model_ids}
-        except Exception as e:
-            return {"connected": False, "error": str(e)}
+        except Exception:
+            return {"connected": False, "error": "LLM service unavailable"}
 
     async def get_status(self) -> dict[str, Any]:
         """Get LLM service status by actually checking server reachability."""

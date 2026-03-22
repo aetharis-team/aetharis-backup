@@ -354,9 +354,9 @@ def calculate_risk_factors(
     t_start = _fc(formulas, "launch_risk.temporal_factor", "start", 6)
     t_end = _fc(formulas, "launch_risk.temporal_factor", "end", 18)
     if t_start <= t_end:
-        in_day_range = t_start <= launch_hour <= t_end
+        in_day_range = t_start <= launch_hour < t_end
     else:
-        in_day_range = launch_hour >= t_start or launch_hour <= t_end
+        in_day_range = launch_hour >= t_start or launch_hour < t_end
     factors.temporal = t_day if in_day_range else t_night
 
     return factors
@@ -599,12 +599,9 @@ def assess_launch_risk(
         launch_site, target_orbit, space_objects, threshold_km=threshold
     )
 
-    if launch_datetime:
-        # Normalize to UTC -- temporal thresholds are UTC-based
-        utc_dt = launch_datetime.astimezone(UTC) if launch_datetime.tzinfo else launch_datetime
-        launch_hour = utc_dt.hour
-    else:
-        launch_hour = 12
+    # Normalize to UTC -- temporal thresholds are UTC-based
+    utc_dt = launch_datetime.astimezone(UTC) if launch_datetime.tzinfo else launch_datetime
+    launch_hour = utc_dt.hour
     risk_factors = calculate_risk_factors(
         density_analysis,
         collision_prob,
