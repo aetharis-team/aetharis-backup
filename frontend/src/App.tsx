@@ -23,6 +23,7 @@ const AdminPage = lazy(() => import("@/core/admin/AdminPage"));
 const SettingsPage = lazy(() => import("@/core/settings/SettingsPage"));
 const PrivacyPage = lazy(() => import("@/core/legal/PrivacyPage"));
 const TermsPage = lazy(() => import("@/core/legal/TermsPage"));
+const NotFoundPage = lazy(() => import("@/core/not-found/NotFoundPage"));
 
 function ProtectedRoute() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -114,9 +115,10 @@ export default function App() {
             }
           />
           <Route path="/" element={<ErrorBoundary><Suspense fallback={null}><HomePage /></Suspense></ErrorBoundary>} />
+          <Route path="*" element={<ErrorBoundary><Suspense fallback={null}><NotFoundPage /></Suspense></ErrorBoundary>} />
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
     </ErrorBoundary>
   );

@@ -45,6 +45,11 @@
     "reload": "Recharger",
     "retry": "Reessayer"
   },
+  "notFound": {
+    "title": "Secteur introuvable",
+    "message": "Les coordonnees saisies ne correspondent a aucun secteur connu. Verifiez votre trajectoire et reessayez.",
+    "backHome": "Retour a la base"
+  },
   "formulas": {
     "loading": "Chargement des formules...",
     "error": "Erreur de chargement des formules",

@@ -45,6 +45,11 @@
     "reload": "Reload",
     "retry": "Try again"
   },
+  "notFound": {
+    "title": "Sector not found",
+    "message": "The coordinates you entered don't match any known sector. Check your navigation path and try again.",
+    "backHome": "Return to base"
+  },
   "formulas": {
     "loading": "Loading formulas...",
     "error": "Error loading formulas",
