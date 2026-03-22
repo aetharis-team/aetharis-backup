@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid  # noqa: TC003
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, Query
 
@@ -70,7 +70,6 @@ async def get_ground_track(
     norad_id: int,
     duration_minutes: int = Query(90, ge=1, le=1440),
     step_seconds: int = Query(60, ge=1, le=3600),
-    source: Literal["celestrak", "spacetrack", "combined"] = Query("celestrak"),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
@@ -101,7 +100,6 @@ async def check_visibility(
 @router.get("/orbital-info/{norad_id}", response_model=OrbitalInfoResponse)
 async def get_orbital_info(
     norad_id: int,
-    source: Literal["celestrak", "spacetrack", "combined"] = Query("celestrak"),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
