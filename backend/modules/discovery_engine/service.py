@@ -212,6 +212,7 @@ class DiscoveryService:
         """
         created = 0
         failed = 0
+        errors: list[str] = []
         for item in items:
             try:
                 rule_id = uuid.UUID(item.rule_id) if len(item.rule_id) > 10 else None
@@ -223,7 +224,13 @@ class DiscoveryService:
                 rule_id = db_rule.id
             else:
                 rule = await self._rule_repo.get_rule(rule_id)
-                if rule and rule.user_id is not None and rule.user_id != user_id:
+                if rule is None:
+                    msg = f"Rule {rule_id} not found for source {item.source_id}"
+                    logger.warning(msg)
+                    errors.append(msg)
+                    failed += 1
+                    continue
+                if rule.user_id is not None and rule.user_id != user_id:
                     raise ForbiddenError("Not allowed to use this rule")
 
             try:
@@ -242,9 +249,10 @@ class DiscoveryService:
             except Exception:
                 await self._db.rollback()
                 logger.error("Failed to create POI %s: %s", item.source_id, item, exc_info=True)
+                errors.append(f"Failed to create POI {item.source_id}")
                 failed += 1
 
-        return {"success": True, "created": created, "failed": failed}
+        return {"success": True, "created": created, "failed": failed, "errors": errors}
 
     async def _ensure_rule_in_db(self, preset_id: str, rule_name: str, _user_id: uuid.UUID) -> Any:
         result = await self._db.execute(

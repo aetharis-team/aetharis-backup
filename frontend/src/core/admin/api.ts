@@ -6,6 +6,7 @@ import type {
   DataSourceHealthResponse,
   CacheStatsResponse,
   UserListResponse,
+  UserResponse,
   ModuleUsageResponse,
   PendingDeletionsResponse,
 } from "@/api/types";
@@ -22,8 +23,8 @@ export async function fetchUsers(
 export async function updateUserRole(
   userId: string,
   role: string,
-): Promise<unknown> {
-  const { data } = await apiClient.patch(`${BASE}/users/${userId}/role`, { role });
+): Promise<UserResponse> {
+  const { data } = await apiClient.patch<UserResponse>(`${BASE}/users/${userId}/role`, { role });
   return data;
 }
 

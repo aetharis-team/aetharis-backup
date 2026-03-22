@@ -204,6 +204,7 @@ class BatchCreateResponse(BaseModel):
     success: bool
     created: int
     failed: int
+    errors: list[str] = Field(default_factory=list)
 
 
 class StatusUpdateResponse(BaseModel):

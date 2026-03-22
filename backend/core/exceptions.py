@@ -87,7 +87,10 @@ def install_exception_handlers(app: FastAPI) -> None:
         request: Request,
         exc: RequestValidationError,
     ) -> JSONResponse:
-        body: dict[str, object] = {"detail": exc.errors()}
+        # Strip 'ctx' from errors -- it may contain non-JSON-serializable objects
+        # (e.g. ValueError instances from Pydantic field_validators).
+        clean_errors = [{k: v for k, v in err.items() if k != "ctx"} for err in exc.errors()]
+        body: dict[str, object] = {"detail": clean_errors}
         cid = _resolve_correlation_id(request)
         if cid is not None:
             body["correlation_id"] = cid
