@@ -18,7 +18,7 @@ class RuleCondition:
 
     field: str
     operator: str
-    value: float | list[float] | bool | None = None
+    value: float | str | list[float] | bool | None = None
     catalog: str | None = None
 
 

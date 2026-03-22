@@ -151,7 +151,7 @@ async def interpret_anomaly(client: LLMClient, anomaly: dict[str, Any]) -> str:
         max_tokens=1200,
     )
 
-    return result or None
+    return result or ""
 
 
 async def parse_user_intent(client: LLMClient, query: str) -> dict[str, Any]:

@@ -228,8 +228,7 @@ class CatalogService:
 
         total_count = len(df)
 
-        if offset > 0:
-            df = df.iloc[offset:]
+        df = df.iloc[offset : offset + limit]
 
         df = df.fillna("")
         records = df.to_dict(orient="records")
@@ -251,6 +250,10 @@ class CatalogService:
         limit: int = 500,
         offset: int = 0,
     ) -> dict[str, Any]:
+        for cat in catalogs:
+            if cat.lower() not in VALID_CATALOGS:
+                raise NotFoundError(f"Unknown catalog: {cat}")
+
         results = await self._vizier.query_multiple_catalogs(catalogs, ra, dec, radius, limit)
 
         all_records: list[dict[str, Any]] = []
@@ -260,8 +263,7 @@ class CatalogService:
 
         total_count = len(all_records)
 
-        if offset > 0:
-            all_records = all_records[offset:]
+        all_records = all_records[offset : offset + limit]
 
         return {
             "success": True,
@@ -313,8 +315,7 @@ class CatalogService:
 
         total_count = len(result_df)
 
-        if offset > 0:
-            result_df = result_df.iloc[offset:]
+        result_df = result_df.iloc[offset : offset + limit]
 
         result_df = result_df.fillna("")
         records = result_df.to_dict(orient="records")
@@ -389,7 +390,7 @@ class CatalogService:
             return {"success": True, "interpretation": result}
         except Exception as e:
             logger.error("LLM interpretation failed: %s", e, exc_info=True)
-            return {"success": False, "error": str(e)}
+            return {"success": False, "error": "LLM interpretation failed"}
 
     # -- History ---------------------------------------------------------------
 

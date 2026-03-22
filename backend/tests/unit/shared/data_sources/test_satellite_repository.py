@@ -165,7 +165,7 @@ class TestUpsertBatch:
         found = await satellite_repo.get_by_norad_ids([25544])
         assert len(found) == 1
         assert found[0].object_name == "ISS (ZARYA) UPDATED"
-        assert found[0].categories == ["stations", "active"]
+        assert sorted(found[0].categories) == ["active", "stations"]
         assert found[0].updated_at is not None
 
 

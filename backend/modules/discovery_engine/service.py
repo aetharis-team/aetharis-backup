@@ -134,7 +134,7 @@ class DiscoveryService:
         def _sanitize(val: Any) -> Any:
             if isinstance(val, np.integer):
                 return int(val)
-            if isinstance(val, np.floating):
+            if isinstance(val, (float, np.floating)):
                 return None if math.isnan(val) else float(val)
             if isinstance(val, np.ndarray):
                 return val.tolist()
