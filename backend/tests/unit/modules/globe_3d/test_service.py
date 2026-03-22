@@ -266,9 +266,12 @@ class TestGenerateCZML:
             "backend.modules.globe_3d.service.propagate_batch",
             return_value=_make_batch_result(n_sats=1, lat=10.0, lon=20.0, alt_km=408.0),
         ):
-            result = await svc._propagate_satellites([sat], hours_ahead=2, step_minutes=1)
+            result, failed_count = await svc._propagate_satellites(
+                [sat], hours_ahead=2, step_minutes=1
+            )
 
         assert len(result) == 1
+        assert failed_count == 0
         assert "trajectory" in result[0]
         assert result[0]["trajectory"] == [0.0, 20.0, 10.0, 408000.0]
 
@@ -344,10 +347,88 @@ class TestSilentErrorHandling:
         ):
             await svc._propagate_satellites(sats, hours_ahead=2, step_minutes=1)
 
+    async def test_propagation_all_fail_logs_error(
+        self, test_session: AsyncSession, cache: RedisCache, caplog
+    ):
+        """When all propagations fail, an ERROR is logged before raising."""
+        import logging
+
+        svc = Globe3DService(db=test_session, cache=cache)
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(3)]
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result_all_failed(n_sats=3),
+            ),
+            caplog.at_level(logging.ERROR, logger="backend.modules.globe_3d.service"),
+            pytest.raises(ServiceUnavailableError),
+        ):
+            await svc._propagate_satellites(sats, hours_ahead=2, step_minutes=1)
+
+        assert any(
+            "All 3 satellite propagations failed" in r.message
+            for r in caplog.records
+            if r.levelno == logging.ERROR
+        )
+
+    async def test_propagation_partial_fail_returns_count(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """_propagate_satellites returns the count of failed satellites."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(3)]
+
+        # 2 of 3 fail: valid_mask has first sat valid, rest invalid
+        result = _make_batch_result(n_sats=3)
+        result.valid_mask[1, :] = False
+        result.valid_mask[2, :] = False
+
+        with patch(
+            "backend.modules.globe_3d.service.propagate_batch",
+            return_value=result,
+        ):
+            sat_dicts, failed_count = await svc._propagate_satellites(
+                sats, hours_ahead=2, step_minutes=1
+            )
+
+        assert failed_count == 2
+        assert len(sat_dicts) == 1
+
+    async def test_propagation_majority_fail_logs_warning(
+        self, test_session: AsyncSession, cache: RedisCache, caplog
+    ):
+        """When >50% of propagations fail, a WARNING is logged."""
+        import logging
+
+        svc = Globe3DService(db=test_session, cache=cache)
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(4)]
+
+        # 3 of 4 fail
+        result = _make_batch_result(n_sats=4)
+        result.valid_mask[1, :] = False
+        result.valid_mask[2, :] = False
+        result.valid_mask[3, :] = False
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=result,
+            ),
+            caplog.at_level(logging.WARNING, logger="backend.modules.globe_3d.service"),
+        ):
+            await svc._propagate_satellites(sats, hours_ahead=2, step_minutes=1)
+
+        assert any(
+            "3/4 satellite propagations failed" in r.message
+            for r in caplog.records
+            if r.levelno == logging.WARNING
+        )
+
     async def test_generate_czml_propagation_failure_returns_empty(
         self, test_session: AsyncSession, cache: RedisCache
     ):
-        """generate_czml catches propagation failure and returns empty CZML document."""
+        """generate_czml catches propagation failure and returns empty CZML with warnings."""
         svc = Globe3DService(db=test_session, cache=cache)
         _patch_repo(svc, [_make_catalog_entry()])
 
@@ -360,6 +441,58 @@ class TestSilentErrorHandling:
         assert resp.object_count == 0
         assert len(resp.czml) >= 1
         assert resp.czml[0]["id"] == "document"
+        assert len(resp.warnings) == 1
+        assert "1/1 satellites failed propagation" in resp.warnings[0]
+
+    async def test_generate_czml_partial_failure_populates_warnings(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """generate_czml populates warnings when some propagations fail."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        entries = [_make_catalog_entry(i, f"SAT-{i}") for i in range(3)]
+        _patch_repo(svc, entries)
+
+        # 1 of 3 fails
+        result = _make_batch_result(n_sats=3)
+        result.valid_mask[2, :] = False
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=result,
+            ),
+            patch(
+                "backend.modules.globe_3d.service.generate_czml",
+                return_value=[{"id": "document"}, {"id": "sat_0"}, {"id": "sat_1"}],
+            ),
+        ):
+            resp = await svc.generate_czml(norad_ids=[0, 1, 2])
+
+        assert resp.object_count == 2
+        assert len(resp.warnings) == 1
+        assert "1/3 satellites failed propagation" in resp.warnings[0]
+
+    async def test_generate_czml_no_failure_no_warnings(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        """generate_czml returns empty warnings when all propagations succeed."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        entries = [_make_catalog_entry()]
+        _patch_repo(svc, entries)
+
+        with (
+            patch(
+                "backend.modules.globe_3d.service.propagate_batch",
+                return_value=_make_batch_result(n_sats=1),
+            ),
+            patch(
+                "backend.modules.globe_3d.service.generate_czml",
+                return_value=[{"id": "document"}, {"id": "sat_25544"}],
+            ),
+        ):
+            resp = await svc.generate_czml(norad_ids=[25544])
+
+        assert resp.warnings == []
 
 
 class TestGetGroundTrack:
