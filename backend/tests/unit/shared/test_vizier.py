@@ -518,7 +518,9 @@ class TestCrossmatchMatching:
     def test_scipy_missing_raises(self, mock_mcs):
         df1 = pd.DataFrame({"ra": [10.0], "dec": [45.0]})
         df2 = pd.DataFrame({"ra": [10.0001], "dec": [45.0001]})
-        with pytest.raises(RuntimeError, match="scipy is required"):
+        from backend.core.exceptions import ServiceUnavailableError
+
+        with pytest.raises(ServiceUnavailableError, match="scipy is required"):
             crossmatch_catalogs(df1, df2)
 
 

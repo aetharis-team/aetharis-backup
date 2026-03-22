@@ -6,10 +6,10 @@ import logging
 import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, Path, Query
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import NotFoundError
+from backend.core.exceptions import NotFoundError, ValidationError
 from backend.core.middleware import RateLimitDep
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
@@ -30,7 +30,7 @@ from backend.modules.cosmic_queries.schemas import (
     SEDRequest,
     SEDResponse,
 )
-from backend.modules.cosmic_queries.service import CatalogService, compute_sed
+from backend.modules.cosmic_queries.service import CatalogService
 from backend.shared.anomaly_service import AnomalyService
 from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.formula_provider import FormulaProvider
@@ -140,17 +140,18 @@ async def query_multi(
     cache: RedisCache = Depends(get_cache),
 ) -> QueryResponse:
     if len(catalogs) > 10:
-        raise HTTPException(status_code=422, detail="Maximum 10 catalogs allowed")
+        raise ValidationError("Maximum 10 catalogs allowed")
     svc = _build_service(db, cache)
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
     count = result.get("count", 0)
     try:
-        await svc.save_query_history(
+        await svc.save_multi_query_history(
             user_id=user.id,
-            catalog_type="multi",
-            catalog_name=",".join(catalogs),
+            catalogs=catalogs,
+            ra=ra,
+            dec=dec,
             query_params={
                 "ra": ra,
                 "dec": dec,
@@ -159,8 +160,6 @@ async def query_multi(
                 "catalogs": catalogs,
             },
             result_count=count,
-            display_label=f"Multi ({','.join(catalogs)}) @ RA={ra:.2f} Dec={dec:.2f}",
-            result_summary={"count": count, "catalogs": catalogs},
         )
     except Exception:
         logger.warning("Failed to save query history", exc_info=True)
@@ -185,14 +184,13 @@ async def query_catalog(
     )
     count = result.get("count", 0)
     try:
-        await svc.save_query_history(
+        await svc.save_single_query_history(
             user_id=user.id,
-            catalog_type="single",
             catalog_name=catalog_name,
+            ra=ra,
+            dec=dec,
             query_params={"ra": ra, "dec": dec, "radius": radius, "limit": limit},
             result_count=count,
-            display_label=f"{catalog_name} @ RA={ra:.2f} Dec={dec:.2f}",
-            result_summary={"count": count, "catalog": catalog_name},
         )
     except Exception:
         logger.warning("Failed to save query history", exc_info=True)
@@ -239,10 +237,10 @@ async def crossmatch(
     )
     count = result.get("count", 0)
     try:
-        await svc.save_query_history(
+        await svc.save_crossmatch_history(
             user_id=user.id,
-            catalog_type="crossmatch",
-            catalog_name="gaia+crossmatch",
+            ra=ra,
+            dec=dec,
             query_params={
                 "ra": ra,
                 "dec": dec,
@@ -251,8 +249,7 @@ async def crossmatch(
                 "max_sep_arcsec": max_sep_arcsec,
             },
             result_count=count,
-            display_label=f"Crossmatch @ RA={ra:.2f} Dec={dec:.2f}",
-            result_summary={"count": count, "max_sep_arcsec": max_sep_arcsec},
+            max_sep_arcsec=max_sep_arcsec,
         )
     except Exception:
         logger.warning("Failed to save query history", exc_info=True)
@@ -304,9 +301,12 @@ async def interpret_anomaly(
 async def build_sed(
     req: SEDRequest,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> SEDResponse:
+    svc = _build_service(db, cache)
     magnitudes = [m.model_dump() for m in req.magnitudes]
-    result = compute_sed(magnitudes, teff=req.teff)
+    result = svc.build_sed(magnitudes, teff=req.teff)
     return SEDResponse(**result)
 
 
