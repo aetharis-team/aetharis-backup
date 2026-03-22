@@ -108,6 +108,9 @@ class DiscoveryService:
                 resolved = await self._vizier.resolve_object_name(target)
             except SimbadError as exc:
                 raise ServiceUnavailableError(f"SIMBAD service unavailable: {exc}") from exc
+            except Exception as exc:
+                logger.error("Unexpected error resolving '%s': %s", target, exc, exc_info=True)
+                raise ServiceUnavailableError("Name resolution temporarily unavailable") from exc
             if resolved is None:
                 raise NotFoundError(f"Object '{target}' not found")
             ra = resolved["ra"]

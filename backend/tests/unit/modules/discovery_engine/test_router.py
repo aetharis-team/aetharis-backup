@@ -297,6 +297,26 @@ class TestScanEndpoint:
             )
             assert resp.status_code == 404
 
+    async def test_scan_simbad_unexpected_error_returns_503(
+        self, de_client: AsyncClient, de_auth_headers
+    ):
+        """#231: unexpected exception during name resolution -> 503, not 500."""
+        with patch(
+            "backend.modules.discovery_engine.router.VizierSource",
+        ) as MockVizier:
+            instance = AsyncMock()
+            instance.resolve_object_name = AsyncMock(
+                side_effect=RuntimeError("unexpected astroquery failure")
+            )
+            MockVizier.return_value = instance
+
+            resp = await de_client.post(
+                f"{MODULE_PREFIX}/scan",
+                json={"target": "M31"},
+                headers=de_auth_headers,
+            )
+            assert resp.status_code == 503
+
     async def test_scan_empty_region(self, de_client: AsyncClient, de_auth_headers):
         with patch(
             "backend.modules.discovery_engine.router.VizierSource",

@@ -245,3 +245,42 @@ class TestResolveCoordinates:
 
         with pytest.raises(NotFoundError, match="Object 'FakeObject' not found"):
             await svc._resolve_coordinates(ra=None, dec=None, target="FakeObject")
+
+    @pytest.mark.asyncio
+    async def test_resolve_unexpected_error_returns_503(self):
+        """#231: non-SimbadError from resolve_object_name -> ServiceUnavailableError, not 500."""
+        svc, _, _, _ = _build_svc()
+        svc._vizier.resolve_object_name = AsyncMock(
+            side_effect=RuntimeError("unexpected astroquery failure")
+        )
+
+        with pytest.raises(
+            ServiceUnavailableError, match="Name resolution temporarily unavailable"
+        ):
+            await svc._resolve_coordinates(ra=None, dec=None, target="M31")
+
+    @pytest.mark.asyncio
+    async def test_resolve_with_explicit_coords_skips_simbad(self):
+        """When ra/dec are provided, SIMBAD is not called even if target is given."""
+        svc, _, _, _ = _build_svc()
+        svc._vizier.resolve_object_name = AsyncMock()
+
+        ra, dec = await svc._resolve_coordinates(ra=10.68, dec=41.27, target="M31")
+
+        assert ra == 10.68
+        assert dec == 41.27
+        svc._vizier.resolve_object_name.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_resolve_successful_name_resolution(self):
+        """Target name is resolved to coordinates via SIMBAD."""
+        svc, _, _, _ = _build_svc()
+        svc._vizier.resolve_object_name = AsyncMock(
+            return_value={"ra": 10.68, "dec": 41.27, "name": "M31"}
+        )
+
+        ra, dec = await svc._resolve_coordinates(ra=None, dec=None, target="M31")
+
+        assert ra == 10.68
+        assert dec == 41.27
+        svc._vizier.resolve_object_name.assert_awaited_once_with("M31")
