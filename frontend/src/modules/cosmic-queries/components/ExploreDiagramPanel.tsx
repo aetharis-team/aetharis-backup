@@ -7,6 +7,7 @@ import hrReferenceRaw from "../data/hr-reference.json";
 import ColourColourDiagram from "./ColourColourDiagram";
 import HistogramChart from "./HistogramChart";
 import SEDChart from "./SEDChart";
+import SourcePicker from "./SourcePicker";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
 import type {
   HRDataPoint,
@@ -45,7 +46,7 @@ export default function ExploreDiagramPanel({
 
   const queryResults = crossmatchResults ?? searchResults;
 
-  // Extract HR data points (same logic as former DiagramTab)
+  // Extract HR data points from query results
   const { points, totalSources, plottedCount } = useMemo(() => {
     if (!queryResults?.data?.length) {
       return { points: [] as HRDataPoint[], totalSources: 0, plottedCount: 0 };
@@ -100,6 +101,8 @@ export default function ExploreDiagramPanel({
 
   return (
     <div className="flex h-full flex-col gap-2 overflow-y-auto">
+      <SourcePicker queryResults={queryResults} />
+
       {/* Diagram sub-tabs */}
       <div className="flex items-center gap-1 border-b border-graphite pb-1">
         {DIAGRAM_TABS.map((tab) => (
