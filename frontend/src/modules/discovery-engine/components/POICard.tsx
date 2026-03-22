@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Card } from "@/shared/components";
 import type { POIResponse, POIStatus } from "@/api/types";
+import { scoreColor } from "../utils";
 import StatusBadge from "./StatusBadge";
 
 interface POICardProps {
@@ -10,12 +11,6 @@ interface POICardProps {
   onInterpret: (poiId: string) => void;
   isInterpreting?: boolean;
   onOpenDetail?: (poiId: string) => void;
-}
-
-function scoreColor(score: number): string {
-  if (score > 70) return "#f85149";
-  if (score > 40) return "#d29922";
-  return "#3fb950";
 }
 
 const STATUS_OPTIONS: POIStatus[] = ["new", "reviewed", "archived", "false_positive"];

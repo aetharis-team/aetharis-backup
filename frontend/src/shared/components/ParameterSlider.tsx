@@ -1,2 +1,2 @@
 // Re-export shim -- canonical location: @/features/formulas/components/
-export { default } from "@/features/formulas/components/ParameterSlider";
+export { ParameterSlider } from "@/features/formulas/components/ParameterSlider";

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Button, LoadingSpinner, Modal } from "@/shared/components";
+import { Button, CenteredSpinner, Modal } from "@/shared/components";
 import { usePOIs, useUpdatePOIStatus, useInterpretPOI, useDeletePOI } from "../hooks";
 import type { POIStatus } from "@/api/types";
 import POICard from "../components/POICard";
@@ -176,11 +176,7 @@ export default function POIsTab() {
       <p className="text-sm text-text-secondary">{total} {t("discoveryEngine.pois.title")}</p>
 
       {/* Loading */}
-      {isLoading && (
-        <div className="flex justify-center py-8">
-          <LoadingSpinner size="md" />
-        </div>
-      )}
+      {isLoading && <CenteredSpinner />}
 
       {/* Empty state */}
       {!isLoading && total === 0 && (

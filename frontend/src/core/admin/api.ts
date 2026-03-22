@@ -62,10 +62,6 @@ export async function fetchCacheStats(): Promise<CacheStatsResponse> {
   return data;
 }
 
-export async function clearCache(source: string): Promise<void> {
-  await apiClient.post(`${BASE}/cache/clear/${source}`);
-}
-
 export async function fetchGdprPendingDeletions(): Promise<PendingDeletionsResponse> {
   const { data } = await apiClient.get<PendingDeletionsResponse>(
     `${BASE}/gdpr/pending-deletions`,

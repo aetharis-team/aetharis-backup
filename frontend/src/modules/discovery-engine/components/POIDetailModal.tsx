@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, LoadingSpinner, Modal } from "@/shared/components";
+import { Button, CenteredSpinner, Modal } from "@/shared/components";
 import { usePOI } from "../hooks";
 import type { POIStatus } from "@/api/types";
 import StatusBadge from "./StatusBadge";
@@ -21,11 +21,7 @@ export default function POIDetailModal({ poiId, onClose, onInterpret, onDelete, 
 
   return (
     <Modal open={poiId !== null} onClose={onClose}>
-      {isLoading && (
-        <div className="flex justify-center py-8">
-          <LoadingSpinner size="md" />
-        </div>
-      )}
+      {isLoading && <CenteredSpinner />}
 
       {isError && (
         <p className="py-8 text-center text-sm text-flare" role="alert">

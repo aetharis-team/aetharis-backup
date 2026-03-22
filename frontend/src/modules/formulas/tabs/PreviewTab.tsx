@@ -4,10 +4,11 @@ import { toast } from "sonner";
 import {
   Button,
   Card,
-  LoadingSpinner,
+  CenteredSpinner,
   FormulaDisplay,
 } from "@/shared/components";
 import { useAllFormulas, usePreviewFormula } from "@/features/formulas/hooks";
+import FormulaSelector from "@/features/formulas/components/FormulaSelector";
 import type { FormulaResponse } from "@/api/types";
 
 export default function PreviewTab() {
@@ -67,11 +68,7 @@ export default function PreviewTab() {
   }
 
   if (loadingFormulas) {
-    return (
-      <div className="flex justify-center py-8">
-        <LoadingSpinner size="md" />
-      </div>
-    );
+    return <CenteredSpinner />;
   }
 
   return (
@@ -79,25 +76,13 @@ export default function PreviewTab() {
       {/* Left: inputs */}
       <div className="space-y-4">
         {/* Formula selector */}
-        <Card>
-          <label className="text-xs font-semibold uppercase tracking-wider text-frost">
-            {t("formulas.preview.selectFormula", "Select formula")}
-          </label>
-          <select
-            value={selectedKey}
-            onChange={(e) => handleSelectFormula(e.target.value)}
-            className="mt-2 w-full rounded border border-graphite bg-void px-3 py-2 text-sm text-text-primary outline-none focus:border-stellar"
-          >
-            <option value="">
-              {t("formulas.preview.placeholder", "-- Choose a formula --")}
-            </option>
-            {formulas?.map((f: FormulaResponse) => (
-              <option key={f.key} value={f.key}>
-                {f.name ?? f.key}
-              </option>
-            ))}
-          </select>
-        </Card>
+        <FormulaSelector
+          formulas={formulas ?? []}
+          value={selectedKey}
+          onChange={handleSelectFormula}
+          label={t("formulas.preview.selectFormula", "Select formula")}
+          placeholder={t("formulas.preview.placeholder", "-- Choose a formula --")}
+        />
 
         {/* Expression display + override */}
         {selectedFormula && (

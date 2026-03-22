@@ -107,15 +107,4 @@ export interface ScatterDataPoint {
 
 export type InteractionMode = "pan" | "select";
 
-export interface DiagramPreset {
-  id: string;
-  label: string;
-  xField: string;
-  yField: string;
-  xLabel: string;
-  yLabel: string;
-  invertY?: boolean;
-  requiredBands: string[];
-}
-
 export type DiagramType = "hr" | "colourColour" | "histogram" | "sed";

@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Badge,
+  CenteredSpinner,
   LoadingSpinner,
   FormulaDisplay,
 } from "@/shared/components";
@@ -15,6 +16,8 @@ import {
   useUpdateFormula,
   useRevertFormula,
 } from "@/features/formulas/hooks";
+import { groupByModule } from "@/features/formulas/utils";
+import ModuleSectionHeading from "@/features/formulas/components/ModuleSectionHeading";
 import type {
   FormulaResponse,
   FormulaUpdateRequest,
@@ -31,11 +34,7 @@ export default function ManageTab() {
   const [editingKey, setEditingKey] = useState<string | null>(null);
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-8">
-        <LoadingSpinner size="md" />
-      </div>
-    );
+    return <CenteredSpinner />;
   }
 
   if (error) {
@@ -52,9 +51,7 @@ export default function ManageTab() {
     <div className="space-y-6">
       {Object.entries(grouped).map(([moduleName, moduleFormulas]) => (
         <div key={moduleName} className="space-y-3">
-          <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-stellar">
-            {moduleName.replace(/_/g, " ")}
-          </h3>
+          <ModuleSectionHeading name={moduleName} />
 
           <div className="space-y-2">
             {moduleFormulas.map((formula) => (
@@ -451,13 +448,3 @@ function FormulaVersionsPanel({
   );
 }
 
-// --- Helpers ---
-
-function groupByModule(formulas: FormulaResponse[]): Record<string, FormulaResponse[]> {
-  return formulas.reduce<Record<string, FormulaResponse[]>>((acc, f) => {
-    const mod = f.module ?? "other";
-    if (!acc[mod]) acc[mod] = [];
-    acc[mod].push(f);
-    return acc;
-  }, {});
-}

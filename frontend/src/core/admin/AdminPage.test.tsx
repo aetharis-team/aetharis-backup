@@ -17,7 +17,6 @@ vi.mock("./hooks", () => ({
   useTriggerPipeline: () => ({ mutate: vi.fn(), isPending: false }),
   useSourceHealth: () => ({ data: [], isLoading: false }),
   useCacheStats: () => ({ data: null, isLoading: false }),
-  useClearCache: () => ({ mutate: vi.fn(), isPending: false }),
   useGdprPendingDeletions: () => ({ data: { users: [] }, isLoading: false }),
   usePurgeUser: () => ({ mutate: vi.fn(), isPending: false }),
 }));

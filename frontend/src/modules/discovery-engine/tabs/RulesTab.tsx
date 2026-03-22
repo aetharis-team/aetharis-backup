@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, LoadingSpinner, Modal } from "@/shared/components";
+import { Button, CenteredSpinner, Modal } from "@/shared/components";
 import { useRules, useCreateRule, useUpdateRule, useToggleRule, useDeleteRule } from "../hooks";
 import { useAuthStore } from "@/store/auth";
 import type { RuleCreate, RuleResponse } from "@/api/types";
@@ -56,11 +56,7 @@ export default function RulesTab() {
   );
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-8">
-        <LoadingSpinner size="md" />
-      </div>
-    );
+    return <CenteredSpinner />;
   }
 
   return (
