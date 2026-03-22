@@ -256,7 +256,9 @@ class DiscoveryService:
 
     async def _ensure_rule_in_db(self, preset_id: str, rule_name: str, _user_id: uuid.UUID) -> Any:
         result = await self._db.execute(
-            select(RuleModel).where(RuleModel.name == rule_name).limit(1)
+            select(RuleModel)
+            .where(RuleModel.name == rule_name, RuleModel.user_id.is_(None))
+            .limit(1)
         )
         existing = result.scalar_one_or_none()
         if existing:
