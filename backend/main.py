@@ -140,7 +140,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     if hasattr(app.state, "scheduler"):
         app.state.scheduler.stop()
     if hasattr(app.state, "scheduler_redis"):
-        await app.state.scheduler_redis.aclose()
+        with contextlib.suppress(TypeError):
+            await app.state.scheduler_redis.aclose()
     if hasattr(app.state, "usage_redis"):
         with contextlib.suppress(TypeError):
             await app.state.usage_redis.aclose()
