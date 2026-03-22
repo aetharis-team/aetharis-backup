@@ -801,3 +801,32 @@ class TestTierEnforcementApiKey:
             headers={"X-API-Key": "invalid-key"},
         )
         assert resp.status_code == 200  # Passthrough, endpoint handles auth
+
+
+# -- _resolve_api_key_for_tier logging (issue #382) ---------------------------
+
+
+class TestResolveApiKeyForTierLogging:
+    """Issue #382: DB errors must be logged at WARNING with exc_info."""
+
+    @pytest.mark.anyio
+    async def test_db_error_logs_warning_not_debug(self, caplog: pytest.LogCaptureFixture) -> None:
+        """SQLAlchemy errors must produce a WARNING log, not DEBUG."""
+        from unittest.mock import patch
+
+        from backend.core.middleware import _resolve_api_key_for_tier
+
+        with (
+            caplog.at_level(logging.WARNING, logger="backend.core.middleware"),
+            patch("backend.core.deps._get_engine", side_effect=OSError("conn refused")),
+        ):
+            result = await _resolve_api_key_for_tier("test-key")
+
+        assert result is None
+        warning_records = [
+            r
+            for r in caplog.records
+            if r.levelno == logging.WARNING and "API key resolution failed" in r.message
+        ]
+        assert len(warning_records) == 1
+        assert "key_hash_prefix=" in warning_records[0].message

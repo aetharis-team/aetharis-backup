@@ -318,38 +318,29 @@ async def _resolve_api_key_for_tier(api_key: str) -> tuple[str, str] | None:
     Uses the lazy engine singleton from deps -- available after app startup.
     Returns None if the key is invalid, expired, or DB is unreachable.
     """
-    from datetime import UTC, datetime
-
-    from sqlalchemy import or_, select
+    from sqlalchemy.exc import SQLAlchemyError
     from sqlalchemy.ext.asyncio import async_sessionmaker
 
+    from backend.core.api_key_repository import ApiKeyRepository
     from backend.core.deps import _get_engine
-    from backend.core.models import ApiKey, User
     from backend.core.security import hash_api_key
 
+    key_hash = hash_api_key(api_key)
     try:
         engine = _get_engine()
         maker = async_sessionmaker(engine, expire_on_commit=False)
         async with maker() as session:
-            now = datetime.now(UTC)
-            key_hash = hash_api_key(api_key)
-            result = await session.execute(
-                select(ApiKey).where(
-                    ApiKey.key_hash == key_hash,
-                    ApiKey.is_active.is_(True),
-                    or_(ApiKey.expires_at.is_(None), ApiKey.expires_at > now),
-                )
-            )
-            row = result.scalar_one_or_none()
-            if not row:
-                return None
-            user_result = await session.execute(select(User).where(User.id == row.user_id))
-            user = user_result.scalar_one_or_none()
-            if not user or not user.is_active:
+            repo = ApiKeyRepository(session)
+            user = await repo.resolve_user_by_key_hash(key_hash)
+            if not user:
                 return None
             return (user.role, str(user.id))
-    except Exception:
-        logger.debug("API key resolution failed in TierEnforcement")
+    except (SQLAlchemyError, OSError):
+        logger.warning(
+            "API key resolution failed in TierEnforcement key_hash_prefix=%s",
+            key_hash[:8],
+            exc_info=True,
+        )
         return None
 
 
