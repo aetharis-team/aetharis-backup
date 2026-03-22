@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 import uuid  # noqa: TC003
 from datetime import datetime  # noqa: TC003
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -92,7 +92,6 @@ class CZMLGenerateRequest(BaseModel):
     altitude_min: float | None = Field(None, ge=0)
     altitude_max: float | None = Field(None, ge=0)
     object_type: str | None = None
-    source: Literal["celestrak", "spacetrack", "combined"] = "celestrak"
 
 
 class GroundTrackParams(BaseModel):
@@ -100,7 +99,6 @@ class GroundTrackParams(BaseModel):
 
     duration_minutes: int = Field(90, ge=1, le=1440)
     step_seconds: int = Field(60, ge=1, le=3600)
-    source: Literal["celestrak", "spacetrack", "combined"] = "celestrak"
 
 
 class VisibilityParams(BaseModel):
@@ -109,7 +107,6 @@ class VisibilityParams(BaseModel):
     observer_lat: float = Field(..., ge=-90, le=90)
     observer_lon: float = Field(..., ge=-180, le=180)
     observer_alt: float = Field(0, ge=0)
-    source: Literal["celestrak", "spacetrack", "combined"] = "celestrak"
 
 
 # -- Response schemas ---------------------------------------------------------
