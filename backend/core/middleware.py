@@ -202,7 +202,7 @@ def install_rate_limiting(
 ) -> None:
     """Install slowapi rate limiting on the app.
 
-    SEC-2: uses Redis storage in production (not in-memory).
+    SEC-2: uses Redis storage when available (fallback to in-memory).
     Pass storage_uri="memory://" in tests to avoid Redis dependency.
     """
     from slowapi import Limiter
@@ -214,7 +214,9 @@ def install_rate_limiting(
     limit = default_limit or settings.rate_limit_default
     if storage_uri is not None:
         uri = storage_uri
-    elif settings.app_env == "production":
+    elif settings.app_env in ("development", "test"):
+        uri = "memory://"
+    elif settings.redis_url:
         uri = settings.redis_url
     else:
         uri = "memory://"

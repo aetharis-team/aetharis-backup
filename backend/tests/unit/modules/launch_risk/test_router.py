@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from backend.core.base_module import ModuleTier
+from backend.modules.launch_risk.orbital_data import OrbitalDataService
 from backend.modules.launch_risk.service import RiskService
 
 if TYPE_CHECKING:
@@ -288,9 +289,9 @@ class TestDataEndpoints:
         "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
         new_callable=AsyncMock,
     )
-    @patch("backend.modules.launch_risk.orbital_data.get_altitude")
+    @patch.object(OrbitalDataService, "get_satellite_position", return_value=(51.6, -0.1, 410.0))
     async def test_orbital_data(
-        self, mock_alt, mock_repo_get, lr_client: AsyncClient, lr_auth_headers
+        self, _mock_pos, mock_repo_get, lr_client: AsyncClient, lr_auth_headers
     ):
         mock_sat = MagicMock()
         mock_sat.to_dict.return_value = {"name": "SAT1", "norad_id": 11111}
@@ -299,7 +300,6 @@ class TestDataEndpoints:
         mock_entry = MagicMock()
         mock_entry.to_satellite.return_value = mock_sat
         mock_repo_get.return_value = [mock_entry]
-        mock_alt.return_value = 410.0
 
         resp = await lr_client.get(
             f"{MODULE_PREFIX}/orbital-data?orbit_name=LEO (400km)",

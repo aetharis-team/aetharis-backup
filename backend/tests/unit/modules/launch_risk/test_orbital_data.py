@@ -114,9 +114,73 @@ class TestFilterOrbitalObjects:
     async def test_reads_from_repo(self):
         svc = _build_svc([_make_catalog_entry()])
 
-        await svc.filter_orbital_objects(alt_min=200, alt_max=600)
+        with patch.object(
+            OrbitalDataService,
+            "get_satellite_position",
+            return_value=(51.6, -0.1, 420.0),
+        ):
+            await svc.filter_orbital_objects(alt_min=200, alt_max=600)
 
         svc._repo.get_by_category.assert_awaited_once_with("active", limit=200)
+
+    async def test_uses_sgp4_propagation(self):
+        """#166: filter_orbital_objects uses SGP4, same as fetch_and_filter."""
+        svc = _build_svc([_make_catalog_entry()])
+
+        with patch.object(
+            OrbitalDataService,
+            "get_satellite_position",
+            return_value=(51.6, -0.1, 420.0),
+        ) as mock_pos:
+            result = await svc.filter_orbital_objects(alt_min=300, alt_max=500)
+
+        mock_pos.assert_called_once()
+        assert len(result) == 1
+        assert result[0]["alt_km"] == 420.0
+        assert result[0]["lat"] == 51.6
+        assert result[0]["lon"] == -0.1
+
+    async def test_applies_150km_margin(self):
+        """#166: consistent +-150km margin with fetch_and_filter_orbital_data."""
+        svc = _build_svc([_make_catalog_entry()])
+
+        # alt=640 is outside [300, 500] but inside [300-150, 500+150] = [150, 650]
+        with patch.object(
+            OrbitalDataService,
+            "get_satellite_position",
+            return_value=(51.6, -0.1, 640.0),
+        ):
+            result = await svc.filter_orbital_objects(alt_min=300, alt_max=500)
+
+        assert len(result) == 1
+        assert result[0]["alt_km"] == 640.0
+
+    async def test_excludes_outside_margin(self):
+        """Objects beyond the +-150km margin are excluded."""
+        svc = _build_svc([_make_catalog_entry()])
+
+        # alt=700 is outside [300-150, 500+150] = [150, 650]
+        with patch.object(
+            OrbitalDataService,
+            "get_satellite_position",
+            return_value=(51.6, -0.1, 700.0),
+        ):
+            result = await svc.filter_orbital_objects(alt_min=300, alt_max=500)
+
+        assert len(result) == 0
+
+    async def test_skips_failed_propagation(self):
+        """Objects where SGP4 fails (returns None) are skipped."""
+        svc = _build_svc([_make_catalog_entry()])
+
+        with patch.object(
+            OrbitalDataService,
+            "get_satellite_position",
+            return_value=None,
+        ):
+            result = await svc.filter_orbital_objects(alt_min=200, alt_max=600)
+
+        assert len(result) == 0
 
 
 class TestGetTleByCategory:

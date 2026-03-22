@@ -16,7 +16,6 @@ from backend.modules.launch_risk.schemas import CelestrakStatusSchema, SpaceTrac
 from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
-from backend.shared.orbital.calculations import get_altitude
 from backend.shared.orbital.propagator import _create_satrec, datetime_to_jd, teme_to_geodetic
 
 if TYPE_CHECKING:
@@ -122,7 +121,13 @@ class OrbitalDataService:
         alt_max: float,
         limit: int = 200,
     ) -> list[dict[str, Any]]:
-        """Fetch from local DB and filter objects by altitude (for orbital-data endpoint)."""
+        """Fetch from local DB and filter objects by altitude (for orbital-data endpoint).
+
+        Uses SGP4 propagation (same as fetch_and_filter_orbital_data) for consistent
+        altitude computation across endpoints.
+        """
+        from datetime import UTC, datetime
+
         try:
             catalog_entries = await self._repo.get_by_category("active", limit=limit)
         except Exception as exc:
@@ -130,16 +135,26 @@ class OrbitalDataService:
             return []
 
         satellites = [entry.to_satellite() for entry in catalog_entries]
+        now = datetime.now(UTC)
 
-        filtered: list[dict[str, Any]] = []
-        for sat in satellites:
-            alt = get_altitude(sat.omm)
-            if alt is not None and alt_min <= alt <= alt_max:
-                obj = sat.to_dict()
-                obj["alt_km"] = round(alt, 1)
-                obj["object_type"] = detect_object_type(sat.name)
-                filtered.append(obj)
-        return filtered
+        def _propagate_and_filter() -> list[dict[str, Any]]:
+            filtered: list[dict[str, Any]] = []
+            for sat in satellites:
+                pos = OrbitalDataService.get_satellite_position(sat.omm, now)
+                if pos is None:
+                    continue
+                lat, lon, alt_km = pos
+                if (alt_min - 150) <= alt_km <= (alt_max + 150):
+                    obj = sat.to_dict()
+                    obj["alt_km"] = round(alt_km, 1)
+                    obj["lat"] = round(lat, 4)
+                    obj["lon"] = round(lon, 4)
+                    obj["object_type"] = detect_object_type(sat.name)
+                    filtered.append(obj)
+            return filtered
+
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, _propagate_and_filter)
 
     async def _bootstrap(self) -> None:
         """If the local catalog is empty (first boot), populate from API."""
