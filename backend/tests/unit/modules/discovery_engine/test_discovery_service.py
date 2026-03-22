@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from backend.core.exceptions import ForbiddenError, NotFoundError, ServiceUnavailableError
+from backend.core.exceptions import NotFoundError, ServiceUnavailableError
 from backend.modules.discovery_engine.schemas import BatchPOIItem
 from backend.modules.discovery_engine.service import DiscoveryService
 from backend.shared.data_sources.vizier import SimbadError
@@ -167,7 +167,7 @@ class TestBatchCreatePois:
 
     @pytest.mark.asyncio
     async def test_batch_create_forbidden_rule(self):
-        """Rule owned by another user -> ForbiddenError."""
+        """Rule owned by another user -> item skipped, not propagated."""
         svc, _db, _poi_svc, rule_repo = _build_svc()
         user_id = uuid.uuid4()
         other_user = uuid.uuid4()
@@ -176,8 +176,10 @@ class TestBatchCreatePois:
         rule_repo.get_rule = AsyncMock(return_value=foreign_rule)
 
         item = _make_batch_item(rule_id=str(rule_uuid))
-        with pytest.raises(ForbiddenError):
-            await svc.batch_create_pois(items=[item], user_id=user_id)
+        result = await svc.batch_create_pois(items=[item], user_id=user_id)
+        assert result["created"] == 0
+        assert result["failed"] == 1
+        assert any("Not allowed" in e for e in result["errors"])
 
     @pytest.mark.asyncio
     async def test_batch_create_failure_rollback(self):

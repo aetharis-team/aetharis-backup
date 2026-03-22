@@ -134,6 +134,7 @@ async def login(
         await _record_failed_login(cache, body.email)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     if not user.is_active:
+        await _clear_login_failures(cache, body.email)
         logger.warning("AUDIT: action=login_inactive email=%s", body.email)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Inactive user")
     await _clear_login_failures(cache, body.email)

@@ -125,13 +125,13 @@ class RiskService:
         limit: int = 200,
     ) -> dict[str, Any]:
         """Resolve altitude range, filter orbital objects, and aggregate by type."""
-        from backend.core.exceptions import NotFoundError
+        from backend.core.exceptions import ValidationError
         from backend.modules.launch_risk.config import get_orbit_details
 
         if orbit_name:
             details = get_orbit_details(orbit_name)
             if details is None:
-                raise NotFoundError(f"Unknown orbit: {orbit_name}")
+                raise ValidationError(f"Unknown orbit: {orbit_name}")
             min_alt = details["alt_min"] - 100
             max_alt = details["alt_max"] + 100
         elif alt_min is not None and alt_max is not None:
