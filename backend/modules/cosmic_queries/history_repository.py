@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from backend.core.exceptions import NotFoundError
 from backend.modules.cosmic_queries.models import QueryHistory
@@ -27,17 +27,20 @@ class HistoryRepository:
     async def get_active_count(self, user_id: uuid.UUID) -> int:
         """Count active (non-archived) history entries for a user.
 
-        Uses FOR UPDATE to prevent concurrent over-insertion.
+        Uses a subquery with FOR UPDATE to lock matching rows and prevent
+        concurrent over-insertion, while counting server-side via COUNT(*).
         """
-        result = await self._db.execute(
-            select(QueryHistory)
+        locked_ids = (
+            select(QueryHistory.id)
             .where(
                 QueryHistory.user_id == user_id,
                 QueryHistory.is_archived == False,  # noqa: E712
             )
             .with_for_update()
+            .subquery()
         )
-        return len(result.all())
+        result = await self._db.execute(select(func.count()).select_from(locked_ids))
+        return result.scalar_one()
 
     async def get_oldest_non_favorite(self, user_id: uuid.UUID) -> QueryHistory | None:
         """Return the oldest active non-favorite entry, or None."""
