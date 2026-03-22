@@ -128,16 +128,27 @@ def _count_object_types(objects: list[dict[str, Any]]) -> tuple[int, int, int]:
 
 
 def calculate_orbital_density(
-    objects: list[dict[str, Any]], alt_min: float, alt_max: float
+    objects: list[dict[str, Any]],
+    alt_min: float,
+    alt_max: float,
+    *,
+    margin_km: float = 0,
 ) -> DensityAnalysisSchema:
-    """Calculate debris/satellite density in target orbital shell."""
+    """Calculate debris/satellite density in the observation shell.
+
+    When ``margin_km`` > 0 the shell volume is computed for
+    ``[alt_min - margin_km, alt_max + margin_km]`` so it matches the altitude
+    band used to filter the objects (see ``ALTITUDE_MARGIN_KM``).
+    """
     if not objects:
         return _empty_density_result()
 
     debris_count, rocket_count, payload_count = _count_object_types(objects)
 
-    r_inner = 6371 + alt_min
-    r_outer = 6371 + alt_max
+    eff_min = alt_min - margin_km
+    eff_max = alt_max + margin_km
+    r_inner = 6371 + eff_min
+    r_outer = 6371 + eff_max
     volume = (4 / 3) * math.pi * (r_outer**3 - r_inner**3)
 
     density = (len(objects) / volume) * 1000 if volume > 0 else 0
@@ -147,7 +158,7 @@ def calculate_orbital_density(
         debris_count=debris_count,
         rocket_body_count=rocket_count,
         satellite_count=payload_count,
-        altitude_band=f"{alt_min}-{alt_max} km",
+        altitude_band=f"{eff_min}-{eff_max} km",
         shell_volume_km3=round(volume, 0),
         density_per_1000km3=round(density, 6),
         risk_level=_classify_density_risk(density),
@@ -323,7 +334,7 @@ def calculate_risk_factors(
 
     # 1. Debris density (0-25)
     density = density_analysis.density_per_1000km3
-    dd_k = _fc(formulas, "launch_risk.debris_density_scale", "k", 2500)
+    dd_k = _fc(formulas, "launch_risk.debris_density_scale", "k", 10000)
     dd_max = _fc(formulas, "launch_risk.debris_density_scale", "max_score", 25)
     factors.debris_density = min(density * dd_k, dd_max)
 
@@ -589,10 +600,14 @@ def assess_launch_risk(
     formulas: FormulaProvider | None = None,
 ) -> dict[str, Any]:
     """Perform comprehensive launch risk assessment."""
+    from backend.modules.launch_risk.config import ALTITUDE_MARGIN_KM
+
     alt_min = target_orbit.get("alt_min", 350)
     alt_max = target_orbit.get("alt_max", 450)
 
-    density_analysis = calculate_orbital_density(space_objects, alt_min, alt_max)
+    density_analysis = calculate_orbital_density(
+        space_objects, alt_min, alt_max, margin_km=ALTITUDE_MARGIN_KM
+    )
 
     threshold = _fc(formulas, "launch_risk.conjunction_threshold_km", "threshold", 20.0)
     collision_prob, close_approaches = calculate_collision_probability(

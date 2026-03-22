@@ -20,7 +20,7 @@ class TestSeedFallback:
         provider = FormulaProvider(db=None)
         await provider.load("launch_risk")
         coeffs = provider.get_coefficients("launch_risk.debris_density_scale")
-        assert coeffs["k"] == 2500
+        assert coeffs["k"] == 10000
         assert coeffs["max_score"] == 25
 
     async def test_get_coefficient_single(self) -> None:
@@ -110,7 +110,7 @@ class TestDB:
 
         # Should still work via seed fallback
         val = provider.get_coefficient("launch_risk.debris_density_scale", "k", 0)
-        assert val == 2500
+        assert val == 10000
 
 
 # ---------------------------------------------------------------------------
@@ -234,10 +234,10 @@ class TestRiskServiceIntegration:
         provider = FormulaProvider(db=None)
         await provider.load("launch_risk")
         # Double the debris scaling
-        provider._cache["launch_risk.debris_density_scale"]["k"] = 5000
+        provider._cache["launch_risk.debris_density_scale"]["k"] = 20000
 
         density = DensityAnalysisSchema(
-            density_per_1000km3=0.005,
+            density_per_1000km3=0.001,
             total_objects=50,
             debris_count=0,
             rocket_body_count=0,
@@ -360,7 +360,7 @@ class TestUserOverrideFallback:
         val = await provider.get_coefficient_for_user(
             _uuid.uuid4(), "launch_risk.debris_density_scale", "k", 0
         )
-        assert val == 2500
+        assert val == 10000
 
     async def test_default_fallback(self) -> None:
         """Unknown key/param returns default."""

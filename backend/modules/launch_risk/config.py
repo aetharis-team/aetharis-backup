@@ -5,7 +5,12 @@ Ported from App-RefactorV3/src/services/launch/config.py.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Final
+
+# Altitude margin (km) applied when filtering orbital objects around a target band.
+# Objects on elliptical orbits can cross the target altitude even when their
+# instantaneous SGP4 position falls outside [alt_min, alt_max].
+ALTITUDE_MARGIN_KM: Final = 150
 
 LAUNCH_SITES: dict[str, dict[str, Any]] = {
     "Kourou (CSG)": {

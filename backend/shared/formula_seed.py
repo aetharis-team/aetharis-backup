@@ -202,13 +202,13 @@ SEED_FORMULAS: list[dict[str, Any]] = [
     {
         "key": "launch_risk.debris_density_scale",
         "name": "Debris density risk scaling",
-        "description": "Converts density (objects/1000km^3) to 0-25 risk score",
+        "description": "Converts density (objects/1000km^3 in observation band incl. margin) to 0-25 risk score",
         "expression": "min(density * k, max_score)",
         "parameters": {
             "k": {
-                "default": 2500,
+                "default": 10000,
                 "min": 100,
-                "max": 10000,
+                "max": 50000,
                 "step": 100,
                 "unit": "",
                 "color": "#F44336",
@@ -222,7 +222,7 @@ SEED_FORMULAS: list[dict[str, Any]] = [
                 "color": "#2196F3",
             },
         },
-        "latex": r"\mathrm{score} = \min\!\left(d \cdot {\color{#F44336}2500},\, {\color{#2196F3}25}\right)",
+        "latex": r"\mathrm{score} = \min\!\left(d \cdot {\color{#F44336}10000},\, {\color{#2196F3}25}\right)",
         "category": "risk_model",
         "module": "launch_risk",
         "is_system": True,

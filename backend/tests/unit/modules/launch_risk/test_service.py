@@ -136,6 +136,46 @@ class TestCalculateOrbitalDensity:
         # Single object in large volume -> low
         assert result.risk_level == "low"
 
+    def test_density_with_margin_uses_wider_volume(self):
+        """Volume must match the observation band [alt_min-margin, alt_max+margin]."""
+        import math
+
+        objects = [_space_object() for _ in range(10)]
+        alt_min, alt_max, margin = 350.0, 450.0, 150.0
+
+        result = RiskService.calculate_orbital_density(objects, alt_min, alt_max, margin_km=margin)
+
+        r_inner = 6371 + (alt_min - margin)
+        r_outer = 6371 + (alt_max + margin)
+        expected_vol = (4 / 3) * math.pi * (r_outer**3 - r_inner**3)
+        expected_density = (10 / expected_vol) * 1000
+
+        assert result.shell_volume_km3 == round(expected_vol, 0)
+        assert result.density_per_1000km3 == round(expected_density, 6)
+
+    def test_density_margin_zero_backward_compat(self):
+        """margin_km=0 (default) gives the same result as calling without margin."""
+        objects = [_space_object() for _ in range(5)]
+        result_default = RiskService.calculate_orbital_density(objects, 350, 450)
+        result_zero = RiskService.calculate_orbital_density(objects, 350, 450, margin_km=0)
+        assert result_default.density_per_1000km3 == result_zero.density_per_1000km3
+        assert result_default.shell_volume_km3 == result_zero.shell_volume_km3
+
+    def test_density_margin_affects_altitude_band_label(self):
+        """altitude_band label reflects the effective (widened) band."""
+        objects = [_space_object()]
+        result = RiskService.calculate_orbital_density(objects, 350, 450, margin_km=150)
+        assert result.altitude_band == "200-600 km"
+
+    def test_density_overestimation_regression(self):
+        """With margin=150, observation shell volume for LEO 400km is ~4x larger."""
+        objects = [_space_object()]
+        narrow = RiskService.calculate_orbital_density(objects, 350, 450, margin_km=0)
+        wide = RiskService.calculate_orbital_density(objects, 350, 450, margin_km=150)
+        # Volume ratio is the key metric (density = count / volume * 1000)
+        volume_ratio = wide.shell_volume_km3 / narrow.shell_volume_km3
+        assert 3.5 < volume_ratio < 4.5  # ~4x for 100km band + 300km margin
+
 
 # -- TestGenerateTrajectoryPoints --------------------------------------------
 

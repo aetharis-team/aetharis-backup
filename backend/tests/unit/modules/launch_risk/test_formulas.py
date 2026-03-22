@@ -53,7 +53,7 @@ class TestSpecificFormulas:
 
     def test_debris_density_scale(self):
         p = _get("launch_risk.debris_density_scale")["parameters"]
-        assert p["k"]["default"] == 2500
+        assert p["k"]["default"] == 10000
         assert p["max_score"]["default"] == 25
 
     def test_collision_prob_log(self):

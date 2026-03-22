@@ -11,6 +11,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from backend.core.exceptions import ServiceUnavailableError
+from backend.modules.launch_risk.config import ALTITUDE_MARGIN_KM
 from backend.modules.launch_risk.risk_calculator import detect_object_type
 from backend.modules.launch_risk.schemas import CelestrakStatusSchema, SpaceTrackStatusSchema
 from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
@@ -97,7 +98,11 @@ class OrbitalDataService:
                     if pos is None:
                         continue
                     lat, lon, alt_km = pos
-                    if (f_alt_min - 150) <= alt_km <= (f_alt_max + 150):
+                    if (
+                        (f_alt_min - ALTITUDE_MARGIN_KM)
+                        <= alt_km
+                        <= (f_alt_max + ALTITUDE_MARGIN_KM)
+                    ):
                         obj = sat.to_dict()
                         obj["alt_km"] = round(alt_km, 1)
                         obj["lat"] = round(lat, 4)
@@ -110,7 +115,12 @@ class OrbitalDataService:
             space_objects = await loop.run_in_executor(None, _propagate_all)
             return space_objects, data_warnings
         except (ServiceUnavailableError, KeyError, OSError) as exc:
-            logger.error("Failed to fetch/propagate satellite data for risk assessment: %s", exc)
+            logger.error(
+                "Failed to fetch/propagate satellite data: orbit=%s launch_dt=%s error=%s",
+                orbit_details.get("name", "?"),
+                launch_dt,
+                exc,
+            )
             data_warnings.append(f"Satellite data unavailable: {exc}")
             return [], data_warnings
 
@@ -130,8 +140,10 @@ class OrbitalDataService:
 
         try:
             catalog_entries = await self._repo.get_by_category("active", limit=limit)
-        except Exception as exc:
-            logger.error("Failed to fetch satellite data: %s", exc)
+        except (ServiceUnavailableError, KeyError, OSError) as exc:
+            logger.error(
+                "Failed to fetch satellite data: alt=[%s,%s] error=%s", alt_min, alt_max, exc
+            )
             return []
 
         satellites = [entry.to_satellite() for entry in catalog_entries]
@@ -144,7 +156,7 @@ class OrbitalDataService:
                 if pos is None:
                     continue
                 lat, lon, alt_km = pos
-                if (alt_min - 150) <= alt_km <= (alt_max + 150):
+                if (alt_min - ALTITUDE_MARGIN_KM) <= alt_km <= (alt_max + ALTITUDE_MARGIN_KM):
                     obj = sat.to_dict()
                     obj["alt_km"] = round(alt_km, 1)
                     obj["lat"] = round(lat, 4)
