@@ -6,7 +6,7 @@ import logging
 import uuid  # noqa: TC003 -- FastAPI resolves path param types at runtime
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.deps import get_cache, get_current_user, get_db
@@ -213,19 +213,18 @@ async def scan_region(
             target=body.target,
             user_id=user.id,
         )
+        return ScanResponse(
+            success=True,
+            sources_scanned=result["sources_scanned"],
+            anomalies_found=result["anomalies_found"],
+            pois_found=result["pois_found"],
+            pois=[_poi_to_response(p) for p in result.get("pois", [])],
+        )
     except (NotFoundError, ServiceUnavailableError, ValidationError):
         raise
     except Exception as exc:
         logger.error("Scan failed: %s", exc, exc_info=True)
-        raise HTTPException(status_code=422, detail="Invalid scan data") from exc
-
-    return ScanResponse(
-        success=True,
-        sources_scanned=result["sources_scanned"],
-        anomalies_found=result["anomalies_found"],
-        pois_found=result["pois_found"],
-        pois=[_poi_to_response(p) for p in result.get("pois", [])],
-    )
+        raise ServiceUnavailableError("Scan temporarily unavailable") from exc
 
 
 # -- POIs --------------------------------------------------------------------
