@@ -216,7 +216,8 @@ class CatalogService:
         if catalog_name.lower() not in VALID_CATALOGS:
             raise NotFoundError(f"Unknown catalog: {catalog_name}")
 
-        df = await self._vizier.query_catalog(catalog_name.lower(), ra, dec, radius, limit)
+        fetch_limit = offset + limit
+        df = await self._vizier.query_catalog(catalog_name.lower(), ra, dec, radius, fetch_limit)
 
         if df.empty:
             return {
@@ -254,7 +255,8 @@ class CatalogService:
             if cat.lower() not in VALID_CATALOGS:
                 raise NotFoundError(f"Unknown catalog: {cat}")
 
-        results = await self._vizier.query_multiple_catalogs(catalogs, ra, dec, radius, limit)
+        fetch_limit = offset + limit
+        results = await self._vizier.query_multiple_catalogs(catalogs, ra, dec, radius, fetch_limit)
 
         all_records: list[dict[str, Any]] = []
         for _cat_name, df in results.items():
@@ -290,7 +292,8 @@ class CatalogService:
         include_apass: bool = False,
         include_hipparcos: bool = False,
     ) -> dict[str, Any]:
-        base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, limit)
+        fetch_limit = offset + limit
+        base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, fetch_limit)
         if base_df.empty:
             return {"success": True, "count": 0, "data": []}
 
@@ -307,7 +310,7 @@ class CatalogService:
         result_df = base_df
         for cat_name, should_include in catalog_flags.items():
             if should_include:
-                cat_df = await self._vizier.query_catalog(cat_name, ra, dec, radius, limit)
+                cat_df = await self._vizier.query_catalog(cat_name, ra, dec, radius, fetch_limit)
                 if not cat_df.empty:
                     result_df = crossmatch_catalogs(
                         result_df, cat_df, max_sep_arcsec=max_sep_arcsec
