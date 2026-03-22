@@ -32,6 +32,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 VALID_CATALOGS = set(CATALOGS.keys())
+MAX_FETCH_LIMIT = 50_000
 
 
 class CatalogService:
@@ -99,8 +100,9 @@ class CatalogService:
         if catalog_name.lower() not in VALID_CATALOGS:
             raise NotFoundError(f"Unknown catalog: {catalog_name}")
 
-        fetch_limit = offset + limit
-        df = await self._vizier.query_catalog(catalog_name.lower(), ra, dec, radius, fetch_limit)
+        df = await self._vizier.query_catalog(
+            catalog_name.lower(), ra, dec, radius, MAX_FETCH_LIMIT
+        )
 
         if df.empty:
             return {
@@ -111,9 +113,7 @@ class CatalogService:
             }
 
         total_count = len(df)
-
         df = df.iloc[offset : offset + limit]
-
         df = df.fillna("")
         records = df.to_dict(orient="records")
 
@@ -138,8 +138,9 @@ class CatalogService:
             if cat.lower() not in VALID_CATALOGS:
                 raise NotFoundError(f"Unknown catalog: {cat}")
 
-        fetch_limit = offset + limit
-        results = await self._vizier.query_multiple_catalogs(catalogs, ra, dec, radius, fetch_limit)
+        results = await self._vizier.query_multiple_catalogs(
+            catalogs, ra, dec, radius, MAX_FETCH_LIMIT
+        )
 
         all_records: list[dict[str, Any]] = []
         for _cat_name, df in results.items():
@@ -147,7 +148,6 @@ class CatalogService:
             all_records.extend(df.to_dict(orient="records"))
 
         total_count = len(all_records)
-
         all_records = all_records[offset : offset + limit]
 
         return {
@@ -175,8 +175,7 @@ class CatalogService:
         include_apass: bool = False,
         include_hipparcos: bool = False,
     ) -> dict[str, Any]:
-        fetch_limit = offset + limit
-        base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, fetch_limit)
+        base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, MAX_FETCH_LIMIT)
         if base_df.empty:
             return {"success": True, "count": 0, "data": []}
 
@@ -193,7 +192,9 @@ class CatalogService:
         result_df = base_df
         for cat_name, should_include in catalog_flags.items():
             if should_include:
-                cat_df = await self._vizier.query_catalog(cat_name, ra, dec, radius, fetch_limit)
+                cat_df = await self._vizier.query_catalog(
+                    cat_name, ra, dec, radius, MAX_FETCH_LIMIT
+                )
                 if not cat_df.empty:
                     result_df = crossmatch_catalogs(
                         result_df,
@@ -203,9 +204,7 @@ class CatalogService:
                     )
 
         total_count = len(result_df)
-
         result_df = result_df.iloc[offset : offset + limit]
-
         result_df = result_df.fillna("")
         records = result_df.to_dict(orient="records")
 
@@ -296,7 +295,7 @@ class CatalogService:
                     "All active history entries are favorites. "
                     "Remove a favorite before adding new queries."
                 )
-            oldest.is_archived = True
+            await self._history_repo.archive_by_id(oldest.id)
 
     async def save_single_query_history(
         self,

@@ -80,6 +80,20 @@ class HistoryRepository:
         await self._db.refresh(entry)
         return entry
 
+    async def archive_by_id(self, entry_id: uuid.UUID) -> None:
+        """Archive a history entry by ID (internal FIFO use, no user guard)."""
+        result = await self._db.execute(
+            select(QueryHistory).where(
+                QueryHistory.id == entry_id,
+                QueryHistory.is_archived == False,  # noqa: E712
+            )
+        )
+        entry = result.scalar_one_or_none()
+        if not entry:
+            raise NotFoundError("History entry not found")
+        entry.is_archived = True
+        await self._db.commit()
+
     async def archive(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> None:
         """Archive (soft-delete) a history entry."""
         result = await self._db.execute(

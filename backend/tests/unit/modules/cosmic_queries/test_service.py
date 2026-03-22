@@ -291,6 +291,31 @@ class TestQueryMulti:
         assert result["success"] is True
         assert result["count"] == 5
 
+    async def test_multi_with_offset_returns_correct_total(
+        self, service: CatalogService, mock_vizier
+    ):
+        """#373: total_count must reflect real total, not capped by offset+limit."""
+        mock_vizier.query_multiple_catalogs.return_value = {
+            "gaia": _make_gaia_df(8),
+            "2mass": _make_2mass_df(4),
+        }
+        result = await service.query_multi(
+            catalogs=["gaia", "2mass"], ra=10.0, dec=41.0, limit=5, offset=3
+        )
+        assert result["count"] == 12  # true total across both catalogs
+        assert len(result["data"]) == 5  # paginated slice
+
+    async def test_multi_fetches_with_max_limit(self, service: CatalogService, mock_vizier):
+        """#373: VizieR must receive MAX_FETCH_LIMIT, not offset+limit."""
+        from backend.modules.cosmic_queries.service import MAX_FETCH_LIMIT
+
+        mock_vizier.query_multiple_catalogs.return_value = {
+            "gaia": _make_gaia_df(3),
+        }
+        await service.query_multi(catalogs=["gaia"], ra=10.0, dec=41.0, limit=10, offset=5)
+        call_args = mock_vizier.query_multiple_catalogs.call_args
+        assert call_args[0][4] == MAX_FETCH_LIMIT
+
     async def test_multi_empty(self, service: CatalogService, mock_vizier):
         mock_vizier.query_multiple_catalogs.return_value = {}
         result = await service.query_multi(catalogs=["gaia"], ra=10.0, dec=41.0)
