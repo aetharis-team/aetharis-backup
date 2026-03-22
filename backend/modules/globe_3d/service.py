@@ -156,18 +156,24 @@ class Globe3DService:
         step_minutes_int = max(1, int(step_minutes))
 
         try:
-            sat_dicts = await self._propagate_satellites(
+            sat_dicts, failed_count = await self._propagate_satellites(
                 satellites, hours_ahead_ceil, step_minutes_int
             )
         except ServiceUnavailableError:
-            logger.error("All propagations failed, returning empty CZML document")
             return CZMLResponse(
                 czml=[{"id": "document", "name": "Satellites", "version": "1.0"}],
                 object_count=0,
+                warnings=[f"{len(satellites)}/{len(satellites)} satellites failed propagation"],
+            )
+
+        warnings: list[str] = []
+        if failed_count > 0:
+            warnings.append(
+                f"{failed_count}/{failed_count + len(sat_dicts)} satellites failed propagation"
             )
 
         czml_packets = generate_czml(sat_dicts, hours_ahead=hours_ahead_ceil)
-        return CZMLResponse(czml=czml_packets, object_count=len(sat_dicts))
+        return CZMLResponse(czml=czml_packets, object_count=len(sat_dicts), warnings=warnings)
 
     @staticmethod
     def _apply_altitude_filter(
@@ -200,13 +206,16 @@ class Globe3DService:
         satellites: list[Any],
         hours_ahead: int,
         step_minutes: int,
-    ) -> list[dict[str, Any]]:
+    ) -> tuple[list[dict[str, Any]], int]:
         """Propagate orbits and build satellite dicts with cartographic arrays.
 
         Uses batch SGP4 propagation via SatrecArray for performance.
+
+        Returns:
+            Tuple of (satellite dicts with trajectories, number of failed propagations).
         """
         if not satellites:
-            return []
+            return [], 0
 
         omm_list = [sat.omm for sat in satellites]
 
@@ -219,9 +228,11 @@ class Globe3DService:
         time_offsets = [i * step_minutes * 60.0 for i in range(n_steps)]
 
         sat_dicts: list[dict[str, Any]] = []
+        failed_count = 0
         for sat_idx, sat in enumerate(satellites):
             # Check if this satellite has at least one valid step
             if not result.valid_mask[sat_idx].any():
+                failed_count += 1
                 logger.warning(
                     "Failed to propagate orbit for %s (NORAD %d): all steps had SGP4 errors",
                     sat.name,
@@ -248,11 +259,19 @@ class Globe3DService:
                 sat_dict["object_type"] = detect_object_type(sat.name)
             sat_dicts.append(sat_dict)
 
-        if satellites and not sat_dicts:
+        total = len(satellites)
+        if failed_count == total:
+            logger.error(
+                "All %d satellite propagations failed -- orbital data may be corrupted or stale",
+                total,
+            )
             raise ServiceUnavailableError(
                 "All satellite propagations failed -- orbital data may be corrupted or stale"
             )
-        return sat_dicts
+        if failed_count > 0 and failed_count > total / 2:
+            logger.warning("%d/%d satellite propagations failed (>50%%)", failed_count, total)
+
+        return sat_dicts, failed_count
 
     async def get_ground_track(
         self,

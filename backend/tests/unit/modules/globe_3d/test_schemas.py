@@ -215,3 +215,16 @@ class TestCZMLResponse:
     def test_from_dict(self):
         resp = CZMLResponse(czml=[{"id": "document"}], object_count=0)
         assert resp.object_count == 0
+
+    def test_warnings_default_empty(self):
+        resp = CZMLResponse(czml=[{"id": "document"}], object_count=0)
+        assert resp.warnings == []
+
+    def test_warnings_populated(self):
+        resp = CZMLResponse(
+            czml=[{"id": "document"}],
+            object_count=3,
+            warnings=["2/5 satellites failed propagation"],
+        )
+        assert len(resp.warnings) == 1
+        assert "2/5" in resp.warnings[0]

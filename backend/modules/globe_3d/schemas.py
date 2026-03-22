@@ -146,6 +146,7 @@ class CZMLResponse(BaseModel):
 
     czml: list[dict[str, Any]]
     object_count: int
+    warnings: list[str] = []
 
 
 class GroundTrackPoint(BaseModel):
