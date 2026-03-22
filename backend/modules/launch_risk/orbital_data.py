@@ -109,7 +109,7 @@ class OrbitalDataService:
             space_objects = await loop.run_in_executor(None, _propagate_all)
             return space_objects, data_warnings
         except (ServiceUnavailableError, KeyError, OSError) as exc:
-            logger.warning("Failed to fetch/propagate satellite data for risk assessment: %s", exc)
+            logger.error("Failed to fetch/propagate satellite data for risk assessment: %s", exc)
             data_warnings.append(f"Satellite data unavailable: {exc}")
             return [], data_warnings
 

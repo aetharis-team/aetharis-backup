@@ -322,14 +322,11 @@ class TestDataEndpoints:
 
 
 class TestAssessEndpoint:
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_premium_user_success(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
-        mock_fetch.return_value = []
+        mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -342,12 +339,9 @@ class TestAssessEndpoint:
         assert "risk_level" in data
         assert data["risk_level"] in {"Low", "Medium", "High", "Critical"}
 
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_admin_user_bypass(self, mock_fetch, lr_client: AsyncClient, lr_admin_headers):
-        mock_fetch.return_value = []
+        mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -356,11 +350,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 200
 
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
-    async def test_unknown_site_404(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
+    async def test_unknown_site_404(self, lr_client: AsyncClient, lr_premium_headers):
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
             json={"launch_site": "Unknown Site", "target_orbit": "LEO (400km)"},
@@ -368,11 +358,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 404
 
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
-    async def test_unknown_orbit_404(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
+    async def test_unknown_orbit_404(self, lr_client: AsyncClient, lr_premium_headers):
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
             json={"launch_site": "Cape Canaveral", "target_orbit": "Unknown"},
@@ -380,14 +366,11 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 404
 
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_with_launch_datetime(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
-        mock_fetch.return_value = []
+        mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -400,12 +383,9 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 200
 
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_assess_saves_to_db(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
-        mock_fetch.return_value = []
+        mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -457,6 +437,7 @@ class TestAssessEndpoint:
     async def test_assess_data_warnings_on_db_failure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
+        """#163: DB failure returns 503 instead of misleading low-risk score."""
         mock_fetch.side_effect = OSError("DB connection lost")
 
         resp = await lr_client.post(
@@ -464,20 +445,13 @@ class TestAssessEndpoint:
             json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
             headers=lr_premium_headers,
         )
-        # Should NOT return 500 -- graceful degradation
-        assert resp.status_code == 200
-        data = resp.json()
-        assert len(data["data_warnings"]) > 0
-        assert "Satellite data unavailable" in data["data_warnings"][0]
+        assert resp.status_code == 503
 
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_assess_response_structure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
-        mock_fetch.return_value = []
+        mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -499,15 +473,12 @@ class TestAssessEndpoint:
         assert isinstance(data["optimal_windows"], list)
         assert isinstance(data["high_risk_objects"], list)
 
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
+    @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_assess_custom_orbit(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
     ):
         """Issue #110: custom orbit with altitude/inclination."""
-        mock_fetch.return_value = []
+        mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -523,16 +494,10 @@ class TestAssessEndpoint:
         data = resp.json()
         assert data["risk_level"] in ("Low", "Medium", "High", "Critical")
 
-    @patch(
-        "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
-        new_callable=AsyncMock,
-    )
     async def test_assess_custom_orbit_missing_params(
-        self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
+        self, lr_client: AsyncClient, lr_premium_headers
     ):
         """Custom orbit without required params returns 422."""
-        mock_fetch.return_value = []
-
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
             json={
