@@ -39,6 +39,7 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         raw_id = request.headers.get("x-request-id") or ""
         request_id = re.sub(r"[\r\n\x00-\x1f]", "", raw_id)[:64] or str(uuid.uuid4())
         request.state.correlation_id = request_id
+        request.scope["correlation_id"] = request_id
         token = correlation_id_var.set(request_id)
         try:
             response = await call_next(request)
@@ -190,6 +191,9 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
 
     @staticmethod
     def _json_response(status_code: int, body: dict[str, Any]) -> Response:
+        cid = correlation_id_var.get()
+        if cid is not None:
+            body["correlation_id"] = cid
         return Response(
             content=json.dumps(body),
             status_code=status_code,

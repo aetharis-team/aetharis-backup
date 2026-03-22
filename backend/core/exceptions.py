@@ -5,6 +5,7 @@ import logging
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from backend.core.correlation import get_correlation_id
 
@@ -56,8 +57,12 @@ class ServiceUnavailableError(AetharisError):
 
 
 def _resolve_correlation_id(request: Request) -> str | None:
-    """Get correlation_id from request.state, falling back to contextvars."""
-    return getattr(request.state, "correlation_id", None) or get_correlation_id()
+    """Get correlation_id from request.state, scope, or contextvars."""
+    return (
+        getattr(request.state, "correlation_id", None)
+        or request.scope.get("correlation_id")
+        or get_correlation_id()
+    )
 
 
 def _error_body(detail: str, request: Request) -> dict[str, str | None]:
@@ -71,6 +76,16 @@ def _error_body(detail: str, request: Request) -> dict[str, str | None]:
 
 def install_exception_handlers(app: FastAPI) -> None:
     """Register exception handlers on the FastAPI app."""
+
+    @app.exception_handler(StarletteHTTPException)
+    async def starlette_http_exception_handler(
+        request: Request,
+        exc: StarletteHTTPException,
+    ) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=_error_body(str(exc.detail), request),
+        )
 
     @app.exception_handler(HTTPException)
     async def http_exception_handler(
