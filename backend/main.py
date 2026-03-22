@@ -191,10 +191,10 @@ def create_app() -> FastAPI:
         settings = get_settings()
         result = await HealthService.readiness(db, settings.redis_url)
         status_code = 200 if result["status"] == "ok" else 503
-        # Only expose component details in non-production
-        if settings.app_env == "production":
-            return JSONResponse(content={"status": result["status"]}, status_code=status_code)
-        return JSONResponse(content=result, status_code=status_code)
+        # Only expose component details in development/test
+        if settings.app_env in ("development", "test"):
+            return JSONResponse(content=result, status_code=status_code)
+        return JSONResponse(content={"status": result["status"]}, status_code=status_code)
 
     return app
 
