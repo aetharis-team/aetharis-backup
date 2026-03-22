@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button, LoadingSpinner } from "@/shared/components";
 import CoordinateInput from "../components/CoordinateInput";
 import CatalogSelector from "../components/CatalogSelector";
@@ -125,6 +126,21 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
       setCrossmatchEnabled(false);
     }
   }, [crossmatchQuery.data, crossmatchEnabled, onCrossmatchResults]);
+
+  // Show toast on query errors
+  useEffect(() => {
+    if (catalogQuery.isError && searchEnabled) {
+      toast.error(t("cosmicQueries.search.searchError"));
+      setSearchEnabled(false);
+    }
+  }, [catalogQuery.isError, searchEnabled, t]);
+
+  useEffect(() => {
+    if (crossmatchQuery.isError && crossmatchEnabled) {
+      toast.error(t("cosmicQueries.search.searchError"));
+      setCrossmatchEnabled(false);
+    }
+  }, [crossmatchQuery.isError, crossmatchEnabled, t]);
 
   const validate = useCallback(() => {
     const errs: Record<string, string> = {};

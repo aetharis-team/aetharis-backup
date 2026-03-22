@@ -22,6 +22,7 @@
       "radiusError": "Radius must be 0.001-5",
       "sourceLimit": "Source limit",
       "queryFailed": "Query failed:",
+      "searchError": "Search query failed",
       "naturalLanguage": "Natural Language",
       "nlPlaceholder": "e.g., Show me bright stars near Andromeda",
       "interpret": "Interpret",

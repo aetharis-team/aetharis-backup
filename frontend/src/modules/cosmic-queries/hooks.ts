@@ -81,6 +81,7 @@ export function useSavedQueries() {
 export function useInterpretQuery() {
   return useMutation({
     mutationFn: (req: InterpretQueryRequest) => interpretQuery(req),
+    meta: { handlesError: true },
   });
 }
 
