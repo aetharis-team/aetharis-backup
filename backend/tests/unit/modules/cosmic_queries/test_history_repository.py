@@ -165,6 +165,35 @@ class TestArchive:
             await repo.archive(entries[0].id, user_id)
 
 
+class TestArchiveById:
+    async def test_archive_by_id(
+        self,
+        repo: HistoryRepository,
+        test_session: AsyncSession,
+        user_id: uuid.UUID,
+    ):
+        entries = await _seed_entries(test_session, user_id, 1)
+        await repo.archive_by_id(entries[0].id)
+        await test_session.refresh(entries[0])
+        assert entries[0].is_archived is True
+
+    async def test_archive_by_id_not_found(self, repo: HistoryRepository, user_id: uuid.UUID):
+        with pytest.raises(NotFoundError):
+            await repo.archive_by_id(uuid.uuid4())
+
+    async def test_archive_by_id_already_archived(
+        self,
+        repo: HistoryRepository,
+        test_session: AsyncSession,
+        user_id: uuid.UUID,
+    ):
+        entries = await _seed_entries(test_session, user_id, 1)
+        entries[0].is_archived = True
+        await test_session.commit()
+        with pytest.raises(NotFoundError):
+            await repo.archive_by_id(entries[0].id)
+
+
 class TestList:
     async def test_list_empty(self, repo: HistoryRepository, user_id: uuid.UUID):
         result = await repo.list(user_id)
