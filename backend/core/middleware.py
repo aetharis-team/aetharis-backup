@@ -297,7 +297,9 @@ class RateLimitDep:
     async def __call__(self, request: Request) -> None:
         from limits.strategies import FixedWindowRateLimiter
 
-        limiter = request.app.state.limiter
+        limiter = getattr(request.app.state, "limiter", None)
+        if limiter is None:
+            return
         strategy = FixedWindowRateLimiter(limiter._storage)
         key = _get_client_ip(request)
         if not strategy.hit(self._get_limit(), "auth", key):
