@@ -314,7 +314,24 @@
       "results": "Resultats",
       "windows": "Fenetres",
       "history": "Historique",
+      "tle": "Donnees TLE",
       "options": "Options"
+    },
+    "tle": {
+      "selectCategory": "Choisir une categorie",
+      "selectPrompt": "Selectionnez une categorie de satellites pour parcourir les donnees TLE.",
+      "searchPlaceholder": "Rechercher par nom ou NORAD ID...",
+      "loading": "Chargement des donnees satellites...",
+      "error": "Impossible de charger les donnees satellites. La source est peut-etre temporairement indisponible.",
+      "showing": "{{filtered}} sur {{total}} satellites affiches",
+      "columns": {
+        "name": "Nom",
+        "noradId": "NORAD ID",
+        "epoch": "Epoque",
+        "inclination": "Inc (deg)",
+        "period": "Periode (min)",
+        "eccentricity": "Excentricite"
+      }
     },
     "history": {
       "title": "Historique des analyses",
