@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { apiClient } from "@/api/client";
 import type {
   FormulaListResponse,
@@ -39,6 +40,20 @@ export async function fetchUserOverrides(): Promise<
     "/formulas/my-overrides",
   );
   return data;
+}
+
+export async function fetchUserOverride(
+  key: string,
+): Promise<UserFormulaOverrideResponse | null> {
+  try {
+    const { data } = await apiClient.get<UserFormulaOverrideResponse>(
+      `/formulas/by-key/${encodeURIComponent(key)}/my-override`,
+    );
+    return data;
+  } catch (err) {
+    if (isAxiosError(err) && err.response?.status === 404) return null;
+    throw err;
+  }
 }
 
 export async function updateUserOverride(
