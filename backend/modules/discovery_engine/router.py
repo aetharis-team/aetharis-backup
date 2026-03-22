@@ -10,7 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
+from backend.core.exceptions import (
+    ConflictError,
+    NotFoundError,
+    ServiceUnavailableError,
+    ValidationError,
+)
 from backend.modules.discovery_engine.poi_service import POIService
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.rule_repository import RuleRepository
@@ -208,7 +213,7 @@ async def scan_region(
             target=body.target,
             user_id=user.id,
         )
-    except (NotFoundError, ServiceUnavailableError):
+    except (NotFoundError, ServiceUnavailableError, ValidationError):
         raise
     except Exception as exc:
         logger.error("Scan failed: %s", exc, exc_info=True)
