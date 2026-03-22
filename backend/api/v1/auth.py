@@ -1,7 +1,6 @@
 """Auth endpoints: register, login, refresh, logout, me, RGPD profile."""
 
 import logging
-import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
@@ -80,8 +79,7 @@ async def _clear_login_failures(cache: RedisCache, email: str) -> None:
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) -> User:
     """Register a new user.
 
-    SEC-3: Always returns 201 to prevent email enumeration.
-    If the email already exists, returns a dummy response indistinguishable from success.
+    Returns 409 Conflict if the email is already registered.
     """
     user = User(
         email=body.email,
@@ -95,18 +93,10 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
     except IntegrityError:
         await db.rollback()
         logger.warning("Registration attempt with existing email: %s", body.email)
-        # Return a dummy response indistinguishable from a real registration
-        now = datetime.now(UTC)
-        return User(
-            id=uuid.uuid4(),
-            email=body.email,
-            hashed_password="",
-            role="user",
-            is_active=True,
-            created_at=now,
-            consented_at=now,
-            newsletter_opt_in=body.newsletter_opt_in,
-        )
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email already registered",
+        ) from None
     await db.refresh(user)
     return user
 
