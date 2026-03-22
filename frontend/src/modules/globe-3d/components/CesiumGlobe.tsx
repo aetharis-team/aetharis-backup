@@ -115,7 +115,9 @@ export default function CesiumGlobe({
           onEntitySelect(null);
           return;
         }
-        const parsed = parseInt(entity.id, 10);
+        // CZML entity IDs use "sat_<noradId>" format (e.g. "sat_25544")
+        const raw = entity.id.startsWith("sat_") ? entity.id.slice(4) : entity.id;
+        const parsed = parseInt(raw, 10);
         onEntitySelect(isNaN(parsed) ? null : parsed);
       };
       viewer.selectedEntityChanged.addEventListener(handleEntitySelect as never);
