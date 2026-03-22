@@ -65,9 +65,9 @@ _CATEGORY_MAP: dict[str, str] = {
     "debris": "cosmos-2251-debris",
 }
 
-# Single-flight locks to prevent thundering herd (pre-populated to avoid race on first access)
-_flight_locks: dict[str, asyncio.Lock] = {k: asyncio.Lock() for k in _CATEGORY_MAP}
-_flight_lock = asyncio.Lock()
+# Single-flight locks to prevent thundering herd (lazily created inside the event loop)
+_flight_locks: dict[str, asyncio.Lock] = {}
+_flight_lock: asyncio.Lock | None = None
 
 
 @dataclass
@@ -212,6 +212,9 @@ async def fetch_celestrak(
             return _reconstruct_satellites(cached)[:limit]
 
     # Single-flight: only one request per category at a time
+    global _flight_lock
+    if _flight_lock is None:
+        _flight_lock = asyncio.Lock()
     async with _flight_lock:
         if category not in _flight_locks:
             _flight_locks[category] = asyncio.Lock()
