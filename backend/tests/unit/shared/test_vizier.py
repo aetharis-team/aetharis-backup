@@ -522,6 +522,168 @@ class TestCrossmatchMatching:
             crossmatch_catalogs(df1, df2)
 
 
+class TestCrossmatchCatalogPrefix:
+    """#361: catalog_prefix avoids column collisions in chained crossmatch."""
+
+    @pytest.fixture
+    def base_df(self):
+        return pd.DataFrame(
+            {
+                "ra": [10.0, 20.0],
+                "dec": [45.0, 45.0],
+                "source_id": ["a", "b"],
+                "catalog": ["gaia", "gaia"],
+            }
+        )
+
+    @pytest.fixture
+    def cat_2mass(self):
+        return pd.DataFrame(
+            {
+                "ra": [10.00005, 20.00005],
+                "dec": [45.00005, 45.00005],
+                "j_mag": [14.0, 15.0],
+                "catalog": ["2mass", "2mass"],
+            }
+        )
+
+    @pytest.fixture
+    def cat_sdss(self):
+        return pd.DataFrame(
+            {
+                "ra": [10.00003, 20.00003],
+                "dec": [45.00003, 45.00003],
+                "sdss_g": [17.0, 18.0],
+                "catalog": ["sdss", "sdss"],
+            }
+        )
+
+    @pytest.fixture
+    def cat_allwise(self):
+        return pd.DataFrame(
+            {
+                "ra": [10.00004, 20.00004],
+                "dec": [45.00004, 45.00004],
+                "w1_mag": [12.0, 12.5],
+                "catalog": ["allwise", "allwise"],
+            }
+        )
+
+    def test_catalog_prefix_renames_collisions(self, base_df, cat_2mass):
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+        )
+        # Collision columns get _2mass suffix
+        assert "ra_2mass" in result.columns
+        assert "dec_2mass" in result.columns
+        assert "catalog_2mass" in result.columns
+        # Distance column includes catalog prefix
+        assert "xmatch_dist_2mass_arcsec" in result.columns
+        # Unique column keeps original name
+        assert "j_mag" in result.columns
+        # Original columns still present
+        assert "ra" in result.columns
+        assert "dec" in result.columns
+        assert "catalog" in result.columns
+
+    def test_catalog_prefix_dist_per_catalog(self, base_df, cat_2mass, cat_sdss):
+        """Each catalog crossmatch produces a distinct distance column."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+        )
+        result = crossmatch_catalogs(
+            result,
+            cat_sdss,
+            max_sep_arcsec=2.0,
+            catalog_prefix="sdss",
+        )
+        assert "xmatch_dist_2mass_arcsec" in result.columns
+        assert "xmatch_dist_sdss_arcsec" in result.columns
+        # Both distance values are non-NaN (close matches)
+        assert result["xmatch_dist_2mass_arcsec"].notna().all()
+        assert result["xmatch_dist_sdss_arcsec"].notna().all()
+
+    def test_chained_3_catalogs_no_collision(
+        self,
+        base_df,
+        cat_2mass,
+        cat_sdss,
+        cat_allwise,
+    ):
+        """Chaining 3 crossmatches produces distinct columns for each catalog."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+        )
+        result = crossmatch_catalogs(
+            result,
+            cat_sdss,
+            max_sep_arcsec=2.0,
+            catalog_prefix="sdss",
+        )
+        result = crossmatch_catalogs(
+            result,
+            cat_allwise,
+            max_sep_arcsec=2.0,
+            catalog_prefix="allwise",
+        )
+        # Each catalog has its own distance column
+        assert "xmatch_dist_2mass_arcsec" in result.columns
+        assert "xmatch_dist_sdss_arcsec" in result.columns
+        assert "xmatch_dist_allwise_arcsec" in result.columns
+        # Each catalog has its own ra/dec/catalog columns
+        assert "ra_2mass" in result.columns
+        assert "ra_sdss" in result.columns
+        assert "ra_allwise" in result.columns
+        assert "dec_2mass" in result.columns
+        assert "dec_sdss" in result.columns
+        assert "dec_allwise" in result.columns
+        assert "catalog_2mass" in result.columns
+        assert "catalog_sdss" in result.columns
+        assert "catalog_allwise" in result.columns
+        # Unique columns keep their original names
+        assert "j_mag" in result.columns
+        assert "sdss_g" in result.columns
+        assert "w1_mag" in result.columns
+        # No duplicated column names
+        assert not result.columns.duplicated().any()
+
+    def test_backward_compat_no_prefix(self, base_df, cat_2mass):
+        """Without catalog_prefix, legacy suffix behaviour is preserved."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass,
+            max_sep_arcsec=2.0,
+        )
+        # Legacy _2 suffix for collisions
+        assert "ra_2" in result.columns
+        assert "dec_2" in result.columns
+        # Legacy distance column name
+        assert "xmatch_dist_arcsec" in result.columns
+        # catalog_prefix was not passed, so no _2mass columns
+        assert "ra_2mass" not in result.columns
+
+    def test_backward_compat_custom_suffix(self, base_df, cat_2mass):
+        """Custom suffix still works when catalog_prefix is None."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass,
+            max_sep_arcsec=2.0,
+            suffix="_cat2",
+        )
+        assert "ra_cat2" in result.columns
+        assert "dec_cat2" in result.columns
+        assert "xmatch_dist_arcsec" in result.columns
+
+
 # -- SIMBAD name resolution ---------------------------------------------------
 
 
