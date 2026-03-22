@@ -16,7 +16,6 @@ from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - needed at runti
 from backend.api.v1.admin import router as admin_router
 from backend.api.v1.auth import router as auth_router
 from backend.api.v1.debug import router as debug_router
-from backend.api.v1.formulas import router as formulas_router
 from backend.api.v1.status import router as status_router
 from backend.core.config import get_settings
 from backend.core.deps import get_db
@@ -27,6 +26,7 @@ from backend.core.middleware import install_middleware
 from backend.core.module_registry import ModuleRegistry
 from backend.modules.cosmic_queries import CosmicQueriesModule
 from backend.modules.discovery_engine import DiscoveryEngineModule
+from backend.modules.formulas.router import router as formulas_router
 from backend.modules.globe_3d import Globe3DModule
 from backend.modules.launch_risk import LaunchRiskModule
 

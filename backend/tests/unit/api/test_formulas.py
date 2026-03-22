@@ -602,6 +602,16 @@ class TestUserOverrides:
         resp = await formulas_client.get("/api/v1/formulas/my-overrides")
         assert resp.status_code == 401
 
+    async def test_upsert_nonexistent_formula_404(
+        self, formulas_client: AsyncClient, user_headers: dict
+    ) -> None:
+        resp = await formulas_client.put(
+            "/api/v1/formulas/by-key/nonexistent.key/my-override",
+            json={"parameters": {"x": 1}},
+            headers=user_headers,
+        )
+        assert resp.status_code == 404
+
     async def test_overrides_isolated_per_user(
         self,
         formulas_client: AsyncClient,
