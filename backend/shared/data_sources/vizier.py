@@ -222,8 +222,18 @@ def crossmatch_catalogs(
     ra2: str = "ra",
     dec2: str = "dec",
     suffix: str = "_2",
+    catalog_prefix: str | None = None,
 ) -> pd.DataFrame:
-    """Cross-match two catalogs by sky position."""
+    """Cross-match two catalogs by sky position.
+
+    When ``catalog_prefix`` is provided, colliding columns are suffixed with
+    ``_{catalog_prefix}`` instead of the generic ``suffix``, and the distance
+    column becomes ``xmatch_dist_{catalog_prefix}_arcsec``.  This avoids
+    column collisions when chaining multiple crossmatches.
+
+    When ``catalog_prefix`` is ``None`` (default), the legacy ``suffix``
+    behaviour is preserved for backward compatibility.
+    """
     if df1.empty or df2.empty:
         return df1
 
@@ -246,14 +256,27 @@ def crossmatch_catalogs(
             "scipy is required for coordinate crossmatching. Install it with: pip install scipy"
         ) from None
 
+    dist_col = f"xmatch_dist_{catalog_prefix}_arcsec" if catalog_prefix else "xmatch_dist_arcsec"
+
     result = valid1.copy()
     result["xmatch_idx"] = idx
-    result["xmatch_dist_arcsec"] = sep.arcsec
+    result[dist_col] = sep.arcsec
 
     valid_match = sep.arcsec < max_sep_arcsec
 
     for col in valid2.columns:
-        new_col = col + suffix if col in [ra2, dec2] or col in result.columns else col
+        if catalog_prefix is not None:
+            # Prefix mode: collision columns get _{catalog_prefix} suffix,
+            # unique columns keep their original name.
+            collision_cols = {ra2, dec2, "catalog"}
+            if col in collision_cols or col in result.columns:
+                new_col = f"{col}_{catalog_prefix}"
+            else:
+                new_col = col
+        else:
+            # Legacy mode: ra/dec coords and existing columns get generic suffix.
+            new_col = col + suffix if col in [ra2, dec2] or col in result.columns else col
+
         matched_vals = valid2.iloc[idx[valid_match]][col].values
         is_string_col = pd.api.types.is_string_dtype(valid2[col])
         result[new_col] = None if is_string_col else np.nan
@@ -261,7 +284,7 @@ def crossmatch_catalogs(
             matched_vals = np.asarray(matched_vals, dtype=object)
         result.loc[valid_match, new_col] = matched_vals
 
-    result.loc[~valid_match, "xmatch_dist_arcsec"] = np.nan
+    result.loc[~valid_match, dist_col] = np.nan
     result = result.drop(columns=["xmatch_idx"])
     return result
 

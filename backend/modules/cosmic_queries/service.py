@@ -313,7 +313,10 @@ class CatalogService:
                 cat_df = await self._vizier.query_catalog(cat_name, ra, dec, radius, fetch_limit)
                 if not cat_df.empty:
                     result_df = crossmatch_catalogs(
-                        result_df, cat_df, max_sep_arcsec=max_sep_arcsec
+                        result_df,
+                        cat_df,
+                        max_sep_arcsec=max_sep_arcsec,
+                        catalog_prefix=cat_name,
                     )
 
         total_count = len(result_df)
