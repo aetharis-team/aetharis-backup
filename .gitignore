@@ -76,3 +76,4 @@ backend/migrations/versions/__pycache__/
 
 # Plugins / Tools
 .superpowers/
+.claude/
