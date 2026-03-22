@@ -22,6 +22,7 @@
       "radiusError": "Le rayon doit etre entre 0.001-5",
       "sourceLimit": "Limite de sources",
       "queryFailed": "Requete echouee :",
+      "searchError": "La recherche a echoue",
       "naturalLanguage": "Langage naturel",
       "nlPlaceholder": "ex., Montre-moi les etoiles brillantes pres d'Andromede",
       "interpret": "Interpreter",

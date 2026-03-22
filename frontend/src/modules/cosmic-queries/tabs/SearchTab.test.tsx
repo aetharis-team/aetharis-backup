@@ -3,6 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { I18nextProvider } from "react-i18next";
+import { toast } from "sonner";
 import { testI18n } from "@/test/test-utils";
 import SearchTab from "./SearchTab";
 
@@ -102,5 +103,46 @@ describe("SearchTab", () => {
     });
     render(<SearchTab onSearchResults={vi.fn()} onCrossmatchResults={vi.fn()} />, { wrapper: createWrapper() });
     expect(screen.getByRole("alert")).toHaveTextContent(/network error/i);
+  });
+
+  it("shows toast when search query fails (#248)", async () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    const user = userEvent.setup();
+    const Wrapper = createWrapper();
+    const onSearch = vi.fn();
+
+    // Start with valid state, no error
+    const { rerender } = render(
+      <Wrapper>
+        <SearchTab
+          onSearchResults={onSearch}
+          onCrossmatchResults={vi.fn()}
+          loadedParams={{ ra: 10, dec: 20, radius: 0.5 }}
+          onParamsConsumed={vi.fn()}
+        />
+      </Wrapper>,
+    );
+
+    // Click search to set searchEnabled=true
+    await user.click(screen.getByRole("button", { name: /^search$/i }));
+
+    // Now simulate the query returning an error
+    mockUseQueryCatalog.mockReturnValue({
+      ...defaultQueryState,
+      isError: true,
+      error: new Error("Internal Server Error"),
+    });
+
+    rerender(
+      <Wrapper>
+        <SearchTab
+          onSearchResults={onSearch}
+          onCrossmatchResults={vi.fn()}
+        />
+      </Wrapper>,
+    );
+
+    expect(toastSpy).toHaveBeenCalledWith("Search query failed");
+    toastSpy.mockRestore();
   });
 });
