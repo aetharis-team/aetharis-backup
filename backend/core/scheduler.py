@@ -121,6 +121,14 @@ class PipelineScheduler:
             self._scheduler.shutdown(wait=False)
             logger.info("Pipeline scheduler stopped")
 
+    async def aclose(self) -> None:
+        """Stop scheduler and close the Redis pool."""
+        self.stop()
+        try:
+            await self._cache._redis.aclose()
+        except Exception:
+            logger.debug("Failed to close scheduler Redis pool")
+
     # -- Jobs ------------------------------------------------------------------
 
     async def refresh_satellites(self, triggered_by: str = "scheduler") -> PipelineRun:

@@ -10,6 +10,7 @@ import PremiumRoute from "@/core/auth/PremiumRoute";
 import Shell from "@/core/layout/Shell";
 import CookieBanner from "@/shared/components/CookieBanner";
 import ErrorBoundary from "@/shared/components/ErrorBoundary";
+const NotFoundPage = lazy(() => import("@/shared/components/NotFoundPage"));
 const CosmicQueriesPage = lazy(() => import("@/modules/cosmic-queries/CosmicQueriesPage"));
 const DiscoveryEnginePage = lazy(() => import("@/modules/discovery-engine/DiscoveryEnginePage"));
 const LaunchRiskPage = lazy(() => import("@/modules/launch-risk/LaunchRiskPage"));
@@ -114,8 +115,10 @@ export default function App() {
             }
           />
           <Route path="/" element={<ErrorBoundary><Suspense fallback={null}><HomePage /></Suspense></ErrorBoundary>} />
+          <Route path="*" element={<Suspense fallback={null}><NotFoundPage /></Suspense>} />
         </Route>
       </Route>
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
     </ErrorBoundary>
   );

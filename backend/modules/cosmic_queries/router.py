@@ -6,10 +6,12 @@ import logging
 import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
+from backend.core.config import get_settings
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError
+from backend.core.middleware import RateLimitDep
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
     AnomalyResponse,
@@ -45,6 +47,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+_llm_rate_limit = RateLimitDep(lambda: get_settings().rate_limit_llm)
 
 
 def _build_service(
@@ -104,7 +108,11 @@ async def resolve_object(
 # -- Natural language interpretation -----------------------------------------
 
 
-@router.post("/query/interpret", response_model=InterpretQueryResponse)
+@router.post(
+    "/query/interpret",
+    response_model=InterpretQueryResponse,
+    dependencies=[Depends(_llm_rate_limit)],
+)
 async def interpret_query(
     req: InterpretQueryRequest,
     user: User = Depends(get_current_user),
@@ -132,6 +140,8 @@ async def query_multi(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> QueryResponse:
+    if len(catalogs) > 10:
+        raise HTTPException(status_code=422, detail="Maximum 10 catalogs allowed")
     svc = _build_service(db, cache)
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
@@ -271,7 +281,11 @@ async def detect_anomalies(
     return AnomalyResponse(**result)
 
 
-@router.post("/anomalies/interpret", response_model=InterpretAnomalyResponse)
+@router.post(
+    "/anomalies/interpret",
+    response_model=InterpretAnomalyResponse,
+    dependencies=[Depends(_llm_rate_limit)],
+)
 async def interpret_anomaly(
     req: InterpretAnomalyRequest,
     user: User = Depends(get_current_user),
@@ -300,7 +314,9 @@ async def build_sed(
 # -- LLM status --------------------------------------------------------------
 
 
-@router.get("/llm/status", response_model=LLMStatusResponse)
+@router.get(
+    "/llm/status", response_model=LLMStatusResponse, dependencies=[Depends(_llm_rate_limit)]
+)
 async def llm_status(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),

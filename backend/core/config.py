@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     rate_limit_application: str = "5000/hour"
     rate_limit_auth_login: str = "5/minute"
     rate_limit_auth_register: str = "3/minute"
+    rate_limit_auth_refresh: str = "10/minute"
+    rate_limit_auth_gdpr: str = "3/minute"
+    rate_limit_llm: str = "10/minute"
 
     # Scheduler
     scheduler_enabled: bool = True
@@ -84,9 +87,9 @@ class Settings(BaseSettings):
                 raise ValueError("Secret key must be changed in production")
             if len(self.secret_key) < 32:
                 raise ValueError("Secret key must be at least 32 characters in production")
-        elif self.app_env != "development":
+        elif self.app_env not in ("development", "test"):
             if self.secret_key == "dev-secret-change-in-production-ok":
-                logger.warning("SECURITY: using default secret_key in %s environment", self.app_env)
+                raise ValueError(f"Secret key must be changed in {self.app_env} environment")
         return self
 
     @model_validator(mode="after")
