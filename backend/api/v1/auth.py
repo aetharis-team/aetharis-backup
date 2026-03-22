@@ -37,8 +37,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_login_rate_limit = RateLimitDep("5/minute")
-_register_rate_limit = RateLimitDep("3/minute")
+_login_rate_limit = RateLimitDep(lambda: get_settings().rate_limit_auth_login)
+_register_rate_limit = RateLimitDep(lambda: get_settings().rate_limit_auth_register)
 _refresh_rate_limit = RateLimitDep("10/minute")
 _gdpr_rate_limit = RateLimitDep("3/minute")
 
