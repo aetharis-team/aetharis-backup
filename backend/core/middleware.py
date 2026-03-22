@@ -205,7 +205,7 @@ def install_rate_limiting(
     SEC-2: uses Redis storage in production (not in-memory).
     Pass storage_uri="memory://" in tests to avoid Redis dependency.
     """
-    from slowapi import Limiter, _rate_limit_exceeded_handler
+    from slowapi import Limiter
     from slowapi.errors import RateLimitExceeded
     from slowapi.middleware import SlowAPIMiddleware
     from slowapi.util import get_remote_address
@@ -227,7 +227,18 @@ def install_rate_limiting(
         in_memory_fallback_enabled=(settings.app_env != "production"),
     )
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]  # slowapi handler signature mismatch
+
+    async def _rate_limit_handler(request: Request, exc: RateLimitExceeded) -> Response:
+        from backend.core.exceptions import _error_body
+
+        body = _error_body(f"Rate limit exceeded: {exc.detail}", request)
+        return Response(
+            content=json.dumps(body),
+            status_code=429,
+            media_type="application/json",
+        )
+
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_handler)  # type: ignore[arg-type]
     app.add_middleware(SlowAPIMiddleware)
 
 

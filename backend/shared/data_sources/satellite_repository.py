@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import func, literal, or_, select
+from sqlalchemy import func, literal, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from backend.shared.data_sources.models import SatelliteCatalog
@@ -58,7 +58,10 @@ class SatelliteRepository:
                     "epoch": stmt.excluded.epoch,
                     "omm_fields": stmt.excluded.omm_fields,
                     "source": stmt.excluded.source,
-                    "categories": stmt.excluded.categories,
+                    "categories": text(
+                        "ARRAY(SELECT DISTINCT unnest("
+                        "shared_satellite_catalog.categories || excluded.categories))"
+                    ),
                     "object_type": stmt.excluded.object_type,
                     "updated_at": datetime.now(UTC),
                 },

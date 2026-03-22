@@ -98,7 +98,7 @@ class SatelliteSyncService:
                 SatelliteCatalog.from_satellite(
                     spaceobject_to_satellite(obj),
                     source="spacetrack",
-                    categories=[],
+                    categories=["spacetrack"],
                 )
                 for obj in objects
             ]

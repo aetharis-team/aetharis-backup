@@ -110,11 +110,12 @@ class RuleEvaluator:
         if actual_val is None:
             return (False, 0.0)
 
-        exp_f = (
-            float(expected)
-            if isinstance(expected, (int, float)) and not isinstance(expected, bool)
-            else 0.0
-        )
+        if isinstance(expected, (int, float)) and not isinstance(expected, bool):
+            exp_f = float(expected)
+        elif isinstance(expected, str):
+            exp_f = _safe_float(expected) or 0.0
+        else:
+            exp_f = 0.0
         ctx = _ConditionContext(
             actual=actual, actual_val=actual_val, expected=expected, exp_f=exp_f
         )
