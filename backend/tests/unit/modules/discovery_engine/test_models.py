@@ -446,7 +446,7 @@ class TestRegressionIssue18LazyLoading:
 
 @pytest.fixture
 async def session_with_preset_index(
-    test_engine: AsyncEngine,
+    test_engine: AsyncEngine, _truncate_tables: None
 ) -> AsyncGenerator[AsyncSession, None]:
     """Session backed by an engine that has the migration 010 partial unique index.
 

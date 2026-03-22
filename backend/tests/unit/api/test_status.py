@@ -12,8 +12,9 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.models import User, UserRole
-from backend.core.security import create_access_token, hash_password
+from backend.core.security import create_access_token
 from backend.shared.cache import RedisCache
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -22,7 +23,7 @@ MODULE_PREFIX = "/api/v1/status"
 
 
 @pytest.fixture
-def status_app(test_engine: AsyncEngine) -> FastAPI:
+def status_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
     from backend.api.v1.status import router as status_router
     from backend.core.deps import get_cache, get_db
     from backend.core.exceptions import install_exception_handlers
@@ -61,7 +62,7 @@ async def status_client(status_app: FastAPI) -> AsyncGenerator[AsyncClient, None
 async def regular_user(test_session: AsyncSession) -> User:
     user = User(
         email="user@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.USER,
     )
     test_session.add(user)
@@ -81,7 +82,6 @@ def _token(user: User) -> str:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.anyio
 async def test_summary_unauthenticated_returns_401(status_client: AsyncClient) -> None:
     resp = await status_client.get(f"{MODULE_PREFIX}/summary")
     assert resp.status_code == 401
@@ -92,7 +92,6 @@ async def test_summary_unauthenticated_returns_401(status_client: AsyncClient) -
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.anyio
 async def test_summary_authenticated_returns_200(
     status_client: AsyncClient, regular_user: User
 ) -> None:
@@ -121,7 +120,6 @@ async def test_summary_authenticated_returns_200(
     assert data["sources"] == []
 
 
-@pytest.mark.anyio
 async def test_summary_includes_source_statuses(
     status_client: AsyncClient, regular_user: User
 ) -> None:
@@ -170,7 +168,6 @@ async def test_summary_includes_source_statuses(
     assert sources[1] == {"name": "celestrak", "healthy": False}
 
 
-@pytest.mark.anyio
 async def test_summary_degraded_db(status_client: AsyncClient, regular_user: User) -> None:
     with (
         patch(

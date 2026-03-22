@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from backend.shared.formula_models import Formula, FormulaVersion
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -253,10 +254,9 @@ class TestUserFormulaOverrideModel:
 
     async def test_create_override(self, test_session: AsyncSession) -> None:
         from backend.core.models import User, UserRole
-        from backend.core.security import hash_password
         from backend.shared.formula_models import UserFormulaOverride
 
-        user = User(email="over@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        user = User(email="over@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER)
         test_session.add(user)
         await test_session.flush()
 
@@ -277,10 +277,9 @@ class TestUserFormulaOverrideModel:
 
     async def test_unique_user_key(self, test_session: AsyncSession) -> None:
         from backend.core.models import User, UserRole
-        from backend.core.security import hash_password
         from backend.shared.formula_models import UserFormulaOverride
 
-        user = User(email="uq@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        user = User(email="uq@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER)
         test_session.add(user)
         await test_session.flush()
 
@@ -294,11 +293,10 @@ class TestUserFormulaOverrideModel:
 
     async def test_different_users_same_key(self, test_session: AsyncSession) -> None:
         from backend.core.models import User, UserRole
-        from backend.core.security import hash_password
         from backend.shared.formula_models import UserFormulaOverride
 
-        u1 = User(email="u1@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
-        u2 = User(email="u2@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        u1 = User(email="u1@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER)
+        u2 = User(email="u2@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER)
         test_session.add_all([u1, u2])
         await test_session.flush()
 
@@ -320,10 +318,9 @@ class TestUserFormulaOverrideModel:
 
     async def test_defaults(self, test_session: AsyncSession) -> None:
         from backend.core.models import User, UserRole
-        from backend.core.security import hash_password
         from backend.shared.formula_models import UserFormulaOverride
 
-        user = User(email="def@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        user = User(email="def@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER)
         test_session.add(user)
         await test_session.flush()
 

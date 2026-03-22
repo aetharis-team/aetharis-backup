@@ -12,6 +12,8 @@ from backend.modules.discovery_engine.rules_service import (
 )
 from backend.modules.discovery_engine.schemas import RulePriority
 
+pytestmark = pytest.mark.unit
+
 # -- Preset rules -----------------------------------------------------------
 
 

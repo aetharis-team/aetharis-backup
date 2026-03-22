@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
 from lmstudio import LMStudioClientError, LMStudioTimeoutError
 
 from backend.shared.llm.client import (
@@ -15,6 +16,8 @@ from backend.shared.llm.client import (
     extract_response_content,
     get_lms_client,
 )
+
+pytestmark = pytest.mark.unit
 
 # -- Dependency ----------------------------------------------------------------
 

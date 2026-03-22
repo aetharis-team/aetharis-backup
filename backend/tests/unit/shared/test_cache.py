@@ -10,6 +10,8 @@ from fakeredis.aioredis import FakeRedis
 
 from backend.shared.cache import RedisCache
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 async def fake_redis():

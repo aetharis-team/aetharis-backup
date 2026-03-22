@@ -25,6 +25,8 @@ from backend.modules.discovery_engine.schemas import (
     StatusUpdateRequest,
 )
 
+pytestmark = pytest.mark.unit
+
 
 class TestEnums:
     """POIStatus and RulePriority enums."""

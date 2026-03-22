@@ -10,6 +10,8 @@ import pytest
 from backend.core.exceptions import ForbiddenError, NotFoundError
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 
+pytestmark = pytest.mark.unit
+
 
 def _make_user(role: str = "user", user_id: uuid.UUID | None = None) -> MagicMock:
     """Create a fake User with .id and .role."""

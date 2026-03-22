@@ -19,7 +19,7 @@ MODULE_PREFIX = "/api/v1/modules/cosmic-queries"
 
 
 @pytest.fixture
-def cq_app(test_engine: AsyncEngine) -> FastAPI:
+def cq_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
     """App with CosmicQueriesModule registered and deps overridden."""
     from backend.core.deps import get_cache, get_db
     from backend.core.module_registry import ModuleRegistry

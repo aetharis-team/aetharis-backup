@@ -1,10 +1,13 @@
 """Tests for slowapi rate limiting integration."""
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from slowapi import Limiter
 
 from backend.core.middleware import install_rate_limiting
+
+pytestmark = pytest.mark.unit
 
 
 def _make_rate_limited_app(default_limit: str = "3/minute") -> FastAPI:

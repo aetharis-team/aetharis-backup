@@ -5,6 +5,10 @@ from __future__ import annotations
 import json
 import logging
 
+import pytest
+
+pytestmark = pytest.mark.unit
+
 
 class TestSetupLoggingDev:
     """setup_logging in development mode uses pretty format."""

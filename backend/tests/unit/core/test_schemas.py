@@ -12,6 +12,8 @@ from backend.core.schemas import (
     UserResponse,
 )
 
+pytestmark = pytest.mark.unit
+
 
 class TestRegisterRequest:
     """Registration input validation."""

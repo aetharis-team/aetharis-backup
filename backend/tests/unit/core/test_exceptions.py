@@ -1,5 +1,6 @@
 """Tests for backend.core.exceptions -- TDD: written before implementation."""
 
+import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
@@ -13,6 +14,8 @@ from backend.core.exceptions import (
     install_exception_handlers,
 )
 from backend.core.middleware import RequestIdMiddleware
+
+pytestmark = pytest.mark.unit
 
 
 class TestExceptionClasses:

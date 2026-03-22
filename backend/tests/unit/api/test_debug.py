@@ -13,6 +13,8 @@ from backend.core.config import get_settings
 from backend.core.deps import get_current_user
 from backend.core.models import User
 
+pytestmark = pytest.mark.unit
+
 
 def _make_debug_app() -> FastAPI:
     app = FastAPI()

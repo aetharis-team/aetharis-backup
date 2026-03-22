@@ -4,6 +4,8 @@ import pytest
 
 from backend.core.config import Settings
 
+pytestmark = pytest.mark.unit
+
 
 class TestSettingsDefaults:
     """Settings should have sensible defaults without any env vars."""

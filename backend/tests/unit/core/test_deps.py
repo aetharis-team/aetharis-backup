@@ -13,8 +13,8 @@ from backend.core.security import (
     create_access_token,
     generate_api_key,
     hash_api_key,
-    hash_password,
 )
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 SECRET = "test-secret-key-for-unit-tests-ok"
 
@@ -66,7 +66,7 @@ class TestGetCurrentUser:
     async def test_get_current_user_inactive_user(self, test_session: AsyncSession) -> None:
         user = User(
             email="inactive@example.com",
-            hashed_password=hash_password("password123"),
+            hashed_password=HASHED_TEST_PASSWORD,
             is_active=False,
         )
         test_session.add(user)
@@ -79,7 +79,7 @@ class TestGetCurrentUser:
     async def test_get_current_user_api_key(self, test_session: AsyncSession) -> None:
         user = User(
             email="apiuser@example.com",
-            hashed_password=hash_password("password123"),
+            hashed_password=HASHED_TEST_PASSWORD,
         )
         test_session.add(user)
         await test_session.commit()

@@ -14,8 +14,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from backend.core.config import get_settings
 from backend.core.models import User, UserRole
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
-from backend.core.security import create_access_token, hash_password
+from backend.core.security import create_access_token
 from backend.shared.cache import RedisCache
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -24,7 +25,7 @@ MODULE_PREFIX = "/api/v1/admin"
 
 
 @pytest.fixture
-def admin_pipeline_app(test_engine: AsyncEngine) -> FastAPI:
+def admin_pipeline_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
     from backend.api.v1.admin import router as admin_router
     from backend.core.deps import get_cache, get_db
     from backend.core.exceptions import install_exception_handlers
@@ -61,7 +62,7 @@ async def pipeline_client(admin_pipeline_app: FastAPI) -> AsyncGenerator[AsyncCl
 async def admin_user_pipe(test_session: AsyncSession) -> User:
     user = User(
         email="pipeadmin@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.ADMIN,
     )
     test_session.add(user)
@@ -74,7 +75,7 @@ async def admin_user_pipe(test_session: AsyncSession) -> User:
 async def regular_user_pipe(test_session: AsyncSession) -> User:
     user = User(
         email="pipeuser@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.USER,
     )
     test_session.add(user)

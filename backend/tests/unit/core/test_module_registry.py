@@ -6,6 +6,8 @@ from fastapi import APIRouter, FastAPI
 from backend.core.base_module import BaseModule, ModuleManifest, ModuleTier
 from backend.core.module_registry import ModuleRegistry
 
+pytestmark = pytest.mark.unit
+
 
 def _make_module(name: str, tier: ModuleTier = ModuleTier.FREE) -> BaseModule:
     """Helper to create a concrete test module."""

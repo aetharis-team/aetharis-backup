@@ -7,6 +7,10 @@ and rule_types must be importable independently of both.
 import importlib
 import sys
 
+import pytest
+
+pytestmark = pytest.mark.unit
+
 
 class TestDecoupling:
     """Validate that the import cycle between rule_evaluator and rules_service is broken."""

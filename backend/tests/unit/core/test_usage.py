@@ -8,6 +8,8 @@ import pytest
 
 from backend.core.usage import UsageTracker
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 def mock_redis() -> AsyncMock:

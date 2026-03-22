@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+
 from backend.shared.data_sources.celestrak import Satellite
 from backend.shared.data_sources.satellite_fetcher import (
     _SPACETRACK_FALLBACK,
@@ -14,6 +16,8 @@ from backend.shared.data_sources.satellite_fetcher import (
     spaceobject_to_satellite,
 )
 from backend.shared.data_sources.spacetrack import SpaceObject
+
+pytestmark = pytest.mark.unit
 
 _ISS_OMM: dict[str, Any] = {
     "OBJECT_NAME": "ISS (ZARYA)",

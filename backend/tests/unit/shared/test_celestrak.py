@@ -30,6 +30,8 @@ from backend.shared.data_sources.celestrak import (
     satellites_to_dataframe,
 )
 
+pytestmark = pytest.mark.unit
+
 # OMM fields matching ISS orbital parameters
 _ISS_OMM: dict[str, Any] = {
     "OBJECT_NAME": "ISS (ZARYA)",

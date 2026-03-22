@@ -17,6 +17,8 @@ from backend.core.security import (
     verify_password,
 )
 
+pytestmark = pytest.mark.unit
+
 SECRET = "test-secret-key-for-unit-tests-ok"
 
 

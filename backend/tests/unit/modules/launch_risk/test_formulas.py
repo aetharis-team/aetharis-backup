@@ -4,7 +4,11 @@ Migrated from FORMULAS (dead code, module-local) to SEED_FORMULAS
 (shared/formula_seed.py), the single source of truth for production.
 """
 
+import pytest
+
 from backend.shared.formula_seed import SEED_FORMULAS
+
+pytestmark = pytest.mark.unit
 
 LR_FORMULAS = [f for f in SEED_FORMULAS if f.get("module") == "launch_risk"]
 

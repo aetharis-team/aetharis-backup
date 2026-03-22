@@ -13,15 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
 from backend.core.models import User, UserRole
-from backend.core.security import create_access_token, hash_password
+from backend.core.security import create_access_token
 from backend.shared.cache import RedisCache
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
 
 @pytest.fixture
-def lr_app(test_engine: AsyncEngine) -> FastAPI:
+def lr_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
     """App with LaunchRiskModule registered and deps overridden."""
     from backend.core.deps import get_cache, get_db
     from backend.core.exceptions import install_exception_handlers
@@ -70,7 +71,7 @@ async def premium_user(test_session: AsyncSession) -> User:
     """Create a PREMIUM user in the DB."""
     user = User(
         email="premium@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.PREMIUM,
     )
     test_session.add(user)
@@ -91,7 +92,7 @@ async def admin_user(test_session: AsyncSession) -> User:
     """Create an ADMIN user in the DB."""
     user = User(
         email="admin@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.ADMIN,
     )
     test_session.add(user)

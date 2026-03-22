@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.shared.formula_provider import FormulaProvider
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 # ---------------------------------------------------------------------------
 # TestSeedFallback
@@ -299,12 +300,11 @@ class TestUserOverrideFallback:
     async def test_user_override_wins(self, test_session: AsyncSession) -> None:
         """User override takes precedence over DB global."""
         from backend.core.models import User, UserRole
-        from backend.core.security import hash_password
         from backend.shared.formula_seed import seed_formulas
 
         await seed_formulas(test_session)
 
-        user = User(email="ov@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        user = User(email="ov@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER)
         test_session.add(user)
         await test_session.flush()
 
@@ -325,10 +325,9 @@ class TestUserOverrideFallback:
     async def test_db_global_fallback(self, test_session: AsyncSession) -> None:
         """Without user override, falls back to DB global."""
         from backend.core.models import User, UserRole
-        from backend.core.security import hash_password
         from backend.shared.formula_models import Formula
 
-        user = User(email="gl@test.com", hashed_password=hash_password("p"), role=UserRole.USER)
+        user = User(email="gl@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER)
         test_session.add(user)
 
         # Insert formula with custom global values
@@ -375,13 +374,12 @@ class TestUserOverrideFallback:
     async def test_partial_override(self, test_session: AsyncSession) -> None:
         """User overrides one param, other params fall back to global."""
         from backend.core.models import User, UserRole
-        from backend.core.security import hash_password
         from backend.shared.formula_seed import seed_formulas
 
         await seed_formulas(test_session)
 
         user = User(
-            email="partial@test.com", hashed_password=hash_password("p"), role=UserRole.USER
+            email="partial@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER
         )
         test_session.add(user)
         await test_session.flush()

@@ -1,11 +1,15 @@
 """Tests for backend.shared.llm.prompts -- system prompt templates."""
 
+import pytest
+
 from backend.shared.llm.prompts import (
     SYSTEM_PROMPT_ADQL,
     SYSTEM_PROMPT_ANOMALY,
     SYSTEM_PROMPT_INTENT,
     SYSTEM_PROMPT_SYNTHESIS,
 )
+
+pytestmark = pytest.mark.unit
 
 
 class TestPromptTemplates:

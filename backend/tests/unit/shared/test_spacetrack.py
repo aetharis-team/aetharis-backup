@@ -15,6 +15,8 @@ from backend.shared.data_sources.spacetrack import (
     objects_to_dataframe,
 )
 
+pytestmark = pytest.mark.unit
+
 # OMM fields for ISS
 _ISS_OMM: dict[str, Any] = {
     "OBJECT_NAME": "ISS (ZARYA)",

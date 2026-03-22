@@ -1,8 +1,11 @@
 """Tests for backend.core.quotas -- TDD: written before implementation."""
 
 import jwt
+import pytest
 
 from backend.core.security import create_access_token, decode_token
+
+pytestmark = pytest.mark.unit
 
 SECRET = "test-secret-key-for-unit-tests-ok"
 

@@ -1,6 +1,7 @@
 """Tests for AnomalyService -- anomaly detection with corrected Gaia formulas."""
 
 import pandas as pd
+import pytest
 
 from backend.shared.anomaly_service import (
     Anomaly,
@@ -10,6 +11,8 @@ from backend.shared.anomaly_service import (
     get_severity,
     safe_source_id,
 )
+
+pytestmark = pytest.mark.unit
 
 # -- Helpers -----------------------------------------------------------------
 

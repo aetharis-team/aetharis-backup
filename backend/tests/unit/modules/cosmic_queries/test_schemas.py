@@ -25,6 +25,8 @@ from backend.modules.cosmic_queries.schemas import (
     SavedQueryUpdate,
 )
 
+pytestmark = pytest.mark.unit
+
 
 class TestQueryParams:
     def test_valid_defaults(self):

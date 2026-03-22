@@ -11,6 +11,8 @@ from backend.modules.cosmic_queries.sed_calculator import (
     compute_sed,
 )
 
+pytestmark = pytest.mark.unit
+
 
 class TestComputeSED:
     """Tests for compute_sed pure function."""

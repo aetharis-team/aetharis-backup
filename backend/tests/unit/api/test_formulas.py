@@ -10,8 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
 from backend.core.models import User, UserRole
-from backend.core.security import create_access_token, hash_password
+from backend.core.security import create_access_token
 from backend.shared.formula_repository import FormulaRepository
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture
-def formulas_app(test_engine: AsyncEngine) -> FastAPI:
+def formulas_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
     """App with formulas router + auth."""
     from backend.core.deps import get_db
     from backend.main import create_app
@@ -56,7 +57,7 @@ async def formulas_client(formulas_app: FastAPI) -> AsyncGenerator[AsyncClient, 
 async def admin_user(test_session: AsyncSession) -> User:
     user = User(
         email="admin@test.com",
-        hashed_password=hash_password("admin123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.ADMIN,
     )
     test_session.add(user)
@@ -76,7 +77,7 @@ def admin_headers(admin_user: User) -> dict[str, str]:
 async def regular_user(test_session: AsyncSession) -> User:
     user = User(
         email="user@test.com",
-        hashed_password=hash_password("user123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.USER,
     )
     test_session.add(user)

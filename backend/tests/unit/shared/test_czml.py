@@ -6,6 +6,8 @@ import pytest
 
 from backend.shared.orbital.czml import generate_czml, get_satellite_color
 
+pytestmark = pytest.mark.unit
+
 # -- get_satellite_color -------------------------------------------------------
 
 

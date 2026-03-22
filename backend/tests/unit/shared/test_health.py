@@ -16,6 +16,8 @@ from backend.shared.data_sources.health import (
     HealthStatus,
 )
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 async def fake_redis():

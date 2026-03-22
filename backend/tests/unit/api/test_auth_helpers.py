@@ -7,6 +7,8 @@ import pytest
 from backend.api.v1.auth_helpers import build_dummy_user, validate_refresh_payload
 from backend.core.exceptions import AuthenticationError
 
+pytestmark = pytest.mark.unit
+
 
 class TestBuildDummyUser:
     """build_dummy_user: anti-enumeration dummy user factory."""

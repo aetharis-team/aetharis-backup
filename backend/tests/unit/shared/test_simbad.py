@@ -12,6 +12,8 @@ from backend.shared.cache import RedisCache
 from backend.shared.external_catalogs.base import CatalogError, ExternalMatch
 from backend.shared.external_catalogs.simbad import CACHE_SOURCE, SimbadCatalogSource
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 async def fake_redis():

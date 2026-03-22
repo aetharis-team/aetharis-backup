@@ -14,6 +14,8 @@ from backend.shared.formula_engine import (
     FormulaEvaluationError,
 )
 
+pytestmark = pytest.mark.unit
+
 # ---------------------------------------------------------------------------
 # FormulaDefinition (deplace depuis cosmic_queries/formulas.py)
 # ---------------------------------------------------------------------------

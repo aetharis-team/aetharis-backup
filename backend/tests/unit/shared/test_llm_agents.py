@@ -15,6 +15,8 @@ from backend.shared.llm.agents import (
 )
 from backend.shared.llm.client import LLMClient
 
+pytestmark = pytest.mark.unit
+
 
 def _make_llm(*, available: bool = True, response: str | None = "ok") -> LLMClient:
     """Create a mock LLMClient backed by lmstudio SDK mocks."""

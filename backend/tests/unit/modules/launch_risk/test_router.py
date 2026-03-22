@@ -5,12 +5,16 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+
 from backend.core.base_module import ModuleTier
 from backend.modules.launch_risk.orbital_data import OrbitalDataService
 from backend.modules.launch_risk.service import RiskService
 
 if TYPE_CHECKING:
     from httpx import AsyncClient
+
+pytestmark = pytest.mark.unit
 
 MODULE_PREFIX = "/api/v1/modules/launch-risk"
 

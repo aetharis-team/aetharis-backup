@@ -11,6 +11,8 @@ from backend.shared.cache import RedisCache
 from backend.shared.external_catalogs.base import ExternalMatch
 from backend.shared.external_catalogs.vsx import VSXCatalogSource
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 async def fake_redis():

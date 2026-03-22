@@ -13,6 +13,8 @@ import pytest
 
 from backend.core.api_key_repository import ApiKeyRepository
 
+pytestmark = pytest.mark.unit
+
 
 def _make_api_key_row(
     *,

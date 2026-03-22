@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import pytest
+
 from backend.shared.external_catalogs.base import ExternalCatalogSource, ExternalMatch
 from backend.shared.external_catalogs.matcher import CatalogMatcher, CrossMatchResult
+
+pytestmark = pytest.mark.unit
 
 # -- Helpers ------------------------------------------------------------------
 

@@ -15,13 +15,14 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
 from backend.core.models import User, UserRole
-from backend.core.security import create_access_token, hash_password
+from backend.core.security import create_access_token
 from backend.modules.discovery_engine.models import DiscoveryRule
 from backend.shared.cache import RedisCache
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 
 @pytest.fixture
-def de_app(test_engine: AsyncEngine) -> FastAPI:
+def de_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
     """App with DiscoveryEngineModule registered and deps overridden."""
     from backend.core.deps import get_cache, get_db
     from backend.core.exceptions import install_exception_handlers
@@ -70,7 +71,7 @@ async def de_admin_user(test_session: AsyncSession) -> User:
     """Create an ADMIN user in the DB."""
     user = User(
         email="de_admin@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.ADMIN,
     )
     test_session.add(user)

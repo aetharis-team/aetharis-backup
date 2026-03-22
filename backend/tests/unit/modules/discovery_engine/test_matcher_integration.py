@@ -2,12 +2,16 @@
 
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from backend.modules.discovery_engine.matcher_integration import (
     DiscoveryMatcher,
     ExternalMatchResult,
 )
 from backend.shared.external_catalogs.base import ExternalMatch
 from backend.shared.external_catalogs.matcher import CrossMatchResult
+
+pytestmark = pytest.mark.unit
 
 
 def _make_poi(source_id="s1", ra=180.0, dec=45.0):

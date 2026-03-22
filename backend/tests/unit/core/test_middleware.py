@@ -18,6 +18,8 @@ from backend.core.middleware import (
 )
 from backend.core.security import create_access_token
 
+pytestmark = pytest.mark.unit
+
 SECRET = "test-secret-key-for-unit-tests-ok"
 
 

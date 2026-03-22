@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.shared.formula_models import Formula
 from backend.shared.formula_repository import FormulaRepository
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -324,10 +325,9 @@ class TestUpsert:
 @pytest.fixture
 async def test_user(test_session: AsyncSession) -> User:
     from backend.core.models import User, UserRole
-    from backend.core.security import hash_password
 
     user = User(
-        email="formula_user@test.com", hashed_password=hash_password("p"), role=UserRole.USER
+        email="formula_user@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER
     )
     test_session.add(user)
     await test_session.flush()
@@ -337,10 +337,9 @@ async def test_user(test_session: AsyncSession) -> User:
 @pytest.fixture
 async def test_user_2(test_session: AsyncSession) -> User:
     from backend.core.models import User, UserRole
-    from backend.core.security import hash_password
 
     user = User(
-        email="formula_user2@test.com", hashed_password=hash_password("p"), role=UserRole.USER
+        email="formula_user2@test.com", hashed_password=HASHED_TEST_PASSWORD, role=UserRole.USER
     )
     test_session.add(user)
     await test_session.flush()

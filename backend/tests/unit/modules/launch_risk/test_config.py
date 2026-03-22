@@ -1,5 +1,7 @@
 """Tests for launch_risk config -- launch sites and target orbits."""
 
+import pytest
+
 from backend.modules.launch_risk.config import (
     LAUNCH_SITES,
     TARGET_ORBITS,
@@ -7,6 +9,8 @@ from backend.modules.launch_risk.config import (
     get_site_details,
     resolve_orbit_details,
 )
+
+pytestmark = pytest.mark.unit
 
 
 class TestLaunchSites:

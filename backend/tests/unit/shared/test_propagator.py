@@ -20,6 +20,8 @@ from backend.shared.orbital.propagator import (
     teme_to_geodetic_batch,
 )
 
+pytestmark = pytest.mark.unit
+
 # ISS OMM fields for testing
 ISS_OMM: dict[str, Any] = {
     "OBJECT_NAME": "ISS (ZARYA)",

@@ -2,7 +2,10 @@
 
 from pathlib import Path
 
+import pytest
 from alembic.config import Config
+
+pytestmark = pytest.mark.unit
 
 
 class TestAlembicConfig:

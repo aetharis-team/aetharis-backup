@@ -20,7 +20,7 @@ from backend.shared.cache import RedisCache
 
 
 @pytest.fixture
-def session_factory(test_engine: AsyncEngine):
+def session_factory(test_engine: AsyncEngine, _truncate_tables: None):
     return async_sessionmaker(test_engine, expire_on_commit=False)
 
 

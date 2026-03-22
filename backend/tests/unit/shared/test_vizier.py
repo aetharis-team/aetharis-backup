@@ -22,6 +22,8 @@ from backend.shared.data_sources.vizier_catalogs import (
     get_available_catalogs,
 )
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 async def fake_redis():

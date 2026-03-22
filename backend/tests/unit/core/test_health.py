@@ -8,6 +8,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+pytestmark = pytest.mark.unit
+
 
 class TestHealthService:
     """HealthService checks DB and Redis connectivity."""

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from backend.shared.orbital.calculations import (
     EARTH_MU,
     EARTH_RADIUS_KM,
@@ -12,6 +14,8 @@ from backend.shared.orbital.calculations import (
     get_orbit_info,
     get_orbital_period,
 )
+
+pytestmark = pytest.mark.unit
 
 # OMM dict equivalents for the old TLE test data
 

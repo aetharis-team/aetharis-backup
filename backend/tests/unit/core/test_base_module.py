@@ -6,6 +6,8 @@ from pydantic import ValidationError
 
 from backend.core.base_module import BaseModule, ModuleManifest, ModuleTier
 
+pytestmark = pytest.mark.unit
+
 
 class TestModuleTier:
     """ModuleTier enum values."""

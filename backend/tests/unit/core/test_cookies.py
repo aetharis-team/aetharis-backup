@@ -1,5 +1,6 @@
 """Tests for backend.core.cookies -- SEC-1 httpOnly refresh cookie."""
 
+import pytest
 from fastapi import FastAPI, Response
 from fastapi.testclient import TestClient
 
@@ -9,6 +10,8 @@ from backend.core.cookies import (
     clear_refresh_cookie,
     set_refresh_cookie,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def _make_app() -> FastAPI:

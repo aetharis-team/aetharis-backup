@@ -21,6 +21,8 @@ from backend.modules.globe_3d.schemas import (
     VisibilityParams,
 )
 
+pytestmark = pytest.mark.unit
+
 # -- SavedViewCreate ----------------------------------------------------------
 
 

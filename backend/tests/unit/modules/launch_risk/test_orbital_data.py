@@ -10,6 +10,8 @@ import pytest
 from backend.core.exceptions import ServiceUnavailableError
 from backend.modules.launch_risk.orbital_data import OrbitalDataService
 
+pytestmark = pytest.mark.unit
+
 _ISS_OMM = {
     "OBJECT_NAME": "ISS (ZARYA)",
     "NORAD_CAT_ID": 25544,

@@ -11,12 +11,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.core.config import get_settings
 from backend.core.gdpr_service import GDPRService
 from backend.core.models import User, UserSettings
-from backend.core.security import create_access_token, hash_password
+from backend.core.security import create_access_token
 from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.discovery_engine.models import DiscoveryRule
 from backend.modules.globe_3d.models import SavedView, TrackedObject
 from backend.modules.launch_risk.models import RiskAssessment
 from backend.shared.formula_models import UserFormulaOverride
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 SECRET = get_settings().secret_key
 
@@ -31,7 +32,7 @@ async def user_with_data(test_session: AsyncSession) -> User:
     """Create a user with data across multiple tables."""
     user = User(
         email="gdpr@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         consented_at=datetime.now(UTC),
     )
     test_session.add(user)

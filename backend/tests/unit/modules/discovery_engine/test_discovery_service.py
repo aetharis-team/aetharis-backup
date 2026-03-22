@@ -13,6 +13,8 @@ from backend.modules.discovery_engine.schemas import BatchPOIItem
 from backend.modules.discovery_engine.service import DiscoveryService
 from backend.shared.data_sources.vizier import SimbadError
 
+pytestmark = pytest.mark.unit
+
 
 def _make_poi_result(source_id: str, rule_id: str, rule_name: str):
     """Create a fake POI result for testing."""

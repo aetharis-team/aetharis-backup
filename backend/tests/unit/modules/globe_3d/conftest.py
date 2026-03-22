@@ -13,15 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
 from backend.core.models import User, UserRole
-from backend.core.security import create_access_token, hash_password
+from backend.core.security import create_access_token
 from backend.shared.cache import RedisCache
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
     from collections.abc import AsyncGenerator
 
 
 @pytest.fixture
-def g3d_app(test_engine: AsyncEngine) -> FastAPI:
+def g3d_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
     """App with Globe3DModule registered and deps overridden."""
     from backend.core.deps import get_cache, get_db
     from backend.core.exceptions import install_exception_handlers
@@ -70,7 +71,7 @@ async def g3d_premium_user(test_session: AsyncSession) -> User:
     """Create a PREMIUM user in the DB."""
     user = User(
         email="g3d_premium@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.PREMIUM,
     )
     test_session.add(user)

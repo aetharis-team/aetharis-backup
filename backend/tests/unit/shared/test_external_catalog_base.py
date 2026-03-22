@@ -10,6 +10,8 @@ from backend.shared.external_catalogs.base import (
     ExternalMatch,
 )
 
+pytestmark = pytest.mark.unit
+
 # -- ExternalMatch dataclass --------------------------------------------------
 
 

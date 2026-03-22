@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from backend.shared.data_sources.celestrak import Satellite
 from backend.shared.data_sources.spacetrack import SpaceObject
 from backend.tests.factories.astronomical import (
@@ -9,6 +11,8 @@ from backend.tests.factories.astronomical import (
     SatelliteFactory,
     SpaceObjectFactory,
 )
+
+pytestmark = pytest.mark.unit
 
 
 class TestSpaceObjectFactory:

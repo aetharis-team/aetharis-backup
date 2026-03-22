@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -12,6 +13,8 @@ from backend.core.deps import get_current_user
 from backend.core.middleware import TierEnforcementMiddleware
 from backend.core.models import User
 from backend.core.security import create_access_token
+
+pytestmark = pytest.mark.unit
 
 SECRET = "test-secret-key-for-unit-tests-ok"
 

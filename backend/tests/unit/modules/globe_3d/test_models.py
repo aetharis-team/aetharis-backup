@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from backend.modules.globe_3d.models import SavedView, TrackedObject
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -97,11 +98,10 @@ class TestSavedViewCRUD:
 
     async def test_same_name_different_users(self, test_session: AsyncSession, test_user: User):
         from backend.core.models import User as UserModel
-        from backend.core.security import hash_password
 
         user2 = UserModel(
             email="other@example.com",
-            hashed_password=hash_password("pass123"),
+            hashed_password=HASHED_TEST_PASSWORD,
         )
         test_session.add(user2)
         await test_session.commit()

@@ -8,7 +8,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
 from backend.core.models import User, UserRole
-from backend.core.security import create_access_token, hash_password
+from backend.core.security import create_access_token
+from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 SECRET = get_settings().secret_key
 
@@ -17,7 +18,7 @@ SECRET = get_settings().secret_key
 async def admin_user(test_session: AsyncSession) -> User:
     user = User(
         email="admin@example.com",
-        hashed_password=hash_password("adminpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         role=UserRole.ADMIN,
         consented_at=datetime.now(UTC),
     )
@@ -31,7 +32,7 @@ async def admin_user(test_session: AsyncSession) -> User:
 async def pending_deletion_user(test_session: AsyncSession) -> User:
     user = User(
         email="pending@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         consented_at=datetime.now(UTC),
         is_active=False,
         deletion_requested_at=datetime.now(UTC) - timedelta(hours=72),
@@ -46,7 +47,7 @@ async def pending_deletion_user(test_session: AsyncSession) -> User:
 async def recent_deletion_user(test_session: AsyncSession) -> User:
     user = User(
         email="recent@example.com",
-        hashed_password=hash_password("testpass123"),
+        hashed_password=HASHED_TEST_PASSWORD,
         consented_at=datetime.now(UTC),
         is_active=False,
         deletion_requested_at=datetime.now(UTC) - timedelta(hours=24),

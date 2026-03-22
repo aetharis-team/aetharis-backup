@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import logging
 
+import pytest
+
 from backend.core.correlation import (
     CorrelationIdFilter,
     correlation_id_var,
     get_correlation_id,
 )
+
+pytestmark = pytest.mark.unit
 
 
 class TestCorrelationIdVar:
