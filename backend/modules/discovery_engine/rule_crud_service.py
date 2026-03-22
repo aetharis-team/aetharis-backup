@@ -43,6 +43,8 @@ class RuleCRUDService:
     async def toggle_rule(self, rule_id: uuid.UUID, user: User) -> dict[str, Any]:
         """Toggle a rule's enabled state with authorization check."""
         rule = await self._get_rule_or_404(rule_id)
+        if rule.is_preset:
+            raise ForbiddenError("Preset rules cannot be toggled")
         self._check_ownership(rule, user)
         new_state = await self._repo.toggle_rule(rule_id)
         return {"enabled": new_state}

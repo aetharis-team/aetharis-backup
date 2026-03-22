@@ -538,25 +538,24 @@ class TestRegressionF178PresetToggle:
     async def test_regression_f178_toggle_preset_forbidden_for_non_admin(
         self, de_client: AsyncClient, de_auth_headers, de_admin_headers
     ):
-        """Non-admin user must get 404 when toggling a preset rule."""
+        """Non-admin user must get 403 when toggling a preset rule (is_preset check first)."""
         preset = await self._create_preset_rule(de_client, de_admin_headers)
         resp = await de_client.post(
             f"{MODULE_PREFIX}/rules/{preset['id']}/toggle",
             headers=de_auth_headers,
         )
-        assert resp.status_code == 404
+        assert resp.status_code == 403
 
-    async def test_regression_f178_toggle_preset_allowed_for_admin(
+    async def test_regression_f178_toggle_preset_forbidden_for_admin(
         self, de_client: AsyncClient, de_admin_headers
     ):
-        """Admin user must be able to toggle a preset rule."""
+        """Admin user must NOT be able to toggle a preset rule (consistent with PUT/DELETE)."""
         preset = await self._create_preset_rule(de_client, de_admin_headers)
         resp = await de_client.post(
             f"{MODULE_PREFIX}/rules/{preset['id']}/toggle",
             headers=de_admin_headers,
         )
-        assert resp.status_code == 200
-        assert "enabled" in resp.json()
+        assert resp.status_code == 403
 
 
 # -- Regression: F-179 (LLM exception info leak) ----------------------------

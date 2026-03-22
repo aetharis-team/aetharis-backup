@@ -63,27 +63,25 @@ class TestToggleRule:
 
     @pytest.mark.asyncio
     async def test_regression_F379_toggle_preset_as_non_admin(self):
-        """Preset rule (user_id=None) + non-admin user -> NotFoundError."""
+        """Preset rule (user_id=None) + non-admin user -> ForbiddenError (is_preset check first)."""
         svc, repo = _build_service()
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user(role="user")
 
-        with pytest.raises(NotFoundError):
+        with pytest.raises(ForbiddenError):
             await svc.toggle_rule(uuid.uuid4(), user)
 
     @pytest.mark.asyncio
     async def test_regression_F379_toggle_preset_as_admin(self):
-        """Preset rule + admin user -> allowed."""
+        """Preset rule + admin user -> ForbiddenError (consistent with PUT/DELETE)."""
         svc, repo = _build_service()
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
-        repo.toggle_rule = AsyncMock(return_value=False)
         user = _make_user(role="admin")
 
-        result = await svc.toggle_rule(uuid.uuid4(), user)
-
-        assert result == {"enabled": False}
+        with pytest.raises(ForbiddenError):
+            await svc.toggle_rule(uuid.uuid4(), user)
 
     @pytest.mark.asyncio
     async def test_regression_F379_toggle_other_user_rule(self):
