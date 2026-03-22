@@ -107,6 +107,7 @@ async def _startup_scheduler(settings: Any, session_maker: Any, app: FastAPI) ->
     )
     scheduler.start()
     app.state.scheduler = scheduler
+    app.state.scheduler_redis = r
 
 
 @asynccontextmanager
@@ -138,6 +139,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         await app.state.lms_client.aclose()
     if hasattr(app.state, "scheduler"):
         app.state.scheduler.stop()
+    if hasattr(app.state, "scheduler_redis"):
+        await app.state.scheduler_redis.aclose()
     if hasattr(app.state, "usage_redis"):
         with contextlib.suppress(TypeError):
             await app.state.usage_redis.aclose()
