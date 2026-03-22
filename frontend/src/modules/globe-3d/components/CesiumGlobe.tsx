@@ -115,7 +115,8 @@ export default function CesiumGlobe({
           onEntitySelect(null);
           return;
         }
-        const parsed = parseInt(entity.id, 10);
+        const idStr = entity.id.replace(/^sat_/, "");
+        const parsed = parseInt(idStr, 10);
         onEntitySelect(isNaN(parsed) ? null : parsed);
       };
       viewer.selectedEntityChanged.addEventListener(handleEntitySelect as never);
