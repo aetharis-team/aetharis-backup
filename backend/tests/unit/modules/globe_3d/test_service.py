@@ -276,6 +276,147 @@ class TestGenerateCZML:
         assert result[0]["trajectory"] == [0.0, 20.0, 10.0, 408000.0]
 
 
+class TestTryServeFromCache:
+    """_try_serve_from_cache returns pre-computed CZML or None."""
+
+    async def test_returns_cached_response_for_category_only(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        precomputed = [{"id": "document"}, {"id": "sat_25544"}]
+        await cache.set(
+            "czml_precomputed", "stations", {"czml": precomputed, "object_count": 2}, ttl=3600
+        )
+
+        result = await svc._try_serve_from_cache(
+            category="stations",
+            norad_ids=None,
+            object_type=None,
+            altitude_min=None,
+            altitude_max=None,
+            max_objects=500,
+        )
+
+        assert result is not None
+        assert result.object_count == 2
+        assert result.czml == precomputed
+
+    async def test_returns_none_when_norad_ids_present(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+
+        result = await svc._try_serve_from_cache(
+            category="stations",
+            norad_ids=[25544],
+            object_type=None,
+            altitude_min=None,
+            altitude_max=None,
+            max_objects=500,
+        )
+
+        assert result is None
+
+    async def test_returns_none_when_filters_present(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+
+        result = await svc._try_serve_from_cache(
+            category="stations",
+            norad_ids=None,
+            object_type="PAYLOAD",
+            altitude_min=None,
+            altitude_max=None,
+            max_objects=500,
+        )
+
+        assert result is None
+
+    async def test_returns_none_when_cache_miss(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+
+        result = await svc._try_serve_from_cache(
+            category="unknown",
+            norad_ids=None,
+            object_type=None,
+            altitude_min=None,
+            altitude_max=None,
+            max_objects=500,
+        )
+
+        assert result is None
+
+    async def test_returns_none_when_count_exceeds_max_objects(
+        self, test_session: AsyncSession, cache: RedisCache
+    ):
+        svc = Globe3DService(db=test_session, cache=cache)
+        await cache.set(
+            "czml_precomputed",
+            "stations",
+            {"czml": [{"id": "doc"}], "object_count": 1000},
+            ttl=3600,
+        )
+
+        result = await svc._try_serve_from_cache(
+            category="stations",
+            norad_ids=None,
+            object_type=None,
+            altitude_min=None,
+            altitude_max=None,
+            max_objects=500,
+        )
+
+        assert result is None
+
+
+class TestApplyFilters:
+    """_apply_filters chains object_type, altitude, and max_objects filters."""
+
+    def test_filters_by_object_type(self):
+        sats = [_make_satellite(1, "SAT-1"), _make_satellite(2, "SAT-2")]
+        sats[0].object_type = "PAYLOAD"
+        sats[1].object_type = "DEBRIS"
+
+        result = Globe3DService._apply_filters(
+            sats, object_type="DEBRIS", altitude_min=None, altitude_max=None, max_objects=500
+        )
+
+        assert len(result) == 1
+        assert result[0].norad_id == 2
+
+    def test_caps_at_max_objects(self):
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(10)]
+
+        result = Globe3DService._apply_filters(
+            sats, object_type=None, altitude_min=None, altitude_max=None, max_objects=3
+        )
+
+        assert len(result) == 3
+
+    def test_no_filters_returns_all(self):
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(5)]
+
+        result = Globe3DService._apply_filters(
+            sats, object_type=None, altitude_min=None, altitude_max=None, max_objects=500
+        )
+
+        assert len(result) == 5
+
+    def test_combined_type_and_max(self):
+        sats = [_make_satellite(i, f"SAT-{i}") for i in range(10)]
+        for s in sats:
+            s.object_type = "PAYLOAD"
+
+        result = Globe3DService._apply_filters(
+            sats, object_type="PAYLOAD", altitude_min=None, altitude_max=None, max_objects=3
+        )
+
+        assert len(result) == 3
+
+
 class TestFetchSatellitesFromDB:
     """#308: _fetch_satellites reads from local PostgreSQL catalog."""
 
