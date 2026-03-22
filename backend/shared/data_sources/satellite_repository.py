@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 from sqlalchemy import func, literal, or_, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -12,6 +12,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from backend.shared.data_sources.models import SatelliteCatalog
 
 if TYPE_CHECKING:
+    from sqlalchemy.engine import CursorResult
     from sqlalchemy.ext.asyncio import AsyncSession
 
 _UPSERT_CHUNK_SIZE = 1000
@@ -70,7 +71,7 @@ class SatelliteRepository:
                     stmt.excluded.epoch > SatelliteCatalog.epoch,
                 ),
             )
-            result = await self._db.execute(stmt)
+            result = cast("CursorResult[Any]", await self._db.execute(stmt))
             total += result.rowcount
 
         return total
