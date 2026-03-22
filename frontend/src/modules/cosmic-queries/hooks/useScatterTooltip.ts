@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTooltip } from "@visx/tooltip";
 
-export interface ScatterTooltipData {
+interface ScatterTooltipData {
   source_id?: string;
   x: number;
   y: number;

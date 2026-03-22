@@ -2,17 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button } from "@/shared/components";
 import { useAllFormulas } from "@/features/formulas/hooks";
-import type { FormulaResponse } from "@/api/types";
-
-function groupByModule(formulas: FormulaResponse[]): Record<string, FormulaResponse[]> {
-  const groups: Record<string, FormulaResponse[]> = {};
-  for (const f of formulas) {
-    const list = groups[f.module] ?? [];
-    list.push(f);
-    groups[f.module] = list;
-  }
-  return groups;
-}
+import { groupByModule } from "@/features/formulas/utils";
+import ModuleSectionHeading from "@/features/formulas/components/ModuleSectionHeading";
 
 export default function FormulasTab() {
   const { t } = useTranslation("admin");
@@ -45,9 +36,9 @@ export default function FormulasTab() {
 
       {moduleNames.map((module) => (
         <div key={module}>
-          <h3 className="mb-2 font-display text-sm font-semibold text-stellar uppercase tracking-wider">
-            {module.replace(/_/g, " ")}
-          </h3>
+          <div className="mb-2">
+            <ModuleSectionHeading name={module} />
+          </div>
           <div className="space-y-2">
             {grouped[module]!.map((f) => (
               <div

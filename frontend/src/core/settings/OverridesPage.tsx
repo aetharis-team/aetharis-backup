@@ -6,10 +6,11 @@ import {
   Button,
   Card,
   Badge,
-  LoadingSpinner,
+  CenteredSpinner,
   FormulaDisplay,
 } from "@/shared/components";
 import { ParameterSlider } from "@/features/formulas/components/ParameterSlider";
+import ModuleSectionHeading from "@/features/formulas/components/ModuleSectionHeading";
 import {
   useUserOverrides,
   useModuleFormulas,
@@ -27,11 +28,7 @@ export default function OverridesPage() {
   const { data: overrides, isLoading, error } = useUserOverrides();
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-8">
-        <LoadingSpinner size="md" />
-      </div>
-    );
+    return <CenteredSpinner />;
   }
 
   if (error) {
@@ -79,9 +76,7 @@ export default function OverridesPage() {
       ) : (
         Object.entries(grouped).map(([moduleName, moduleOverrides]) => (
           <div key={moduleName} className="space-y-3">
-            <h3 className="font-display text-sm font-semibold uppercase tracking-wider text-stellar">
-              {moduleName.replace(/_/g, " ")}
-            </h3>
+            <ModuleSectionHeading name={moduleName} />
             <div className="space-y-2">
               <AnimatePresence>
                 {moduleOverrides.map((override) => (

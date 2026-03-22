@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-export interface ScatterZoomConfig {
+interface ScatterZoomConfig {
   width: number;
   height: number;
   scaleXMin?: number;

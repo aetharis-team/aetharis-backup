@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Badge, Card, LoadingSpinner } from "@/shared/components";
+import { Badge, Card, CenteredSpinner, LoadingSpinner } from "@/shared/components";
 import { useAllFormulas, useFormulaVersions } from "@/features/formulas/hooks";
-import type { FormulaResponse, FormulaVersionResponse } from "@/api/types";
+import FormulaSelector from "@/features/formulas/components/FormulaSelector";
+import type { FormulaVersionResponse } from "@/api/types";
 
 export default function VersionsTab() {
   const { t } = useTranslation("modules");
@@ -13,38 +14,23 @@ export default function VersionsTab() {
     useFormulaVersions(selectedKey, selectedKey !== "");
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-8">
-        <LoadingSpinner size="md" />
-      </div>
-    );
+    return <CenteredSpinner />;
   }
 
   return (
     <div className="space-y-4">
       {/* Formula selector */}
-      <Card>
-        <label className="text-xs font-semibold uppercase tracking-wider text-frost">
-          {t("formulas.versions.selectFormula", "Select formula")}
-        </label>
-        <select
-          value={selectedKey}
-          onChange={(e) => setSelectedKey(e.target.value)}
-          className="mt-2 w-full rounded border border-graphite bg-void px-3 py-2 text-sm text-text-primary outline-none focus:border-stellar"
-        >
-          <option value="">
-            {t(
-              "formulas.versions.allFormulas",
-              "-- Choose a formula to view history --",
-            )}
-          </option>
-          {formulas?.map((f: FormulaResponse) => (
-            <option key={f.key} value={f.key}>
-              {f.name ?? f.key} (v{f.version})
-            </option>
-          ))}
-        </select>
-      </Card>
+      <FormulaSelector
+        formulas={formulas ?? []}
+        value={selectedKey}
+        onChange={setSelectedKey}
+        label={t("formulas.versions.selectFormula", "Select formula")}
+        placeholder={t(
+          "formulas.versions.allFormulas",
+          "-- Choose a formula to view history --",
+        )}
+        showVersion
+      />
 
       {/* Version timeline */}
       {selectedKey && (

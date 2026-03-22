@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { LoadingSpinner } from "@/shared/components";
+import { CenteredSpinner } from "@/shared/components";
 import { useStats } from "../hooks";
 import type { StatsResponse } from "@/api/types";
 
@@ -15,11 +15,7 @@ export default function StatsTab() {
   const { data, isLoading } = useStats();
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-8">
-        <LoadingSpinner size="md" />
-      </div>
-    );
+    return <CenteredSpinner />;
   }
 
   if (!data) {

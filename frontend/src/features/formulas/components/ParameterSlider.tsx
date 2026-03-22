@@ -71,5 +71,3 @@ export function ParameterSlider({
     </div>
   );
 }
-
-export default ParameterSlider;

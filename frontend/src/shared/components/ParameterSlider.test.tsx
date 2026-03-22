@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import ParameterSlider from "./ParameterSlider";
+import { ParameterSlider } from "@/features/formulas/components/ParameterSlider";
 
 describe("ParameterSlider", () => {
   const defaultProps = {

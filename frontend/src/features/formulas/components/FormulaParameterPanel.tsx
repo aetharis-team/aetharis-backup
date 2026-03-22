@@ -8,7 +8,7 @@ import {
 } from "../hooks";
 import type { ParameterSpec } from "../types";
 import FormulaDisplay from "./FormulaDisplay";
-import ParameterSlider from "./ParameterSlider";
+import { ParameterSlider } from "./ParameterSlider";
 
 interface FormulaData {
   key: string;

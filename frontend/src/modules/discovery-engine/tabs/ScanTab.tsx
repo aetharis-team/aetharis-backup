@@ -1,16 +1,11 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import { Card, LoadingSpinner } from "@/shared/components";
+import { Card, CenteredSpinner } from "@/shared/components";
 import { useScan } from "../hooks";
+import { scoreColor } from "../utils";
 import type { ScanRequest, ScanResponse } from "@/api/types";
 import ScanForm from "../components/ScanForm";
 import StatusBadge from "../components/StatusBadge";
-
-function scoreColor(score: number): string {
-  if (score > 70) return "#f85149";
-  if (score > 40) return "#d29922";
-  return "#3fb950";
-}
 
 export default function ScanTab() {
   const { t } = useTranslation("modules");
@@ -29,11 +24,7 @@ export default function ScanTab() {
     <div className="space-y-6">
       <ScanForm onScan={handleScan} isLoading={scanMutation.isPending} />
 
-      {scanMutation.isPending && (
-        <div className="flex justify-center py-8">
-          <LoadingSpinner size="md" />
-        </div>
-      )}
+      {scanMutation.isPending && <CenteredSpinner />}
 
       {scanMutation.isError && (
         <p className="text-sm text-flare" role="alert">

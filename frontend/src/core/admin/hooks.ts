@@ -8,7 +8,6 @@ import {
   triggerPipeline,
   fetchSourceHealth,
   fetchCacheStats,
-  clearCache,
   fetchGdprPendingDeletions,
   purgeUser,
 } from "./api";
@@ -77,16 +76,6 @@ export function useCacheStats() {
   return useQuery({
     queryKey: adminKeys.cacheStats(),
     queryFn: fetchCacheStats,
-  });
-}
-
-export function useClearCache() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (source: string) => clearCache(source),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: adminKeys.cacheStats() });
-    },
   });
 }
 

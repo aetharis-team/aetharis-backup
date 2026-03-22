@@ -82,5 +82,5 @@ function customRender(ui: ReactElement, options?: Omit<RenderOptions, "wrapper">
 }
 
 export { customRender as render, testI18n };
-export { screen, waitFor, within } from "@testing-library/react";
+export { screen } from "@testing-library/react";
 export { default as userEvent } from "@testing-library/user-event";
