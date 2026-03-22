@@ -51,9 +51,11 @@ class OrbitalDataService:
             if e != 0:
                 return None
             return teme_to_geodetic(r, dt)
-        except Exception:
+        except Exception as exc:
             logger.warning(
-                "SGP4 propagation failed for NORAD %s", omm_fields.get("NORAD_CAT_ID", "?")
+                "SGP4 propagation failed for NORAD %s: %s",
+                omm_fields.get("NORAD_CAT_ID", "?"),
+                exc,
             )
             return None
 
