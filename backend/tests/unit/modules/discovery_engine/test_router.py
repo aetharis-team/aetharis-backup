@@ -535,16 +535,16 @@ class TestRegressionF178PresetToggle:
         assert len(preset_rules) > 0, "No preset rule was created by scan"
         return preset_rules[0]
 
-    async def test_regression_f178_toggle_preset_forbidden_for_non_admin(
+    async def test_regression_f178_toggle_preset_hidden_for_non_admin(
         self, de_client: AsyncClient, de_auth_headers, de_admin_headers
     ):
-        """Non-admin user must get 403 when toggling a preset rule (is_preset check first)."""
+        """Non-admin user must get 404 when toggling a preset rule (ownership check hides existence)."""
         preset = await self._create_preset_rule(de_client, de_admin_headers)
         resp = await de_client.post(
             f"{MODULE_PREFIX}/rules/{preset['id']}/toggle",
             headers=de_auth_headers,
         )
-        assert resp.status_code == 403
+        assert resp.status_code == 404
 
     async def test_regression_f178_toggle_preset_forbidden_for_admin(
         self, de_client: AsyncClient, de_admin_headers

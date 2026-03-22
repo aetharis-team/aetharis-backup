@@ -43,9 +43,9 @@ class RuleCRUDService:
     async def toggle_rule(self, rule_id: uuid.UUID, user: User) -> dict[str, Any]:
         """Toggle a rule's enabled state with authorization check."""
         rule = await self._get_rule_or_404(rule_id)
+        self._check_ownership(rule, user)
         if rule.is_preset:
             raise ForbiddenError("Preset rules cannot be toggled")
-        self._check_ownership(rule, user)
         new_state = await self._repo.toggle_rule(rule_id)
         return {"enabled": new_state}
 
@@ -57,18 +57,16 @@ class RuleCRUDService:
     ) -> DiscoveryRule:
         """Update a custom rule with authorization check. Presets cannot be edited."""
         rule = await self._get_rule_or_404(rule_id)
+        self._check_ownership(rule, user)
         if rule.is_preset:
             raise ForbiddenError("Preset rules cannot be edited")
-        if rule.user_id != user.id:
-            raise NotFoundError("Rule not found")
         updated = await self._repo.update_rule(rule_id, **fields)
         return updated  # type: ignore[return-value]  # update_rule returns DiscoveryRule when rule exists (checked above)
 
     async def delete_rule(self, rule_id: uuid.UUID, user: User) -> None:
         """Delete a custom rule with authorization check. Presets cannot be deleted."""
         rule = await self._get_rule_or_404(rule_id)
+        self._check_ownership(rule, user)
         if rule.is_preset:
             raise ForbiddenError("Preset rules cannot be deleted")
-        if rule.user_id != user.id:
-            raise NotFoundError("Rule not found")
         await self._repo.delete_rule(rule_id)

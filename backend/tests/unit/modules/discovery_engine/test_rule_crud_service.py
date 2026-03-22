@@ -62,14 +62,14 @@ class TestToggleRule:
             await svc.toggle_rule(uuid.uuid4(), user)
 
     @pytest.mark.asyncio
-    async def test_regression_F379_toggle_preset_as_non_admin(self):
-        """Preset rule (user_id=None) + non-admin user -> ForbiddenError (is_preset check first)."""
+    async def test_toggle_preset_as_non_admin_returns_not_found(self):
+        """Preset rule + non-admin -> NotFoundError (ownership hides preset existence)."""
         svc, repo = _build_service()
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user(role="user")
 
-        with pytest.raises(ForbiddenError):
+        with pytest.raises(NotFoundError):
             await svc.toggle_rule(uuid.uuid4(), user)
 
     @pytest.mark.asyncio
@@ -126,8 +126,19 @@ class TestUpdateRule:
             await svc.update_rule(uuid.uuid4(), {}, user)
 
     @pytest.mark.asyncio
-    async def test_regression_F379_update_preset_forbidden(self):
-        """Preset rule -> ForbiddenError (presets cannot be edited)."""
+    async def test_update_preset_as_non_admin_returns_not_found(self):
+        """Preset rule + non-admin -> NotFoundError (ownership hides preset existence)."""
+        svc, repo = _build_service()
+        preset = _make_rule(user_id=None, is_preset=True)
+        repo.get_rule = AsyncMock(return_value=preset)
+        user = _make_user(role="user")
+
+        with pytest.raises(NotFoundError):
+            await svc.update_rule(uuid.uuid4(), {}, user)
+
+    @pytest.mark.asyncio
+    async def test_update_preset_as_admin_forbidden(self):
+        """Preset rule + admin -> ForbiddenError (presets cannot be edited)."""
         svc, repo = _build_service()
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
@@ -190,12 +201,23 @@ class TestDeleteRule:
             await svc.delete_rule(uuid.uuid4(), user)
 
     @pytest.mark.asyncio
-    async def test_regression_F379_delete_preset(self):
-        """Preset rule -> ForbiddenError (presets cannot be deleted)."""
+    async def test_delete_preset_as_non_admin_returns_not_found(self):
+        """Preset rule + non-admin -> NotFoundError (ownership hides preset existence)."""
         svc, repo = _build_service()
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
-        user = _make_user()
+        user = _make_user(role="user")
+
+        with pytest.raises(NotFoundError):
+            await svc.delete_rule(uuid.uuid4(), user)
+
+    @pytest.mark.asyncio
+    async def test_delete_preset_as_admin_forbidden(self):
+        """Preset rule + admin -> ForbiddenError (presets cannot be deleted)."""
+        svc, repo = _build_service()
+        preset = _make_rule(user_id=None, is_preset=True)
+        repo.get_rule = AsyncMock(return_value=preset)
+        user = _make_user(role="admin")
 
         with pytest.raises(ForbiddenError):
             await svc.delete_rule(uuid.uuid4(), user)
