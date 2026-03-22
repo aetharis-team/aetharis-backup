@@ -203,6 +203,7 @@ class SpaceTrackClient:
         epoch_days: int = 30,
     ) -> list[SpaceObject]:
         if not await self._ensure_auth():
+            logger.warning("SpaceTrack auth failed, returning empty results for %s", object_type)
             return []
 
         epoch_date = (datetime.now(UTC) - timedelta(days=epoch_days)).strftime("%Y-%m-%d")
@@ -351,6 +352,7 @@ class SpaceTrackClient:
 
     async def fetch_by_norad_ids(self, norad_ids: list[int]) -> list[SpaceObject]:
         if not await self._ensure_auth():
+            logger.warning("SpaceTrack auth failed, returning empty results for NORAD ID lookup")
             return []
 
         valid_ids = [i for i in norad_ids if i > 0]
@@ -376,6 +378,7 @@ class SpaceTrackClient:
 
     def _parse_gp_response(self, data: list[dict[str, Any]]) -> list[SpaceObject]:
         objects: list[SpaceObject] = []
+        skipped = 0
         for item in data:
             try:
                 norad_id_raw = item.get("NORAD_CAT_ID")
@@ -401,8 +404,12 @@ class SpaceTrackClient:
                         epoch=epoch,
                     )
                 )
-            except (ValueError, KeyError):
+            except (ValueError, KeyError) as e:
+                skipped += 1
+                logger.debug("Skipping malformed GP entry: %s", e)
                 continue
+        if skipped:
+            logger.warning("Skipped %d/%d malformed GP entries", skipped, len(data))
         return objects
 
 
