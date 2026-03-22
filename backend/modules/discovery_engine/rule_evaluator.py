@@ -171,6 +171,13 @@ class RuleEvaluator:
                 result = abs(ctx.actual_val - ctx.exp_f) < 0.001
             return (result, 3.0 if result else 0.0)
         # !=
+        if isinstance(ctx.expected, bool):
+            result = (
+                bool(ctx.actual_val) != ctx.expected
+                if ctx.actual_val is not None
+                else ctx.actual != ctx.expected
+            )
+            return (result, 3.0 if result else 0.0)
         result = abs(ctx.actual_val - ctx.exp_f) >= 0.001
         return (result, 3.0 if result else 0.0)
 
