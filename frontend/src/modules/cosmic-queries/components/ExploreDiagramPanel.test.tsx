@@ -134,8 +134,8 @@ describe("ExploreDiagramPanel", () => {
         anomalyResult={null}
       />,
     );
-    expect(screen.getByText(/Pan/i)).toBeInTheDocument();
-    expect(screen.getByText(/Select/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pan/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Select$/i })).toBeInTheDocument();
   });
 
   it("shows plotted/total count", async () => {

@@ -50,7 +50,7 @@ export const crossmatchCatalogLabels: Record<string, string> = {
 
 // -- UI types ----------------------------------------------------------------
 
-export type TabId = "search" | "explore" | "anomalies" | "history" | "diagrams" | "options";
+export type TabId = "search" | "explore" | "anomalies" | "history" | "options";
 export type AnomalyType = "photometric" | "astrometric" | "color" | "missing";
 export type AnomalySeverity = "high" | "medium" | "low";
 export type InterpretStep = "analyzing" | "resolving" | "ready";
