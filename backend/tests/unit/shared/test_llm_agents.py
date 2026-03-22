@@ -138,10 +138,10 @@ class TestInterpretAnomaly:
         result = await interpret_anomaly(llm, anomaly)
         assert result == "Interpretation"
 
-    async def test_error_returns_fallback(self):
+    async def test_error_returns_none(self):
         llm = _make_llm(response=None)
         result = await interpret_anomaly(llm, {"type": "test"})
-        assert "Erreur" in result or "interpretation" in result.lower()
+        assert result is None
 
     async def test_unavailable_returns_fallback(self):
         llm = _make_llm(available=False)
