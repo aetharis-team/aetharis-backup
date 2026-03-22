@@ -28,6 +28,11 @@ vi.mock("react-katex", () => ({
   BlockMath: ({ math }: { math: string }) => <div>{math}</div>,
 }));
 
+vi.mock("@/store/auth", () => ({
+  useAuthStore: (selector: (s: { isAdmin: boolean }) => boolean) =>
+    selector({ isAdmin: false }),
+}));
+
 vi.mock("@/features/formulas/hooks", () => ({
   useModuleFormulas: () => ({ data: [], isLoading: false, error: null }),
   useUserOverrides: () => ({ data: [], isLoading: false }),

@@ -2,12 +2,14 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, LoadingSpinner, Modal } from "@/shared/components";
 import { useRules, useCreateRule, useUpdateRule, useToggleRule, useDeleteRule } from "../hooks";
+import { useAuthStore } from "@/store/auth";
 import type { RuleCreate, RuleResponse } from "@/api/types";
 import RuleCard from "../components/RuleCard";
 import RuleForm from "../components/RuleForm";
 
 export default function RulesTab() {
   const { t } = useTranslation("modules");
+  const isAdmin = useAuthStore((s) => s.isAdmin);
   const { data: rules, isLoading } = useRules();
   const createRule = useCreateRule();
   const updateRule = useUpdateRule();
@@ -75,7 +77,7 @@ export default function RulesTab() {
           <p className="text-xs text-text-secondary">{t("discoveryEngine.rules.noPresets")}</p>
         )}
         {presets.map((rule: RuleResponse) => (
-          <RuleCard key={rule.id} rule={rule} onToggle={handleToggle} onDelete={handleDelete} />
+          <RuleCard key={rule.id} rule={rule} onToggle={handleToggle} onDelete={handleDelete} canTogglePreset={isAdmin} />
         ))}
       </div>
 
