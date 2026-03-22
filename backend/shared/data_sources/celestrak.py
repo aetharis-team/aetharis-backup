@@ -163,7 +163,7 @@ def _parse_gp_json(data: list[dict[str, Any]]) -> list[Satellite]:
                 )
             )
         except (ValueError, KeyError, TypeError) as e:
-            logger.debug(f"Skipping malformed GP entry: {e}")
+            logger.warning("Skipping malformed GP entry: %s", e)
             continue
     return satellites
 
