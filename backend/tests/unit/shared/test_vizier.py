@@ -293,6 +293,31 @@ class TestQueryHipparcos:
         assert abs(result.iloc[0]["ra"] - 180.0) < 0.01
         assert result.iloc[0]["catalog"] == "hipparcos"
 
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_query_hipparcos_without_rarad(
+        self, mock_vizier_cls, vizier: VizierSource
+    ) -> None:
+        """#249: VizieR may omit RArad/DErad; ra/dec must be derived from RAhms/DEdms."""
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
+            {
+                "HIP": [2958],
+                "RAhms": ["00 37 33.98"],
+                "DEdms": ["+41 25 07.0"],
+                "Vmag": [8.65],
+                "Plx": [0.34],
+                "e_Plx": [1.20],
+                "pmRA": [4.62],
+                "pmDE": [-36.75],
+                "B-V": [1.332],
+                "SpType": ["K2"],
+            }
+        )
+        result = await vizier.query_catalog("hipparcos", 10.0, 41.0, 1.0, 100)
+        assert "ra" in result.columns
+        assert "dec" in result.columns
+        assert abs(result.iloc[0]["ra"] - 9.3916) < 0.01
+        assert abs(result.iloc[0]["dec"] - 41.4186) < 0.01
+
 
 class TestQueryRosat:
     @patch("backend.shared.data_sources.vizier.Vizier")

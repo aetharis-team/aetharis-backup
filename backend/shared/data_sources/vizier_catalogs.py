@@ -117,10 +117,26 @@ def get_available_catalogs() -> dict[str, CatalogInfoSchema]:
 
 
 def post_process_hipparcos(df: pd.DataFrame) -> pd.DataFrame:
-    """Convert Hipparcos RArad/DErad from radians to degrees."""
+    """Derive ra/dec (degrees) from Hipparcos coordinate columns.
+
+    VizieR may return RArad/DErad (radians) or only RAhms/DEdms
+    (sexagesimal strings).  We handle both cases so the downstream
+    crossmatch always finds ``ra`` and ``dec`` columns.
+    """
     if "RArad" in df.columns and "DErad" in df.columns:
         df["ra"] = np.degrees(df["RArad"])
         df["dec"] = np.degrees(df["DErad"])
+    elif "RAhms" in df.columns and "DEdms" in df.columns:
+        import astropy.units as u
+        from astropy.coordinates import SkyCoord
+
+        coords = SkyCoord(
+            df["RAhms"].values,
+            df["DEdms"].values,
+            unit=(u.hourangle, u.deg),
+        )
+        df["ra"] = coords.ra.deg
+        df["dec"] = coords.dec.deg
     return df
 
 

@@ -96,6 +96,19 @@ def _make_2mass_df(n: int = 3, ra: float = 10.0, dec: float = 41.0) -> pd.DataFr
     )
 
 
+def _make_hipparcos_df(n: int = 2, ra: float = 10.0, dec: float = 41.0) -> pd.DataFrame:
+    rng = np.random.default_rng(42)
+    return pd.DataFrame(
+        {
+            "hip_id": [f"HIP{i}" for i in range(n)],
+            "ra": ra + rng.normal(0, 0.01, n),
+            "dec": dec + rng.normal(0, 0.01, n),
+            "hip_vmag": 6.0 + rng.normal(0, 1, n),
+            "catalog": "hipparcos",
+        }
+    )
+
+
 # -- Sanitization -----------------------------------------------------------
 
 
@@ -277,6 +290,19 @@ class TestCrossmatch:
         mock_vizier.query_catalog.return_value = pd.DataFrame()
         result = await service.crossmatch(ra=10.0, dec=41.0)
         assert result["count"] == 0
+
+    async def test_crossmatch_hipparcos(self, service: CatalogService, mock_vizier):
+        """#249: Crossmatch with Hipparcos must not crash."""
+        gaia = _make_gaia_df(3)
+        hip = _make_hipparcos_df(2)
+        mock_vizier.query_catalog.side_effect = lambda name, *_a, **_kw: (
+            gaia if name == "gaia" else hip
+        )
+        result = await service.crossmatch(
+            ra=10.0, dec=41.0, include_2mass=False, include_hipparcos=True
+        )
+        assert result["success"] is True
+        assert result["count"] > 0
 
 
 # -- LLM status/interpretation -----------------------------------------------
