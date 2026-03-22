@@ -14,11 +14,14 @@ from fakeredis.aioredis import FakeRedis
 
 from backend.shared.cache import RedisCache
 from backend.shared.data_sources.celestrak import (
+    _MAX_RETRIES,
     _OMM_REQUIRED_FIELDS,
+    HEALTH_CACHE_SOURCE,
     CelestrakFetchError,
     Satellite,
     _parse_gp_json,
     _reconstruct_satellites,
+    _request_with_retry,
     fetch_all_categories,
     fetch_celestrak,
     fetch_iss,
@@ -419,3 +422,126 @@ class TestReconstructSatellites:
         ]
         result = _reconstruct_satellites(old_data)
         assert result == []
+
+
+# -- Circuit breaker (GH-254-275) --------------------------------------------
+
+
+class TestCircuitBreaker:
+    """Circuit breaker skips HTTP when Celestrak is known-unhealthy."""
+
+    async def _set_health_unhealthy(self, cache: RedisCache) -> None:
+        """Write an unhealthy health status into cache (mimics DataSourceHealthChecker)."""
+        await cache.set(
+            HEALTH_CACHE_SOURCE,
+            "celestrak",
+            {
+                "source": "celestrak",
+                "healthy": False,
+                "latency_ms": 10000.0,
+                "last_checked": "2024-02-14T00:00:00+00:00",
+                "error": "timeout",
+            },
+            ttl=300,
+        )
+
+    async def _set_health_healthy(self, cache: RedisCache) -> None:
+        """Write a healthy health status into cache."""
+        await cache.set(
+            HEALTH_CACHE_SOURCE,
+            "celestrak",
+            {
+                "source": "celestrak",
+                "healthy": True,
+                "latency_ms": 50.0,
+                "last_checked": "2024-02-14T00:00:00+00:00",
+                "error": None,
+            },
+            ttl=300,
+        )
+
+    async def test_circuit_breaker_returns_stale_cache(self, cache):
+        """When Celestrak is unhealthy and stale cache exists, return stale data."""
+        # Put stale satellite data in cache
+        sat_data = [_make_sat().to_dict()]
+        await cache.set("celestrak", "stations", sat_data, ttl=1)
+        # Expire it manually
+        raw_key = "aetharis:celestrak:stations"
+        raw = await cache._redis.get(raw_key)
+        payload = json.loads(raw)
+        payload["_expires_at"] = 0
+        await cache._redis.set(raw_key, json.dumps(payload))
+
+        await self._set_health_unhealthy(cache)
+
+        # No HTTP mock needed -- circuit breaker should prevent any HTTP call
+        result = await fetch_celestrak(cache, "stations", force_refresh=True)
+        assert len(result) == 1
+        assert result[0].norad_id == 25544
+
+    async def test_circuit_breaker_raises_without_stale(self, cache):
+        """When Celestrak is unhealthy and no stale cache, raise CelestrakFetchError."""
+        await self._set_health_unhealthy(cache)
+
+        with pytest.raises(CelestrakFetchError, match="circuit breaker open"):
+            await fetch_celestrak(cache, "stations", force_refresh=True)
+
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_circuit_breaker_allows_when_healthy(self, mock_req, cache):
+        """When Celestrak is healthy, proceed with normal HTTP fetch."""
+        await self._set_health_healthy(cache)
+
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = [_make_gp_entry()]
+        mock_req.return_value = mock_resp
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_client_cls:
+            mock_client_cls.return_value.__aenter__ = AsyncMock()
+            mock_client_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            result = await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        assert len(result) == 1
+        mock_req.assert_called_once()
+
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_circuit_breaker_allows_when_no_health_data(self, mock_req, cache):
+        """When no health data is cached, proceed with normal HTTP fetch."""
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = [_make_gp_entry()]
+        mock_req.return_value = mock_resp
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_client_cls:
+            mock_client_cls.return_value.__aenter__ = AsyncMock()
+            mock_client_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            result = await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        assert len(result) == 1
+        mock_req.assert_called_once()
+
+    async def test_circuit_breaker_skips_http_on_cache_hit(self, cache):
+        """When fresh cache exists, circuit breaker is never reached (no force_refresh)."""
+        sat_data = [_make_sat().to_dict()]
+        await cache.set("celestrak", "stations", sat_data, ttl=3600)
+        await self._set_health_unhealthy(cache)
+
+        # Should return cached data without hitting circuit breaker
+        result = await fetch_celestrak(cache, "stations")
+        assert len(result) == 1
+
+
+# -- Constants (GH-254-275) --------------------------------------------------
+
+
+class TestReducedTimeoutAndRetries:
+    def test_max_retries_reduced(self):
+        """_MAX_RETRIES should be 1 (total 2 attempts)."""
+        assert _MAX_RETRIES == 1
+
+    def test_request_with_retry_default_timeout(self):
+        """Default timeout in _request_with_retry should be 10s."""
+        import inspect
+
+        sig = inspect.signature(_request_with_retry)
+        assert sig.parameters["timeout"].default == 10.0

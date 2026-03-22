@@ -36,8 +36,10 @@ CACHE_SOURCE = "celestrak"
 DEFAULT_CACHE_TTL = 21600  # 6h in seconds
 
 _RETRYABLE_STATUS = (502, 503, 504)
-_MAX_RETRIES = 2
+_MAX_RETRIES = 1
 _RETRY_DELAY = 1.0
+
+HEALTH_CACHE_SOURCE = "health"
 
 SATELLITE_CATEGORIES: dict[str, str] = {
     "stations": "Stations spatiales (ISS, Tiangong)",
@@ -113,7 +115,7 @@ _OMM_REQUIRED_FIELDS = frozenset(
 
 
 async def _request_with_retry(
-    client: httpx.AsyncClient, url: str, timeout: float = 30.0
+    client: httpx.AsyncClient, url: str, timeout: float = 10.0
 ) -> httpx.Response:
     """Async GET with retry on transient errors."""
     for attempt in range(_MAX_RETRIES + 1):
@@ -211,6 +213,17 @@ async def fetch_celestrak(
         if cached is not None:
             return _reconstruct_satellites(cached)[:limit]
 
+    # Circuit breaker: skip HTTP if Celestrak is known-unhealthy
+    health_data = await cache.get(HEALTH_CACHE_SOURCE, "celestrak")
+    if health_data is not None and health_data.get("healthy") is False:
+        logger.warning("Circuit breaker OPEN: Celestrak known-unhealthy, skipping HTTP request")
+        stale = await cache.get(CACHE_SOURCE, category, allow_stale=True)
+        if stale:
+            return _reconstruct_satellites(stale)[:limit]
+        raise CelestrakFetchError(
+            f"Celestrak circuit breaker open for category '{category}' and no stale cache available"
+        )
+
     # Single-flight: only one request per category at a time
     global _flight_lock
     if _flight_lock is None:
@@ -238,7 +251,7 @@ async def fetch_celestrak(
         url = f"{base_url}?GROUP={group}&FORMAT=json"
 
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=10.0) as client:
                 resp = await _request_with_retry(client, url)
             satellites = _parse_gp_json(resp.json())
 
