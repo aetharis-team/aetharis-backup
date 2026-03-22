@@ -129,7 +129,8 @@ class Globe3DService:
             satellites = [
                 s
                 for s in satellites
-                if getattr(s, "object_type", "PAYLOAD").upper() == object_type.upper()
+                if (getattr(s, "object_type", None) or detect_object_type(s.name)).upper()
+                == object_type.upper()
             ]
 
         if altitude_min is not None or altitude_max is not None:
