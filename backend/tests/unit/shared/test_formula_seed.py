@@ -118,7 +118,7 @@ class TestSeedCoefficients:
     # -- launch_risk ----------------------------------------------------------
 
     def test_debris_density(self) -> None:
-        assert _param_default("launch_risk.debris_density_scale", "k") == 2500
+        assert _param_default("launch_risk.debris_density_scale", "k") == 10000
         assert _param_default("launch_risk.debris_density_scale", "max_score") == 25
 
     def test_collision_prob(self) -> None:

@@ -222,7 +222,13 @@ class RiskService:
                 launch_datetime=launch_datetime_str,
             )
         except Exception:
-            logger.error("Failed to persist risk assessment (result still returned)", exc_info=True)
+            logger.error(
+                "Failed to persist risk assessment: user=%s site=%s orbit=%s (result still returned)",
+                user_id,
+                launch_site,
+                target_orbit,
+                exc_info=True,
+            )
 
         rf = result["risk_factors"]
         return {
