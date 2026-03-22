@@ -886,14 +886,21 @@ class TestLoadFormulas:
 class TestGetDataSourcesStatus:
     """Service-level data sources status."""
 
+    @patch("backend.shared.data_sources.health.DataSourceHealthChecker")
     @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
-    def test_returns_both_sources(self, mock_cls):
+    async def test_returns_both_sources(self, mock_st_cls, mock_checker_cls):
         mock_client = MagicMock()
         mock_client.is_configured.return_value = True
-        mock_cls.return_value = mock_client
+        mock_st_cls.return_value = mock_client
+
+        mock_checker = AsyncMock()
+        mock_health = MagicMock()
+        mock_health.healthy = True
+        mock_checker.check_celestrak.return_value = mock_health
+        mock_checker_cls.return_value = mock_checker
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
-        result = svc.get_data_sources_status()
+        result = await svc.get_data_sources_status()
         assert "celestrak" in result
         assert "spacetrack" in result
         assert result["celestrak"].available is True

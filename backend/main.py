@@ -107,6 +107,7 @@ async def _startup_scheduler(settings: Any, session_maker: Any, app: FastAPI) ->
     )
     scheduler.start()
     app.state.scheduler = scheduler
+    app.state.scheduler_redis = r
 
 
 @asynccontextmanager
@@ -138,6 +139,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         await app.state.lms_client.aclose()
     if hasattr(app.state, "scheduler"):
         app.state.scheduler.stop()
+    if hasattr(app.state, "scheduler_redis"):
+        with contextlib.suppress(TypeError):
+            await app.state.scheduler_redis.aclose()
     if hasattr(app.state, "usage_redis"):
         with contextlib.suppress(TypeError):
             await app.state.usage_redis.aclose()
@@ -188,10 +192,10 @@ def create_app() -> FastAPI:
         settings = get_settings()
         result = await HealthService.readiness(db, settings.redis_url)
         status_code = 200 if result["status"] == "ok" else 503
-        # Only expose component details in non-production
-        if settings.app_env == "production":
-            return JSONResponse(content={"status": result["status"]}, status_code=status_code)
-        return JSONResponse(content=result, status_code=status_code)
+        # Only expose component details in development/test
+        if settings.app_env in ("development", "test"):
+            return JSONResponse(content=result, status_code=status_code)
+        return JSONResponse(content={"status": result["status"]}, status_code=status_code)
 
     return app
 

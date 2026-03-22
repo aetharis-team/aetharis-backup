@@ -222,7 +222,7 @@ class RiskService:
                 launch_datetime=launch_datetime_str,
             )
         except Exception:
-            logger.warning("Failed to persist risk assessment (result still returned)")
+            logger.error("Failed to persist risk assessment (result still returned)", exc_info=True)
 
         rf = result["risk_factors"]
         return {
@@ -248,8 +248,8 @@ class RiskService:
     async def get_spacetrack_objects(self, *, limit: int = 200) -> dict[str, Any]:
         return await self._orbital.get_spacetrack_objects(limit=limit)
 
-    def get_data_sources_status(self) -> dict[str, Any]:
-        return self._orbital.get_data_sources_status()
+    async def get_data_sources_status(self) -> dict[str, Any]:
+        return await self._orbital.get_data_sources_status()
 
     # -- Formula loading ------------------------------------------------------
 

@@ -64,12 +64,14 @@ export function useGroundTrack(
 export function useGenerateCZML() {
   return useMutation({
     mutationFn: (req: Partial<CZMLGenerateRequest>) => generateCZML(req),
+    meta: { handlesError: true },
   });
 }
 
 export function useTrackedCZML() {
   return useMutation({
     mutationFn: () => generateTrackedCZML(),
+    meta: { handlesError: true },
   });
 }
 

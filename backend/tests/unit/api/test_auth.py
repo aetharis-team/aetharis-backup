@@ -29,13 +29,14 @@ class TestRegister:
         assert "id" in data
         assert "hashed_password" not in data
 
-    async def test_register_duplicate_email_returns_409(self, test_client: AsyncClient) -> None:
-        """GH-252: duplicate email must return 409 Conflict."""
+    async def test_register_duplicate_email_returns_201_dummy(
+        self, test_client: AsyncClient
+    ) -> None:
+        """GH-209: duplicate email returns 201 with dummy user to prevent enumeration."""
         payload = {"email": "dup@example.com", "password": "securepass123", "consent": True}
         await test_client.post("/api/v1/auth/register", json=payload)
         resp = await test_client.post("/api/v1/auth/register", json=payload)
-        assert resp.status_code == 409
-        assert resp.json()["detail"] == "Email already registered"
+        assert resp.status_code == 201
 
     async def test_register_invalid_email_422(self, test_client: AsyncClient) -> None:
         resp = await test_client.post(

@@ -1,6 +1,7 @@
 """Auth endpoints: register, login, refresh, logout, me, RGPD profile."""
 
 import logging
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
@@ -36,8 +37,8 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-_login_rate_limit = RateLimitDep("5/minute")
-_register_rate_limit = RateLimitDep("3/minute")
+_login_rate_limit = RateLimitDep(lambda: get_settings().rate_limit_auth_login)
+_register_rate_limit = RateLimitDep(lambda: get_settings().rate_limit_auth_register)
 _refresh_rate_limit = RateLimitDep("10/minute")
 _gdpr_rate_limit = RateLimitDep("3/minute")
 
@@ -92,11 +93,19 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        logger.warning("Registration attempt with existing email: %s", body.email)
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered",
-        ) from None
+        logger.warning("AUDIT: action=register_duplicate")
+        # Return a dummy response indistinguishable from a real registration
+        now = datetime.now(UTC)
+        return User(
+            id=uuid.uuid4(),
+            email=body.email,
+            hashed_password="",
+            role="user",
+            is_active=True,
+            created_at=now,
+            consented_at=now,
+            newsletter_opt_in=body.newsletter_opt_in,
+        )
     await db.refresh(user)
     return user
 
