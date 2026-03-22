@@ -311,7 +311,12 @@ async def admin_purge_user(
     gdpr = GDPRService()
     try:
         await gdpr.purge_user(user_id, db, redis=cache._redis)
-    except ValueError:
+    except ValueError as exc:
+        if "cancelled" in str(exc):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="User has no active deletion request",
+            ) from None
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found",
