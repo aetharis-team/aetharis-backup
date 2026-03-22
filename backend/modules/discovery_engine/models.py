@@ -106,6 +106,7 @@ class ExternalPOI(Base):
 
     __table_args__ = (
         UniqueConstraint("external_id", "user_id", name="uq_de_external_poi_id_user"),
+        Index("ix_de_external_pois_user_ra_dec", "user_id", "ra", "dec"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
