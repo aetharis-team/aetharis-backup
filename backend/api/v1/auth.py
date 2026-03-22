@@ -92,11 +92,19 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)) ->
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        logger.warning("Registration attempt with existing email: %s", body.email)
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Email already registered",
-        ) from None
+        logger.warning("AUDIT: action=register_duplicate")
+        # Return a dummy response indistinguishable from a real registration
+        now = datetime.now(UTC)
+        return User(
+            id=uuid.uuid4(),
+            email=body.email,
+            hashed_password="",
+            role="user",
+            is_active=True,
+            created_at=now,
+            consented_at=now,
+            newsletter_opt_in=body.newsletter_opt_in,
+        )
     await db.refresh(user)
     return user
 
