@@ -1,6 +1,7 @@
 """Auth endpoints: register, login, refresh, logout, me, RGPD profile."""
 
 import logging
+import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
