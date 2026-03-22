@@ -91,6 +91,61 @@ class Globe3DService:
 
         await ensure_catalog_populated(self._db, self._cache)
 
+    async def _try_serve_from_cache(
+        self,
+        category: str | None,
+        norad_ids: list[int] | None,
+        object_type: str | None,
+        altitude_min: float | None,
+        altitude_max: float | None,
+        max_objects: int,
+    ) -> CZMLResponse | None:
+        """Return pre-computed CZML from Redis if eligible (category-only, no filters)."""
+        if not (
+            category
+            and not norad_ids
+            and not object_type
+            and altitude_min is None
+            and altitude_max is None
+        ):
+            return None
+
+        cached = await self._cache.get(CZMLPrecomputer.CACHE_SOURCE, category)
+        if cached is None:
+            return None
+
+        czml = cached["czml"]
+        count = cached["object_count"]
+        if count <= max_objects:
+            return CZMLResponse(czml=czml, object_count=count)
+        return None
+
+    @staticmethod
+    def _apply_filters(
+        satellites: list[Any],
+        object_type: str | None,
+        altitude_min: float | None,
+        altitude_max: float | None,
+        max_objects: int,
+    ) -> list[Any]:
+        """Apply object_type, altitude, and max_objects filters to a satellite list."""
+        if object_type:
+            satellites = [
+                s
+                for s in satellites
+                if getattr(s, "object_type", "PAYLOAD").upper() == object_type.upper()
+            ]
+
+        if altitude_min is not None or altitude_max is not None:
+            satellites = Globe3DService._apply_altitude_filter(
+                satellites, altitude_min, altitude_max
+            )
+
+        if len(satellites) > max_objects:
+            satellites = satellites[:max_objects]
+
+        return satellites
+
     async def generate_czml(
         self,
         norad_ids: list[int] | None = None,
@@ -107,36 +162,16 @@ class Globe3DService:
         For category requests, checks the pre-computed CZML cache first (instant).
         Falls back to PostgreSQL + on-demand propagation if cache misses.
         """
-        # Fast path: serve pre-computed CZML from Redis cache (category only, no filters)
-        if (
-            category
-            and not norad_ids
-            and not object_type
-            and altitude_min is None
-            and altitude_max is None
-        ):
-            cached = await self._cache.get(CZMLPrecomputer.CACHE_SOURCE, category)
-            if cached is not None:
-                czml = cached["czml"]
-                count = cached["object_count"]
-                if count <= max_objects:
-                    return CZMLResponse(czml=czml, object_count=count)
-                # Pre-computed has too many objects; fall through to on-demand path
+        cached = await self._try_serve_from_cache(
+            category, norad_ids, object_type, altitude_min, altitude_max, max_objects
+        )
+        if cached is not None:
+            return cached
 
         satellites = await self._fetch_satellites(norad_ids, category)
-
-        if object_type:
-            satellites = [
-                s
-                for s in satellites
-                if getattr(s, "object_type", "PAYLOAD").upper() == object_type.upper()
-            ]
-
-        if altitude_min is not None or altitude_max is not None:
-            satellites = self._apply_altitude_filter(satellites, altitude_min, altitude_max)
-
-        if len(satellites) > max_objects:
-            satellites = satellites[:max_objects]
+        satellites = self._apply_filters(
+            satellites, object_type, altitude_min, altitude_max, max_objects
+        )
 
         if not satellites:
             return CZMLResponse(
