@@ -127,6 +127,26 @@ class TestSanitization:
         assert service._sanitize_object_name("  M  31  ") == "M 31"
 
 
+# -- SED via service --------------------------------------------------------
+
+
+class TestBuildSED:
+    def test_build_sed_delegates_to_calculator(self, service: CatalogService):
+        magnitudes = [{"band": "phot_g_mean_mag", "value": 10.0}]
+        result = service.build_sed(magnitudes)
+        assert "wavelengths_um" in result
+        assert "fluxes_jy" in result
+        assert len(result["wavelengths_um"]) == 1
+
+    def test_build_sed_with_teff(self, service: CatalogService):
+        magnitudes = [
+            {"band": "phot_g_mean_mag", "value": 10.0},
+            {"band": "j_mag", "value": 9.0},
+        ]
+        result = service.build_sed(magnitudes, teff=5800.0)
+        assert "blackbody_wavelengths_um" in result
+
+
 # -- Catalog listing --------------------------------------------------------
 
 
@@ -463,11 +483,11 @@ class TestErrors:
             await service.resolve_object("M31")
 
 
-# -- Save query history -------------------------------------------------------
+# -- Save query history (typed methods) ----------------------------------------
 
 
 class TestSaveHistory:
-    async def test_save_query_history(
+    async def test_save_single_query_history(
         self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
     ):
         svc = CatalogService(
@@ -475,18 +495,21 @@ class TestSaveHistory:
             cache=mock_cache,
             db=test_session,
         )
-        entry = await svc.save_query_history(
+        entry = await svc.save_single_query_history(
             user_id=user_id,
-            catalog_type="single",
             catalog_name="gaia",
+            ra=10.0,
+            dec=41.0,
             query_params={"ra": 10.0},
             result_count=42,
-            display_label="Gaia query",
         )
         assert entry.id is not None
         assert entry.result_count == 42
+        assert entry.catalog_type == "single"
+        assert entry.display_label == "gaia @ RA=10.00 Dec=41.00"
+        assert entry.result_summary == {"count": 42, "catalog": "gaia"}
 
-    async def test_save_history_with_summary(
+    async def test_save_multi_query_history(
         self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
     ):
         svc = CatalogService(
@@ -494,36 +517,56 @@ class TestSaveHistory:
             cache=mock_cache,
             db=test_session,
         )
-        summary = {"mag_range": [8.0, 16.0]}
-        entry = await svc.save_query_history(
+        entry = await svc.save_multi_query_history(
             user_id=user_id,
-            catalog_type="single",
-            catalog_name="gaia",
-            query_params={},
-            result_count=10,
-            display_label="test",
-            result_summary=summary,
+            catalogs=["gaia", "2mass"],
+            ra=10.0,
+            dec=41.0,
+            query_params={"ra": 10.0, "catalogs": ["gaia", "2mass"]},
+            result_count=15,
         )
-        assert entry.result_summary == summary
+        assert entry.catalog_type == "multi"
+        assert entry.display_label == "Multi (gaia,2mass) @ RA=10.00 Dec=41.00"
+        assert entry.result_summary == {"count": 15, "catalogs": ["gaia", "2mass"]}
+
+    async def test_save_crossmatch_history(
+        self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
+    ):
+        svc = CatalogService(
+            vizier=mock_vizier,
+            cache=mock_cache,
+            db=test_session,
+        )
+        entry = await svc.save_crossmatch_history(
+            user_id=user_id,
+            ra=10.0,
+            dec=41.0,
+            query_params={"ra": 10.0, "max_sep_arcsec": 2.0},
+            result_count=7,
+            max_sep_arcsec=2.0,
+        )
+        assert entry.catalog_type == "crossmatch"
+        assert entry.display_label == "Crossmatch @ RA=10.00 Dec=41.00"
+        assert entry.result_summary == {"count": 7, "max_sep_arcsec": 2.0}
 
 
 # -- FIFO archival -------------------------------------------------------------
 
 
 class TestFIFOArchival:
-    """Tests for FIFO archival logic in save_query_history."""
+    """Tests for FIFO archival logic in typed save methods."""
 
     async def test_insert_under_limit(
         self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
     ):
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
-        entry = await svc.save_query_history(
+        entry = await svc.save_single_query_history(
             user_id=user_id,
-            catalog_type="single",
             catalog_name="gaia",
+            ra=10.0,
+            dec=41.0,
             query_params={},
             result_count=1,
-            display_label="q1",
         )
         assert entry.is_archived is False
 
@@ -554,13 +597,13 @@ class TestFIFOArchival:
         await test_session.commit()
 
         # Insert a 51st entry -- should archive the oldest (q0)
-        new_entry = await svc.save_query_history(
+        new_entry = await svc.save_single_query_history(
             user_id=user_id,
-            catalog_type="single",
             catalog_name="gaia",
+            ra=10.0,
+            dec=41.0,
             query_params={},
             result_count=99,
-            display_label="q50",
         )
         assert new_entry.is_archived is False
 
@@ -598,13 +641,13 @@ class TestFIFOArchival:
         await test_session.commit()
 
         # Insert 51st -- should archive q1 (second oldest, not q0 which is favorite)
-        await svc.save_query_history(
+        await svc.save_single_query_history(
             user_id=user_id,
-            catalog_type="single",
             catalog_name="gaia",
+            ra=10.0,
+            dec=41.0,
             query_params={},
             result_count=99,
-            display_label="q50",
         )
 
         result = await test_session.execute(
@@ -643,13 +686,13 @@ class TestFIFOArchival:
         await test_session.commit()
 
         with pytest.raises(ConflictError):
-            await svc.save_query_history(
+            await svc.save_single_query_history(
                 user_id=user_id,
-                catalog_type="single",
                 catalog_name="gaia",
+                ra=10.0,
+                dec=41.0,
                 query_params={},
                 result_count=99,
-                display_label="q50",
             )
 
     async def test_archival_order_respects_created_at(
@@ -677,21 +720,21 @@ class TestFIFOArchival:
         await test_session.commit()
 
         # Insert 2 more entries -- should archive q0 then q1
-        await svc.save_query_history(
+        await svc.save_single_query_history(
             user_id=user_id,
-            catalog_type="single",
             catalog_name="gaia",
+            ra=10.0,
+            dec=41.0,
             query_params={},
             result_count=100,
-            display_label="q50",
         )
-        await svc.save_query_history(
+        await svc.save_single_query_history(
             user_id=user_id,
-            catalog_type="single",
             catalog_name="gaia",
+            ra=10.0,
+            dec=41.0,
             query_params={},
             result_count=101,
-            display_label="q51",
         )
 
         result = await test_session.execute(

@@ -18,6 +18,7 @@ from astropy.coordinates import SkyCoord, match_coordinates_sky
 from astroquery.simbad import Simbad
 from astroquery.vizier import Vizier
 
+from backend.core.exceptions import ServiceUnavailableError
 from backend.shared.data_sources.vizier_catalogs import (
     CATALOG_CONFIGS,
     CATALOGS,
@@ -99,13 +100,11 @@ class VizierSource:
             return result
 
         except Exception as e:
-            logger.error(f"VizieR query failed for {catalog}: {e}")
+            logger.error("action=vizier_query catalog=%s error=%s", catalog, e)
             stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
             if stale is not None:
-                logger.warning(f"Using stale cache for {catalog}")
+                logger.warning("action=vizier_stale_fallback catalog=%s", catalog)
                 return pd.DataFrame(stale)
-            from backend.core.exceptions import ServiceUnavailableError
-
             raise ServiceUnavailableError(
                 f"VizieR temporarily unavailable for catalog '{catalog}'"
             ) from e
@@ -252,7 +251,7 @@ def crossmatch_catalogs(
     try:
         idx, sep, _ = match_coordinates_sky(coords1, coords2)
     except ModuleNotFoundError:
-        raise RuntimeError(
+        raise ServiceUnavailableError(
             "scipy is required for coordinate crossmatching. Install it with: pip install scipy"
         ) from None
 
