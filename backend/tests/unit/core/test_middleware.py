@@ -601,15 +601,34 @@ class TestRateLimitingStorage:
             get_settings.cache_clear()
             monkeypatch.delenv("COOKIE_SECURE")
 
-    def test_rate_limiting_default_uses_memory_in_dev(self) -> None:
-        """In development, without explicit storage_uri, should use memory."""
+    def test_rate_limiting_uses_memory_in_dev(self) -> None:
+        """In development mode, rate limiting uses in-memory storage (single worker)."""
         from limits.storage import MemoryStorage
 
         from backend.core.middleware import install_rate_limiting
 
         app = FastAPI()
-        install_rate_limiting(app)  # dev -> memory://
+        install_rate_limiting(app)  # app_env defaults to "development" -> memory
         assert isinstance(app.state.limiter._storage, MemoryStorage)
+
+    def test_rate_limiting_uses_redis_in_staging(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """In staging/production, rate limiting uses Redis for cross-worker sharing."""
+        from limits.storage import RedisStorage
+
+        from backend.core.config import get_settings
+        from backend.core.middleware import install_rate_limiting
+
+        monkeypatch.setenv("APP_ENV", "staging")
+        monkeypatch.setenv("SECRET_KEY", "staging-secret-not-default-value-long-enough")
+        monkeypatch.setenv("COOKIE_SECURE", "true")
+        get_settings.cache_clear()
+        try:
+            app = FastAPI()
+            install_rate_limiting(app)
+            assert isinstance(app.state.limiter._storage, RedisStorage)
+        finally:
+            get_settings.cache_clear()
+            monkeypatch.delenv("COOKIE_SECURE")
 
 
 class TestAuthEndpointRateLimits:

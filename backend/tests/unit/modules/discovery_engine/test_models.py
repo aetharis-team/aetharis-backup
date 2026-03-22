@@ -1,12 +1,13 @@
 """Tests for discovery_engine ORM models -- CRUD, relations, constraints."""
 
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from backend.modules.discovery_engine.models import (
     POI,
@@ -441,3 +442,93 @@ class TestRegressionIssue18LazyLoading:
             f"POI.rule lazy strategy is '{rel.lazy}', expected 'select'. "
             "selectin on both sides creates a circular loading loop."
         )
+
+
+@pytest.fixture
+async def session_with_preset_index(
+    test_engine: AsyncEngine,
+) -> AsyncGenerator[AsyncSession, None]:
+    """Session backed by an engine that has the migration 010 partial unique index.
+
+    Base.metadata.create_all does not run Alembic migrations, so the partial index
+    'uq_de_rule_preset_name' (PostgreSQL-only, WHERE user_id IS NULL) is absent from
+    the normal test schema. This fixture creates it manually before yielding the session
+    and drops it on teardown to avoid side effects on other tests.
+    """
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    async with test_engine.begin() as conn:
+        await conn.execute(
+            text(
+                "CREATE UNIQUE INDEX IF NOT EXISTS uq_de_rule_preset_name "
+                "ON de_discovery_rules (name) WHERE user_id IS NULL"
+            )
+        )
+
+    maker = async_sessionmaker(test_engine, expire_on_commit=False)
+    async with maker() as session:
+        yield session
+
+    async with test_engine.begin() as conn:
+        await conn.execute(text("DROP INDEX IF EXISTS uq_de_rule_preset_name"))
+
+
+class TestRegressionMigration010PartialIndex:
+    """GH-196: migration 010 partial unique index on preset rule names.
+
+    The partial index uq_de_rule_preset_name is PostgreSQL-only and is created
+    by migration 010 (not by Base.metadata.create_all). The fixture
+    session_with_preset_index creates it manually so these tests exercise the
+    real DB constraint without depending on Alembic being run in the test suite.
+    """
+
+    async def test_two_preset_rules_same_name_rejected(
+        self, session_with_preset_index: AsyncSession
+    ) -> None:
+        """Two preset rules (user_id IS NULL) with the same name violate the partial index."""
+        r1 = DiscoveryRule(user_id=None, name="duplicate_preset", conditions=[])
+        session_with_preset_index.add(r1)
+        await session_with_preset_index.commit()
+
+        r2 = DiscoveryRule(user_id=None, name="duplicate_preset", conditions=[])
+        session_with_preset_index.add(r2)
+        with pytest.raises(IntegrityError):
+            await session_with_preset_index.flush()
+
+    async def test_two_user_rules_same_name_allowed(
+        self, session_with_preset_index: AsyncSession, make_user: Callable
+    ) -> None:
+        """Two user rules (user_id IS NOT NULL) with the same name are allowed by the partial index."""
+        uid1 = await make_user()
+        uid2 = await make_user()
+        r1 = DiscoveryRule(user_id=uid1, name="shared_user_rule", conditions=[])
+        r2 = DiscoveryRule(user_id=uid2, name="shared_user_rule", conditions=[])
+        session_with_preset_index.add(r1)
+        session_with_preset_index.add(r2)
+        await session_with_preset_index.commit()
+
+        result = await session_with_preset_index.execute(
+            select(DiscoveryRule).where(DiscoveryRule.name == "shared_user_rule")
+        )
+        rules = result.scalars().all()
+        assert len(rules) == 2
+
+    async def test_preset_and_user_rule_same_name_coexist(
+        self, session_with_preset_index: AsyncSession, make_user: Callable
+    ) -> None:
+        """A preset rule and a user rule with the same name coexist (index only covers presets)."""
+        uid = await make_user()
+        preset = DiscoveryRule(user_id=None, name="coexist_rule", conditions=[])
+        user_rule = DiscoveryRule(user_id=uid, name="coexist_rule", conditions=[])
+        session_with_preset_index.add(preset)
+        session_with_preset_index.add(user_rule)
+        await session_with_preset_index.commit()
+
+        result = await session_with_preset_index.execute(
+            select(DiscoveryRule).where(DiscoveryRule.name == "coexist_rule")
+        )
+        rules = result.scalars().all()
+        assert len(rules) == 2
+        user_ids = {r.user_id for r in rules}
+        assert None in user_ids
+        assert uid in user_ids
