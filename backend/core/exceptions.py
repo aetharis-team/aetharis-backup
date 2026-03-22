@@ -49,6 +49,13 @@ class ForbiddenError(AetharisError):
         super().__init__(status_code=403, detail=detail)
 
 
+class AuthenticationError(AetharisError):
+    """Authentication failed (401)."""
+
+    def __init__(self, detail: str = "Authentication failed") -> None:
+        super().__init__(status_code=401, detail=detail)
+
+
 class ServiceUnavailableError(AetharisError):
     """External service unavailable (503)."""
 
