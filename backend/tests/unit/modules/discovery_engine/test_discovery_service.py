@@ -221,6 +221,42 @@ class TestBatchCreatePois:
         assert result["failed"] == 1
         assert poi_svc.create_poi.await_count == 3
 
+    @pytest.mark.asyncio
+    async def test_batch_create_uuid_rule_not_found_returns_explicit_error(self):
+        """L-001: Valid UUID rule_id that does not exist in DB -> failed + explicit error message."""
+        svc, _db, poi_svc, rule_repo = _build_svc()
+        user_id = uuid.uuid4()
+        missing_rule_uuid = uuid.uuid4()
+        # get_rule returns None (rule does not exist)
+        rule_repo.get_rule = AsyncMock(return_value=None)
+
+        item = _make_batch_item(rule_id=str(missing_rule_uuid), source_id="Gaia DR3 42")
+        result = await svc.batch_create_pois(items=[item], user_id=user_id)
+
+        assert result["created"] == 0
+        assert result["failed"] == 1
+        assert len(result["errors"]) == 1
+        assert str(missing_rule_uuid) in result["errors"][0]
+        assert "Gaia DR3 42" in result["errors"][0]
+        # create_poi must NOT be called when rule doesn't exist
+        poi_svc.create_poi.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_batch_create_errors_returned_on_create_failure(self):
+        """Errors list includes message when create_poi raises."""
+        svc, _db, poi_svc, _rule_repo = _build_svc()
+        user_id = uuid.uuid4()
+        fake_rule = MagicMock(id=uuid.uuid4())
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+        poi_svc.create_poi = AsyncMock(side_effect=RuntimeError("db boom"))
+
+        item = _make_batch_item(source_id="src-err")
+        result = await svc.batch_create_pois(items=[item], user_id=user_id)
+
+        assert result["failed"] == 1
+        assert len(result["errors"]) == 1
+        assert "src-err" in result["errors"][0]
+
 
 # -- Resolve coordinates (F-231) ----------------------------------------------
 
