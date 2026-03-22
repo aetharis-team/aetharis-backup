@@ -12,7 +12,7 @@
           "auth"
         ],
         "summary": "Register",
-        "description": "Register a new user.\n\nSEC-3: Always returns 201 to prevent email enumeration.\nIf the email already exists, returns a dummy response indistinguishable from success.",
+        "description": "Register a new user. Returns 201 (dummy on duplicate for anti-enumeration).",
         "operationId": "register_api_v1_auth_register_post",
         "requestBody": {
           "content": {
@@ -651,7 +651,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string"
+                  "$ref": "#/components/schemas/UserRole"
                 },
                 {
                   "type": "null"
@@ -1831,6 +1831,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 150,
               "title": "Formula Key"
             }
           },
@@ -1922,6 +1923,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 150,
               "title": "Formula Key"
             }
           },
@@ -2023,6 +2025,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 150,
               "title": "Formula Key"
             }
           },
@@ -2124,6 +2127,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 150,
               "title": "Formula Key"
             }
           },
@@ -2223,6 +2227,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 150,
               "title": "Formula Key"
             }
           },
@@ -2400,6 +2405,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 150,
               "title": "Formula Key"
             }
           },
@@ -2489,6 +2495,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 150,
               "title": "Formula Key"
             }
           },
@@ -2588,6 +2595,7 @@
             "required": true,
             "schema": {
               "type": "string",
+              "maxLength": 150,
               "title": "Formula Key"
             }
           },
@@ -4639,6 +4647,7 @@
             "schema": {
               "type": "integer",
               "maximum": 500,
+              "minimum": 1,
               "default": 100,
               "title": "Limit"
             }
@@ -7334,21 +7343,6 @@
             }
           },
           {
-            "name": "source",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "celestrak",
-                "spacetrack",
-                "combined"
-              ],
-              "type": "string",
-              "default": "celestrak",
-              "title": "Source"
-            }
-          },
-          {
             "name": "secret_key",
             "in": "query",
             "required": false,
@@ -7539,21 +7533,6 @@
             "schema": {
               "type": "integer",
               "title": "Norad Id"
-            }
-          },
-          {
-            "name": "source",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "enum": [
-                "celestrak",
-                "spacetrack",
-                "combined"
-              ],
-              "type": "string",
-              "default": "celestrak",
-              "title": "Source"
             }
           },
           {
@@ -8888,6 +8867,13 @@
           "failed": {
             "type": "integer",
             "title": "Failed"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
           }
         },
         "type": "object",
@@ -9058,16 +9044,6 @@
               }
             ],
             "title": "Object Type"
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "celestrak",
-              "spacetrack",
-              "combined"
-            ],
-            "title": "Source",
-            "default": "celestrak"
           }
         },
         "type": "object",
@@ -9087,6 +9063,14 @@
           "object_count": {
             "type": "integer",
             "title": "Object Count"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
           }
         },
         "type": "object",
@@ -11446,6 +11430,14 @@
             "type": "integer",
             "title": "Count"
           },
+          "total_fetched": {
+            "type": "integer",
+            "title": "Total Fetched"
+          },
+          "is_truncated": {
+            "type": "boolean",
+            "title": "Is Truncated"
+          },
           "data": {
             "items": {
               "additionalProperties": true,
@@ -11481,6 +11473,8 @@
         "required": [
           "success",
           "count",
+          "total_fetched",
+          "is_truncated",
           "data"
         ],
         "title": "QueryResponse",
@@ -12596,6 +12590,17 @@
             },
             "type": "array",
             "title": "Satellites"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning"
           }
         },
         "type": "object",
@@ -13084,16 +13089,6 @@
             "minimum": 0.0,
             "title": "Observer Alt",
             "default": 0
-          },
-          "source": {
-            "type": "string",
-            "enum": [
-              "celestrak",
-              "spacetrack",
-              "combined"
-            ],
-            "title": "Source",
-            "default": "celestrak"
           }
         },
         "type": "object",

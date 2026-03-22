@@ -43,7 +43,8 @@
       "exportingPdf": "Export en cours...",
       "exportPdfError": "Echec de l'export PDF",
       "exportPdfSuccess": "PDF exporte",
-      "detectAnomalies": "Detecter les anomalies"
+      "detectAnomalies": "Detecter les anomalies",
+      "truncated": "Resultats tronques ({{total}} recuperes, plus disponibles)"
     },
     "anomalies": {
       "empty": "Lancez une recherche et obtenez des resultats pour detecter les anomalies.",

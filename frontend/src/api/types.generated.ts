@@ -15,10 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Register
-         * @description Register a new user.
-         *
-         *     SEC-3: Always returns 201 to prevent email enumeration.
-         *     If the email already exists, returns a dummy response indistinguishable from success.
+         * @description Register a new user. Returns 201 (dummy on duplicate for anti-enumeration).
          */
         post: operations["register_api_v1_auth_register_post"];
         delete?: never;
@@ -1711,6 +1708,8 @@ export interface components {
             created: number;
             /** Failed */
             failed: number;
+            /** Errors */
+            errors?: string[];
         };
         /**
          * BatchPOICreate
@@ -1779,12 +1778,6 @@ export interface components {
             altitude_max?: number | null;
             /** Object Type */
             object_type?: string | null;
-            /**
-             * Source
-             * @default celestrak
-             * @enum {string}
-             */
-            source: "celestrak" | "spacetrack" | "combined";
         };
         /**
          * CZMLResponse
@@ -1797,6 +1790,11 @@ export interface components {
             }[];
             /** Object Count */
             object_count: number;
+            /**
+             * Warnings
+             * @default []
+             */
+            warnings: string[];
         };
         /** CacheStatsResponse */
         CacheStatsResponse: {
@@ -2733,6 +2731,10 @@ export interface components {
             success: boolean;
             /** Count */
             count: number;
+            /** Total Fetched */
+            total_fetched: number;
+            /** Is Truncated */
+            is_truncated: boolean;
             /** Data */
             data: {
                 [key: string]: unknown;
@@ -3158,6 +3160,8 @@ export interface components {
             satellites: {
                 [key: string]: unknown;
             }[];
+            /** Warning */
+            warning?: string | null;
         };
         /**
          * TargetOrbitSchema
@@ -3370,12 +3374,6 @@ export interface components {
              * @default 0
              */
             observer_alt: number;
-            /**
-             * Source
-             * @default celestrak
-             * @enum {string}
-             */
-            source: "celestrak" | "spacetrack" | "combined";
         };
         /**
          * VisibilityResponse
@@ -3709,7 +3707,7 @@ export interface operations {
     list_users_api_v1_admin_users_get: {
         parameters: {
             query?: {
-                role?: string | null;
+                role?: components["schemas"]["UserRole"] | null;
                 limit?: number;
                 offset?: number;
                 secret_key?: string | null;
@@ -6198,7 +6196,6 @@ export interface operations {
             query?: {
                 duration_minutes?: number;
                 step_seconds?: number;
-                source?: "celestrak" | "spacetrack" | "combined";
                 secret_key?: string | null;
             };
             header?: {
@@ -6274,7 +6271,6 @@ export interface operations {
     get_orbital_info_api_v1_modules_globe_3d_orbital_info__norad_id__get: {
         parameters: {
             query?: {
-                source?: "celestrak" | "spacetrack" | "combined";
                 secret_key?: string | null;
             };
             header?: {

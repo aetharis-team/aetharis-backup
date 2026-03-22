@@ -45,7 +45,6 @@ export default function VisibilityPanel({ noradId }: VisibilityPanelProps) {
         observer_lat: lat,
         observer_lon: lon,
         observer_alt: alt,
-        source,
       },
       {
         onSuccess: (data) => setResult(data),

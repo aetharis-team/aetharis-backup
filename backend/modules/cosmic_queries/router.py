@@ -145,7 +145,7 @@ async def query_multi(
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
-    count = result.get("count", 0)
+    count = result.get("total_fetched", 0)
     try:
         await svc.save_multi_query_history(
             user_id=user.id,
@@ -182,7 +182,7 @@ async def query_catalog(
     result = await svc.query_catalog(
         catalog_name, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
-    count = result.get("count", 0)
+    count = result.get("total_fetched", 0)
     try:
         await svc.save_single_query_history(
             user_id=user.id,
@@ -235,7 +235,7 @@ async def crossmatch(
         include_apass=include_apass,
         include_hipparcos=include_hipparcos,
     )
-    count = result.get("count", 0)
+    count = result.get("total_fetched", 0)
     try:
         await svc.save_crossmatch_history(
             user_id=user.id,

@@ -155,6 +155,11 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
         <p className="text-sm text-text-secondary">
           {t("cosmicQueries.results.result", { count: queryResults.count })}
           {queryResults.catalog ? ` ${t("cosmicQueries.results.from")} ${queryResults.catalog}` : ""}
+          {queryResults.is_truncated && (
+            <span className="ml-2 text-text-warning">
+              {t("cosmicQueries.results.truncated", { total: queryResults.total_fetched })}
+            </span>
+          )}
         </p>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={handleExport} disabled={data.length === 0}>

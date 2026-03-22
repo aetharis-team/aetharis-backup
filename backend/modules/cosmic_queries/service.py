@@ -108,18 +108,23 @@ class CatalogService:
             return {
                 "success": True,
                 "count": 0,
+                "total_fetched": 0,
+                "is_truncated": False,
                 "data": [],
                 "catalog": catalog_name,
             }
 
-        total_count = len(df)
+        total_fetched = len(df)
+        is_truncated = total_fetched >= MAX_FETCH_LIMIT
         df = df.iloc[offset : offset + limit]
         df = df.fillna("")
         records = df.to_dict(orient="records")
 
         return {
             "success": True,
-            "count": total_count,
+            "count": len(records),
+            "total_fetched": total_fetched,
+            "is_truncated": is_truncated,
             "data": records,
             "catalog": catalog_name,
         }
@@ -147,12 +152,15 @@ class CatalogService:
             df = df.fillna("")
             all_records.extend(df.to_dict(orient="records"))
 
-        total_count = len(all_records)
+        total_fetched = len(all_records)
+        is_truncated = total_fetched >= MAX_FETCH_LIMIT
         all_records = all_records[offset : offset + limit]
 
         return {
             "success": True,
-            "count": total_count,
+            "count": len(all_records),
+            "total_fetched": total_fetched,
+            "is_truncated": is_truncated,
             "data": all_records,
         }
 
@@ -177,7 +185,13 @@ class CatalogService:
     ) -> dict[str, Any]:
         base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, MAX_FETCH_LIMIT)
         if base_df.empty:
-            return {"success": True, "count": 0, "data": []}
+            return {
+                "success": True,
+                "count": 0,
+                "total_fetched": 0,
+                "is_truncated": False,
+                "data": [],
+            }
 
         catalog_flags = {
             "2mass": include_2mass,
@@ -203,12 +217,19 @@ class CatalogService:
                         catalog_prefix=cat_name,
                     )
 
-        total_count = len(result_df)
+        total_fetched = len(result_df)
+        is_truncated = total_fetched >= MAX_FETCH_LIMIT
         result_df = result_df.iloc[offset : offset + limit]
         result_df = result_df.fillna("")
         records = result_df.to_dict(orient="records")
 
-        return {"success": True, "count": total_count, "data": records}
+        return {
+            "success": True,
+            "count": len(records),
+            "total_fetched": total_fetched,
+            "is_truncated": is_truncated,
+            "data": records,
+        }
 
     # -- Natural language interpretation ----------------------------------------
 

@@ -171,8 +171,17 @@ class TestInterpretQueryResponse:
 
 class TestResponseSchemas:
     def test_query_response(self):
-        qr = QueryResponse(success=True, count=10, data=[{"ra": 1}], catalog="gaia")
+        qr = QueryResponse(
+            success=True,
+            count=10,
+            total_fetched=50,
+            is_truncated=False,
+            data=[{"ra": 1}],
+            catalog="gaia",
+        )
         assert qr.count == 10
+        assert qr.total_fetched == 50
+        assert qr.is_truncated is False
         assert qr.message is None
 
     def test_catalogs_response(self):

@@ -43,7 +43,8 @@
       "exportingPdf": "Exporting...",
       "exportPdfError": "PDF export failed",
       "exportPdfSuccess": "PDF exported",
-      "detectAnomalies": "Detect Anomalies"
+      "detectAnomalies": "Detect Anomalies",
+      "truncated": "Results truncated ({{total}} fetched, more available)"
     },
     "anomalies": {
       "empty": "Run a search and get results first to detect anomalies.",

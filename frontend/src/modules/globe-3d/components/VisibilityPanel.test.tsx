@@ -92,7 +92,6 @@ describe("VisibilityPanel", () => {
         observer_lat: 48.8566,
         observer_lon: 2.3522,
         observer_alt: 0,
-        source: "celestrak",
       },
       expect.objectContaining({
         onSuccess: expect.any(Function),
