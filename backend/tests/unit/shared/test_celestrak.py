@@ -12,13 +12,18 @@ import pandas as pd
 import pytest
 from fakeredis.aioredis import FakeRedis
 
+import backend.shared.data_sources.celestrak as celestrak_mod
 from backend.shared.cache import RedisCache
 from backend.shared.data_sources.celestrak import (
     _OMM_REQUIRED_FIELDS,
     CelestrakFetchError,
     Satellite,
+    _check_circuit_breaker,
     _parse_gp_json,
     _reconstruct_satellites,
+    _record_failure,
+    _record_success,
+    _request_with_retry,
     fetch_all_categories,
     fetch_celestrak,
     fetch_iss,
@@ -419,3 +424,80 @@ class TestReconstructSatellites:
         ]
         result = _reconstruct_satellites(old_data)
         assert result == []
+
+
+# -- Circuit breaker (#275, #254) -------------------------------------------
+
+
+@pytest.fixture(autouse=True)
+def _reset_circuit_breaker():
+    """Reset circuit breaker state between tests."""
+    celestrak_mod._consecutive_failures = 0
+    celestrak_mod._circuit_open_until = None
+    yield
+    celestrak_mod._consecutive_failures = 0
+    celestrak_mod._circuit_open_until = None
+
+
+class TestCelestrakCircuitBreaker:
+    """#275/#254: circuit breaker prevents 90s hangs when Celestrak is down."""
+
+    def test_circuit_closed_by_default(self):
+        _check_circuit_breaker()  # should not raise
+
+    def test_circuit_opens_after_threshold_failures(self):
+        for _ in range(3):
+            _record_failure()
+        assert celestrak_mod._circuit_open_until is not None
+        with pytest.raises(CelestrakFetchError, match="circuit breaker"):
+            _check_circuit_breaker()
+
+    def test_success_resets_failure_counter(self):
+        _record_failure()
+        _record_failure()
+        assert celestrak_mod._consecutive_failures == 2
+        _record_success()
+        assert celestrak_mod._consecutive_failures == 0
+        assert celestrak_mod._circuit_open_until is None
+
+    def test_circuit_closes_after_cooldown(self):
+        from datetime import UTC, datetime
+
+        for _ in range(3):
+            _record_failure()
+        # Simulate cooldown expired
+        celestrak_mod._circuit_open_until = datetime(2020, 1, 1, tzinfo=UTC)
+        _check_circuit_breaker()  # should not raise
+
+    async def test_request_with_retry_fails_fast_when_circuit_open(self):
+        for _ in range(3):
+            _record_failure()
+        async with httpx.AsyncClient() as client:
+            with pytest.raises(CelestrakFetchError, match="circuit breaker"):
+                await _request_with_retry(client, "https://example.com")
+
+    async def test_request_with_retry_records_failure_on_timeout(self):
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.get = AsyncMock(side_effect=httpx.TimeoutException("timeout"))
+
+        with (
+            pytest.raises(httpx.TimeoutException),
+            patch("asyncio.sleep", new_callable=AsyncMock),
+        ):
+            await _request_with_retry(mock_client, "https://example.com")
+
+        assert celestrak_mod._consecutive_failures == 1
+
+    async def test_request_with_retry_records_success(self):
+        _record_failure()  # start with one failure
+        assert celestrak_mod._consecutive_failures == 1
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.raise_for_status = MagicMock()
+        mock_client = AsyncMock(spec=httpx.AsyncClient)
+        mock_client.get = AsyncMock(return_value=mock_resp)
+
+        await _request_with_retry(mock_client, "https://example.com")
+
+        assert celestrak_mod._consecutive_failures == 0

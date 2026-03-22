@@ -649,3 +649,62 @@ class TestObjectsToDataframe:
         df = objects_to_dataframe([sample_object])
         assert len(df) == 1
         assert df.iloc[0]["norad_id"] == 25544
+
+
+# ---------------------------------------------------------------------------
+# #161: Silent auth failures must log warnings
+# ---------------------------------------------------------------------------
+
+
+class TestAuthFailureLogging:
+    """#161: auth failures must produce WARNING log, not be silent."""
+
+    async def test_fetch_tle_by_type_logs_warning_on_auth_fail(self, cache, caplog):
+        import logging
+
+        with (
+            patch("backend.shared.data_sources.spacetrack.get_settings") as ms,
+            caplog.at_level(logging.WARNING, logger="backend.shared.data_sources.spacetrack"),
+        ):
+            ms.return_value.spacetrack_user = ""
+            ms.return_value.spacetrack_password = ""
+            c = SpaceTrackClient(cache=cache, username="", password="")
+            result = await c.fetch_tle_by_type("DEBRIS")
+        assert result == []
+        assert any("auth failed" in r.message for r in caplog.records)
+
+    async def test_fetch_by_norad_ids_logs_warning_on_auth_fail(self, cache, caplog):
+        import logging
+
+        with (
+            patch("backend.shared.data_sources.spacetrack.get_settings") as ms,
+            caplog.at_level(logging.WARNING, logger="backend.shared.data_sources.spacetrack"),
+        ):
+            ms.return_value.spacetrack_user = ""
+            ms.return_value.spacetrack_password = ""
+            c = SpaceTrackClient(cache=cache, username="", password="")
+            result = await c.fetch_by_norad_ids([25544])
+        assert result == []
+        assert any("auth failed" in r.message for r in caplog.records)
+
+
+# ---------------------------------------------------------------------------
+# #161: Malformed GP entries must produce summary warning
+# ---------------------------------------------------------------------------
+
+
+class TestParseGpResponseLogging:
+    """#161: malformed entries should produce a summary WARNING."""
+
+    def test_skipped_entries_log_warning(self, client, caplog):
+        import logging
+
+        data = [
+            dict(_ISS_OMM),  # valid
+            {"NORAD_CAT_ID": "0"},  # invalid: zero NORAD
+            {"NORAD_CAT_ID": None},  # invalid: missing NORAD
+        ]
+        with caplog.at_level(logging.WARNING, logger="backend.shared.data_sources.spacetrack"):
+            result = client._parse_gp_response(data)
+        assert len(result) == 1
+        assert any("Skipped 2/3 malformed GP entries" in r.message for r in caplog.records)

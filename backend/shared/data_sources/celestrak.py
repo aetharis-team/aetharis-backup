@@ -12,7 +12,7 @@ import asyncio
 import contextlib
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -38,6 +38,13 @@ DEFAULT_CACHE_TTL = 21600  # 6h in seconds
 _RETRYABLE_STATUS = (502, 503, 504)
 _MAX_RETRIES = 2
 _RETRY_DELAY = 1.0
+_REQUEST_TIMEOUT = 10.0  # per-request timeout (was 30s, reduced for user-facing endpoints)
+
+# Circuit breaker -- fail fast when Celestrak is known to be down
+_CIRCUIT_BREAKER_THRESHOLD = 3
+_CIRCUIT_BREAKER_COOLDOWN = 60  # seconds
+_consecutive_failures = 0
+_circuit_open_until: datetime | None = None
 
 SATELLITE_CATEGORIES: dict[str, str] = {
     "stations": "Stations spatiales (ISS, Tiangong)",
@@ -65,9 +72,10 @@ _CATEGORY_MAP: dict[str, str] = {
     "debris": "cosmos-2251-debris",
 }
 
-# Single-flight locks to prevent thundering herd (pre-populated to avoid race on first access)
-_flight_locks: dict[str, asyncio.Lock] = {k: asyncio.Lock() for k in _CATEGORY_MAP}
-_flight_lock = asyncio.Lock()
+# Single-flight locks to prevent thundering herd (lazy-init to avoid
+# creating asyncio.Lock outside the event loop -- breaks multi-worker)
+_flight_locks: dict[str, asyncio.Lock] = {}
+_flight_lock: asyncio.Lock | None = None
 
 
 @dataclass
@@ -112,27 +120,59 @@ _OMM_REQUIRED_FIELDS = frozenset(
 )
 
 
+def _check_circuit_breaker() -> None:
+    """Raise CelestrakFetchError if circuit breaker is open."""
+    if _circuit_open_until is not None and datetime.now(UTC) < _circuit_open_until:
+        raise CelestrakFetchError(
+            f"Celestrak circuit breaker is open; retry after {_circuit_open_until.isoformat()}"
+        )
+
+
+def _record_failure() -> None:
+    """Track consecutive failures and open circuit if threshold reached."""
+    global _consecutive_failures, _circuit_open_until
+    _consecutive_failures += 1
+    if _consecutive_failures >= _CIRCUIT_BREAKER_THRESHOLD:
+        _circuit_open_until = datetime.now(UTC) + timedelta(seconds=_CIRCUIT_BREAKER_COOLDOWN)
+        logger.warning(
+            "Celestrak circuit breaker OPEN after %d consecutive failures, cooldown %ds",
+            _consecutive_failures,
+            _CIRCUIT_BREAKER_COOLDOWN,
+        )
+
+
+def _record_success() -> None:
+    """Reset failure counter and close circuit breaker on success."""
+    global _consecutive_failures, _circuit_open_until
+    _consecutive_failures = 0
+    _circuit_open_until = None
+
+
 async def _request_with_retry(
-    client: httpx.AsyncClient, url: str, timeout: float = 30.0
+    client: httpx.AsyncClient, url: str, timeout: float = _REQUEST_TIMEOUT
 ) -> httpx.Response:
-    """Async GET with retry on transient errors."""
+    """Async GET with retry on transient errors and circuit breaker."""
+    _check_circuit_breaker()
     for attempt in range(_MAX_RETRIES + 1):
         try:
             resp = await client.get(url, timeout=timeout)
             if resp.status_code not in _RETRYABLE_STATUS or attempt == _MAX_RETRIES:
                 resp.raise_for_status()
+                _record_success()
                 return resp
             logger.warning(
                 f"Celestrak returned {resp.status_code}, retrying ({attempt + 1}/{_MAX_RETRIES})"
             )
         except (httpx.ConnectError, httpx.TimeoutException) as e:
             if attempt == _MAX_RETRIES:
+                _record_failure()
                 raise
             logger.warning(
                 f"Celestrak request failed: {e}, retrying ({attempt + 1}/{_MAX_RETRIES})"
             )
         await asyncio.sleep(_RETRY_DELAY * (attempt + 1))
 
+    _record_failure()
     raise RuntimeError(f"Celestrak request failed after {_MAX_RETRIES + 1} attempts")
 
 
@@ -212,7 +252,11 @@ async def fetch_celestrak(
             return _reconstruct_satellites(cached)[:limit]
 
     # Single-flight: only one request per category at a time
-    async with _flight_lock:
+    global _flight_lock
+    if _flight_lock is None:
+        _flight_lock = asyncio.Lock()
+    master_lock = _flight_lock
+    async with master_lock:
         if category not in _flight_locks:
             _flight_locks[category] = asyncio.Lock()
     flight = _flight_locks[category]
@@ -235,7 +279,7 @@ async def fetch_celestrak(
         url = f"{base_url}?GROUP={group}&FORMAT=json"
 
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=_REQUEST_TIMEOUT) as client:
                 resp = await _request_with_retry(client, url)
             satellites = _parse_gp_json(resp.json())
 
@@ -248,7 +292,12 @@ async def fetch_celestrak(
             logger.info(f"Cached Celestrak {category}: {len(satellites)} satellites")
             return satellites[:limit]
 
-        except (httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException) as e:
+        except (
+            httpx.HTTPStatusError,
+            httpx.ConnectError,
+            httpx.TimeoutException,
+            CelestrakFetchError,
+        ) as e:
             logger.error(f"Celestrak fetch failed: {e}")
             stale = await cache.get(CACHE_SOURCE, category, allow_stale=True)
             if stale:

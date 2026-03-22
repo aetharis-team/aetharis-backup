@@ -203,6 +203,9 @@ class SpaceTrackClient:
         epoch_days: int = 30,
     ) -> list[SpaceObject]:
         if not await self._ensure_auth():
+            logger.warning(
+                "SpaceTrack auth failed for fetch_tle_by_type(%s) -- returning empty", object_type
+            )
             return []
 
         epoch_date = (datetime.now(UTC) - timedelta(days=epoch_days)).strftime("%Y-%m-%d")
@@ -238,6 +241,10 @@ class SpaceTrackClient:
         Example: ``name_pattern="STARLINK~~"`` matches all Starlink satellites.
         """
         if not await self._ensure_auth():
+            logger.warning(
+                "SpaceTrack auth failed for fetch_by_name_pattern(%s) -- returning empty",
+                name_pattern,
+            )
             return []
 
         epoch_date = (datetime.now(UTC) - timedelta(days=epoch_days)).strftime("%Y-%m-%d")
@@ -329,6 +336,9 @@ class SpaceTrackClient:
                 return cached
 
         if not await self._ensure_auth():
+            logger.warning(
+                "SpaceTrack auth failed for fetch_comprehensive_catalog -- falling back to stale cache"
+            )
             return await self._get_cached_catalog(cache_key, allow_stale=True) or []
 
         epoch_date = (datetime.now(UTC) - timedelta(days=epoch_days)).strftime("%Y-%m-%d")
@@ -351,6 +361,7 @@ class SpaceTrackClient:
 
     async def fetch_by_norad_ids(self, norad_ids: list[int]) -> list[SpaceObject]:
         if not await self._ensure_auth():
+            logger.warning("SpaceTrack auth failed for fetch_by_norad_ids -- returning empty")
             return []
 
         valid_ids = [i for i in norad_ids if i > 0]
@@ -376,10 +387,12 @@ class SpaceTrackClient:
 
     def _parse_gp_response(self, data: list[dict[str, Any]]) -> list[SpaceObject]:
         objects: list[SpaceObject] = []
+        skipped = 0
         for item in data:
             try:
                 norad_id_raw = item.get("NORAD_CAT_ID")
                 if norad_id_raw is None or int(norad_id_raw) <= 0:
+                    skipped += 1
                     continue
 
                 epoch_str = item.get("EPOCH", "")
@@ -401,8 +414,12 @@ class SpaceTrackClient:
                         epoch=epoch,
                     )
                 )
-            except (ValueError, KeyError):
+            except (ValueError, KeyError) as e:
+                logger.debug("Skipping malformed GP entry: %s", e)
+                skipped += 1
                 continue
+        if skipped:
+            logger.warning("Skipped %d/%d malformed GP entries from SpaceTrack", skipped, len(data))
         return objects
 
 
