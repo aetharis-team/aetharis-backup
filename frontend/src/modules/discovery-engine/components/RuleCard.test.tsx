@@ -65,15 +65,41 @@ describe("RuleCard", () => {
     expect(onDelete).toHaveBeenCalledWith("r1");
   });
 
-  it("renders toggle and calls onToggle", async () => {
+  it("renders toggle and calls onToggle for custom rules", async () => {
+    const customRule = { ...baseRule, is_preset: false };
     const onToggle = vi.fn();
     const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={customRule} onToggle={onToggle} onDelete={vi.fn()} />
+      </I18nextProvider>
+    );
+    await user.click(screen.getByRole("checkbox"));
+    expect(onToggle).toHaveBeenCalledWith("r1");
+  });
+
+  it("disables toggle for preset rules when canTogglePreset is false", () => {
+    const onToggle = vi.fn();
     render(
       <I18nextProvider i18n={testI18n}>
         <RuleCard rule={baseRule} onToggle={onToggle} onDelete={vi.fn()} />
       </I18nextProvider>
     );
-    await user.click(screen.getByRole("checkbox"));
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).toBeDisabled();
+  });
+
+  it("enables toggle for preset rules when canTogglePreset is true", async () => {
+    const onToggle = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RuleCard rule={baseRule} onToggle={onToggle} onDelete={vi.fn()} canTogglePreset />
+      </I18nextProvider>
+    );
+    const checkbox = screen.getByRole("checkbox");
+    expect(checkbox).not.toBeDisabled();
+    await user.click(checkbox);
     expect(onToggle).toHaveBeenCalledWith("r1");
   });
 

@@ -19,6 +19,11 @@ vi.mock("../hooks", () => ({
   useDeleteRule: () => mockDeleteRule,
 }));
 
+vi.mock("@/store/auth", () => ({
+  useAuthStore: (selector: (s: { isAdmin: boolean }) => boolean) =>
+    selector({ isAdmin: false }),
+}));
+
 const sampleRules = [
   {
     id: "r1", name: "High Proper Motion", description: "Preset rule",

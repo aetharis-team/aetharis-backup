@@ -8,6 +8,7 @@ interface RuleCardProps {
   onToggle: (ruleId: string) => void;
   onDelete: (ruleId: string) => void;
   onEdit?: (rule: RuleResponse) => void;
+  canTogglePreset?: boolean;
 }
 
 const priorityVariant: Record<string, "danger" | "warning" | "info" | "success"> = {
@@ -24,10 +25,13 @@ const priorityColor: Record<string, string> = {
   low: "#8b949e",
 };
 
-export default function RuleCard({ rule, onToggle, onDelete, onEdit }: RuleCardProps) {
+export default function RuleCard({ rule, onToggle, onDelete, onEdit, canTogglePreset = false }: RuleCardProps) {
   const { t } = useTranslation("modules");
   const [expanded, setExpanded] = useState(false);
-  const handleToggle = useCallback(() => onToggle(rule.id), [rule.id, onToggle]);
+  const toggleDisabled = rule.is_preset && !canTogglePreset;
+  const handleToggle = useCallback(() => {
+    if (!toggleDisabled) onToggle(rule.id);
+  }, [rule.id, onToggle, toggleDisabled]);
   const handleDelete = useCallback(() => onDelete(rule.id), [rule.id, onDelete]);
   const handleEdit = useCallback(() => onEdit?.(rule), [rule, onEdit]);
 
@@ -78,11 +82,12 @@ export default function RuleCard({ rule, onToggle, onDelete, onEdit }: RuleCardP
           )}
         </div>
         <div className="flex flex-shrink-0 items-center gap-2">
-          <label className="flex cursor-pointer items-center">
+          <label className={`flex items-center ${toggleDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}>
             <input
               type="checkbox"
               checked={rule.enabled}
               onChange={handleToggle}
+              disabled={toggleDisabled}
               className="accent-stellar"
               aria-label="Enable rule"
             />
