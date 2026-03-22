@@ -60,9 +60,15 @@ async def _startup_llm(settings: Any, app: FastAPI, logger: logging.Logger) -> N
         await lms_client.__aenter__()
         app.state.lms_client = lms_client
         logger.info("LLM client connected to %s", settings.llm_local_url)
+    except (ImportError, ModuleNotFoundError):
+        app.state.lms_client = None
+        logger.error("lmstudio SDK not installed -- run: pip install 'lmstudio>=1.5.0,<2'")
+    except (ConnectionError, OSError):
+        app.state.lms_client = None
+        logger.warning("Cannot reach LM Studio at %s", settings.llm_local_url)
     except Exception:
         app.state.lms_client = None
-        logger.warning("LLM client connection failed (LMS may not be ready)")
+        logger.warning("LLM client connection failed", exc_info=True)
 
 
 async def _startup_satellite_bootstrap(session_maker: Any, logger: logging.Logger) -> None:
