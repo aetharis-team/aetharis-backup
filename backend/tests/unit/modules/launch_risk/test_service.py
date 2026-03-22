@@ -990,13 +990,13 @@ class TestGetOrbitalData:
 
     @patch("backend.modules.launch_risk.config.get_orbit_details")
     async def test_unknown_orbit_raises(self, mock_get_orbit):
-        """Unknown orbit_name raises NotFoundError."""
-        from backend.core.exceptions import NotFoundError
+        """Unknown orbit_name raises ValidationError."""
+        from backend.core.exceptions import ValidationError
 
         mock_get_orbit.return_value = None
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
-        with pytest.raises(NotFoundError, match="Unknown orbit"):
+        with pytest.raises(ValidationError, match="Unknown orbit"):
             await svc.get_orbital_data(orbit_name="NONEXISTENT")
 
     @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)

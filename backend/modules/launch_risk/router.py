@@ -115,7 +115,13 @@ async def tle_by_category(
     if category not in SATELLITE_CATEGORIES:
         raise NotFoundError(f"TLE category '{category}' not found")
     svc = RiskService(db=db, cache=cache)
-    return await svc.get_tle_by_category(category=category, limit=limit)
+    result = await svc.get_tle_by_category(category=category, limit=limit)
+    if result["count"] == 0:
+        health = await svc.get_data_sources_status()
+        celestrak_info = health.get("celestrak")
+        if celestrak_info and not getattr(celestrak_info, "available", True):
+            result["warning"] = "Data source (Celestrak) is currently unavailable"
+    return result
 
 
 # -- SpaceTrack ---------------------------------------------------------------

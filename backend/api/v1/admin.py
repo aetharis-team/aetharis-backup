@@ -139,9 +139,16 @@ async def update_user_role(
 async def get_user_usage(
     user_id: uuid.UUID,
     admin: User = Depends(_require_admin),
+    db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> ModuleUsageResponse:
     """Get usage statistics for a user across all modules."""
+    from backend.core.exceptions import NotFoundError
+
+    result = await db.execute(select(User).where(User.id == user_id))
+    if result.scalar_one_or_none() is None:
+        raise NotFoundError(f"User {user_id} not found")
+
     tracker = UsageTracker(cache._redis)
     modules: dict[str, dict[str, int]] = {}
 

@@ -12,7 +12,6 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.exceptions import (
-    ForbiddenError,
     NotFoundError,
     ServiceUnavailableError,
     ValidationError,
@@ -231,7 +230,11 @@ class DiscoveryService:
                     failed += 1
                     continue
                 if rule.user_id is not None and rule.user_id != user_id:
-                    raise ForbiddenError("Not allowed to use this rule")
+                    msg = f"Not allowed to use rule {rule_id} for source {item.source_id}"
+                    logger.warning(msg)
+                    errors.append(msg)
+                    failed += 1
+                    continue
 
             try:
                 await self._poi_svc.create_poi(

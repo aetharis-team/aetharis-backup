@@ -186,6 +186,7 @@ class TLEDataResponse(BaseModel):
     category: str
     count: int
     satellites: list[dict[str, Any]]
+    warning: str | None = None
 
 
 class SpaceTrackStatusResponse(BaseModel):
