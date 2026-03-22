@@ -278,12 +278,21 @@ class RateLimitDep:
 
     SEC-2: stricter rate limits for auth endpoints (login, register).
     Uses the same storage backend as the global slowapi limiter.
+    Accepts a string or a callable returning a string for lazy evaluation
+    (needed when the limit comes from Settings, which isn't available at import time).
     """
 
-    def __init__(self, limit_string: str) -> None:
-        from limits import parse
+    def __init__(self, limit_value: str | Callable[[], str]) -> None:
+        self._limit_value = limit_value
+        self._parsed: Any = None
 
-        self._limit = parse(limit_string)
+    def _get_limit(self) -> Any:
+        if self._parsed is None:
+            from limits import parse
+
+            raw = self._limit_value() if callable(self._limit_value) else self._limit_value
+            self._parsed = parse(raw)
+        return self._parsed
 
     async def __call__(self, request: Request) -> None:
         from limits.strategies import FixedWindowRateLimiter
@@ -291,7 +300,7 @@ class RateLimitDep:
         limiter = request.app.state.limiter
         strategy = FixedWindowRateLimiter(limiter._storage)
         key = _get_client_ip(request)
-        if not strategy.hit(self._limit, "auth", key):
+        if not strategy.hit(self._get_limit(), "auth", key):
             raise HTTPException(status_code=429, detail="Rate limit exceeded")
 
 
