@@ -6,7 +6,7 @@ import logging
 import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError
@@ -132,6 +132,8 @@ async def query_multi(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> QueryResponse:
+    if len(catalogs) > 10:
+        raise HTTPException(status_code=422, detail="Maximum 10 catalogs allowed")
     svc = _build_service(db, cache)
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
