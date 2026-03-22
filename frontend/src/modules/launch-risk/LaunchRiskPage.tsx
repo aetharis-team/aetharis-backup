@@ -7,6 +7,7 @@ import ConfigTab from "./tabs/ConfigTab";
 import ResultsTab from "./tabs/ResultsTab";
 import WindowsTab from "./tabs/WindowsTab";
 import HistoryTab from "./tabs/HistoryTab";
+import TLETab from "./tabs/TLETab";
 import type { RiskAssessmentRequest, RiskAssessmentResponse } from "@/api/types";
 import type { TabId } from "./types";
 
@@ -19,6 +20,7 @@ export default function LaunchRiskPage() {
     { id: "config" as const, label: t("launchRisk.tabs.config") },
     { id: "results" as const, label: t("launchRisk.tabs.results") },
     { id: "windows" as const, label: t("launchRisk.tabs.windows") },
+    { id: "tle" as const, label: t("launchRisk.tabs.tle") },
     { id: "history" as const, label: t("launchRisk.tabs.history") },
     { id: "options" as const, label: t("launchRisk.tabs.options") },
   ];
@@ -78,6 +80,7 @@ export default function LaunchRiskPage() {
         {activeTab === "windows" && (
           <WindowsTab windows={displayResult?.optimal_windows ?? []} />
         )}
+        {activeTab === "tle" && <TLETab />}
         {activeTab === "history" && <HistoryTab onLoad={handleLoadHistory} />}
         {activeTab === "options" && <FormulaParameterPanel module="launch_risk" />}
       </div>

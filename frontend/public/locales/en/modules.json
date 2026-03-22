@@ -314,7 +314,24 @@
       "results": "Results",
       "windows": "Windows",
       "history": "History",
+      "tle": "TLE Data",
       "options": "Options"
+    },
+    "tle": {
+      "selectCategory": "Select a category",
+      "selectPrompt": "Select a satellite category to browse TLE data.",
+      "searchPlaceholder": "Search by name or NORAD ID...",
+      "loading": "Loading satellite data...",
+      "error": "Failed to load satellite data. The source may be temporarily unavailable.",
+      "showing": "Showing {{filtered}} of {{total}} satellites",
+      "columns": {
+        "name": "Name",
+        "noradId": "NORAD ID",
+        "epoch": "Epoch",
+        "inclination": "Inc (deg)",
+        "period": "Period (min)",
+        "eccentricity": "Eccentricity"
+      }
     },
     "history": {
       "title": "Assessment History",
