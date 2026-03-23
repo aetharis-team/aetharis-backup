@@ -5,14 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import select, update
-from sqlalchemy.exc import IntegrityError
-
-from backend.core.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
-from backend.modules.globe_3d.models import SavedView, TrackedObject
+from backend.core.exceptions import NotFoundError, ServiceUnavailableError
 from backend.modules.globe_3d.schemas import (
     CZMLResponse,
     GroundTrackPoint,
@@ -20,6 +15,8 @@ from backend.modules.globe_3d.schemas import (
     OrbitalInfoResponse,
     VisibilityResponse,
 )
+from backend.modules.globe_3d.tracked_repository import TrackedRepository
+from backend.modules.globe_3d.view_repository import ViewRepository
 from backend.modules.launch_risk.risk_calculator import detect_object_type
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
 from backend.shared.orbital.calculations import get_orbit_info
@@ -32,6 +29,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from backend.modules.globe_3d.models import SavedView, TrackedObject
     from backend.modules.globe_3d.schemas import (
         SavedViewCreate,
         SavedViewUpdate,
@@ -50,6 +48,8 @@ class Globe3DService:
         self._db = db
         self._cache = cache
         self._repo = SatelliteRepository(db)
+        self._views = ViewRepository(db)
+        self._tracked_repo = TrackedRepository(db)
 
     # -- CZML / Orbital -------------------------------------------------------
 
@@ -391,22 +391,12 @@ class Globe3DService:
 
         return OrbitalInfoResponse(norad_id=norad_id, **info)
 
-    # -- CRUD saved_views -----------------------------------------------------
+    # -- CRUD saved_views (delegated to ViewRepository) ------------------------
 
     async def create_view(self, user_id: uuid.UUID, data: SavedViewCreate) -> SavedView:
         """Create a saved globe view."""
-        # Check for duplicate name
-        result = await self._db.execute(
-            select(SavedView).where(
-                SavedView.user_id == user_id,
-                SavedView.name == data.name,
-            )
-        )
-        if result.scalar_one_or_none():
-            raise ConflictError(f"View '{data.name}' already exists")
-
-        view = SavedView(
-            user_id=user_id,
+        return await self._views.create(
+            user_id,
             name=data.name,
             description=data.description,
             camera_position=data.camera_position.model_dump(),
@@ -414,169 +404,57 @@ class Globe3DService:
             tracked_object_ids=data.tracked_object_ids,
             filters=data.filters,
         )
-        self._db.add(view)
-        try:
-            await self._db.commit()
-            await self._db.refresh(view)
-        except IntegrityError:
-            await self._db.rollback()
-            result = await self._db.execute(
-                select(SavedView).where(
-                    SavedView.user_id == user_id,
-                    SavedView.name == data.name,
-                )
-            )
-            existing = result.scalar_one_or_none()
-            if existing:
-                raise ConflictError(f"View '{data.name}' already exists") from None
-            raise
-        return view
 
     async def list_views(
         self, user_id: uuid.UUID, limit: int = 100, offset: int = 0
     ) -> list[SavedView]:
         """List all saved views for a user."""
-        result = await self._db.execute(
-            select(SavedView)
-            .where(SavedView.user_id == user_id)
-            .order_by(SavedView.created_at.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return list(result.scalars().all())
+        return await self._views.list(user_id, limit=limit, offset=offset)
 
     async def get_view(self, user_id: uuid.UUID, view_id: uuid.UUID) -> SavedView:
         """Get a specific saved view."""
-        result = await self._db.execute(
-            select(SavedView).where(
-                SavedView.id == view_id,
-                SavedView.user_id == user_id,
-            )
-        )
-        view = result.scalar_one_or_none()
-        if not view:
-            raise NotFoundError("View not found")
-        return view
+        return await self._views.get(user_id, view_id)
 
     async def update_view(
         self, user_id: uuid.UUID, view_id: uuid.UUID, data: SavedViewUpdate
     ) -> SavedView:
         """Update a saved view."""
-        view = await self.get_view(user_id, view_id)
-
-        update_data = data.model_dump(exclude_unset=True)
-
-        # Handle is_default: clear other defaults first
-        if update_data.get("is_default") is True:
-            await self._db.execute(
-                update(SavedView)
-                .where(SavedView.user_id == user_id, SavedView.is_default.is_(True))
-                .values(is_default=False)
-            )
-
-        # camera_position is already a dict after model_dump(exclude_unset=True)
-
-        for key, value in update_data.items():
-            setattr(view, key, value)
-
-        view.updated_at = datetime.now(UTC)
-        await self._db.commit()
-        await self._db.refresh(view)
-        return view
+        return await self._views.update(user_id, view_id, data.model_dump(exclude_unset=True))
 
     async def delete_view(self, user_id: uuid.UUID, view_id: uuid.UUID) -> None:
         """Delete a saved view."""
-        view = await self.get_view(user_id, view_id)
-        await self._db.delete(view)
-        await self._db.commit()
+        await self._views.delete(user_id, view_id)
 
-    # -- CRUD tracked_objects -------------------------------------------------
+    # -- CRUD tracked_objects (delegated to TrackedRepository) -----------------
 
     async def track_object(self, user_id: uuid.UUID, data: TrackedObjectCreate) -> TrackedObject:
         """Start tracking a satellite."""
-        # Check for duplicate
-        result = await self._db.execute(
-            select(TrackedObject).where(
-                TrackedObject.user_id == user_id,
-                TrackedObject.norad_id == data.norad_id,
-            )
-        )
-        if result.scalar_one_or_none():
-            raise ConflictError(f"Already tracking NORAD ID {data.norad_id}")
-
-        obj = TrackedObject(
-            user_id=user_id,
+        return await self._tracked_repo.create(
+            user_id,
             norad_id=data.norad_id,
             custom_label=data.custom_label,
             custom_color=data.custom_color,
             notes=data.notes,
             is_favorite=data.is_favorite,
         )
-        self._db.add(obj)
-        try:
-            await self._db.commit()
-            await self._db.refresh(obj)
-        except IntegrityError:
-            await self._db.rollback()
-            result = await self._db.execute(
-                select(TrackedObject).where(
-                    TrackedObject.user_id == user_id,
-                    TrackedObject.norad_id == data.norad_id,
-                )
-            )
-            existing = result.scalar_one_or_none()
-            if existing:
-                raise ConflictError(f"Already tracking NORAD ID {data.norad_id}") from None
-            raise
-        return obj
 
     async def list_tracked(
         self, user_id: uuid.UUID, limit: int = 100, offset: int = 0
     ) -> list[TrackedObject]:
         """List all tracked objects for a user."""
-        result = await self._db.execute(
-            select(TrackedObject)
-            .where(TrackedObject.user_id == user_id)
-            .order_by(TrackedObject.created_at.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        return list(result.scalars().all())
+        return await self._tracked_repo.list(user_id, limit=limit, offset=offset)
 
     async def update_tracked(
         self, user_id: uuid.UUID, tracked_id: uuid.UUID, data: TrackedObjectUpdate
     ) -> TrackedObject:
         """Update a tracked object."""
-        result = await self._db.execute(
-            select(TrackedObject).where(
-                TrackedObject.id == tracked_id,
-                TrackedObject.user_id == user_id,
-            )
+        return await self._tracked_repo.update(
+            user_id, tracked_id, data.model_dump(exclude_unset=True)
         )
-        obj = result.scalar_one_or_none()
-        if not obj:
-            raise NotFoundError("Tracked object not found")
-
-        for key, value in data.model_dump(exclude_unset=True).items():
-            setattr(obj, key, value)
-
-        await self._db.commit()
-        await self._db.refresh(obj)
-        return obj
 
     async def untrack_object(self, user_id: uuid.UUID, tracked_id: uuid.UUID) -> None:
         """Stop tracking a satellite."""
-        result = await self._db.execute(
-            select(TrackedObject).where(
-                TrackedObject.id == tracked_id,
-                TrackedObject.user_id == user_id,
-            )
-        )
-        obj = result.scalar_one_or_none()
-        if not obj:
-            raise NotFoundError("Tracked object not found")
-        await self._db.delete(obj)
-        await self._db.commit()
+        await self._tracked_repo.delete(user_id, tracked_id)
 
     async def get_tracked_czml(
         self, user_id: uuid.UUID, propagation_minutes: int = 90

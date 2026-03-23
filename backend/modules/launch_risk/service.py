@@ -1,19 +1,15 @@
 """RiskService -- facade for launch risk assessment.
 
-Thin orchestration layer: CRUD operations, formula loading, and delegation
-to risk_calculator (pure calculations) and orbital_data (I/O).
+Thin orchestration layer: formula loading, delegation to risk_calculator
+(pure calculations), orbital_data (I/O), and assessment_repository (CRUD).
 """
 
 from __future__ import annotations
 
 import logging
-import uuid as uuid_mod
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import delete as sql_delete
-from sqlalchemy import func, select
-
-from backend.modules.launch_risk.models import RiskAssessment
+from backend.modules.launch_risk.assessment_repository import AssessmentRepository
 from backend.modules.launch_risk.orbital_data import OrbitalDataService
 from backend.modules.launch_risk.risk_calculator import (
     RiskFactors as _RiskFactors,  # noqa: F401  # re-exported for test_service.py
@@ -36,6 +32,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from backend.modules.launch_risk.models import RiskAssessment
     from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
@@ -76,6 +73,7 @@ class RiskService:
         self._cache = cache
         self._formulas = formulas
         self._orbital = OrbitalDataService(db, cache)
+        self._assessments = AssessmentRepository(db)
 
     # -- Re-exports: calculation functions (backward compat) ------------------
 
@@ -269,28 +267,13 @@ class RiskService:
     def formulas(self) -> FormulaProvider | None:
         return self._formulas
 
-    # -- Assessment CRUD ------------------------------------------------------
+    # -- Assessment CRUD (delegated to AssessmentRepository) -------------------
 
     async def list_assessments(
         self, user_id: Any, *, limit: int = 20, offset: int = 0
     ) -> tuple[list[dict[str, Any]], int]:
         """List past risk assessments for a user. Returns (items, total)."""
-        count_q = (
-            select(func.count())
-            .select_from(RiskAssessment)
-            .where(RiskAssessment.user_id == user_id)
-        )
-        total = (await self._db.execute(count_q)).scalar() or 0
-
-        q = (
-            select(RiskAssessment)
-            .where(RiskAssessment.user_id == user_id)
-            .order_by(RiskAssessment.created_at.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-        rows = (await self._db.execute(q)).scalars().all()
-
+        rows, total = await self._assessments.list(user_id, limit=limit, offset=offset)
         items = [
             {
                 "id": str(row.id),
@@ -306,22 +289,7 @@ class RiskService:
 
     async def get_assessment(self, assessment_id: str, user_id: Any) -> dict[str, Any]:
         """Get a specific past assessment by ID."""
-        try:
-            uid = uuid_mod.UUID(assessment_id)
-        except ValueError as exc:
-            from backend.core.exceptions import NotFoundError
-
-            raise NotFoundError("Invalid assessment ID") from exc
-
-        q = select(RiskAssessment).where(
-            RiskAssessment.id == uid, RiskAssessment.user_id == user_id
-        )
-        row = (await self._db.execute(q)).scalar_one_or_none()
-        if row is None:
-            from backend.core.exceptions import NotFoundError
-
-            raise NotFoundError("Assessment not found")
-
+        row = await self._assessments.get(assessment_id, user_id)
         return {
             "id": str(row.id),
             "launch_site": row.launch_site,
@@ -342,20 +310,7 @@ class RiskService:
 
     async def delete_assessment(self, assessment_id: str, user_id: Any) -> None:
         """Delete a past assessment."""
-        from backend.core.exceptions import NotFoundError
-
-        try:
-            uid = uuid_mod.UUID(assessment_id)
-        except ValueError as exc:
-            raise NotFoundError("Invalid assessment ID") from exc
-
-        q = sql_delete(RiskAssessment).where(
-            RiskAssessment.id == uid, RiskAssessment.user_id == user_id
-        )
-        result = await self._db.execute(q)
-        await self._db.commit()
-        if result.rowcount == 0:  # type: ignore[attr-defined]  # SQLAlchemy CursorResult always has rowcount
-            raise NotFoundError("Assessment not found")
+        await self._assessments.delete(assessment_id, user_id)
 
     async def save_assessment(
         self,
@@ -367,23 +322,10 @@ class RiskService:
         launch_datetime: str | None = None,
     ) -> RiskAssessment:
         """Persist a risk assessment result to DB."""
-        ra = RiskAssessment(
+        return await self._assessments.save(
+            result=result,
             user_id=user_id,
             launch_site=launch_site,
             target_orbit=target_orbit,
             launch_datetime=launch_datetime,
-            overall_score=result["overall_risk_score"],
-            risk_level=result["risk_level"],
-            success_probability=result["success_probability"],
-            collision_probability=result["collision_probability"],
-            conjunction_events=result["conjunction_events"],
-            risk_factors=result["risk_factors"],
-            high_risk_objects=result.get("high_risk_objects", []),
-            recommendations=result["recommendations"],
-            optimal_windows=result.get("optimal_windows", []),
-            density_analysis=result.get("density_analysis", {}),
         )
-        self._db.add(ra)
-        await self._db.commit()
-        await self._db.refresh(ra)
-        return ra
