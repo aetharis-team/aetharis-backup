@@ -69,6 +69,9 @@ jobs:
       - name: Mypy type check
         run: mypy backend/ --exclude 'backend/tests'
 
+      - name: Architecture contracts (import-linter)
+        run: lint-imports
+
       - name: OpenAPI schema drift check
         env:
           DATABASE_URL: postgresql+asyncpg://aetharis:aetharis@localhost:5432/aetharis_test

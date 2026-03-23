@@ -84,6 +84,7 @@ dev = [
     "fakeredis>=2.34.1",
     "debugpy>=1.8.0",
     "vulture>=2.11",
+    "import-linter>=2.11",
 ]
 docs = [
     "mkdocs>=1.6.0",
@@ -187,4 +188,45 @@ exclude_lines = [
     "raise NotImplementedError",
     "if TYPE_CHECKING:",
     "pass",
+]
+
+# -- Architecture enforcement (import-linter) --
+
+[tool.importlinter]
+root_packages = ["backend"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Module independence"
+type = "independence"
+modules = [
+    "backend.modules.cosmic_queries",
+    "backend.modules.discovery_engine",
+    "backend.modules.launch_risk",
+    "backend.modules.globe_3d",
+    "backend.modules.formulas",
+]
+# Known violations to fix (move shared logic to backend/shared/)
+ignore_imports = [
+    "backend.modules.globe_3d.service -> backend.modules.launch_risk.risk_calculator",
+]
+
+[[tool.importlinter.contracts]]
+name = "Pure logic: no I/O in calculators and evaluators"
+type = "forbidden"
+source_modules = [
+    "backend.modules.launch_risk.risk_calculator",
+    "backend.modules.discovery_engine.rule_evaluator",
+    "backend.modules.cosmic_queries.sed_calculator",
+]
+forbidden_modules = [
+    "asyncio",
+    "httpx",
+    "redis",
+    "sqlalchemy",
+    "backend.core.database",
+]
+# Known violation: risk_calculator -> formula_provider -> sqlalchemy (transitive)
+ignore_imports = [
+    "backend.modules.launch_risk.risk_calculator -> backend.shared.formula_provider",
 ]
