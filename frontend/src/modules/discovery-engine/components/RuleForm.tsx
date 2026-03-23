@@ -38,6 +38,7 @@ export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFor
     initialValues?.conditions.map((c) => ({ ...c, _id: generateId() })) ?? [EMPTY_CONDITION()],
   );
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
+  const [validationError, setValidationError] = useState("");
 
   const handleAddCondition = useCallback(() => {
     setConditions((prev) => [...prev, EMPTY_CONDITION()]);
@@ -66,16 +67,22 @@ export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFor
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
-      if (!name.trim() || conditions.length === 0) return;
+      setValidationError("");
+      if (!name.trim()) return;
+      const validConditions = conditions.filter((c) => c.field.trim());
+      if (validConditions.length === 0) {
+        setValidationError(t("discoveryEngine.rules.noValidConditions"));
+        return;
+      }
       onSubmit({
         name: name.trim(),
         description: description.trim() || undefined,
-        conditions: conditions.filter((c) => c.field.trim()).map(({ _id, ...rest }) => rest),
+        conditions: validConditions.map(({ _id, ...rest }) => rest),
         priority,
         tags,
       });
     },
-    [name, description, priority, conditions, tags, onSubmit],
+    [name, description, priority, conditions, tags, onSubmit, t],
   );
 
   return (
@@ -126,7 +133,7 @@ export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFor
               value={cond.field}
               onChange={(e) => handleConditionChange(i, "field", e.target.value)}
               placeholder={t("discoveryEngine.rules.field")}
-              className="w-32 rounded border border-graphite bg-slate px-2 py-1 font-data text-sm text-text-primary placeholder:text-text-tertiary"
+              className={`w-32 rounded border bg-slate px-2 py-1 font-data text-sm text-text-primary placeholder:text-text-tertiary ${validationError && !cond.field.trim() ? "border-flare" : "border-graphite"}`}
             />
             <select
               value={cond.operator}
@@ -166,7 +173,9 @@ export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFor
 
       <TagsInput value={tags} onChange={setTags} />
 
-      <Button size="md" isLoading={isLoading} disabled={!name.trim()}>
+      {validationError && <p className="text-xs text-flare">{validationError}</p>}
+
+      <Button type="submit" size="md" isLoading={isLoading} disabled={!name.trim()}>
         {isEdit ? t("discoveryEngine.rules.saveRule") : t("discoveryEngine.rules.createRule")}
       </Button>
     </form>

@@ -293,6 +293,7 @@
       "value": "Valeur",
       "remove": "Supprimer",
       "addCondition": "Ajouter condition",
+      "noValidConditions": "Au moins une condition doit avoir un nom de champ",
       "createRule": "Creer la regle",
       "saveRule": "Enregistrer",
       "tags": "Tags",

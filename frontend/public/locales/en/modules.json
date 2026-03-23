@@ -293,6 +293,7 @@
       "value": "Value",
       "remove": "Remove",
       "addCondition": "Add condition",
+      "noValidConditions": "At least one condition must have a field name",
       "createRule": "Create rule",
       "saveRule": "Save changes",
       "tags": "Tags",
