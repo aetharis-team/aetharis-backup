@@ -1,0 +1,59 @@
+# Maps changed file paths to area: labels on pull requests.
+# Used by .github/workflows/labeler.yml (actions/labeler@v5).
+
+"area:cosmic-queries":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "backend/modules/cosmic_queries/**"
+          - "frontend/src/modules/cosmic-queries/**"
+
+"area:discovery-engine":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "backend/modules/discovery_engine/**"
+          - "frontend/src/modules/discovery-engine/**"
+
+"area:launch-risk":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "backend/modules/launch_risk/**"
+          - "frontend/src/modules/launch-risk/**"
+
+"area:globe-3d":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "backend/modules/globe_3d/**"
+          - "frontend/src/modules/globe-3d/**"
+
+"area:formulas":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "backend/modules/formulas/**"
+          - "backend/shared/formula_engine/**"
+          - "frontend/src/modules/formulas/**"
+
+"area:core":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "backend/core/**"
+          - "backend/api/v1/**"
+          - "frontend/src/core/**"
+
+"area:shared":
+  - changed-files:
+      - any-glob-to-any-file:
+          - "backend/shared/**"
+          - "frontend/src/shared/**"
+
+"area:infra":
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+          - "docker-compose*.yml"
+          - "Dockerfile*"
+          - "pyproject.toml"
+          - "package.json"
+          - "commitlint.config.js"
+          - "scripts/**"
+          - "alembic.ini"
+          - "backend/migrations/**"
