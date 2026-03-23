@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import type { RuleCreate, RuleCondition, RulePriority } from "@/api/types";
+import TagsInput from "./TagsInput";
 
 /** RuleCondition extended with a frontend-only key for React list rendering. */
 type FormCondition = RuleCondition & { _id: string };
@@ -36,7 +37,6 @@ export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFor
   const [conditions, setConditions] = useState<FormCondition[]>(
     initialValues?.conditions.map((c) => ({ ...c, _id: generateId() })) ?? [EMPTY_CONDITION()],
   );
-  const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState<string[]>(initialValues?.tags ?? []);
 
   const handleAddCondition = useCallback(() => {
@@ -164,43 +164,7 @@ export default function RuleForm({ onSubmit, isLoading, initialValues }: RuleFor
         </button>
       </div>
 
-      {/* Tags */}
-      <div>
-        <label htmlFor="rule-tags" className="mb-1 block text-xs text-text-secondary">{t("discoveryEngine.rules.tags")}</label>
-        <div className="flex flex-wrap items-center gap-1">
-          {tags.map((tag) => (
-            <span key={tag} className="flex items-center gap-1 rounded bg-slate px-2 py-0.5 text-xs text-text-secondary">
-              {tag}
-              <button
-                type="button"
-                onClick={() => setTags((prev) => prev.filter((t) => t !== tag))}
-                className="text-flare hover:text-flare/80"
-                aria-label={`${t("discoveryEngine.rules.removeTag")} ${tag}`}
-              >
-                x
-              </button>
-            </span>
-          ))}
-          <input
-            id="rule-tags"
-            type="text"
-            value={tagInput}
-            onChange={(e) => setTagInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === ",") {
-                e.preventDefault();
-                const val = tagInput.trim().toLowerCase();
-                if (val && !tags.includes(val)) {
-                  setTags((prev) => [...prev, val]);
-                }
-                setTagInput("");
-              }
-            }}
-            placeholder={t("discoveryEngine.rules.tagPlaceholder")}
-            className="w-32 rounded border border-graphite bg-slate px-2 py-1 text-xs text-text-primary placeholder:text-text-tertiary"
-          />
-        </div>
-      </div>
+      <TagsInput value={tags} onChange={setTags} />
 
       <Button size="md" isLoading={isLoading} disabled={!name.trim()}>
         {isEdit ? t("discoveryEngine.rules.saveRule") : t("discoveryEngine.rules.createRule")}

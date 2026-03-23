@@ -19,7 +19,11 @@ export default function StatsTab() {
   }
 
   if (isError) {
-    return <p className="py-8 text-center text-sm text-flare">{t("discoveryEngine.stats.error")}</p>;
+    return (
+      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert" role="alert">
+        {t("discoveryEngine.stats.error")}
+      </div>
+    );
   }
 
   if (!data) {

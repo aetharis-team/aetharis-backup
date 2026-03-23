@@ -68,7 +68,7 @@ export default function RulesTab() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
+      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert" role="alert">
         {t("discoveryEngine.rules.loadError")}
       </div>
     );

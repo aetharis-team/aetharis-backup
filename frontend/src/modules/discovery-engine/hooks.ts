@@ -12,14 +12,12 @@ import {
   deletePOI,
   updatePOIStatus,
   interpretPOI,
-  batchCreatePOIs,
 } from "./api";
 import { discoveryKeys } from "./keys";
 import type {
   RuleUpdate,
   ScanRequest,
   StatusUpdateRequest,
-  BatchPOIItem,
   RuleCreate,
 } from "@/api/types";
 
@@ -139,14 +137,3 @@ export function useInterpretPOI() {
   });
 }
 
-export function useBatchCreatePOIs() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (pois: BatchPOIItem[]) => batchCreatePOIs(pois),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
-      void queryClient.invalidateQueries({ queryKey: discoveryKeys.stats() });
-    },
-    meta: { handlesError: true },
-  });
-}

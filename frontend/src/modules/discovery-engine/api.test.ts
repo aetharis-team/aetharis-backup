@@ -14,7 +14,6 @@ import {
   useDeleteRule,
   useDeletePOI,
   useInterpretPOI,
-  useBatchCreatePOIs,
 } from "./hooks";
 
 vi.mock("@/api/client", () => ({
@@ -181,36 +180,3 @@ describe("useInterpretPOI", () => {
   });
 });
 
-describe("useBatchCreatePOIs", () => {
-  beforeEach(() => vi.clearAllMocks());
-
-  it("POSTs to /discovery-engine/pois/batch with items array", async () => {
-    const mockResponse = { success: true, created: 2, failed: 0 };
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockResponse });
-
-    const pois = [
-      { source_id: "src-1", ra: 83.63, dec: 22.01, rule_id: "r1", rule_name: "High PM", score: 85 },
-      { source_id: "src-2", ra: 10.68, dec: 41.27, rule_id: "r1", rule_name: "High PM", score: 72 },
-    ];
-
-    const { result } = renderHook(() => useBatchCreatePOIs(), { wrapper: createWrapper() });
-    result.current.mutate(pois);
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(apiClient.post).toHaveBeenCalledWith("/modules/discovery-engine/pois/batch", { pois });
-    expect(result.current.data).toEqual(mockResponse);
-  });
-
-  it("returns partial success when some items fail", async () => {
-    const mockResponse = { success: true, created: 1, failed: 1 };
-    vi.mocked(apiClient.post).mockResolvedValue({ data: mockResponse });
-
-    const pois = [
-      { source_id: "src-1", ra: 83.63, dec: 22.01, rule_id: "r1", rule_name: "High PM" },
-    ];
-
-    const { result } = renderHook(() => useBatchCreatePOIs(), { wrapper: createWrapper() });
-    result.current.mutate(pois);
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.failed).toBe(1);
-  });
-});

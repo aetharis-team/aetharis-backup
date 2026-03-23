@@ -4,14 +4,12 @@ import type {
   RuleUpdate,
   ScanRequest,
   StatusUpdateRequest,
-  BatchPOIItem,
   RuleResponse,
   POIResponse,
   POIListResponse,
   ScanResponse,
   StatsResponse,
   InterpretResponse,
-  BatchCreateResponse,
 } from "@/api/types";
 
 const BASE = "/modules/discovery-engine";
@@ -98,12 +96,3 @@ export async function interpretPOI(
   return data;
 }
 
-export async function batchCreatePOIs(
-  pois: BatchPOIItem[],
-): Promise<BatchCreateResponse> {
-  const { data } = await apiClient.post<BatchCreateResponse>(
-    `${BASE}/pois/batch`,
-    { pois },
-  );
-  return data;
-}

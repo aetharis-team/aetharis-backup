@@ -6,6 +6,7 @@ import { usePOIs, useUpdatePOIStatus, useInterpretPOI, useDeletePOI } from "../h
 import type { POIStatus } from "@/api/types";
 import POICard from "../components/POICard";
 import POIDetailModal from "../components/POIDetailModal";
+import POIsFiltersBar from "./components/POIsFiltersBar";
 import { usePOIsFilters } from "./hooks";
 
 export default function POIsTab() {
@@ -76,77 +77,17 @@ export default function POIsTab() {
 
   return (
     <div className="space-y-4">
-      {/* Filters */}
-      <div className="flex items-end gap-4">
-        <div>
-          <label htmlFor="poi-status-filter" className="mb-1 block text-xs text-text-secondary">
-            {t("discoveryEngine.pois.filterStatus")}
-          </label>
-          <select
-            id="poi-status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
-          >
-            <option value="all">{t("discoveryEngine.pois.all")}</option>
-            <option value="new">{t("discoveryEngine.pois.new")}</option>
-            <option value="reviewed">{t("discoveryEngine.pois.reviewed")}</option>
-            <option value="archived">{t("discoveryEngine.pois.archived")}</option>
-            <option value="false_positive">{t("discoveryEngine.pois.falsePositive")}</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="poi-min-score" className="mb-1 block text-xs text-text-secondary">
-            {t("discoveryEngine.pois.minScore")}
-          </label>
-          <input
-            id="poi-min-score"
-            type="number"
-            value={minScore}
-            onChange={(e) => setMinScore(e.target.value)}
-            min={0}
-            max={100}
-            step="any"
-            placeholder="0"
-            className="w-24 rounded border border-graphite bg-slate px-3 py-1.5 font-data text-sm text-text-primary placeholder:text-text-tertiary"
-          />
-        </div>
-        <div>
-          <label htmlFor="poi-sort" className="mb-1 block text-xs text-text-secondary">
-            {t("discoveryEngine.pois.sortBy")}
-          </label>
-          <select
-            id="poi-sort"
-            value={sortField}
-            onChange={(e) => setSortField(e.target.value)}
-            className="rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
-          >
-            <option value="score">{t("discoveryEngine.pois.score")}</option>
-            <option value="created_at">{t("discoveryEngine.pois.date")}</option>
-            <option value="source_id">{t("discoveryEngine.pois.name")}</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="poi-sort-dir" className="mb-1 block text-xs text-text-secondary">
-            {t("discoveryEngine.pois.order")}
-          </label>
-          <select
-            id="poi-sort-dir"
-            value={sortDesc ? "desc" : "asc"}
-            onChange={(e) => setSortDesc(e.target.value === "desc")}
-            className="rounded border border-graphite bg-slate px-3 py-1.5 text-sm text-text-primary"
-          >
-            <option value="desc">{t("discoveryEngine.pois.descending")}</option>
-            <option value="asc">{t("discoveryEngine.pois.ascending")}</option>
-          </select>
-        </div>
-        <button
-          onClick={handleApply}
-          className="rounded bg-stellar px-4 py-1.5 text-sm font-medium text-obsidian hover:bg-stellar/90"
-        >
-          {t("discoveryEngine.pois.apply")}
-        </button>
-      </div>
+      <POIsFiltersBar
+        statusFilter={statusFilter}
+        onStatusChange={setStatusFilter}
+        minScore={minScore}
+        onMinScoreChange={setMinScore}
+        sortField={sortField}
+        onSortFieldChange={setSortField}
+        sortDesc={sortDesc}
+        onSortDescChange={setSortDesc}
+        onApply={handleApply}
+      />
 
       {interpretError && (
         <p className="text-sm text-flare" role="alert">{interpretError}</p>
@@ -160,7 +101,7 @@ export default function POIsTab() {
 
       {/* Error state */}
       {isError && (
-        <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
+        <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert" role="alert">
           {t("discoveryEngine.pois.loadError")}
         </div>
       )}
