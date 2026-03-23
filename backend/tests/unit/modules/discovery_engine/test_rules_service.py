@@ -4,7 +4,7 @@ import pandas as pd
 import pytest
 
 from backend.modules.discovery_engine.rule_evaluator import RuleEvaluator
-from backend.modules.discovery_engine.rule_types import DiscoveryRule, POIResult, RuleCondition
+from backend.modules.discovery_engine.rule_types import POIResult, RuleCondition
 from backend.modules.discovery_engine.rules_service import (
     RulesService,
     compute_poi_score,
@@ -148,43 +148,14 @@ class TestRulesServiceManagement:
         svc = RulesService(rules=[])
         assert len(svc.rules) == 0
 
-    def test_add_rule(self):
-        svc = RulesService(rules=[])
-        rule = DiscoveryRule(
-            id="custom_1",
-            name="Custom",
-            description="",
-            conditions=[RuleCondition(field="x", operator=">", value=1)],
-        )
-        svc.add_rule(rule)
-        assert len(svc.rules) == 1
-
-    def test_remove_rule(self):
-        svc = RulesService()
-        assert svc.remove_rule("preset_wd") is True
-        assert len(svc.rules) == 5
-
-    def test_remove_nonexistent(self):
-        svc = RulesService()
-        assert svc.remove_rule("nonexistent") is False
-
-    def test_toggle_rule(self):
-        svc = RulesService()
-        new_state = svc.toggle_rule("preset_wd")
-        assert new_state is False
-        new_state = svc.toggle_rule("preset_wd")
-        assert new_state is True
-
-    def test_toggle_nonexistent(self):
-        svc = RulesService()
-        assert svc.toggle_rule("nonexistent") is None
-
     def test_get_enabled_rules(self):
         svc = RulesService()
-        svc.toggle_rule("preset_wd")
+        # Disable one rule directly to test get_enabled_rules
+        disabled_id = svc.rules[0].id
+        svc.rules[0].enabled = False
         enabled = svc.get_enabled_rules()
         assert len(enabled) == 5
-        assert all(r.id != "preset_wd" for r in enabled)
+        assert all(r.id != disabled_id for r in enabled)
 
 
 # -- Source assessment -------------------------------------------------------
@@ -251,7 +222,11 @@ class TestSourceAssessment:
 
     def test_disabled_rule_skipped(self):
         svc = RulesService()
-        svc.toggle_rule("preset_red")
+        # Disable the "preset_red" rule directly
+        for rule in svc.rules:
+            if rule.id == "preset_red":
+                rule.enabled = False
+                break
         source = {"bp_rp": 5.5, "pmra": 0, "pmdec": 0}
         matches = svc.evaluate_source(source)
         rule_ids = [r.id for r, _ in matches]

@@ -8,7 +8,6 @@ import uuid
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.exceptions import (
@@ -16,8 +15,7 @@ from backend.core.exceptions import (
     ServiceUnavailableError,
     ValidationError,
 )
-from backend.modules.discovery_engine.models import DiscoveryRule as RuleModel
-from backend.modules.discovery_engine.poi_service import POIService, poi_to_response
+from backend.modules.discovery_engine.poi_repository import POIRepository, poi_to_response
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.rules_service import RulesService, get_preset_rules
 from backend.shared.anomaly_service import AnomalyService
@@ -53,7 +51,7 @@ class DiscoveryService:
         self._cache = cache
         self._vizier = vizier
         self._llm = llm
-        self._poi_svc = POIService(db)
+        self._poi_repo = POIRepository(db)
         self._rule_repo = RuleRepository(db)
 
     # -- Scan pipeline ---------------------------------------------------------
@@ -176,7 +174,7 @@ class DiscoveryService:
                 await self._db.rollback()
                 continue
             try:
-                poi = await self._poi_svc.create_poi(
+                poi = await self._poi_repo.create_poi(
                     user_id=user_id,
                     source_id=pr.source_id,
                     rule_id=db_rule.id,
@@ -237,7 +235,7 @@ class DiscoveryService:
                     continue
 
             try:
-                await self._poi_svc.create_poi(
+                await self._poi_repo.create_poi(
                     user_id=user_id,
                     source_id=item.source_id,
                     rule_id=rule_id,
@@ -258,12 +256,7 @@ class DiscoveryService:
         return {"success": True, "created": created, "failed": failed, "errors": errors}
 
     async def _ensure_rule_in_db(self, preset_id: str, rule_name: str, _user_id: uuid.UUID) -> Any:
-        result = await self._db.execute(
-            select(RuleModel)
-            .where(RuleModel.name == rule_name, RuleModel.user_id.is_(None))
-            .limit(1)
-        )
-        existing = result.scalar_one_or_none()
+        existing = await self._rule_repo.find_preset_by_name(rule_name)
         if existing:
             return existing
 
@@ -284,16 +277,16 @@ class DiscoveryService:
             )
         except IntegrityError:
             await self._db.rollback()
-            result = await self._db.execute(
-                select(RuleModel).where(RuleModel.name == rule_name).limit(1)
-            )
-            return result.scalar_one()
+            found = await self._rule_repo.find_preset_by_name(rule_name)
+            if found is None:
+                raise  # pragma: no cover -- should not happen in practice
+            return found
 
     # -- Interpret pipeline ----------------------------------------------------
 
     async def interpret_poi(self, poi_id: uuid.UUID, user_id: uuid.UUID) -> dict[str, Any]:
         """Generate LLM interpretation for a POI."""
-        poi = await self._poi_svc.get_poi(poi_id)
+        poi = await self._poi_repo.get_poi(poi_id)
         if not poi or poi.user_id != user_id:
             raise NotFoundError("POI not found")
 
@@ -313,7 +306,7 @@ class DiscoveryService:
                 "source_data": poi.source_data,
             }
             interpretation = await interpret_anomaly(self._llm, anomaly_data)
-            await self._poi_svc.update_poi_interpretation(poi_id, interpretation)
+            await self._poi_repo.update_poi_interpretation(poi_id, interpretation)
             return {"success": True, "interpretation": interpretation}
         except Exception as exc:
             logger.warning("Interpretation failed for POI %s: %s", poi_id, exc)

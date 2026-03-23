@@ -238,24 +238,6 @@ class RulesService:
         """Return all enabled rules."""
         return [r for r in self.rules if r.enabled]
 
-    def add_rule(self, rule: DiscoveryRule) -> None:
-        """Add a rule to the engine."""
-        self.rules.append(rule)
-
-    def remove_rule(self, rule_id: str) -> bool:
-        """Remove a rule by ID. Returns True if removed."""
-        initial = len(self.rules)
-        self.rules = [r for r in self.rules if r.id != rule_id]
-        return len(self.rules) < initial
-
-    def toggle_rule(self, rule_id: str) -> bool | None:
-        """Toggle rule enabled state. Returns new state or None if not found."""
-        for rule in self.rules:
-            if rule.id == rule_id:
-                rule.enabled = not rule.enabled
-                return rule.enabled
-        return None
-
     def evaluate_source(
         self, source: dict[str, Any], anomalies: list[dict[str, Any]] | None = None
     ) -> list[tuple[DiscoveryRule, float]]:

@@ -8,8 +8,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from backend.core.exceptions import ForbiddenError, NotFoundError
+from sqlalchemy.exc import IntegrityError
+
+from backend.core.exceptions import ConflictError, ForbiddenError, NotFoundError
 from backend.modules.discovery_engine.rule_repository import RuleRepository
+from backend.modules.discovery_engine.schemas import DiscoveryRuleResponse
 
 if TYPE_CHECKING:
     import uuid
@@ -18,13 +21,46 @@ if TYPE_CHECKING:
 
     from backend.core.models import User
     from backend.modules.discovery_engine.models import DiscoveryRule
+    from backend.modules.discovery_engine.schemas import DiscoveryRuleCreate, DiscoveryRuleUpdate
 
 
 class RuleCRUDService:
     """Encapsulates ownership and preset authorization checks for rule CRUD."""
 
     def __init__(self, db: AsyncSession) -> None:
+        self._db = db
         self._repo = RuleRepository(db)
+
+    async def list_rules(
+        self,
+        user_id: uuid.UUID,
+        *,
+        limit: int = 100,
+        offset: int = 0,
+    ) -> list[DiscoveryRuleResponse]:
+        """List all rules (preset + custom) for a user."""
+        db_rules = await self._repo.list_rules(user_id=user_id, limit=limit, offset=offset)
+        return [DiscoveryRuleResponse.model_validate(r, from_attributes=True) for r in db_rules]
+
+    async def create_rule(
+        self,
+        body: DiscoveryRuleCreate,
+        user_id: uuid.UUID,
+    ) -> DiscoveryRuleResponse:
+        """Create a custom discovery rule."""
+        try:
+            rule = await self._repo.save_rule(
+                user_id=user_id,
+                name=body.name,
+                description=body.description,
+                conditions=[c.model_dump() for c in body.conditions],
+                priority=body.priority.value,
+                tags=body.tags,
+            )
+        except IntegrityError:
+            await self._db.rollback()
+            raise ConflictError(f"Rule '{body.name}' already exists") from None
+        return DiscoveryRuleResponse.model_validate(rule, from_attributes=True)
 
     async def _get_rule_or_404(self, rule_id: uuid.UUID) -> DiscoveryRule:
         """Fetch a rule by ID or raise NotFoundError."""
@@ -52,7 +88,7 @@ class RuleCRUDService:
     async def update_rule(
         self,
         rule_id: uuid.UUID,
-        fields: dict[str, Any],
+        body: DiscoveryRuleUpdate,
         user: User,
     ) -> DiscoveryRule:
         """Update a custom rule with authorization check. Presets cannot be edited."""
@@ -60,6 +96,14 @@ class RuleCRUDService:
         self._check_ownership(rule, user)
         if rule.is_preset:
             raise ForbiddenError("Preset rules cannot be edited")
+        fields: dict[str, Any] = {
+            "name": body.name,
+            "description": body.description,
+            "conditions": [c.model_dump() for c in body.conditions] if body.conditions else None,
+            "priority": body.priority.value if body.priority else None,
+            "enabled": body.enabled,
+            "tags": body.tags,
+        }
         updated = await self._repo.update_rule(rule_id, **fields)
         return updated  # type: ignore[return-value]  # update_rule returns DiscoveryRule when rule exists (checked above)
 

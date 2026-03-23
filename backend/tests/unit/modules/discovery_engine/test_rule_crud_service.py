@@ -9,6 +9,7 @@ import pytest
 
 from backend.core.exceptions import ForbiddenError, NotFoundError
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
+from backend.modules.discovery_engine.schemas import DiscoveryRuleUpdate
 
 pytestmark = pytest.mark.unit
 
@@ -125,7 +126,7 @@ class TestUpdateRule:
         user = _make_user()
 
         with pytest.raises(NotFoundError):
-            await svc.update_rule(uuid.uuid4(), {}, user)
+            await svc.update_rule(uuid.uuid4(), DiscoveryRuleUpdate(), user)
 
     @pytest.mark.asyncio
     async def test_update_preset_as_non_admin_returns_not_found(self):
@@ -136,7 +137,7 @@ class TestUpdateRule:
         user = _make_user(role="user")
 
         with pytest.raises(NotFoundError):
-            await svc.update_rule(uuid.uuid4(), {}, user)
+            await svc.update_rule(uuid.uuid4(), DiscoveryRuleUpdate(), user)
 
     @pytest.mark.asyncio
     async def test_update_preset_as_admin_forbidden(self):
@@ -147,7 +148,7 @@ class TestUpdateRule:
         user = _make_user(role="admin")
 
         with pytest.raises(ForbiddenError):
-            await svc.update_rule(uuid.uuid4(), {}, user)
+            await svc.update_rule(uuid.uuid4(), DiscoveryRuleUpdate(), user)
 
     @pytest.mark.asyncio
     async def test_regression_F379_update_other_user_rule(self):
@@ -159,7 +160,7 @@ class TestUpdateRule:
         user = _make_user()
 
         with pytest.raises(NotFoundError):
-            await svc.update_rule(uuid.uuid4(), {}, user)
+            await svc.update_rule(uuid.uuid4(), DiscoveryRuleUpdate(), user)
 
     @pytest.mark.asyncio
     async def test_regression_F379_update_own_rule(self):
@@ -172,17 +173,18 @@ class TestUpdateRule:
         repo.update_rule = AsyncMock(return_value=updated_rule)
         rule_id = uuid.uuid4()
 
-        result = await svc.update_rule(
-            rule_id,
-            {"name": "updated", "description": "new desc"},
-            user,
-        )
+        body = DiscoveryRuleUpdate(name="updated", description="new desc")
+        result = await svc.update_rule(rule_id, body, user)
 
         assert result is updated_rule
         repo.update_rule.assert_awaited_once_with(
             rule_id,
             name="updated",
             description="new desc",
+            conditions=None,
+            priority=None,
+            enabled=None,
+            tags=None,
         )
 
 

@@ -132,6 +132,15 @@ class RuleRepository:
         await self._session.refresh(rule)
         return rule
 
+    async def find_preset_by_name(self, name: str) -> DiscoveryRule | None:
+        """Find a preset rule (user_id IS NULL) by name."""
+        result = await self._session.execute(
+            select(DiscoveryRule)
+            .where(DiscoveryRule.name == name, DiscoveryRule.user_id.is_(None))
+            .limit(1)
+        )
+        return result.scalar_one_or_none()
+
     async def delete_rule(self, rule_id: uuid_mod.UUID) -> bool:
         """Delete a custom rule. Returns False if not found or is a preset."""
         rule = await self.get_rule(rule_id)

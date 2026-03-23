@@ -31,12 +31,7 @@ class TestModuleIndependence:
 
     @pytest.mark.parametrize(
         "source,target",
-        [
-            (src, tgt)
-            for src in DOMAIN_MODULES
-            for tgt in DOMAIN_MODULES
-            if src != tgt
-        ],
+        [(src, tgt) for src in DOMAIN_MODULES for tgt in DOMAIN_MODULES if src != tgt],
     )
     def test_no_cross_module_import(self, source: str, target: str) -> None:
         rule = (

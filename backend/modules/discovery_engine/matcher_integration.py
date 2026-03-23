@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from backend.modules.discovery_engine.models import POI
-    from backend.modules.discovery_engine.poi_service import POIService
+    from backend.modules.discovery_engine.poi_repository import POIRepository
     from backend.shared.external_catalogs.matcher import CatalogMatcher
 
 logger = logging.getLogger(__name__)
@@ -37,9 +37,9 @@ class ExternalMatchResult:
 class DiscoveryMatcher:
     """Match POIs against external catalogs (SIMBAD, VSX)."""
 
-    def __init__(self, matcher: CatalogMatcher, poi_service: POIService) -> None:
+    def __init__(self, matcher: CatalogMatcher, poi_repo: POIRepository) -> None:
         self._matcher = matcher
-        self._poi_service = poi_service
+        self._poi_repo = poi_repo
 
     async def match_poi(self, poi: POI) -> list[ExternalMatchResult]:
         """Match a single POI against external catalogs.

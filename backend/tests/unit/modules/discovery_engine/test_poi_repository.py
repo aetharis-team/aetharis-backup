@@ -1,4 +1,4 @@
-"""Tests for POIService -- CRUD, batch, filtering, stats, external."""
+"""Tests for POIRepository -- CRUD, batch, filtering, stats, external."""
 
 import uuid
 from unittest.mock import patch
@@ -8,13 +8,13 @@ from sqlalchemy.exc import DataError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.modules.discovery_engine.models import DiscoveryRule
-from backend.modules.discovery_engine.poi_service import POIService
+from backend.modules.discovery_engine.poi_repository import POIRepository
 
 
 @pytest.fixture
-async def svc(test_session: AsyncSession) -> POIService:
-    """POIService bound to test session."""
-    return POIService(test_session)
+async def repo(test_session: AsyncSession) -> POIRepository:
+    """POIRepository bound to test session."""
+    return POIRepository(test_session)
 
 
 # -- POI CRUD ---------------------------------------------------------------
@@ -23,8 +23,10 @@ async def svc(test_session: AsyncSession) -> POIService:
 class TestPOICrud:
     """Create, read, update, delete POIs."""
 
-    async def test_create_poi(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
-        poi = await svc.create_poi(
+    async def test_create_poi(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
+        poi = await repo.create_poi(
             user_id=user_id,
             source_id="Gaia DR3 111",
             rule_id=db_rule.id,
@@ -38,8 +40,8 @@ class TestPOICrud:
         assert poi.status == "new"
         assert poi.score == 75.0
 
-    async def test_get_poi(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
-        poi = await svc.create_poi(
+    async def test_get_poi(self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID):
+        poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
             rule_id=db_rule.id,
@@ -48,15 +50,17 @@ class TestPOICrud:
             dec=0,
             source_data={},
         )
-        fetched = await svc.get_poi(poi.id)
+        fetched = await repo.get_poi(poi.id)
         assert fetched is not None
         assert fetched.source_id == "s1"
 
-    async def test_get_poi_not_found(self, svc: POIService):
-        assert await svc.get_poi(uuid.uuid4()) is None
+    async def test_get_poi_not_found(self, repo: POIRepository):
+        assert await repo.get_poi(uuid.uuid4()) is None
 
-    async def test_update_status(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
-        poi = await svc.create_poi(
+    async def test_update_status(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
+        poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
             rule_id=db_rule.id,
@@ -65,20 +69,20 @@ class TestPOICrud:
             dec=0,
             source_data={},
         )
-        result = await svc.update_poi_status(poi.id, "reviewed", notes="OK")
+        result = await repo.update_poi_status(poi.id, "reviewed", notes="OK")
         assert result is True
-        updated = await svc.get_poi(poi.id)
+        updated = await repo.get_poi(poi.id)
         assert updated.status == "reviewed"
         assert updated.notes == "OK"
         assert updated.updated_at is not None
 
-    async def test_update_status_not_found(self, svc: POIService):
-        assert await svc.update_poi_status(uuid.uuid4(), "reviewed") is False
+    async def test_update_status_not_found(self, repo: POIRepository):
+        assert await repo.update_poi_status(uuid.uuid4(), "reviewed") is False
 
     async def test_update_interpretation(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
-        poi = await svc.create_poi(
+        poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
             rule_id=db_rule.id,
@@ -87,16 +91,18 @@ class TestPOICrud:
             dec=0,
             source_data={},
         )
-        result = await svc.update_poi_interpretation(poi.id, "Likely white dwarf")
+        result = await repo.update_poi_interpretation(poi.id, "Likely white dwarf")
         assert result is True
-        updated = await svc.get_poi(poi.id)
+        updated = await repo.get_poi(poi.id)
         assert updated.interpretation == "Likely white dwarf"
 
-    async def test_update_interpretation_not_found(self, svc: POIService):
-        assert await svc.update_poi_interpretation(uuid.uuid4(), "x") is False
+    async def test_update_interpretation_not_found(self, repo: POIRepository):
+        assert await repo.update_poi_interpretation(uuid.uuid4(), "x") is False
 
-    async def test_delete_poi(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
-        poi = await svc.create_poi(
+    async def test_delete_poi(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
+        poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
             rule_id=db_rule.id,
@@ -105,11 +111,11 @@ class TestPOICrud:
             dec=0,
             source_data={},
         )
-        assert await svc.delete_poi(poi.id) is True
-        assert await svc.get_poi(poi.id) is None
+        assert await repo.delete_poi(poi.id) is True
+        assert await repo.get_poi(poi.id) is None
 
-    async def test_delete_poi_not_found(self, svc: POIService):
-        assert await svc.delete_poi(uuid.uuid4()) is False
+    async def test_delete_poi_not_found(self, repo: POIRepository):
+        assert await repo.delete_poi(uuid.uuid4()) is False
 
 
 # -- Batch creation ----------------------------------------------------------
@@ -118,7 +124,9 @@ class TestPOICrud:
 class TestBatchCreation:
     """Batch POI creation with deduplication."""
 
-    async def test_batch_create(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
+    async def test_batch_create(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
         data = [
             {
                 "source_id": f"s{i}",
@@ -130,11 +138,11 @@ class TestBatchCreation:
             }
             for i in range(3)
         ]
-        count = await svc.create_pois_batch(data, user_id=user_id)
+        count = await repo.create_pois_batch(data, user_id=user_id)
         assert count == 3
 
     async def test_batch_skips_duplicates(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         data = [
             {
@@ -146,13 +154,13 @@ class TestBatchCreation:
                 "source_data": {},
             },
         ]
-        count1 = await svc.create_pois_batch(data, user_id=user_id)
+        count1 = await repo.create_pois_batch(data, user_id=user_id)
         assert count1 == 1
-        count2 = await svc.create_pois_batch(data, user_id=user_id)
+        count2 = await repo.create_pois_batch(data, user_id=user_id)
         assert count2 == 0
 
     async def test_regression_issue20a_non_integrity_error_continues_batch(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         """ISSUE-20-A: non-IntegrityError SQLAlchemyError must not abort the whole batch.
 
@@ -175,7 +183,7 @@ class TestBatchCreation:
             "source_data": {},
         }
         flush_call_count = 0
-        original_flush = svc._session.flush
+        original_flush = repo._session.flush
 
         async def patched_flush(*args, **kwargs):
             nonlocal flush_call_count
@@ -184,8 +192,8 @@ class TestBatchCreation:
                 raise DataError("simulated data error", params=None, orig=Exception("orig"))
             return await original_flush(*args, **kwargs)
 
-        with patch.object(svc._session, "flush", side_effect=patched_flush):
-            count = await svc.create_pois_batch([bad, good], user_id=user_id)
+        with patch.object(repo._session, "flush", side_effect=patched_flush):
+            count = await repo.create_pois_batch([bad, good], user_id=user_id)
 
         assert count == 1
 
@@ -196,9 +204,9 @@ class TestBatchCreation:
 class TestListAndFilter:
     """POI listing with filters."""
 
-    async def test_list_pois(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
+    async def test_list_pois(self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID):
         for i in range(3):
-            await svc.create_poi(
+            await repo.create_poi(
                 user_id=user_id,
                 source_id=f"s{i}",
                 rule_id=db_rule.id,
@@ -208,15 +216,15 @@ class TestListAndFilter:
                 dec=0,
                 source_data={},
             )
-        pois = await svc.list_pois(user_id=user_id)
+        pois = await repo.list_pois(user_id=user_id)
         assert len(pois) == 3
         # Default order: score desc
         assert pois[0].score >= pois[1].score >= pois[2].score
 
     async def test_list_filter_status(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
-        poi = await svc.create_poi(
+        poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
             rule_id=db_rule.id,
@@ -225,8 +233,8 @@ class TestListAndFilter:
             dec=0,
             source_data={},
         )
-        await svc.update_poi_status(poi.id, "reviewed")
-        await svc.create_poi(
+        await repo.update_poi_status(poi.id, "reviewed")
+        await repo.create_poi(
             user_id=user_id,
             source_id="s2",
             rule_id=db_rule.id,
@@ -235,13 +243,13 @@ class TestListAndFilter:
             dec=0,
             source_data={},
         )
-        reviewed = await svc.list_pois(user_id=user_id, status="reviewed")
+        reviewed = await repo.list_pois(user_id=user_id, status="reviewed")
         assert len(reviewed) == 1
 
     async def test_list_filter_min_score(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
-        await svc.create_poi(
+        await repo.create_poi(
             user_id=user_id,
             source_id="lo",
             rule_id=db_rule.id,
@@ -251,7 +259,7 @@ class TestListAndFilter:
             dec=0,
             source_data={},
         )
-        await svc.create_poi(
+        await repo.create_poi(
             user_id=user_id,
             source_id="hi",
             rule_id=db_rule.id,
@@ -261,15 +269,15 @@ class TestListAndFilter:
             dec=0,
             source_data={},
         )
-        pois = await svc.list_pois(user_id=user_id, min_score=50)
+        pois = await repo.list_pois(user_id=user_id, min_score=50)
         assert len(pois) == 1
         assert pois[0].source_id == "hi"
 
     async def test_list_pagination(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
         for i in range(5):
-            await svc.create_poi(
+            await repo.create_poi(
                 user_id=user_id,
                 source_id=f"s{i}",
                 rule_id=db_rule.id,
@@ -278,17 +286,17 @@ class TestListAndFilter:
                 dec=0,
                 source_data={},
             )
-        page1 = await svc.list_pois(user_id=user_id, limit=2, offset=0)
-        page2 = await svc.list_pois(user_id=user_id, limit=2, offset=2)
+        page1 = await repo.list_pois(user_id=user_id, limit=2, offset=0)
+        page2 = await repo.list_pois(user_id=user_id, limit=2, offset=2)
         assert len(page1) == 2
         assert len(page2) == 2
 
     async def test_list_other_user_isolated(
-        self, svc: POIService, db_rule: DiscoveryRule, make_user
+        self, repo: POIRepository, db_rule: DiscoveryRule, make_user
     ):
         user1 = await make_user()
         user2 = await make_user()
-        await svc.create_poi(
+        await repo.create_poi(
             user_id=user1,
             source_id="s1",
             rule_id=db_rule.id,
@@ -297,7 +305,7 @@ class TestListAndFilter:
             dec=0,
             source_data={},
         )
-        pois = await svc.list_pois(user_id=user2)
+        pois = await repo.list_pois(user_id=user2)
         assert len(pois) == 0
 
 
@@ -307,15 +315,15 @@ class TestListAndFilter:
 class TestStats:
     """POI statistics."""
 
-    async def test_stats_empty(self, svc: POIService, user_id: uuid.UUID):
-        stats = await svc.get_poi_stats(user_id)
+    async def test_stats_empty(self, repo: POIRepository, user_id: uuid.UUID):
+        stats = await repo.get_poi_stats(user_id)
         assert stats["total"] == 0
         assert stats["avg_score"] == 0.0
 
     async def test_stats_with_data(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
-        await svc.create_poi(
+        await repo.create_poi(
             user_id=user_id,
             source_id="s1",
             rule_id=db_rule.id,
@@ -325,7 +333,7 @@ class TestStats:
             dec=0,
             source_data={},
         )
-        poi2 = await svc.create_poi(
+        poi2 = await repo.create_poi(
             user_id=user_id,
             source_id="s2",
             rule_id=db_rule.id,
@@ -335,9 +343,9 @@ class TestStats:
             dec=0,
             source_data={},
         )
-        await svc.update_poi_status(poi2.id, "reviewed")
+        await repo.update_poi_status(poi2.id, "reviewed")
 
-        stats = await svc.get_poi_stats(user_id)
+        stats = await repo.get_poi_stats(user_id)
         assert stats["total"] == 2
         assert stats["by_status"]["new"] == 1
         assert stats["by_status"]["reviewed"] == 1
@@ -350,8 +358,8 @@ class TestStats:
 class TestExternalPOI:
     """External POI CRUD and matching."""
 
-    async def test_create_external_poi(self, svc: POIService, user_id: uuid.UUID):
-        epoi = await svc.create_external_poi(
+    async def test_create_external_poi(self, repo: POIRepository, user_id: uuid.UUID):
+        epoi = await repo.create_external_poi(
             user_id=user_id,
             external_id="SIMBAD:HD 123",
             source="simbad",
@@ -364,7 +372,7 @@ class TestExternalPOI:
         assert epoi.id is not None
         assert epoi.external_id == "SIMBAD:HD 123"
 
-    async def test_batch_create_external(self, svc: POIService, user_id: uuid.UUID):
+    async def test_batch_create_external(self, repo: POIRepository, user_id: uuid.UUID):
         data = [
             {
                 "external_id": f"SIMBAD:X{i}",
@@ -375,11 +383,11 @@ class TestExternalPOI:
             }
             for i in range(3)
         ]
-        count = await svc.create_external_pois_batch(data, user_id=user_id)
+        count = await repo.create_external_pois_batch(data, user_id=user_id)
         assert count == 3
 
-    async def test_find_nearby(self, svc: POIService, user_id: uuid.UUID):
-        await svc.create_external_poi(
+    async def test_find_nearby(self, repo: POIRepository, user_id: uuid.UUID):
+        await repo.create_external_poi(
             user_id=user_id,
             external_id="NEAR",
             source="simbad",
@@ -387,7 +395,7 @@ class TestExternalPOI:
             dec=20.0,
             name="Near",
         )
-        await svc.create_external_poi(
+        await repo.create_external_poi(
             user_id=user_id,
             external_id="FAR",
             source="simbad",
@@ -395,14 +403,16 @@ class TestExternalPOI:
             dec=80.0,
             name="Far",
         )
-        nearby = await svc.find_nearby_external(
+        nearby = await repo.find_nearby_external(
             user_id=user_id, ra=10.01, dec=20.01, radius_deg=0.1
         )
         assert len(nearby) == 1
         assert nearby[0].external_id == "NEAR"
 
-    async def test_link_match(self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID):
-        poi = await svc.create_poi(
+    async def test_link_match(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
+        poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
             rule_id=db_rule.id,
@@ -411,7 +421,7 @@ class TestExternalPOI:
             dec=20.0,
             source_data={},
         )
-        epoi = await svc.create_external_poi(
+        epoi = await repo.create_external_poi(
             user_id=user_id,
             external_id="SIMBAD:M1",
             source="simbad",
@@ -419,7 +429,7 @@ class TestExternalPOI:
             dec=20.0,
             name="M1",
         )
-        match = await svc.link_match(
+        match = await repo.link_match(
             poi_id=poi.id,
             external_poi_id=epoi.id,
             separation_arcsec=1.5,
@@ -428,9 +438,9 @@ class TestExternalPOI:
         assert match.separation_arcsec == 1.5
 
     async def test_get_matches_for_poi(
-        self, svc: POIService, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
     ):
-        poi = await svc.create_poi(
+        poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
             rule_id=db_rule.id,
@@ -439,7 +449,7 @@ class TestExternalPOI:
             dec=20.0,
             source_data={},
         )
-        epoi = await svc.create_external_poi(
+        epoi = await repo.create_external_poi(
             user_id=user_id,
             external_id="SIMBAD:M2",
             source="simbad",
@@ -447,12 +457,12 @@ class TestExternalPOI:
             dec=20.0,
             name="M2",
         )
-        await svc.link_match(
+        await repo.link_match(
             poi_id=poi.id,
             external_poi_id=epoi.id,
             separation_arcsec=2.0,
             confidence=0.9,
         )
-        matches = await svc.get_matches_for_poi(poi.id)
+        matches = await repo.get_matches_for_poi(poi.id)
         assert len(matches) == 1
         assert matches[0].external_poi.name == "M2"

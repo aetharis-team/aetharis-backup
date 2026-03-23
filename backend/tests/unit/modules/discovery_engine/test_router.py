@@ -460,7 +460,7 @@ class TestRegressionIssue19B:
         # then after rollback the re-SELECT returns the existing rule.
         execute_results = [
             MagicMock(**{"scalar_one_or_none.return_value": None}),
-            MagicMock(**{"scalar_one.return_value": existing_rule}),
+            MagicMock(**{"scalar_one_or_none.return_value": existing_rule}),
         ]
 
         mock_session = AsyncMock()
@@ -580,7 +580,7 @@ class TestRegressionF179InterpretLeak:
         try:
             with (
                 patch(
-                    "backend.modules.discovery_engine.poi_service.POIService.get_poi",
+                    "backend.modules.discovery_engine.poi_repository.POIRepository.get_poi",
                     new_callable=AsyncMock,
                     return_value=mock_poi,
                 ),

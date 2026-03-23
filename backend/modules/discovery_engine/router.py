@@ -7,16 +7,14 @@ import uuid  # noqa: TC003 -- FastAPI resolves path param types at runtime
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy.exc import IntegrityError
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import (
-    ConflictError,
     NotFoundError,
     ServiceUnavailableError,
     ValidationError,
 )
-from backend.modules.discovery_engine.poi_service import POIService
+from backend.modules.discovery_engine.poi_repository import POIRepository
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.schemas import (
@@ -82,9 +80,8 @@ async def list_rules(
     db: AsyncSession = Depends(get_db),
 ) -> list[DiscoveryRuleResponse]:
     """List all rules (preset + custom)."""
-    repo = RuleRepository(db)
-    db_rules = await repo.list_rules(user_id=user.id, limit=limit, offset=offset)
-    return [DiscoveryRuleResponse.model_validate(r, from_attributes=True) for r in db_rules]
+    svc = RuleCRUDService(db)
+    return await svc.list_rules(user.id, limit=limit, offset=offset)
 
 
 @router.post("/rules", response_model=DiscoveryRuleResponse, status_code=201)
@@ -94,20 +91,8 @@ async def create_rule(
     db: AsyncSession = Depends(get_db),
 ) -> DiscoveryRuleResponse:
     """Create a custom discovery rule."""
-    repo = RuleRepository(db)
-    try:
-        rule = await repo.save_rule(
-            user_id=user.id,
-            name=body.name,
-            description=body.description,
-            conditions=[c.model_dump() for c in body.conditions],
-            priority=body.priority.value,
-            tags=body.tags,
-        )
-    except IntegrityError:
-        await db.rollback()
-        raise ConflictError(f"Rule '{body.name}' already exists") from None
-    return DiscoveryRuleResponse.model_validate(rule, from_attributes=True)
+    svc = RuleCRUDService(db)
+    return await svc.create_rule(body, user.id)
 
 
 @router.post("/rules/{rule_id}/toggle", response_model=ToggleResponse)
@@ -132,16 +117,8 @@ async def update_rule(
     db: AsyncSession = Depends(get_db),
 ) -> DiscoveryRuleResponse:
     """Update a custom discovery rule (presets cannot be edited)."""
-    fields: dict[str, Any] = {
-        "name": body.name,
-        "description": body.description,
-        "conditions": [c.model_dump() for c in body.conditions] if body.conditions else None,
-        "priority": body.priority.value if body.priority else None,
-        "enabled": body.enabled,
-        "tags": body.tags,
-    }
     svc = RuleCRUDService(db)
-    updated = await svc.update_rule(rule_id, fields, user)
+    updated = await svc.update_rule(rule_id, body, user)
     return DiscoveryRuleResponse.model_validate(updated, from_attributes=True)
 
 
@@ -205,7 +182,7 @@ async def list_pois(
     db: AsyncSession = Depends(get_db),
 ) -> POIListResponse:
     """List POIs with optional filtering and sorting."""
-    svc = POIService(db)
+    svc = POIRepository(db)
     return await svc.list_pois_response(
         user_id=user.id,
         status=status,
@@ -224,7 +201,7 @@ async def get_poi(
     db: AsyncSession = Depends(get_db),
 ) -> POIResponse:
     """Get a specific POI."""
-    svc = POIService(db)
+    svc = POIRepository(db)
     return await svc.get_poi_response(poi_id, user_id=user.id)
 
 
@@ -248,7 +225,7 @@ async def update_poi_status(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Update a POI's status."""
-    svc = POIService(db)
+    svc = POIRepository(db)
     poi = await svc.get_poi(poi_id)
     if not poi or poi.user_id != user.id:
         raise NotFoundError("POI not found")
@@ -277,7 +254,7 @@ async def delete_poi(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Delete a POI."""
-    svc = POIService(db)
+    svc = POIRepository(db)
     poi = await svc.get_poi(poi_id)
     if not poi or poi.user_id != user.id:
         raise NotFoundError("POI not found")
@@ -293,7 +270,7 @@ async def get_stats(
     db: AsyncSession = Depends(get_db),
 ) -> POIStatsResponse:
     """Get discovery statistics."""
-    svc = POIService(db)
+    svc = POIRepository(db)
     repo = RuleRepository(db)
     stats = await svc.get_poi_stats(user.id)
     rule_stats = await repo.get_rule_stats(user.id)
