@@ -11,8 +11,21 @@ vi.mock("@/api/client", () => ({
   },
 }));
 
+const mockUseSED = vi.fn();
+
+vi.mock("../hooks", () => ({
+  useSED: () => mockUseSED(),
+}));
+
 describe("SEDChart", () => {
   beforeEach(() => {
+    mockUseSED.mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+      isError: false,
+      error: null,
+      data: undefined,
+    });
     act(() => {
       useCosmicSelectionStore.setState({
         focusedSourceId: null,
@@ -80,5 +93,22 @@ describe("SEDChart", () => {
     act(() => useCosmicSelectionStore.getState().focusSource("s1"));
     render(<SEDChart data={data} />);
     expect(screen.getByText(/blackbody/i)).toBeInTheDocument();
+  });
+
+  it("shows error alert when SED mutation fails", () => {
+    const data = [
+      { source_id: "s1", phot_g_mean_mag: 10, phot_bp_mean_mag: 11, j_mag: 8 },
+    ];
+    act(() => useCosmicSelectionStore.getState().focusSource("s1"));
+    mockUseSED.mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+      isError: true,
+      error: new Error("SED computation failed"),
+      data: undefined,
+    });
+    render(<SEDChart data={data} />);
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/SED computation failed/);
   });
 });

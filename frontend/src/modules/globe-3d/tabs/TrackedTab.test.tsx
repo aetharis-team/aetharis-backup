@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { toast } from "sonner";
 import TrackedTab from "./TrackedTab";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
@@ -67,5 +68,15 @@ describe("TrackedTab", () => {
     render(<TrackedTab />, { wrapper: createWrapper() });
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(mockUntrackObject).toHaveBeenCalledWith("t1");
+  });
+
+  it("shows error alert and toast when useTracked query fails", () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockUseTracked.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    render(<TrackedTab />, { wrapper: createWrapper() });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load tracked objects");
+    expect(toastSpy).toHaveBeenCalledWith("Failed to load tracked objects");
+    toastSpy.mockRestore();
   });
 });

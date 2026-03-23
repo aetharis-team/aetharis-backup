@@ -21,12 +21,10 @@ const mockHistoryData = {
 };
 
 const mockDeleteMutate = vi.fn();
+const mockUseAssessmentHistory = vi.fn();
 
 vi.mock("../hooks", () => ({
-  useAssessmentHistory: () => ({
-    data: mockHistoryData,
-    isLoading: false,
-  }),
+  useAssessmentHistory: () => mockUseAssessmentHistory(),
   useDeleteAssessment: () => ({
     mutate: mockDeleteMutate,
     isPending: false,
@@ -43,7 +41,13 @@ function renderTab(onLoad = vi.fn()) {
 }
 
 describe("HistoryTab", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseAssessmentHistory.mockReturnValue({
+      data: mockHistoryData,
+      isLoading: false,
+    });
+  });
 
   it("renders history items", () => {
     renderTab();
@@ -60,6 +64,16 @@ describe("HistoryTab", () => {
     renderTab();
     await user.click(screen.getByRole("button", { name: /delete/i }));
     expect(toastSpy).toHaveBeenCalledWith("Could not delete assessment");
+    toastSpy.mockRestore();
+  });
+
+  it("shows error alert and toast when history query fails", () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockUseAssessmentHistory.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    renderTab();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load assessment history");
+    expect(toastSpy).toHaveBeenCalledWith("Failed to load assessment history");
     toastSpy.mockRestore();
   });
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -9,16 +9,12 @@ import { testI18n } from "@/test/test-utils";
 import LaunchRiskPage from "./LaunchRiskPage";
 
 const mockAssessMutate = vi.fn();
+const mockUseSites = vi.fn();
+const mockUseOrbits = vi.fn();
 
 vi.mock("./hooks", () => ({
-  useSites: () => ({
-    data: { sites: [{ name: "Kourou (CSG)", lat: 5.236, lon: -52.775, country: "French Guiana", operator: "ESA", description: "Spaceport" }], count: 1 },
-    isLoading: false,
-  }),
-  useOrbits: () => ({
-    data: { orbits: [{ name: "LEO (400km)", alt_min: 350, alt_max: 450, typical_inc: 51.6, description: "Low Earth Orbit", use_cases: ["ISS"] }], count: 1 },
-    isLoading: false,
-  }),
+  useSites: () => mockUseSites(),
+  useOrbits: () => mockUseOrbits(),
   useAssessRisk: () => ({ mutate: mockAssessMutate, isPending: false }),
   useDataSources: () => ({
     data: { celestrak: { available: true, categories: 10 }, spacetrack: { available: false } },
@@ -57,6 +53,24 @@ function createWrapper() {
 }
 
 describe("LaunchRiskPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseSites.mockReturnValue({
+      data: {
+        sites: [{ name: "Kourou (CSG)", lat: 5.236, lon: -52.775, country: "French Guiana", operator: "ESA", description: "Spaceport" }],
+        count: 1,
+      },
+      isLoading: false,
+    });
+    mockUseOrbits.mockReturnValue({
+      data: {
+        orbits: [{ name: "LEO (400km)", alt_min: 350, alt_max: 450, typical_inc: 51.6, description: "Low Earth Orbit", use_cases: ["ISS"] }],
+        count: 1,
+      },
+      isLoading: false,
+    });
+  });
+
   it("renders title and 5 tabs", () => {
     render(<LaunchRiskPage />, { wrapper: createWrapper() });
     expect(screen.getByText("Launch Risk")).toBeInTheDocument();
@@ -111,5 +125,25 @@ describe("LaunchRiskPage", () => {
     expect(toastSpy).toHaveBeenCalledWith("Risk assessment failed");
     toastSpy.mockRestore();
     mockAssessMutate.mockReset();
+  });
+
+  it("shows error alert and toast when sites query fails", () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockUseSites.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    render(<LaunchRiskPage />, { wrapper: createWrapper() });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load launch configuration");
+    expect(toastSpy).toHaveBeenCalledWith("Failed to load launch configuration");
+    toastSpy.mockRestore();
+  });
+
+  it("shows error alert and toast when orbits query fails", () => {
+    const toastSpy = vi.spyOn(toast, "error");
+    mockUseOrbits.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    render(<LaunchRiskPage />, { wrapper: createWrapper() });
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load launch configuration");
+    expect(toastSpy).toHaveBeenCalledWith("Failed to load launch configuration");
+    toastSpy.mockRestore();
   });
 });

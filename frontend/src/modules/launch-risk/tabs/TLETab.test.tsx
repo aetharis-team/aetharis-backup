@@ -153,4 +153,15 @@ describe("TLETab", () => {
     // ISS eccentricity: 0.000123
     expect(screen.getByText("0.000123")).toBeInTheDocument();
   });
+
+  it("shows error alert when TLE data query fails", async () => {
+    mockTLEError = true;
+    const user = userEvent.setup();
+    renderTab();
+    await user.selectOptions(screen.getByRole("combobox"), "stations");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Failed to load satellite data. The source may be temporarily unavailable."
+    );
+  });
 });

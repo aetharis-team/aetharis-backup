@@ -70,6 +70,17 @@ describe("RulesTab", () => {
     expect(screen.getByText("My Custom Rule")).toBeInTheDocument();
   });
 
+  it("shows error alert when useRules query fails", () => {
+    mockUseRules.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load rules");
+  });
+
   it("opens New Rule form on button click", async () => {
     const user = userEvent.setup();
     render(

@@ -70,4 +70,15 @@ describe("StatsTab", () => {
     );
     expect(screen.getByText(/no statistics/i)).toBeInTheDocument();
   });
+
+  it("shows error alert when useStats query fails", () => {
+    mockUseStats.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <StatsTab />
+      </I18nextProvider>
+    );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load statistics.");
+  });
 });

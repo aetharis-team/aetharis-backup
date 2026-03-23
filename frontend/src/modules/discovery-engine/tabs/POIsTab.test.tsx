@@ -86,6 +86,17 @@ describe("POIsTab", () => {
     expect(screen.getByText(/no points of interest/i)).toBeInTheDocument();
   });
 
+  it("shows error alert when usePOIs query fails", () => {
+    mockUsePOIs.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIsTab />
+      </I18nextProvider>
+    );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Failed to load POIs");
+  });
+
   it("shows error alert when interpret fails with 503 (regression ISSUE-77, GH-400)", async () => {
     mockInterpret.mutate = vi.fn((_poiId, opts) => {
       opts?.onError?.(new Error("LLM unavailable"));
