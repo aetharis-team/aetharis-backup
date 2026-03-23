@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from backend.api.v1.debug import router
 from backend.core.config import get_settings
 from backend.core.deps import get_current_user
+from backend.core.exceptions import install_exception_handlers
 from backend.core.models import User
 
 pytestmark = pytest.mark.unit
@@ -18,6 +19,7 @@ pytestmark = pytest.mark.unit
 
 def _make_debug_app() -> FastAPI:
     app = FastAPI()
+    install_exception_handlers(app)
     app.include_router(router, prefix="/api/v1")
     fake_user = MagicMock(spec=User)
     fake_user.id = "00000000-0000-0000-0000-000000000001"

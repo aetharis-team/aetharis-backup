@@ -5,11 +5,12 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 
 from backend.core.config import get_settings
 from backend.core.deps import get_current_user
+from backend.core.exceptions import NotFoundError
 
 if TYPE_CHECKING:
     from backend.core.models import User
@@ -42,7 +43,7 @@ async def receive_client_error(
     """Receive and log frontend errors. Disabled in production."""
     settings = get_settings()
     if settings.app_env == "production":
-        raise HTTPException(status_code=404, detail="Not found")
+        raise NotFoundError("Not found")
 
     correlation_id = getattr(request.state, "correlation_id", None)
 
