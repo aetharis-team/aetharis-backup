@@ -12,12 +12,14 @@ from backend.core.exceptions import ConflictError, NotFoundError
 from backend.modules.cosmic_queries.history_repository import HistoryRepository
 from backend.modules.cosmic_queries.saved_query_repository import SavedQueryRepository
 from backend.modules.cosmic_queries.sed_calculator import compute_sed
+from backend.shared.anomaly_service import AnomalyService
 from backend.shared.data_sources.vizier import crossmatch_catalogs
 from backend.shared.data_sources.vizier_catalogs import (
     CATALOGS,
     CatalogInfoSchema,
     get_available_catalogs,
 )
+from backend.shared.formula_provider import FormulaProvider
 from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly
 from backend.shared.llm.agents import parse_user_intent
 
@@ -300,6 +302,31 @@ class CatalogService:
         except Exception as e:
             logger.error("LLM interpretation failed: %s", e, exc_info=True)
             return {"success": False, "error": "LLM interpretation failed"}
+
+    # -- Anomaly detection -----------------------------------------------------
+
+    async def detect_anomalies(
+        self,
+        data: list[dict[str, Any]],
+        *,
+        sigma_threshold: float = 3.0,
+        detect_photometric: bool = True,
+        detect_astrometric: bool = True,
+        detect_color: bool = True,
+        detect_missing: bool = True,
+    ) -> dict[str, Any]:
+        """Delegate anomaly detection to AnomalyService."""
+        provider = FormulaProvider(db=self._db)
+        await provider.load("cosmic_queries")
+        svc = AnomalyService(formulas=provider)
+        return svc.analyze_crossmatch_data(
+            data,
+            sigma_threshold=sigma_threshold,
+            detect_photometric=detect_photometric,
+            detect_astrometric=detect_astrometric,
+            detect_color=detect_color,
+            detect_missing=detect_missing,
+        )
 
     # -- History (typed save methods) ------------------------------------------
 

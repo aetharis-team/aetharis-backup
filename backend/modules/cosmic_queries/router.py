@@ -31,9 +31,7 @@ from backend.modules.cosmic_queries.schemas import (
     SEDResponse,
 )
 from backend.modules.cosmic_queries.service import CatalogService
-from backend.shared.anomaly_service import AnomalyService
 from backend.shared.data_sources.vizier import VizierSource
-from backend.shared.formula_provider import FormulaProvider
 from backend.shared.llm.client import get_lms_client
 
 if TYPE_CHECKING:
@@ -67,13 +65,6 @@ def _build_service(
         logger.debug("LLM client init failed: %s", exc)
         llm = None
     return CatalogService(vizier=vizier, cache=cache, db=db, llm=llm)
-
-
-async def _build_anomaly_service(db: AsyncSession) -> AnomalyService:
-    """Build an AnomalyService with loaded formulas."""
-    provider = FormulaProvider(db=db)
-    await provider.load("cosmic_queries")
-    return AnomalyService(formulas=provider)
 
 
 # -- Catalogs ----------------------------------------------------------------
@@ -264,9 +255,10 @@ async def detect_anomalies(
     req: AnomalyRequest,
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> AnomalyResponse:
-    svc = await _build_anomaly_service(db)
-    result = svc.analyze_crossmatch_data(
+    svc = _build_service(db, cache)
+    result = await svc.detect_anomalies(
         req.data,
         sigma_threshold=req.sigma_threshold,
         detect_photometric=req.detect_photometric,

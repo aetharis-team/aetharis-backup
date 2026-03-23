@@ -437,6 +437,80 @@ class TestInterpretAnomaly:
             assert "empty" in result["error"].lower()
 
 
+# -- Anomaly detection -------------------------------------------------------
+
+
+class TestDetectAnomalies:
+    async def test_detect_anomalies_returns_result(self, service: CatalogService):
+        expected = {"success": True, "anomalies": [], "statistics": {}}
+        with (
+            patch(
+                "backend.modules.cosmic_queries.service.FormulaProvider",
+            ) as mock_fp_cls,
+            patch(
+                "backend.modules.cosmic_queries.service.AnomalyService",
+            ) as mock_as_cls,
+        ):
+            mock_fp_cls.return_value.load = AsyncMock()
+            mock_as_cls.return_value.analyze_crossmatch_data.return_value = expected
+
+            result = await service.detect_anomalies(
+                [{"source_id": "s1", "phot_g_mean_mag": 12.0}],
+            )
+            assert result == expected
+
+    async def test_detect_anomalies_passes_parameters(self, service: CatalogService):
+        with (
+            patch(
+                "backend.modules.cosmic_queries.service.FormulaProvider",
+            ) as mock_fp_cls,
+            patch(
+                "backend.modules.cosmic_queries.service.AnomalyService",
+            ) as mock_as_cls,
+        ):
+            mock_fp_cls.return_value.load = AsyncMock()
+            mock_analyze = mock_as_cls.return_value.analyze_crossmatch_data
+            mock_analyze.return_value = {"success": True}
+
+            data = [{"source_id": "s1"}]
+            await service.detect_anomalies(
+                data,
+                sigma_threshold=5.0,
+                detect_photometric=False,
+                detect_astrometric=True,
+                detect_color=False,
+                detect_missing=True,
+            )
+
+            mock_analyze.assert_called_once_with(
+                data,
+                sigma_threshold=5.0,
+                detect_photometric=False,
+                detect_astrometric=True,
+                detect_color=False,
+                detect_missing=True,
+            )
+
+    async def test_detect_anomalies_loads_formulas(self, service: CatalogService):
+        with (
+            patch(
+                "backend.modules.cosmic_queries.service.FormulaProvider",
+            ) as mock_fp_cls,
+            patch(
+                "backend.modules.cosmic_queries.service.AnomalyService",
+            ) as mock_as_cls,
+        ):
+            mock_provider = mock_fp_cls.return_value
+            mock_provider.load = AsyncMock()
+            mock_as_cls.return_value.analyze_crossmatch_data.return_value = {}
+
+            await service.detect_anomalies([{"source_id": "s1"}])
+
+            mock_fp_cls.assert_called_once_with(db=service._db)
+            mock_provider.load.assert_awaited_once_with("cosmic_queries")
+            mock_as_cls.assert_called_once_with(formulas=mock_provider)
+
+
 # -- Natural language interpretation -----------------------------------------
 
 
