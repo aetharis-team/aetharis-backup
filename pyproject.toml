@@ -12,12 +12,22 @@ license = {text = "MIT"}
 authors = [
     {name = "Aetharis Team"}
 ]
+keywords = [
+    "space-operations",
+    "orbital-mechanics",
+    "anomaly-detection",
+    "launch-risk",
+    "satellite-tracking",
+    "space-situational-awareness",
+]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3.12",
     "Framework :: FastAPI",
+    "Topic :: Scientific/Engineering :: Astronomy",
+    "Topic :: Scientific/Engineering :: Physics",
 ]
 
 dependencies = [
@@ -78,6 +88,9 @@ dev = [
 
 [project.urls]
 Homepage = "https://github.com/aetharis-team/aetharis"
+Repository = "https://github.com/aetharis-team/aetharis"
+Issues = "https://github.com/aetharis-team/aetharis/issues"
+Changelog = "https://github.com/aetharis-team/aetharis/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["."]
