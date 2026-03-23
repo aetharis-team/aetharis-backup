@@ -6,7 +6,7 @@ import logging
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from backend.core.base_module import ModuleManifest, ModuleTier
@@ -740,6 +740,30 @@ class TestAuthEndpointRateLimits:
         from backend.core.middleware import RateLimitDep
 
         assert isinstance(_register_rate_limit, RateLimitDep)
+
+
+class TestRateLimitDepHttp:
+    """HTTP-level test: RateLimitDep returns 429 with AetharisError format."""
+
+    def test_rate_limit_dep_returns_429_with_body(self) -> None:
+        from backend.core.exceptions import install_exception_handlers
+        from backend.core.middleware import RateLimitDep, install_rate_limiting
+
+        app = FastAPI()
+        install_exception_handlers(app)
+        install_rate_limiting(app, storage_uri="memory://")
+        dep = RateLimitDep("1/minute")
+
+        @app.get("/limited", dependencies=[Depends(dep)])
+        async def limited() -> dict[str, bool]:
+            return {"ok": True}
+
+        client = TestClient(app, raise_server_exceptions=False)
+        client.get("/limited")  # 1st: OK
+        resp = client.get("/limited")  # 2nd: exceeds 1/minute
+        assert resp.status_code == 429
+        body = resp.json()
+        assert body["detail"] == "Rate limit exceeded"
 
 
 # -- _get_client_ip proxy trust (F-267) ---------------------------------------

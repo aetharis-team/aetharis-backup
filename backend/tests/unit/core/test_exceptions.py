@@ -10,6 +10,7 @@ from backend.core.exceptions import (
     ConflictError,
     ForbiddenError,
     NotFoundError,
+    RateLimitError,
     ServiceUnavailableError,
     install_exception_handlers,
 )
@@ -41,6 +42,11 @@ class TestExceptionClasses:
         assert err.status_code == 403
         assert err.detail == "access denied"
 
+    def test_rate_limit_error_defaults(self) -> None:
+        err = RateLimitError("too many requests")
+        assert err.status_code == 429
+        assert err.detail == "too many requests"
+
     def test_service_unavailable_error_defaults(self) -> None:
         err = ServiceUnavailableError("down")
         assert err.status_code == 503
@@ -50,6 +56,7 @@ class TestExceptionClasses:
         assert issubclass(NotFoundError, AetharisError)
         assert issubclass(ConflictError, AetharisError)
         assert issubclass(ForbiddenError, AetharisError)
+        assert issubclass(RateLimitError, AetharisError)
         assert issubclass(ServiceUnavailableError, AetharisError)
 
 
@@ -94,6 +101,19 @@ class TestExceptionHandler:
         resp = client.get("/unauthorized")
         assert resp.status_code == 401
         assert resp.json()["detail"] == "Invalid credentials"
+
+    def test_handler_rate_limit_429(self) -> None:
+        app = FastAPI()
+        install_exception_handlers(app)
+
+        @app.get("/rate-limited")
+        async def rate_limited() -> None:
+            raise RateLimitError("too many requests")
+
+        client = TestClient(app, raise_server_exceptions=False)
+        resp = client.get("/rate-limited")
+        assert resp.status_code == 429
+        assert resp.json()["detail"] == "too many requests"
 
     def test_handler_generic_exception_500(self) -> None:
         app = FastAPI()

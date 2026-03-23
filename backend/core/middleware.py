@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from jwt.exceptions import PyJWTError
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -20,6 +20,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from backend.core.base_module import ModuleTier
 from backend.core.config import get_settings
 from backend.core.correlation import correlation_id_var
+from backend.core.exceptions import RateLimitError
 from backend.core.quotas import resolve_module_subpath
 from backend.core.security import decode_token
 
@@ -322,7 +323,7 @@ class RateLimitDep:
         strategy = FixedWindowRateLimiter(limiter._storage)
         key = _get_client_ip(request)
         if not strategy.hit(self._get_limit(), "auth", key):
-            raise HTTPException(status_code=429, detail="Rate limit exceeded")
+            raise RateLimitError("Rate limit exceeded")
 
 
 async def _resolve_api_key_for_tier(api_key: str) -> tuple[str, str] | None:

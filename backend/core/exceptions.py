@@ -70,6 +70,13 @@ class BadRequestError(AetharisError):
         super().__init__(status_code=400, detail=detail)
 
 
+class RateLimitError(AetharisError):
+    """Rate limit exceeded (429)."""
+
+    def __init__(self, detail: str = "Rate limit exceeded") -> None:
+        super().__init__(status_code=429, detail=detail)
+
+
 class ServiceUnavailableError(AetharisError):
     """External service unavailable (503)."""
 
