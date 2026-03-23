@@ -235,10 +235,9 @@ class TestCancelDeletion:
     async def test_cancel_deletion_no_pending(
         self, e2e_client: AsyncClient, user_headers: dict[str, str]
     ) -> None:
-        # Cancel without requesting deletion first -- should succeed or handle gracefully
+        # Cancel without requesting deletion first -- should reject (no deletion pending)
         resp = await e2e_client.post(f"{AUTH}/cancel-deletion", headers=user_headers)
-        # The endpoint allows inactive users; without a pending deletion it returns 200
-        assert resp.status_code == 200
+        assert resp.status_code == 409
 
 
 # ---------------------------------------------------------------------------

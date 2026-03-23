@@ -123,6 +123,8 @@ class GDPRService:
         user = await db.get(User, user_id)
         if not user:
             raise NotFoundError("User not found")
+        if user.deletion_requested_at is None:
+            raise DeletionNotRequestedError()
         user.is_active = True
         user.deletion_requested_at = None
         await db.commit()
