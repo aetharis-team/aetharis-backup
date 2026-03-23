@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import select
 
+from backend.core.exceptions import DeletionNotRequestedError, NotFoundError
 from backend.core.models import ApiKey, User, UserSettings
 from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 from backend.modules.discovery_engine.models import POI, DiscoveryRule, ExternalPOI
@@ -30,8 +31,7 @@ class GDPRService:
         """Export all user data as a structured dict."""
         user = await db.get(User, user_id)
         if not user:
-            msg = "User not found"
-            raise ValueError(msg)
+            raise NotFoundError("User not found")
 
         profile = {
             "id": str(user.id),
@@ -113,8 +113,7 @@ class GDPRService:
         """Soft delete: deactivate and mark for deletion."""
         user = await db.get(User, user_id)
         if not user:
-            msg = "User not found"
-            raise ValueError(msg)
+            raise NotFoundError("User not found")
         user.is_active = False
         user.deletion_requested_at = datetime.now(UTC)
         await db.commit()
@@ -123,8 +122,7 @@ class GDPRService:
         """Cancel a pending deletion request."""
         user = await db.get(User, user_id)
         if not user:
-            msg = "User not found"
-            raise ValueError(msg)
+            raise NotFoundError("User not found")
         user.is_active = True
         user.deletion_requested_at = None
         await db.commit()
@@ -135,11 +133,9 @@ class GDPRService:
         """Hard delete user and all associated data. Clean Redis keys."""
         user = await db.get(User, user_id)
         if not user:
-            msg = "User not found"
-            raise ValueError(msg)
+            raise NotFoundError("User not found")
         if user.deletion_requested_at is None:
-            msg = "User cancelled deletion"
-            raise ValueError(msg)
+            raise DeletionNotRequestedError()
 
         user_email = user.email
         await db.delete(user)

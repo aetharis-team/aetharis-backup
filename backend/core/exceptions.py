@@ -42,6 +42,13 @@ class ConflictError(AetharisError):
         super().__init__(status_code=409, detail=detail)
 
 
+class DeletionNotRequestedError(ConflictError):
+    """User has no active deletion request (409)."""
+
+    def __init__(self, detail: str = "User has no active deletion request") -> None:
+        super().__init__(detail=detail)
+
+
 class ForbiddenError(AetharisError):
     """Access forbidden (403)."""
 

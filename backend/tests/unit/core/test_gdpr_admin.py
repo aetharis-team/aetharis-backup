@@ -125,6 +125,29 @@ class TestAdminForcePurge:
         )
         assert resp.status_code == 404
 
+    async def test_force_purge_no_deletion_request_409(
+        self,
+        test_client: AsyncClient,
+        admin_user: User,
+        test_session: AsyncSession,
+    ) -> None:
+        """Purging a user who has no active deletion request returns 409."""
+        active_user = User(
+            email="active@example.com",
+            hashed_password=HASHED_TEST_PASSWORD,
+            consented_at=datetime.now(UTC),
+        )
+        test_session.add(active_user)
+        await test_session.commit()
+        await test_session.refresh(active_user)
+
+        token = create_access_token(admin_user.email, SECRET, role=admin_user.role)
+        resp = await test_client.post(
+            f"/api/v1/admin/gdpr/purge/{active_user.id}",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 409
+
     async def test_force_purge_non_admin_403(
         self,
         test_client: AsyncClient,

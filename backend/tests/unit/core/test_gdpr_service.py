@@ -9,6 +9,7 @@ from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.config import get_settings
+from backend.core.exceptions import DeletionNotRequestedError, NotFoundError
 from backend.core.gdpr_service import GDPRService
 from backend.core.models import User, UserSettings
 from backend.core.security import create_access_token
@@ -144,7 +145,7 @@ class TestGDPRServiceExport:
     async def test_export_user_not_found(
         self, gdpr: GDPRService, test_session: AsyncSession
     ) -> None:
-        with pytest.raises(ValueError, match="User not found"):
+        with pytest.raises(NotFoundError, match="User not found"):
             await gdpr.export_user_data(uuid.uuid4(), test_session)
 
 
@@ -181,7 +182,7 @@ class TestGDPRServiceDeletion:
         self, gdpr: GDPRService, user_with_data: User, test_session: AsyncSession
     ) -> None:
         uid = user_with_data.id
-        with pytest.raises(ValueError, match="User cancelled deletion"):
+        with pytest.raises(DeletionNotRequestedError):
             await gdpr.purge_user(uid, test_session)
 
     async def test_purge_cleans_redis(self, gdpr: GDPRService, test_session: AsyncSession) -> None:
@@ -237,7 +238,7 @@ class TestGDPRServiceDeletion:
     async def test_purge_user_not_found(
         self, gdpr: GDPRService, test_session: AsyncSession
     ) -> None:
-        with pytest.raises(ValueError, match="User not found"):
+        with pytest.raises(NotFoundError, match="User not found"):
             await gdpr.purge_user(uuid.uuid4(), test_session)
 
 
