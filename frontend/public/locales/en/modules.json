@@ -264,7 +264,12 @@
       "hideJSON": "Hide source data",
       "notes": "Notes",
       "delete": "Delete",
-      "fetchError": "Failed to load POI details"
+      "fetchError": "Failed to load POI details",
+      "reinterpret": "Re-interpret",
+      "saveNotes": "Save",
+      "notesSaved": "Notes saved",
+      "notesSaveFailed": "Failed to save notes",
+      "notesPlaceholder": "Add notes about this POI..."
     },
     "rules": {
       "title": "Discovery Rules",

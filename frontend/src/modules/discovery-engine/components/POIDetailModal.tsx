@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, CenteredSpinner, Modal } from "@/shared/components";
-import { usePOI } from "../hooks";
+import { usePOI, useUpdatePOIStatus } from "../hooks";
+import { toast } from "sonner";
 import type { POIStatus } from "@/api/types";
 import StatusBadge from "./StatusBadge";
 
@@ -18,6 +19,23 @@ export default function POIDetailModal({ poiId, onClose, onInterpret, onDelete, 
   const { t } = useTranslation("modules");
   const [showRawJSON, setShowRawJSON] = useState(false);
   const { data: poi, isLoading, isError } = usePOI(poiId);
+  const [localNotes, setLocalNotes] = useState("");
+  const updateStatus = useUpdatePOIStatus();
+
+  useEffect(() => {
+    if (poi) setLocalNotes(poi.notes ?? "");
+  }, [poi?.id, poi?.notes]);
+
+  const handleSaveNotes = () => {
+    if (!poi) return;
+    updateStatus.mutate(
+      { poiId: poi.id, body: { status: poi.status as POIStatus, notes: localNotes.trim() || null } },
+      {
+        onSuccess: () => toast.success(t("discoveryEngine.poiDetail.notesSaved")),
+        onError: () => toast.error(t("discoveryEngine.poiDetail.notesSaveFailed")),
+      }
+    );
+  };
 
   return (
     <Modal open={poiId !== null} onClose={onClose}>
@@ -69,17 +87,15 @@ export default function POIDetailModal({ poiId, onClose, onInterpret, onDelete, 
               {t("discoveryEngine.poiDetail.interpretation")}
             </h4>
             {poi.interpretation ? (
-              <div className="rounded bg-slate p-3 text-sm text-text-secondary">
+              <div className="mb-2 rounded bg-slate p-3 text-sm text-text-secondary">
                 {poi.interpretation}
               </div>
             ) : (
-              <div className="flex items-center gap-3">
-                <span className="text-sm text-text-tertiary">{t("discoveryEngine.poiDetail.noInterpretation")}</span>
-                <Button variant="ghost" size="sm" onClick={() => onInterpret(poi.id)} isLoading={isInterpreting}>
-                  {t("discoveryEngine.pois.interpret")}
-                </Button>
-              </div>
+              <p className="mb-2 text-sm text-text-tertiary">{t("discoveryEngine.poiDetail.noInterpretation")}</p>
             )}
+            <Button variant="ghost" size="sm" onClick={() => onInterpret(poi.id)} isLoading={isInterpreting}>
+              {poi.interpretation ? t("discoveryEngine.poiDetail.reinterpret") : t("discoveryEngine.pois.interpret")}
+            </Button>
           </div>
 
           {/* External matches */}
@@ -120,14 +136,29 @@ export default function POIDetailModal({ poiId, onClose, onInterpret, onDelete, 
           </div>
 
           {/* Notes */}
-          {poi.notes && (
-            <div>
-              <h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-text-secondary">
-                {t("discoveryEngine.poiDetail.notes")}
-              </h4>
-              <p className="text-sm text-text-secondary">{poi.notes}</p>
+          <div>
+            <h4 className="mb-1 text-xs font-medium uppercase tracking-wider text-text-secondary">
+              {t("discoveryEngine.poiDetail.notes")}
+            </h4>
+            <textarea
+              value={localNotes}
+              onChange={(e) => setLocalNotes(e.target.value)}
+              placeholder={t("discoveryEngine.poiDetail.notesPlaceholder")}
+              rows={3}
+              className="w-full rounded border border-graphite bg-void px-3 py-2 text-sm text-text-primary outline-none focus:border-stellar"
+            />
+            <div className="mt-2 flex justify-end">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={handleSaveNotes}
+                isLoading={updateStatus.isPending}
+                disabled={localNotes === (poi.notes ?? "")}
+              >
+                {t("discoveryEngine.poiDetail.saveNotes")}
+              </Button>
             </div>
-          )}
+          </div>
 
           {/* Delete */}
           {onDelete && (

@@ -6,9 +6,11 @@ import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
 
 const mockUsePOI = vi.fn();
+const mockMutate = vi.fn();
 
 vi.mock("../hooks", () => ({
   usePOI: (...args: unknown[]) => mockUsePOI(...args),
+  useUpdatePOIStatus: () => ({ mutate: mockMutate, isPending: false }),
 }));
 
 const samplePOI = {
@@ -109,7 +111,7 @@ describe("POIDetailModal", () => {
     expect(onInterpret).toHaveBeenCalledWith("p1");
   });
 
-  it("shows interpretation text instead of button when present", () => {
+  it("shows interpretation text and re-interpret button when interpretation present", () => {
     const poiWithInterpretation = { ...samplePOI, interpretation: "Unusual proper motion detected." };
     mockUsePOI.mockReturnValue({ data: poiWithInterpretation, isLoading: false });
     render(
@@ -118,7 +120,7 @@ describe("POIDetailModal", () => {
       </I18nextProvider>,
     );
     expect(screen.getByText(/Unusual proper motion/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /interpret/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /re-interpret/i })).toBeInTheDocument();
   });
 
   it("toggles raw JSON view", async () => {
@@ -185,5 +187,65 @@ describe("POIDetailModal", () => {
     );
     await user.click(screen.getByRole("button", { name: /delete/i }));
     expect(onDelete).toHaveBeenCalledWith("p1");
+  });
+
+  it("renders notes textarea with placeholder", () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("textbox")).toBeInTheDocument();
+  });
+
+  it("renders notes textarea pre-filled with existing notes", () => {
+    const poiWithNotes = { ...samplePOI, notes: "Existing observation notes" };
+    mockUsePOI.mockReturnValue({ data: poiWithNotes, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("textbox")).toHaveValue("Existing observation notes");
+  });
+
+  it("disables save button when notes are unchanged", () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole("button", { name: /save/i })).toBeDisabled();
+  });
+
+  it("enables save button when notes are modified", async () => {
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    await user.type(screen.getByRole("textbox"), "test note");
+    expect(screen.getByRole("button", { name: /save/i })).toBeEnabled();
+  });
+
+  it("calls updateStatus.mutate with correct payload on save", async () => {
+    mockMutate.mockClear();
+    mockUsePOI.mockReturnValue({ data: samplePOI, isLoading: false });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <POIDetailModal poiId="p1" onClose={vi.fn()} onInterpret={vi.fn()} />
+      </I18nextProvider>,
+    );
+    await user.type(screen.getByRole("textbox"), "my note");
+    await user.click(screen.getByRole("button", { name: /save/i }));
+    expect(mockMutate).toHaveBeenCalledWith(
+      { poiId: "p1", body: { status: "new", notes: "my note" } },
+      expect.objectContaining({ onSuccess: expect.any(Function), onError: expect.any(Function) }),
+    );
   });
 });

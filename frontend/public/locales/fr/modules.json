@@ -264,7 +264,12 @@
       "hideJSON": "Masquer les donnees source",
       "notes": "Notes",
       "delete": "Supprimer",
-      "fetchError": "Echec du chargement des details du POI"
+      "fetchError": "Echec du chargement des details du POI",
+      "reinterpret": "Re-interpreter",
+      "saveNotes": "Sauvegarder",
+      "notesSaved": "Notes sauvegardees",
+      "notesSaveFailed": "Echec de la sauvegarde des notes",
+      "notesPlaceholder": "Ajouter des notes sur ce POI..."
     },
     "rules": {
       "title": "Regles de decouverte",
