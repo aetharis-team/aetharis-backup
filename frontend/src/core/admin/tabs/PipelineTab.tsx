@@ -169,6 +169,7 @@ export default function PipelineTab() {
               options={CACHE_SOURCES}
               value={cacheSource}
               onChange={(v) => setCacheSource(v as CacheSource)}
+              aria-label={t("pipeline.cacheSourceLabel", "Cache source")}
             />
             <Button
               variant="secondary"
@@ -217,6 +218,7 @@ export default function PipelineTab() {
               setSourceFilter(v);
               setHistoryPage(1);
             }}
+            aria-label={t("pipeline.sourceFilterLabel", "Filter by source")}
           />
         </div>
         <Table

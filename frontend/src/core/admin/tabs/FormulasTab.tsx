@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button } from "@/shared/components";
+import FormulaDisplay from "@/features/formulas/components/FormulaDisplay";
 import { useAllFormulas } from "@/features/formulas/hooks";
 import { groupByModule } from "@/features/formulas/utils";
 import ModuleSectionHeading from "@/features/formulas/components/ModuleSectionHeading";
@@ -43,22 +44,29 @@ export default function FormulasTab() {
             {grouped[module]!.map((f) => (
               <div
                 key={f.key}
-                className="flex items-center justify-between rounded-lg border border-graphite bg-obsidian px-4 py-3"
+                className="rounded-lg border border-graphite bg-obsidian px-4 py-3"
               >
-                <div>
-                  <span className="font-display text-sm font-semibold text-text-primary">
-                    {f.name}
-                  </span>
-                  <span className="ml-2 text-xs text-frost">v{f.version}</span>
-                  {f.category && (
-                    <span className="ml-2 rounded bg-slate px-1.5 py-0.5 text-xs text-frost">
-                      {f.category}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="font-display text-sm font-semibold text-text-primary">
+                      {f.name}
                     </span>
-                  )}
+                    <span className="ml-2 text-xs text-frost">v{f.version}</span>
+                    {f.category && (
+                      <span className="ml-2 rounded bg-slate px-1.5 py-0.5 text-xs text-frost">
+                        {f.category}
+                      </span>
+                    )}
+                  </div>
+                  <span className="font-data text-xs text-text-secondary">
+                    {f.key}
+                  </span>
                 </div>
-                <span className="font-data text-xs text-text-secondary">
-                  {f.key}
-                </span>
+                {f.latex && (
+                  <div className="mt-2">
+                    <FormulaDisplay latex={f.latex} />
+                  </div>
+                )}
               </div>
             ))}
           </div>
