@@ -1,0 +1,68 @@
+name: Standards
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  joss-files:
+    name: JOSS compliance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check required files
+        run: |
+          missing=0
+          for f in LICENSE CITATION.cff CONTRIBUTING.md CODE_OF_CONDUCT.md \
+                   SECURITY.md paper.md paper.bib codemeta.json .zenodo.json; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing required file: $f"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - name: Validate CITATION.cff
+        uses: citation-file-format/cffconvert-github-action@2.0.0
+        with:
+          args: --validate
+
+  module-structure:
+    name: Module structure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Backend modules structure
+        run: |
+          ok=0
+          for mod in cosmic_queries discovery_engine launch_risk globe_3d formulas; do
+            base="backend/modules/$mod"
+            for f in router.py service.py; do
+              if [ ! -f "$base/$f" ]; then
+                echo "::error::Missing $base/$f"
+                ok=1
+              fi
+            done
+          done
+          exit $ok
+
+      - name: Frontend modules structure
+        run: |
+          ok=0
+          for mod in cosmic-queries discovery-engine launch-risk globe-3d formulas; do
+            base="frontend/src/modules/$mod"
+            for f in api.ts keys.ts hooks.ts; do
+              if [ ! -f "$base/$f" ]; then
+                echo "::error::Missing $base/$f"
+                ok=1
+              fi
+            done
+          done
+          exit $ok
