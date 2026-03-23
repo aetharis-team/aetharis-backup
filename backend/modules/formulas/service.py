@@ -164,6 +164,5 @@ class FormulaService:
     async def delete_user_override(self, user_id: uuid.UUID, formula_key: str) -> None:
         await self._get_formula_or_raise(formula_key)
         deleted = await self._repo.delete_user_override(user_id, formula_key)
-        if not deleted:
-            raise NotFoundError("No override found")
-        await self._db.commit()
+        if deleted:
+            await self._db.commit()
