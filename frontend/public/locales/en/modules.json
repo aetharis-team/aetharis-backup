@@ -90,7 +90,10 @@
       "load": "Load",
       "delete": "Delete",
       "searchPlaceholder": "Filter history...",
-      "clickToRename": "Click to rename"
+      "clickToRename": "Click to rename",
+      "tagsOptional": "Tags (optional)",
+      "tagPlaceholder": "Add tag...",
+      "removeTag": "Remove tag"
     },
     "nameResolver": {
       "label": "Object name (SIMBAD)",

@@ -15,6 +15,8 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveName, setSaveName] = useState("");
   const [saveDescription, setSaveDescription] = useState("");
+  const [saveTags, setSaveTags] = useState<string[]>([]);
+  const [saveTagInput, setSaveTagInput] = useState("");
   const [saveParams, setSaveParams] = useState<Record<string, unknown>>({});
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [searchFilter, setSearchFilter] = useState("");
@@ -44,16 +46,19 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
     setSaveParams(params);
     setSaveName("");
     setSaveDescription("");
+    setSaveTags([]);
+    setSaveTagInput("");
     setSaveModalOpen(true);
   }, []);
 
   const handleSaveSubmit = useCallback(() => {
     if (!saveName.trim()) return;
+    const params = saveTags.length > 0 ? { ...saveParams, _tags: saveTags } : saveParams;
     saveQuery.mutate(
-      { name: saveName, description: saveDescription || undefined, query_params: saveParams },
+      { name: saveName, description: saveDescription || undefined, query_params: params },
       { onSuccess: () => setSaveModalOpen(false) },
     );
-  }, [saveName, saveDescription, saveParams, saveQuery]);
+  }, [saveName, saveDescription, saveTags, saveParams, saveQuery]);
 
   const handleRenameSubmit = useCallback((id: string) => {
     if (!editLabel.trim()) return;
@@ -107,8 +112,11 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
                     </div>
                   ) : (
                     <p
+                      role="button"
+                      tabIndex={0}
                       className="cursor-pointer truncate text-sm text-text-primary hover:text-stellar"
                       onClick={() => { setEditingId(entry.id); setEditLabel(entry.display_label); }}
+                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setEditingId(entry.id); setEditLabel(entry.display_label); } }}
                       title={t("cosmicQueries.history.clickToRename")}
                     >
                       {entry.display_label}
@@ -218,6 +226,44 @@ export default function HistoryTab({ onLoadQuery }: HistoryTabProps) {
               onChange={(e) => setSaveDescription(e.target.value)}
               className="w-full rounded border border-graphite bg-obsidian px-3 py-2 text-sm text-text-primary focus:border-stellar focus:outline-none"
             />
+          </div>
+          <div>
+            <label htmlFor="save-tags" className="mb-1 block text-sm text-text-secondary">
+              {t("cosmicQueries.history.tagsOptional")}
+            </label>
+            <div className="flex flex-wrap items-center gap-1">
+              {saveTags.map((tag) => (
+                <span key={tag} className="flex items-center gap-1 rounded bg-slate px-2 py-0.5 text-xs text-text-secondary">
+                  {tag}
+                  <button
+                    type="button"
+                    onClick={() => setSaveTags(saveTags.filter((v) => v !== tag))}
+                    className="text-flare hover:text-flare/80"
+                    aria-label={`${t("cosmicQueries.history.removeTag")} ${tag}`}
+                  >
+                    x
+                  </button>
+                </span>
+              ))}
+              <input
+                id="save-tags"
+                type="text"
+                value={saveTagInput}
+                onChange={(e) => setSaveTagInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === ",") {
+                    e.preventDefault();
+                    const val = saveTagInput.trim().toLowerCase();
+                    if (val && !saveTags.includes(val)) {
+                      setSaveTags([...saveTags, val]);
+                    }
+                    setSaveTagInput("");
+                  }
+                }}
+                placeholder={t("cosmicQueries.history.tagPlaceholder")}
+                className="w-32 rounded border border-graphite bg-obsidian px-2 py-1 text-xs text-text-primary placeholder:text-text-tertiary"
+              />
+            </div>
           </div>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setSaveModalOpen(false)}>

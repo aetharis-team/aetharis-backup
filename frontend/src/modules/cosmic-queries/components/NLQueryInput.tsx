@@ -111,6 +111,9 @@ export default function NLQueryInput({ onParamsParsed, isLLMAvailable }: NLQuery
             maxLength={500}
             className="w-full resize-none rounded border border-graphite bg-slate px-3 py-2 text-sm text-text-primary placeholder:text-text-tertiary focus:border-stellar focus:outline-none"
           />
+          <p className="mt-1 text-right text-xs text-text-tertiary" aria-live="polite">
+            {query.length}/500
+          </p>
         </div>
         <div className="pt-6">
           <Button
