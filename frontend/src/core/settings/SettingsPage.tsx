@@ -5,7 +5,7 @@ import Card from "@/shared/components/Card";
 import Button from "@/shared/components/Button";
 import Modal from "@/shared/components/Modal";
 import { useAuthStore } from "@/store/auth";
-import { useExportData, useDeleteAccount, useCancelDeletion, useUpdateProfile } from "./api";
+import { useExportData, useDeleteAccount, useCancelDeletion, useUpdateProfile } from "./hooks";
 
 export default function SettingsPage() {
   const { t } = useTranslation("settings");

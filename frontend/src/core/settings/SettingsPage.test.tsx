@@ -13,7 +13,7 @@ const mockDeleteMutate = vi.fn();
 const mockCancelMutate = vi.fn();
 const mockUpdateMutate = vi.fn();
 
-vi.mock("./api", () => ({
+vi.mock("./hooks", () => ({
   useExportData: () => ({ mutate: mockExportMutate, isPending: false }),
   useDeleteAccount: () => ({ mutate: mockDeleteMutate, isPending: false }),
   useCancelDeletion: () => ({ mutate: mockCancelMutate, isPending: false }),

@@ -3,7 +3,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createElement, type ReactNode } from "react";
 import { apiClient } from "@/api/client";
-import { useExportData, useDeleteAccount, useCancelDeletion, useUpdateProfile } from "./api";
+import { settingsKeys } from "./keys";
+import { useExportData, useDeleteAccount, useCancelDeletion, useUpdateProfile } from "./hooks";
 
 vi.mock("@/api/client", () => ({
   apiClient: {
@@ -21,6 +22,12 @@ function createWrapper() {
     return createElement(QueryClientProvider, { client: queryClient }, children);
   };
 }
+
+describe("settingsKeys", () => {
+  it("produces correct key hierarchy", () => {
+    expect(settingsKeys.all).toEqual(["settings"]);
+  });
+});
 
 describe("useExportData", () => {
   beforeEach(() => vi.clearAllMocks());
