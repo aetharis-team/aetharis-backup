@@ -17,7 +17,11 @@ from backend.modules.discovery_engine.models import (
     ExternalPOI,
     POIExternalMatch,
 )
-from backend.modules.discovery_engine.schemas import ExternalMatchResponse, POIResponse
+from backend.modules.discovery_engine.schemas import (
+    ExternalMatchResponse,
+    POIListResponse,
+    POIResponse,
+)
 
 if TYPE_CHECKING:
     import uuid as uuid_mod
@@ -71,6 +75,46 @@ class POIService:
 
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
+
+    # -- Response-ready methods ----------------------------------------------
+
+    async def get_poi_response(
+        self, poi_id: uuid_mod.UUID, *, user_id: uuid_mod.UUID
+    ) -> POIResponse:
+        """Get a POI by ID as a response schema, with ownership check."""
+        from backend.core.exceptions import NotFoundError
+
+        poi = await self.get_poi(poi_id)
+        if not poi or poi.user_id != user_id:
+            raise NotFoundError("POI not found")
+        return poi_to_response(poi)
+
+    async def list_pois_response(
+        self,
+        *,
+        user_id: uuid_mod.UUID,
+        status: str | None = None,
+        min_score: float | None = None,
+        order_by: str = "score",
+        descending: bool = True,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> POIListResponse:
+        """List POIs as a paginated response schema."""
+        pois = await self.list_pois(
+            user_id=user_id,
+            status=status,
+            min_score=min_score,
+            order_by=order_by,
+            descending=descending,
+            limit=limit,
+            offset=offset,
+        )
+        total = await self.count_pois(user_id=user_id, status=status, min_score=min_score)
+        return POIListResponse(
+            total=total,
+            pois=[poi_to_response(p) for p in pois],
+        )
 
     # -- POI CRUD ------------------------------------------------------------
 

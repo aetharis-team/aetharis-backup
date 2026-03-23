@@ -17,7 +17,7 @@ from backend.core.exceptions import (
     ValidationError,
 )
 from backend.modules.discovery_engine.models import DiscoveryRule as RuleModel
-from backend.modules.discovery_engine.poi_service import POIService
+from backend.modules.discovery_engine.poi_service import POIService, poi_to_response
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.rules_service import RulesService, get_preset_rules
 from backend.shared.anomaly_service import AnomalyService
@@ -96,7 +96,7 @@ class DiscoveryService:
             "sources_scanned": len(data),
             "anomalies_found": anomaly_result.get("total_anomalies", 0),
             "pois_found": len(created_pois),
-            "pois": created_pois,
+            "pois": [poi_to_response(p) for p in created_pois],
         }
 
     async def _resolve_coordinates(

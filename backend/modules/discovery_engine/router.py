@@ -16,7 +16,7 @@ from backend.core.exceptions import (
     ServiceUnavailableError,
     ValidationError,
 )
-from backend.modules.discovery_engine.poi_service import POIService, poi_to_response
+from backend.modules.discovery_engine.poi_service import POIService
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.schemas import (
@@ -181,7 +181,7 @@ async def scan_region(
             sources_scanned=result["sources_scanned"],
             anomalies_found=result["anomalies_found"],
             pois_found=result["pois_found"],
-            pois=[poi_to_response(p) for p in result.get("pois", [])],
+            pois=result.get("pois", []),
         )
     except (NotFoundError, ServiceUnavailableError, ValidationError):
         raise
@@ -206,7 +206,7 @@ async def list_pois(
 ) -> POIListResponse:
     """List POIs with optional filtering and sorting."""
     svc = POIService(db)
-    pois = await svc.list_pois(
+    return await svc.list_pois_response(
         user_id=user.id,
         status=status,
         min_score=min_score,
@@ -214,11 +214,6 @@ async def list_pois(
         descending=descending,
         limit=limit,
         offset=offset,
-    )
-    total = await svc.count_pois(user_id=user.id, status=status, min_score=min_score)
-    return POIListResponse(
-        total=total,
-        pois=[poi_to_response(p) for p in pois],
     )
 
 
@@ -230,10 +225,7 @@ async def get_poi(
 ) -> POIResponse:
     """Get a specific POI."""
     svc = POIService(db)
-    poi = await svc.get_poi(poi_id)
-    if not poi or poi.user_id != user.id:
-        raise NotFoundError("POI not found")
-    return poi_to_response(poi)
+    return await svc.get_poi_response(poi_id, user_id=user.id)
 
 
 @router.post("/pois/batch", response_model=BatchCreateResponse)
