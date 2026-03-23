@@ -570,14 +570,24 @@ class TestPOICRUDDelegation:
         user_id = uuid.uuid4()
 
         result = await svc.list_pois(
-            user_id, status="new", min_score=50.0, order_by="score",
-            descending=True, limit=10, offset=0,
+            user_id,
+            status="new",
+            min_score=50.0,
+            order_by="score",
+            descending=True,
+            limit=10,
+            offset=0,
         )
 
         assert result is expected
         poi_repo.list_pois_response.assert_awaited_once_with(
-            user_id=user_id, status="new", min_score=50.0, order_by="score",
-            descending=True, limit=10, offset=0,
+            user_id=user_id,
+            status="new",
+            min_score=50.0,
+            order_by="score",
+            descending=True,
+            limit=10,
+            offset=0,
         )
 
     @pytest.mark.asyncio
@@ -650,13 +660,22 @@ class TestPOICRUDDelegation:
     async def test_get_stats_aggregates_both_repos(self):
         svc, poi_repo, rule_repo = _build_crud_svc()
         user_id = uuid.uuid4()
-        poi_repo.get_poi_stats = AsyncMock(return_value={
-            "total": 5, "by_status": {"new": 3, "reviewed": 2},
-            "avg_score": 72.5, "high_priority": 1,
-        })
-        rule_repo.get_rule_stats = AsyncMock(return_value={
-            "total": 3, "enabled": 2, "preset_count": 2, "custom_count": 1,
-        })
+        poi_repo.get_poi_stats = AsyncMock(
+            return_value={
+                "total": 5,
+                "by_status": {"new": 3, "reviewed": 2},
+                "avg_score": 72.5,
+                "high_priority": 1,
+            }
+        )
+        rule_repo.get_rule_stats = AsyncMock(
+            return_value={
+                "total": 3,
+                "enabled": 2,
+                "preset_count": 2,
+                "custom_count": 1,
+            }
+        )
 
         result = await svc.get_stats(user_id)
 

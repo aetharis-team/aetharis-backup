@@ -193,7 +193,8 @@ class DiscoveryService:
                     )
         except Exception as exc:
             logger.warning(
-                "External matching failed (best-effort), scan continues: %s", exc,
+                "External matching failed (best-effort), scan continues: %s",
+                exc,
                 exc_info=True,
             )
 
