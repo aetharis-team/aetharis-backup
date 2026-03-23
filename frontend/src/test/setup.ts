@@ -2,6 +2,23 @@ import "@testing-library/jest-dom/vitest";
 import i18next from "i18next";
 import { initReactI18next } from "react-i18next";
 
+// jsdom does not implement IntersectionObserver -- mock it so components
+// that lazy-render via IO (e.g. FormulaDisplay) render immediately in tests.
+if (typeof globalThis.IntersectionObserver === "undefined") {
+  globalThis.IntersectionObserver = class IntersectionObserver {
+    constructor(private cb: IntersectionObserverCallback) {}
+    observe(target: Element) {
+      // Immediately report as intersecting so lazy content renders in tests
+      this.cb(
+        [{ isIntersecting: true, target } as IntersectionObserverEntry],
+        this as unknown as globalThis.IntersectionObserver,
+      );
+    }
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof globalThis.IntersectionObserver;
+}
+
 // Initialize global i18next instance for class components that use i18next.t() directly
 // (e.g. ErrorBoundary which cannot use hooks)
 if (!i18next.isInitialized) {
