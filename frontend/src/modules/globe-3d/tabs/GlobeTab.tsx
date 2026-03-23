@@ -107,6 +107,10 @@ export default function GlobeTab({
   }
 
   function handleQuickFilter(cat: string) {
+    if (activeQuickFilter === cat) {
+      setActiveQuickFilter(null);
+      return;
+    }
     setCategory(cat);
     setActiveQuickFilter(cat);
     setLoadError(null);

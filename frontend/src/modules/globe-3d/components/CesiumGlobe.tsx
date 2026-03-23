@@ -73,6 +73,14 @@ export default function CesiumGlobe({
   const [webglError, setWebglError] = useState<boolean>(() => !isWebGLAvailable());
   const viewerRef = useRef<CesiumViewerRef>(null);
 
+  // Capture initial camera position once -- camera is a Cesium constructor-only option.
+  // Passing it as a dynamic React prop causes "Cannot set property camera of Viewer".
+  const initialCameraRef = useRef(
+    cameraPosition
+      ? { position: Cartesian3.fromDegrees(cameraPosition.longitude, cameraPosition.latitude, cameraPosition.height) }
+      : undefined,
+  );
+
   const handleCameraMoveEnd = useCallback(() => {
     const viewer = viewerRef.current?.cesiumElement;
     if (!viewer || !onCameraChange) return;
@@ -182,14 +190,6 @@ export default function CesiumGlobe({
     updateEntityVisibility(viewer, showOrbits, showLabels);
   }, [showOrbits, showLabels, czmlData]);
 
-  const defaultPosition = cameraPosition
-    ? Cartesian3.fromDegrees(
-        cameraPosition.longitude,
-        cameraPosition.latitude,
-        cameraPosition.height,
-      )
-    : undefined;
-
   const groundTrackPositions = useMemo(() => {
     if (!groundTrackData?.points?.length) return null;
     // Cartesian3.fromDegreesArray takes [lon, lat, lon, lat, ...]
@@ -244,7 +244,7 @@ export default function CesiumGlobe({
         navigationHelpButton={false}
         sceneModePicker={false}
         geocoder={false}
-        {...(defaultPosition ? { camera: { position: defaultPosition } } : {})}
+        {...(initialCameraRef.current ? { camera: initialCameraRef.current } : {})}
       >
         {czmlData && czmlData.length > 0 && (
           <CzmlDataSource data={czmlData} />
