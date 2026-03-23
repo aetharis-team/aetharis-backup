@@ -1,5 +1,9 @@
 # Aetharis
 
+[![Backend CI](https://github.com/aetharis-team/aetharis/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/aetharis-team/aetharis/actions/workflows/backend-ci.yml)
+[![Frontend CI](https://github.com/aetharis-team/aetharis/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/aetharis-team/aetharis/actions/workflows/frontend-ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 Modular space operations platform -- orbital analysis, anomaly detection, launch risk assessment.
 
 ## Architecture
@@ -68,6 +72,16 @@ aetharis/
       store/       # Zustand stores
 ```
 
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, commit conventions,
+and architecture guidelines.
+
+## Citation
+
+If you use Aetharis in your research, please cite it. A `CITATION.cff` file will
+be available in a future release for machine-readable citation metadata.
+
 ## License
 
-MIT
+[MIT](LICENSE)
