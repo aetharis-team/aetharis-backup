@@ -29,11 +29,43 @@ python3 -m mypy backend/                                 # Types
 ## Conventions
 
 - TDD strict : tests AVANT code
-- Conventional commits : feat: / fix: / chore: / docs: / refactor: / test:
+- Conventional commits avec scope obligatoire : `type(scope): message`
 - Python 3.12+, mypy strict, ruff
 - Pas d'emojis (utiliser [OK], [WARN], [TODO])
 - Repondre en francais quand l'utilisateur ecrit en francais
 - Frontend API pattern : `api.ts` (fonctions fetch brutes) + `keys.ts` (query key factory) + `hooks.ts` (React Query hooks). Ne jamais mixer hooks et fetch dans le meme fichier.
+
+## Scopes
+
+8 scopes obligatoires dans les commits. Sous-scopes optionnels apres `/`.
+
+| Scope | Couvre |
+|-------|--------|
+| `cosmic-queries` | Module CQ full-stack |
+| `discovery-engine` | Module DE full-stack |
+| `launch-risk` | Module LR full-stack |
+| `globe-3d` | Module Globe full-stack |
+| `formulas` | Feature formules cross-module |
+| `core` | Auth, middleware, config, admin, health, GDPR |
+| `shared` | Services partages (orbital, LLM, data sources, cache) |
+| `infra` | CI, Docker, scripts, config projet |
+
+Exemples : `feat(core/auth): ...`, `fix(globe-3d/czml): ...`, `chore(infra/deps): ...`
+
+Enforcement : commitlint (pre-commit hook) + CI. Labels GitHub : `area:<scope>`.
+Detail complet : [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Architecture Enforcement
+
+5 couches d'enforcement, de la plus rapide a la plus robuste :
+
+| Couche | Outil | Commande |
+|--------|-------|----------|
+| Pre-commit | commitlint (Husky) | automatique au commit |
+| Backend CI | import-linter | `lint-imports` |
+| Backend CI | pytestarch | `pytest backend/tests/architecture/` |
+| Frontend CI | dependency-cruiser | `npx depcruise src --config .dependency-cruiser.cjs` |
+| CI | standards.yml | verifie fichiers JOSS + structure modules |
 
 ## Type Safety
 
