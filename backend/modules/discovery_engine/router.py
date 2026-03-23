@@ -14,9 +14,7 @@ from backend.core.exceptions import (
     ServiceUnavailableError,
     ValidationError,
 )
-from backend.modules.discovery_engine.poi_repository import POIRepository
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
-from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.schemas import (
     BatchCreateResponse,
     BatchPOICreate,
@@ -57,6 +55,7 @@ def _build_discovery_service(
 ) -> DiscoveryService:
     """Build a DiscoveryService with real dependencies."""
     from backend.modules.discovery_engine.matcher_integration import DiscoveryMatcher
+    from backend.modules.discovery_engine.poi_repository import POIRepository
     from backend.shared.external_catalogs.matcher import CatalogMatcher
     from backend.shared.external_catalogs.simbad import SimbadCatalogSource
     from backend.shared.external_catalogs.vsx import VSXCatalogSource
@@ -195,9 +194,9 @@ async def list_pois(
     db: AsyncSession = Depends(get_db),
 ) -> POIListResponse:
     """List POIs with optional filtering and sorting."""
-    svc = POIRepository(db)
-    return await svc.list_pois_response(
-        user_id=user.id,
+    svc = DiscoveryService(db=db)
+    return await svc.list_pois(
+        user.id,
         status=status,
         min_score=min_score,
         order_by=order_by,
@@ -214,8 +213,8 @@ async def get_poi(
     db: AsyncSession = Depends(get_db),
 ) -> POIResponse:
     """Get a specific POI."""
-    svc = POIRepository(db)
-    return await svc.get_poi_response(poi_id, user_id=user.id)
+    svc = DiscoveryService(db=db)
+    return await svc.get_poi(poi_id, user.id)
 
 
 @router.post("/pois/batch", response_model=BatchCreateResponse)
@@ -238,11 +237,8 @@ async def update_poi_status(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Update a POI's status."""
-    svc = POIRepository(db)
-    poi = await svc.get_poi(poi_id)
-    if not poi or poi.user_id != user.id:
-        raise NotFoundError("POI not found")
-    await svc.update_poi_status(poi_id, body.status.value, body.notes)
+    svc = DiscoveryService(db=db)
+    await svc.update_poi_status(poi_id, user.id, body.status.value, body.notes)
     return {"success": True}
 
 
@@ -267,11 +263,8 @@ async def delete_poi(
     db: AsyncSession = Depends(get_db),
 ) -> None:
     """Delete a POI."""
-    svc = POIRepository(db)
-    poi = await svc.get_poi(poi_id)
-    if not poi or poi.user_id != user.id:
-        raise NotFoundError("POI not found")
-    await svc.delete_poi(poi_id)
+    svc = DiscoveryService(db=db)
+    await svc.delete_poi(poi_id, user.id)
 
 
 # -- Stats -------------------------------------------------------------------
@@ -283,14 +276,6 @@ async def get_stats(
     db: AsyncSession = Depends(get_db),
 ) -> POIStatsResponse:
     """Get discovery statistics."""
-    svc = POIRepository(db)
-    repo = RuleRepository(db)
-    stats = await svc.get_poi_stats(user.id)
-    rule_stats = await repo.get_rule_stats(user.id)
-    return POIStatsResponse(
-        total=stats["total"],
-        by_status=stats["by_status"],
-        avg_score=stats["avg_score"],
-        high_priority=stats["high_priority"],
-        rules=rule_stats,
-    )
+    svc = DiscoveryService(db=db)
+    stats = await svc.get_stats(user.id)
+    return POIStatsResponse(**stats)

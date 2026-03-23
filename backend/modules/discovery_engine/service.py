@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.modules.discovery_engine.matcher_integration import DiscoveryMatcher
-    from backend.modules.discovery_engine.schemas import BatchPOIItem
+    from backend.modules.discovery_engine.schemas import BatchPOIItem, POIListResponse, POIResponse
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
     from backend.shared.llm.client import LLMClient
@@ -44,8 +44,8 @@ class DiscoveryService:
     def __init__(
         self,
         db: AsyncSession,
-        cache: RedisCache,
-        vizier: VizierSource,
+        cache: RedisCache | None = None,
+        vizier: VizierSource | None = None,
         llm: LLMClient | None = None,
         matcher: DiscoveryMatcher | None = None,
     ) -> None:
@@ -56,6 +56,63 @@ class DiscoveryService:
         self._matcher = matcher
         self._poi_repo = POIRepository(db)
         self._rule_repo = RuleRepository(db)
+
+    # -- POI CRUD (thin delegation to repository) -----------------------------
+
+    async def list_pois(
+        self,
+        user_id: uuid.UUID,
+        *,
+        status: str | None = None,
+        min_score: float | None = None,
+        order_by: str = "score",
+        descending: bool = True,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> POIListResponse:
+        """List POIs with optional filtering and sorting."""
+        return await self._poi_repo.list_pois_response(
+            user_id=user_id,
+            status=status,
+            min_score=min_score,
+            order_by=order_by,
+            descending=descending,
+            limit=limit,
+            offset=offset,
+        )
+
+    async def get_poi(self, poi_id: uuid.UUID, user_id: uuid.UUID) -> POIResponse:
+        """Get a specific POI with ownership check."""
+        return await self._poi_repo.get_poi_response(poi_id, user_id=user_id)
+
+    async def update_poi_status(
+        self,
+        poi_id: uuid.UUID,
+        user_id: uuid.UUID,
+        status: str,
+        notes: str | None = None,
+    ) -> None:
+        """Update a POI's status after verifying ownership."""
+        await self._verify_ownership(poi_id, user_id)
+        await self._poi_repo.update_poi_status(poi_id, status, notes)
+
+    async def delete_poi(self, poi_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        """Delete a POI after verifying ownership."""
+        await self._verify_ownership(poi_id, user_id)
+        await self._poi_repo.delete_poi(poi_id)
+
+    async def get_stats(self, user_id: uuid.UUID) -> dict[str, Any]:
+        """Get discovery statistics by aggregating POI and rule repos."""
+        stats = await self._poi_repo.get_poi_stats(user_id)
+        rule_stats = await self._rule_repo.get_rule_stats(user_id)
+        return {**stats, "rules": rule_stats}
+
+    async def _verify_ownership(self, poi_id: uuid.UUID, user_id: uuid.UUID) -> Any:
+        """Fetch POI and verify user owns it. Raises NotFoundError if not."""
+        poi = await self._poi_repo.get_poi(poi_id)
+        if not poi or poi.user_id != user_id:
+            raise NotFoundError("POI not found")
+        return poi
 
     # -- Scan pipeline ---------------------------------------------------------
 
@@ -111,7 +168,7 @@ class DiscoveryService:
         breaks the scan pipeline.
         """
         try:
-            match_results = await self._matcher.match_pois_batch(pois)  # type: ignore[union-attr] -- guarded by `if self._matcher` in caller
+            match_results = await self._matcher.match_pois_batch(pois)  # type: ignore[union-attr]  # guarded by if self._matcher in caller
             pois_by_source_id = {p.source_id: p for p in pois}
             for source_id, matches in match_results.items():
                 poi = pois_by_source_id.get(source_id)
@@ -134,15 +191,16 @@ class DiscoveryService:
                         separation_arcsec=m.separation_arcsec,
                         confidence=m.confidence,
                     )
-        except Exception:
+        except Exception as exc:
             logger.warning(
-                "External matching failed (best-effort), scan continues",
+                "External matching failed (best-effort), scan continues: %s", exc,
                 exc_info=True,
             )
 
     async def _resolve_coordinates(
         self, ra: float | None, dec: float | None, target: str | None
     ) -> tuple[float, float]:
+        assert self._vizier is not None  # guaranteed by scan_region caller
         if target and (ra is None or dec is None):
             try:
                 resolved = await self._vizier.resolve_object_name(target)
@@ -160,6 +218,7 @@ class DiscoveryService:
         return ra, dec
 
     async def _query_gaia(self, ra: float, dec: float, radius_deg: float) -> list[dict[str, Any]]:
+        assert self._vizier is not None  # guaranteed by scan_region caller
         try:
             gaia_result = await self._vizier.query_catalog(
                 "gaia", ra=ra, dec=dec, radius_deg=radius_deg, limit=500
@@ -235,9 +294,9 @@ class DiscoveryService:
             except IntegrityError:
                 await self._db.rollback()
                 logger.debug("Skipping duplicate POI %s", pr.source_id)
-            except Exception:
+            except Exception as exc:
                 await self._db.rollback()
-                logger.error("Failed to create POI %s: %s", pr.source_id, pr, exc_info=True)
+                logger.error("Failed to create POI %s: %s", pr.source_id, exc, exc_info=True)
         return created
 
     async def batch_create_pois(
@@ -292,9 +351,9 @@ class DiscoveryService:
                     anomalies=item.anomalies,
                 )
                 created += 1
-            except Exception:
+            except Exception as exc:
                 await self._db.rollback()
-                logger.error("Failed to create POI %s: %s", item.source_id, item, exc_info=True)
+                logger.error("Failed to create POI %s: %s", item.source_id, exc, exc_info=True)
                 errors.append(f"Failed to create POI {item.source_id}")
                 failed += 1
 
@@ -331,9 +390,7 @@ class DiscoveryService:
 
     async def interpret_poi(self, poi_id: uuid.UUID, user_id: uuid.UUID) -> dict[str, Any]:
         """Generate LLM interpretation for a POI."""
-        poi = await self._poi_repo.get_poi(poi_id)
-        if not poi or poi.user_id != user_id:
-            raise NotFoundError("POI not found")
+        poi = await self._verify_ownership(poi_id, user_id)
 
         if not self._llm or not self._llm.is_available:
             raise ServiceUnavailableError("LLM service unavailable")

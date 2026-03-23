@@ -540,3 +540,140 @@ class TestExternalMatchingWiring:
             separation_arcsec=1.5,
             confidence=0.95,
         )
+
+
+# -- POI CRUD delegation (F-411) ---------------------------------------------
+
+
+def _build_crud_svc() -> tuple[DiscoveryService, MagicMock, MagicMock]:
+    """Build a lightweight DiscoveryService (no cache/vizier) for CRUD tests.
+
+    Returns (svc, poi_repo_mock, rule_repo_mock).
+    """
+    db = AsyncMock()
+    svc = DiscoveryService(db=db)
+    poi_repo = MagicMock()
+    rule_repo = MagicMock()
+    svc._poi_repo = poi_repo
+    svc._rule_repo = rule_repo
+    return svc, poi_repo, rule_repo
+
+
+class TestPOICRUDDelegation:
+    """F-411: POI CRUD methods in DiscoveryService delegate to POIRepository."""
+
+    @pytest.mark.asyncio
+    async def test_list_pois_delegates_to_repo(self):
+        svc, poi_repo, _ = _build_crud_svc()
+        expected = MagicMock()
+        poi_repo.list_pois_response = AsyncMock(return_value=expected)
+        user_id = uuid.uuid4()
+
+        result = await svc.list_pois(
+            user_id, status="new", min_score=50.0, order_by="score",
+            descending=True, limit=10, offset=0,
+        )
+
+        assert result is expected
+        poi_repo.list_pois_response.assert_awaited_once_with(
+            user_id=user_id, status="new", min_score=50.0, order_by="score",
+            descending=True, limit=10, offset=0,
+        )
+
+    @pytest.mark.asyncio
+    async def test_get_poi_delegates_to_repo(self):
+        svc, poi_repo, _ = _build_crud_svc()
+        expected = MagicMock()
+        poi_repo.get_poi_response = AsyncMock(return_value=expected)
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+
+        result = await svc.get_poi(poi_id, user_id)
+
+        assert result is expected
+        poi_repo.get_poi_response.assert_awaited_once_with(poi_id, user_id=user_id)
+
+    @pytest.mark.asyncio
+    async def test_update_poi_status_checks_ownership_then_updates(self):
+        svc, poi_repo, _ = _build_crud_svc()
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+        fake_poi = MagicMock(user_id=user_id)
+        poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+        poi_repo.update_poi_status = AsyncMock()
+
+        await svc.update_poi_status(poi_id, user_id, "reviewed", "looks good")
+
+        poi_repo.get_poi.assert_awaited_once_with(poi_id)
+        poi_repo.update_poi_status.assert_awaited_once_with(poi_id, "reviewed", "looks good")
+
+    @pytest.mark.asyncio
+    async def test_update_poi_status_not_found_raises(self):
+        svc, poi_repo, _ = _build_crud_svc()
+        poi_repo.get_poi = AsyncMock(return_value=None)
+
+        with pytest.raises(NotFoundError, match="POI not found"):
+            await svc.update_poi_status(uuid.uuid4(), uuid.uuid4(), "reviewed")
+
+    @pytest.mark.asyncio
+    async def test_update_poi_status_wrong_owner_raises(self):
+        svc, poi_repo, _ = _build_crud_svc()
+        fake_poi = MagicMock(user_id=uuid.uuid4())
+        poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+
+        with pytest.raises(NotFoundError, match="POI not found"):
+            await svc.update_poi_status(uuid.uuid4(), uuid.uuid4(), "reviewed")
+
+    @pytest.mark.asyncio
+    async def test_delete_poi_checks_ownership_then_deletes(self):
+        svc, poi_repo, _ = _build_crud_svc()
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+        fake_poi = MagicMock(user_id=user_id)
+        poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+        poi_repo.delete_poi = AsyncMock()
+
+        await svc.delete_poi(poi_id, user_id)
+
+        poi_repo.get_poi.assert_awaited_once_with(poi_id)
+        poi_repo.delete_poi.assert_awaited_once_with(poi_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_poi_not_found_raises(self):
+        svc, poi_repo, _ = _build_crud_svc()
+        poi_repo.get_poi = AsyncMock(return_value=None)
+
+        with pytest.raises(NotFoundError, match="POI not found"):
+            await svc.delete_poi(uuid.uuid4(), uuid.uuid4())
+
+    @pytest.mark.asyncio
+    async def test_get_stats_aggregates_both_repos(self):
+        svc, poi_repo, rule_repo = _build_crud_svc()
+        user_id = uuid.uuid4()
+        poi_repo.get_poi_stats = AsyncMock(return_value={
+            "total": 5, "by_status": {"new": 3, "reviewed": 2},
+            "avg_score": 72.5, "high_priority": 1,
+        })
+        rule_repo.get_rule_stats = AsyncMock(return_value={
+            "total": 3, "enabled": 2, "preset_count": 2, "custom_count": 1,
+        })
+
+        result = await svc.get_stats(user_id)
+
+        assert result["total"] == 5
+        assert result["avg_score"] == 72.5
+        assert result["high_priority"] == 1
+        assert result["rules"]["total"] == 3
+        assert result["rules"]["enabled"] == 2
+        poi_repo.get_poi_stats.assert_awaited_once_with(user_id)
+        rule_repo.get_rule_stats.assert_awaited_once_with(user_id)
+
+    @pytest.mark.asyncio
+    async def test_lightweight_constructor_no_cache_no_vizier(self):
+        """DiscoveryService(db=db) must work for CRUD -- no cache/vizier needed."""
+        db = AsyncMock()
+        svc = DiscoveryService(db=db)
+        assert svc._cache is None
+        assert svc._vizier is None
+        assert svc._poi_repo is not None
+        assert svc._rule_repo is not None
