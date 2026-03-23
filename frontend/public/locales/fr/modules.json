@@ -296,7 +296,9 @@
       "edit": "Modifier",
       "editRuleTitle": "Modifier la regle",
       "expand": "Afficher conditions ({{count}})",
-      "collapse": "Masquer conditions"
+      "collapse": "Masquer conditions",
+      "toggleError": "Echec du basculement de la regle",
+      "deleteError": "Echec de la suppression de la regle"
     },
     "stats": {
       "empty": "Aucune statistique disponible.",

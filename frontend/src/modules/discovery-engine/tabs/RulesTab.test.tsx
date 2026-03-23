@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { toast } from "sonner";
 import RulesTab from "./RulesTab";
 import { I18nextProvider } from "react-i18next";
 import { testI18n } from "@/test/test-utils";
+
+vi.mock("sonner", () => ({
+  toast: { error: vi.fn(), success: vi.fn() },
+}));
 
 const mockUseRules = vi.fn();
 const mockCreateRule = { mutate: vi.fn(), isPending: false };
@@ -89,6 +94,69 @@ describe("RulesTab", () => {
     expect(presetHeading).toHaveClass("text-text-secondary");
     expect(customHeading).not.toHaveClass("text-text-tertiary");
     expect(customHeading).toHaveClass("text-text-secondary");
+  });
+
+  it("calls toggle with onError callback", async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
+    const checkboxes = screen.getAllByRole("checkbox", { name: /enable rule/i });
+    const customRuleCheckbox = checkboxes.find((cb) => !cb.hasAttribute("disabled"));
+    expect(customRuleCheckbox).toBeDefined();
+    await user.click(customRuleCheckbox!);
+    expect(mockToggleRule.mutate).toHaveBeenCalledWith(
+      "r2",
+      expect.objectContaining({ onError: expect.any(Function) }),
+    );
+  });
+
+  it("shows toast on toggle error", async () => {
+    mockToggleRule.mutate.mockImplementation((_id: string, opts?: { onError?: () => void }) => {
+      opts?.onError?.();
+    });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
+    const checkboxes = screen.getAllByRole("checkbox", { name: /enable rule/i });
+    const customRuleCheckbox = checkboxes.find((cb) => !cb.hasAttribute("disabled"));
+    await user.click(customRuleCheckbox!);
+    expect(toast.error).toHaveBeenCalledWith("Failed to toggle rule");
+  });
+
+  it("calls delete with onError callback", async () => {
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
+    const removeButton = screen.getByRole("button", { name: /remove/i });
+    await user.click(removeButton);
+    expect(mockDeleteRule.mutate).toHaveBeenCalledWith(
+      "r2",
+      expect.objectContaining({ onError: expect.any(Function) }),
+    );
+  });
+
+  it("shows toast on delete error", async () => {
+    mockDeleteRule.mutate.mockImplementation((_id: string, opts?: { onError?: () => void }) => {
+      opts?.onError?.();
+    });
+    const user = userEvent.setup();
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <RulesTab />
+      </I18nextProvider>
+    );
+    const removeButton = screen.getByRole("button", { name: /remove/i });
+    await user.click(removeButton);
+    expect(toast.error).toHaveBeenCalledWith("Failed to delete rule");
   });
 
   // regression: ISSUE-42-A -- empty-state messages must use text-text-secondary

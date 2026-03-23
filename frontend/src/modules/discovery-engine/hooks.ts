@@ -87,6 +87,7 @@ export function useToggleRule() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.rules() });
     },
+    meta: { handlesError: true },
   });
 }
 
@@ -97,6 +98,7 @@ export function useDeleteRule() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.rules() });
     },
+    meta: { handlesError: true },
   });
 }
 

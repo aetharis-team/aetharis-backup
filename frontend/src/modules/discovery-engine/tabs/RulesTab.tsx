@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button, CenteredSpinner, Modal } from "@/shared/components";
@@ -23,13 +23,19 @@ export default function RulesTab() {
   const custom = (rules ?? []).filter((r: RuleResponse) => !r.is_preset);
 
   const handleToggle = useCallback(
-    (ruleId: string) => toggleRule.mutate(ruleId),
-    [toggleRule],
+    (ruleId: string) =>
+      toggleRule.mutate(ruleId, {
+        onError: () => toast.error(t("discoveryEngine.rules.toggleError")),
+      }),
+    [toggleRule, t],
   );
 
   const handleDelete = useCallback(
-    (ruleId: string) => deleteRule.mutate(ruleId),
-    [deleteRule],
+    (ruleId: string) =>
+      deleteRule.mutate(ruleId, {
+        onError: () => toast.error(t("discoveryEngine.rules.deleteError")),
+      }),
+    [deleteRule, t],
   );
 
   const handleCreate = useCallback(
@@ -55,12 +61,6 @@ export default function RulesTab() {
     },
     [editingRule, updateRule],
   );
-
-  useEffect(() => {
-    if (isError) {
-      toast.error(t("discoveryEngine.rules.loadError"));
-    }
-  }, [isError, t]);
 
   if (isLoading) {
     return <CenteredSpinner />;

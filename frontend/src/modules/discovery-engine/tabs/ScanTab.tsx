@@ -63,7 +63,7 @@ export default function ScanTab() {
                       <StatusBadge status={poi.status as "new" | "reviewed" | "archived" | "false_positive"} />
                     </div>
                     <span className="font-data text-xs text-text-tertiary">
-                      RA {poi.ra.toFixed(4)} Dec {poi.dec.toFixed(4)}
+                      {t("discoveryEngine.pois.ra")} {poi.ra.toFixed(4)} {t("discoveryEngine.pois.dec")} {poi.dec.toFixed(4)}
                     </span>
                   </div>
                 </Card>

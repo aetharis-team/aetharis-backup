@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button, CenteredSpinner, Modal } from "@/shared/components";
@@ -6,31 +6,31 @@ import { usePOIs, useUpdatePOIStatus, useInterpretPOI, useDeletePOI } from "../h
 import type { POIStatus } from "@/api/types";
 import POICard from "../components/POICard";
 import POIDetailModal from "../components/POIDetailModal";
-
-const PAGE_SIZE = 20;
+import { usePOIsFilters } from "./hooks";
 
 export default function POIsTab() {
   const { t } = useTranslation("modules");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [interpretError, setInterpretError] = useState<string | null>(null);
-  const [minScore, setMinScore] = useState<string>("");
-  const [sortField, setSortField] = useState<string>("score");
-  const [sortDesc, setSortDesc] = useState(true);
   const [selectedPoiId, setSelectedPoiId] = useState<string | null>(null);
-  const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0, order_by: "score", descending: true });
   const [pendingDelete, setPendingDelete] = useState<{ id: string; sourceId: string } | null>(null);
+
+  const {
+    statusFilter, setStatusFilter,
+    minScore, setMinScore,
+    sortField, setSortField,
+    sortDesc, setSortDesc,
+    appliedFilters,
+    handleApply,
+    handlePrev,
+    handleNext,
+    offset,
+    pageSize,
+  } = usePOIsFilters();
 
   const { data, isLoading, isError } = usePOIs(appliedFilters);
   const updateStatus = useUpdatePOIStatus();
   const interpretMutation = useInterpretPOI();
   const deleteMutation = useDeletePOI();
-
-  const handleApply = useCallback(() => {
-    const filters: Record<string, unknown> = { limit: PAGE_SIZE, offset: 0, order_by: sortField, descending: sortDesc };
-    if (statusFilter !== "all") filters.status = statusFilter;
-    if (minScore !== "") filters.min_score = parseFloat(minScore);
-    setAppliedFilters(filters);
-  }, [statusFilter, minScore, sortField, sortDesc]);
 
   const handleStatusChange = useCallback(
     (poiId: string, status: POIStatus) => {
@@ -77,27 +77,6 @@ export default function POIsTab() {
     });
   }, [pendingDelete, deleteMutation, t]);
 
-  const handlePrev = useCallback(() => {
-    setAppliedFilters((prev) => ({
-      ...prev,
-      offset: Math.max(0, (prev.offset as number) - PAGE_SIZE),
-    }));
-  }, []);
-
-  const handleNext = useCallback(() => {
-    setAppliedFilters((prev) => ({
-      ...prev,
-      offset: (prev.offset as number) + PAGE_SIZE,
-    }));
-  }, []);
-
-  useEffect(() => {
-    if (isError) {
-      toast.error(t("discoveryEngine.pois.loadError"));
-    }
-  }, [isError, t]);
-
-  const offset = (appliedFilters.offset as number) || 0;
   const total = data?.total ?? 0;
 
   return (
@@ -213,7 +192,7 @@ export default function POIsTab() {
       )}
 
       {/* Pagination */}
-      {total > PAGE_SIZE && (
+      {total > pageSize && (
         <div className="flex items-center justify-between">
           <button
             onClick={handlePrev}
@@ -223,11 +202,11 @@ export default function POIsTab() {
             {t("discoveryEngine.pois.prev")}
           </button>
           <span className="text-xs text-text-tertiary">
-            {offset + 1}-{Math.min(offset + PAGE_SIZE, total)} {t("discoveryEngine.pois.of")} {total}
+            {offset + 1}-{Math.min(offset + pageSize, total)} {t("discoveryEngine.pois.of")} {total}
           </span>
           <button
             onClick={handleNext}
-            disabled={offset + PAGE_SIZE >= total}
+            disabled={offset + pageSize >= total}
             className="rounded border border-graphite px-3 py-1 text-sm text-text-secondary hover:bg-slate disabled:opacity-40"
           >
             {t("discoveryEngine.pois.next")}

@@ -296,7 +296,9 @@
       "edit": "Edit",
       "editRuleTitle": "Edit Discovery Rule",
       "expand": "Show conditions ({{count}})",
-      "collapse": "Hide conditions"
+      "collapse": "Hide conditions",
+      "toggleError": "Failed to toggle rule",
+      "deleteError": "Failed to delete rule"
     },
     "stats": {
       "empty": "No statistics available yet.",
