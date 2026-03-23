@@ -20,7 +20,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from backend.core.base_module import ModuleTier
 from backend.core.config import get_settings
 from backend.core.correlation import correlation_id_var
-from backend.core.quotas import resolve_module_from_path
+from backend.core.quotas import resolve_module_subpath
 from backend.core.security import decode_token
 
 if TYPE_CHECKING:
@@ -129,9 +129,10 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         if request.method == "OPTIONS":
             return await call_next(request)
 
-        module_name = resolve_module_from_path(request.url.path)
-        if module_name is None:
+        resolved = resolve_module_subpath(request.url.path)
+        if resolved is None:
             return await call_next(request)
+        module_name, sub_path = resolved
 
         auth = await self._resolve_auth_context(request)
         if isinstance(auth, Response):
@@ -141,7 +142,12 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         role, user_id = auth
 
         module = self._registry.get(module_name)
-        if module and module.manifest.tier == ModuleTier.PREMIUM and role == "user":
+        if (
+            module
+            and module.manifest.tier == ModuleTier.PREMIUM
+            and role == "user"
+            and not self._is_public_subpath(sub_path, module.manifest.public_endpoints)
+        ):
             return self._json_response(403, {"detail": "Premium subscription required"})
 
         quota_response = await self._enforce_quota(user_id, module_name, role)
@@ -188,6 +194,13 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         if not allowed:
             return self._json_response(429, {"detail": "Quota exceeded"})
         return None
+
+    @staticmethod
+    def _is_public_subpath(sub_path: str, public_endpoints: frozenset[str]) -> bool:
+        """Check if a sub-path matches any declared public endpoint prefix."""
+        return any(
+            sub_path == prefix or sub_path.startswith(prefix + "/") for prefix in public_endpoints
+        )
 
     @staticmethod
     def _json_response(status_code: int, body: dict[str, Any]) -> Response:

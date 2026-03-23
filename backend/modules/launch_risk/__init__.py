@@ -15,6 +15,7 @@ class LaunchRiskModule(BaseModule):
         description="Launch risk assessment, collision probability, and optimal window analysis",
         version="0.10.0",
         tier=ModuleTier.PREMIUM,
+        public_endpoints=frozenset(["/sites", "/orbits", "/tle/categories"]),
     )
 
     def get_router(self) -> APIRouter:

@@ -38,22 +38,25 @@ def _make_mock_registry() -> MagicMock:
     """Create a mock registry with 2 free + 2 premium modules."""
     registry = MagicMock()
 
+    modules: dict[str, tuple[ModuleTier, frozenset[str]]] = {
+        "cosmic_queries": (ModuleTier.FREE, frozenset()),
+        "discovery_engine": (ModuleTier.FREE, frozenset()),
+        "launch_risk": (ModuleTier.PREMIUM, frozenset(["/sites", "/orbits", "/tle/categories"])),
+        "globe_3d": (ModuleTier.PREMIUM, frozenset()),
+    }
+
     def _get(name: str) -> MagicMock | None:
-        tiers = {
-            "cosmic_queries": ModuleTier.FREE,
-            "discovery_engine": ModuleTier.FREE,
-            "launch_risk": ModuleTier.PREMIUM,
-            "globe_3d": ModuleTier.PREMIUM,
-        }
-        if name not in tiers:
+        if name not in modules:
             return None
+        tier, public_eps = modules[name]
         mod = MagicMock()
         mod.manifest = ModuleManifest(
             name=name,
             display_name=name.replace("_", " ").title(),
             description=f"{name} module",
             version="1.0.0",
-            tier=tiers[name],
+            tier=tier,
+            public_endpoints=public_eps,
         )
         return mod
 
@@ -96,6 +99,22 @@ def _make_tier_app(
     @app.get("/api/v1/modules/launch-risk/assess")
     async def launch_assess() -> dict:
         return {"risk": "low"}
+
+    @app.get("/api/v1/modules/launch-risk/sites")
+    async def launch_sites() -> dict:
+        return {"sites": []}
+
+    @app.get("/api/v1/modules/launch-risk/sites/{name}")
+    async def launch_site_detail(name: str) -> dict:
+        return {"site": name}
+
+    @app.get("/api/v1/modules/launch-risk/orbits")
+    async def launch_orbits() -> dict:
+        return {"orbits": []}
+
+    @app.get("/api/v1/modules/launch-risk/tle/categories")
+    async def tle_categories() -> dict:
+        return {"categories": []}
 
     @app.get("/api/v1/modules/globe-3d/czml")
     async def globe_czml() -> dict:
@@ -418,6 +437,78 @@ class TestTierEnforcementPremiumModules:
             headers={"Authorization": f"Bearer {token}"},
         )
         assert resp.status_code == 200
+
+
+class TestTierEnforcementPublicEndpoints:
+    """Public endpoints on premium modules accessible to all authenticated users."""
+
+    def test_user_public_endpoint_sites_200(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/launch-risk/sites",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+    def test_user_public_endpoint_site_detail_200(self) -> None:
+        """Prefix matching: /sites/{name} matches /sites public prefix."""
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/launch-risk/sites/kennedy",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+    def test_user_public_endpoint_orbits_200(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/launch-risk/orbits",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+    def test_user_public_endpoint_tle_categories_200(self) -> None:
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/launch-risk/tle/categories",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 200
+
+    def test_user_non_public_endpoint_still_403(self) -> None:
+        """Non-public endpoints on premium modules still blocked for user role."""
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/launch-risk/assess",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 403
+
+    def test_user_globe3d_no_public_endpoints_403(self) -> None:
+        """Globe 3D has no public_endpoints, so all endpoints blocked for user role."""
+        client = TestClient(_make_tier_app())
+        token = _make_token("user")
+        resp = client.get(
+            "/api/v1/modules/globe-3d/czml",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 403
+
+    def test_public_endpoint_still_counts_quota(self) -> None:
+        """Public endpoints still increment usage quota."""
+        tracker = _make_mock_usage_tracker()
+        client = TestClient(_make_tier_app(usage_tracker=tracker))
+        token = _make_token("user")
+        client.get(
+            "/api/v1/modules/launch-risk/sites",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        tracker.check_and_increment.assert_called_once()
 
 
 class TestTierEnforcementPassthrough:

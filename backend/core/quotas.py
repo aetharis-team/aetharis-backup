@@ -54,3 +54,15 @@ def resolve_module_from_path(path: str) -> str | None:
         return None
     slug = match.group(1)  # e.g. "launch-risk"
     return slug.replace("-", "_")  # -> "launch_risk"
+
+
+def resolve_module_subpath(path: str) -> tuple[str, str] | None:
+    """Extract module name (snake_case) and sub-path from a request path, or None.
+
+    Example: "/api/v1/modules/launch-risk/sites" -> ("launch_risk", "/sites")
+    """
+    match = _MODULE_PATH_RE.match(path)
+    if not match:
+        return None
+    slug = match.group(1)
+    return (slug.replace("-", "_"), path[match.end() :] or "/")

@@ -23,6 +23,7 @@ class ModuleManifest(BaseModel):
     description: str
     version: str
     tier: ModuleTier
+    public_endpoints: frozenset[str] = frozenset()
 
     @field_validator("name")
     @classmethod
