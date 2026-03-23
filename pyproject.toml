@@ -85,6 +85,7 @@ dev = [
     "debugpy>=1.8.0",
     "vulture>=2.11",
     "import-linter>=2.11",
+    "pytestarch>=4.0.0",
 ]
 docs = [
     "mkdocs>=1.6.0",
