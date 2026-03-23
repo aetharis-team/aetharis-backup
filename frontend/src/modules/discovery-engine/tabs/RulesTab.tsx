@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Button, CenteredSpinner, Modal } from "@/shared/components";
+import { Button, CenteredSpinner, Modal, QueryErrorAlert } from "@/shared/components";
 import { useRules, useCreateRule, useUpdateRule, useToggleRule, useDeleteRule } from "../hooks";
 import { useAuthStore } from "@/store/auth";
 import type { RuleCreate, RuleResponse } from "@/api/types";
@@ -68,9 +68,7 @@ export default function RulesTab() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert" role="alert">
-        {t("discoveryEngine.rules.loadError")}
-      </div>
+      <QueryErrorAlert>{t("discoveryEngine.rules.loadError")}</QueryErrorAlert>
     );
   }
 

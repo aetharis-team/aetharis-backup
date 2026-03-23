@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Button, Card, LoadingSpinner } from "@/shared/components";
+import { Button, Card, LoadingSpinner, QueryErrorAlert } from "@/shared/components";
 import TrackedObjectCard from "../components/TrackedObjectCard";
 import TrackedObjectForm from "../components/TrackedObjectForm";
 import { useTracked, useTrackObject, useUpdateTracked, useUntrackObject } from "../hooks";
@@ -72,9 +72,7 @@ export default function TrackedTab() {
 
   if (tracked.isError) {
     return (
-      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
-        {t("globe3d.tracked.loadError")}
-      </div>
+      <QueryErrorAlert>{t("globe3d.tracked.loadError")}</QueryErrorAlert>
     );
   }
 

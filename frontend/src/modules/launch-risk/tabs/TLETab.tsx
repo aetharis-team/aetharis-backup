@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { QueryErrorAlert } from "@/shared/components";
 import { useTLECategories, useTLEData } from "../hooks";
 
 type SortField = "name" | "norad_id" | "epoch" | "inclination" | "period" | "eccentricity";
@@ -153,9 +154,7 @@ export default function TLETab() {
       )}
 
       {selectedCategory && tleData.isError && (
-        <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
-          {t("launchRisk.tle.error")}
-        </div>
+        <QueryErrorAlert>{t("launchRisk.tle.error")}</QueryErrorAlert>
       )}
 
       {selectedCategory && tleData.data && (

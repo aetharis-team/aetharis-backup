@@ -6,6 +6,7 @@ import {
   Card,
   CenteredSpinner,
   FormulaDisplay,
+  QueryErrorAlert,
 } from "@/shared/components";
 import { useAllFormulas, usePreviewFormula } from "@/features/formulas/hooks";
 import FormulaSelector from "@/features/formulas/components/FormulaSelector";
@@ -219,12 +220,12 @@ export default function PreviewTab() {
               </div>
             </div>
           ) : previewMutation.isError ? (
-            <div className="mt-4 rounded bg-flare/10 p-4 text-sm text-flare">
+            <QueryErrorAlert className="mt-4">
               {t(
                 "formulas.preview.evalError",
                 "Evaluation failed. Check expression and variables.",
               )}
-            </div>
+            </QueryErrorAlert>
           ) : (
             <p className="mt-4 text-center text-sm text-frost">
               {t(

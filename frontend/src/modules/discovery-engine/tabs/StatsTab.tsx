@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { CenteredSpinner } from "@/shared/components";
+import { CenteredSpinner, QueryErrorAlert } from "@/shared/components";
 import { useStats } from "../hooks";
 import type { StatsResponse } from "@/api/types";
 
@@ -20,9 +20,7 @@ export default function StatsTab() {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert" role="alert">
-        {t("discoveryEngine.stats.error")}
-      </div>
+      <QueryErrorAlert>{t("discoveryEngine.stats.error")}</QueryErrorAlert>
     );
   }
 

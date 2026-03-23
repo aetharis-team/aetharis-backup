@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
+import { QueryErrorAlert } from "@/shared/components";
 import { useAssessmentHistory, useDeleteAssessment } from "../hooks";
 import type { AssessmentHistoryItem } from "@/api/types";
 
@@ -76,9 +77,7 @@ export default function HistoryTab({ onLoad }: HistoryTabProps) {
 
   if (isError) {
     return (
-      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
-        {t("launchRisk.history.loadError")}
-      </div>
+      <QueryErrorAlert>{t("launchRisk.history.loadError")}</QueryErrorAlert>
     );
   }
 

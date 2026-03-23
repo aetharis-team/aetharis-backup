@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { Button, CenteredSpinner, Modal } from "@/shared/components";
+import { Button, CenteredSpinner, Modal, QueryErrorAlert } from "@/shared/components";
 import { usePOIs, useUpdatePOIStatus, useInterpretPOI, useDeletePOI } from "../hooks";
 import type { POIStatus } from "@/api/types";
 import POICard from "../components/POICard";
@@ -101,9 +101,7 @@ export default function POIsTab() {
 
       {/* Error state */}
       {isError && (
-        <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert" role="alert">
-          {t("discoveryEngine.pois.loadError")}
-        </div>
+        <QueryErrorAlert>{t("discoveryEngine.pois.loadError")}</QueryErrorAlert>
       )}
 
       {/* Empty state */}

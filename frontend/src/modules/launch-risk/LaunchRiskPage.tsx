@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { FormulaParameterPanel, LoadingSpinner, Tabs } from "@/shared/components";
+import { FormulaParameterPanel, LoadingSpinner, QueryErrorAlert, Tabs } from "@/shared/components";
 import { useSites, useOrbits, useAssessRisk, useAssessmentDetail } from "./hooks";
 import ConfigTab from "./tabs/ConfigTab";
 import ResultsTab from "./tabs/ResultsTab";
@@ -73,9 +73,7 @@ export default function LaunchRiskPage() {
     return (
       <div className="space-y-6">
         <h2 className="font-display text-xl font-semibold text-text-primary">{t("launchRisk.title")}</h2>
-        <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
-          {t("launchRisk.loadError")}
-        </div>
+        <QueryErrorAlert>{t("launchRisk.loadError")}</QueryErrorAlert>
       </div>
     );
   }

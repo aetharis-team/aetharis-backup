@@ -5,7 +5,7 @@ import { AxisBottom, AxisLeft } from "@visx/axis";
 import { LinePath } from "@visx/shape";
 import { TooltipWithBounds } from "@visx/tooltip";
 import { useTranslation } from "react-i18next";
-import { LoadingSpinner } from "@/shared/components";
+import { LoadingSpinner, QueryErrorAlert } from "@/shared/components";
 import { useCosmicSelectionStore } from "../store/selectionStore";
 import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { magToFlux, type SEDPoint } from "../utils/astronomyUtils";
@@ -168,7 +168,7 @@ export default function SEDChart({ data }: SEDChartProps) {
         >
           {sedMutation.isPending ? <LoadingSpinner size="sm" /> : "Fetch blackbody"}
         </button>
-        {sedMutation.isError && <span className="text-xs text-red-400">{String(sedMutation.error)}</span>}
+        {sedMutation.isError && <QueryErrorAlert>{String(sedMutation.error)}</QueryErrorAlert>}
       </div>
 
       <svg width={WIDTH} height={HEIGHT}>
