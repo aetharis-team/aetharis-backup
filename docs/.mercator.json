@@ -2,3646 +2,3808 @@
   "root": "/home/jawkah/projects/aetharis",
   "files": [
     {
-      "path": "dev.py",
-      "tokens": 790,
-      "size_bytes": 8755,
-      "hash": "40aadb1c9922"
-    },
-    {
-      "path": "pyproject.toml",
-      "tokens": 409,
-      "size_bytes": 4472,
-      "hash": "de922b00ddd4"
-    },
-    {
-      "path": "package.json",
-      "tokens": 28,
-      "size_bytes": 292,
-      "hash": "edbcca27ec68"
-    },
-    {
-      "path": "docker-compose.yml",
-      "tokens": 74,
-      "size_bytes": 927,
-      "hash": "3cdfca60feb2"
-    },
-    {
-      "path": "docker-compose.prod.yml",
-      "tokens": 109,
-      "size_bytes": 1766,
-      "hash": "7adbf2d55816"
-    },
-    {
-      "path": "alembic.ini",
-      "tokens": 743,
-      "size_bytes": 5083,
-      "hash": "17b43bf235a0"
-    },
-    {
-      "path": "CLAUDE.md",
-      "tokens": 1392,
-      "size_bytes": 10013,
-      "hash": "e8b837d530a3"
-    },
-    {
-      "path": "README.md",
-      "tokens": 217,
-      "size_bytes": 1626,
-      "hash": "538a4046e201"
-    },
-    {
-      "path": "CHANGELOG.md",
-      "tokens": 2522,
-      "size_bytes": 24598,
-      "hash": "aceb5beb906d"
-    },
-    {
-      "path": "playwright.config.ts",
-      "tokens": 102,
-      "size_bytes": 1043,
-      "hash": "d74945721b56"
-    },
-    {
-      "path": ".gitignore",
-      "tokens": 84,
-      "size_bytes": 870,
-      "hash": "07ef71f89e5c"
-    },
-    {
-      "path": ".env.example",
-      "tokens": 33,
-      "size_bytes": 640,
-      "hash": "e39152d0ec0d"
-    },
-    {
-      "path": "pyrightconfig.json",
-      "tokens": 10,
-      "size_bytes": 97,
-      "hash": "7f17f28b5cc3"
-    },
-    {
-      "path": "requirements-ci.txt",
-      "tokens": 126,
-      "size_bytes": 2275,
-      "hash": "929ef08b0ef7"
-    },
-    {
-      "path": "backend/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/gunicorn.conf.py",
-      "tokens": 39,
-      "size_bytes": 273,
-      "hash": "da294829c1bc"
-    },
-    {
-      "path": "backend/main.py",
-      "tokens": 607,
-      "size_bytes": 7799,
-      "hash": "9876d8dbcce4"
-    },
-    {
-      "path": "backend/shared/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/shared/anomaly_service.py",
-      "tokens": 1313,
-      "size_bytes": 16338,
-      "hash": "21b5461838af"
-    },
-    {
-      "path": "backend/shared/cache.py",
-      "tokens": 512,
-      "size_bytes": 4635,
-      "hash": "4fbcababb530"
-    },
-    {
-      "path": "backend/shared/formula_engine.py",
-      "tokens": 481,
-      "size_bytes": 5188,
-      "hash": "2506a1241ffe"
-    },
-    {
-      "path": "backend/shared/formula_models.py",
-      "tokens": 333,
-      "size_bytes": 4463,
-      "hash": "3f8345876d1b"
-    },
-    {
-      "path": "backend/shared/formula_provider.py",
-      "tokens": 352,
-      "size_bytes": 3488,
-      "hash": "aaa350501750"
-    },
-    {
-      "path": "backend/shared/formula_repository.py",
-      "tokens": 870,
-      "size_bytes": 10866,
-      "hash": "5ece284b2052"
-    },
-    {
-      "path": "backend/shared/formula_seed.py",
-      "tokens": 2094,
-      "size_bytes": 23800,
-      "hash": "7a053f50b368"
-    },
-    {
-      "path": "backend/shared/llm/__init__.py",
-      "tokens": 54,
-      "size_bytes": 870,
-      "hash": "4ae5e6c1d86b"
-    },
-    {
-      "path": "backend/shared/llm/agents.py",
-      "tokens": 630,
-      "size_bytes": 7315,
-      "hash": "0ee41711b3d9"
-    },
-    {
-      "path": "backend/shared/llm/client.py",
-      "tokens": 898,
-      "size_bytes": 10225,
-      "hash": "6db25035cd21"
-    },
-    {
-      "path": "backend/shared/llm/prompts.py",
-      "tokens": 963,
-      "size_bytes": 7124,
-      "hash": "6811fdbc7b3e"
-    },
-    {
-      "path": "backend/shared/data_sources/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/shared/data_sources/celestrak.py",
-      "tokens": 1006,
-      "size_bytes": 11260,
-      "hash": "fccc0f6cffd5"
-    },
-    {
-      "path": "backend/shared/data_sources/health.py",
-      "tokens": 587,
-      "size_bytes": 7220,
-      "hash": "9404b58c5d9b"
-    },
-    {
-      "path": "backend/shared/data_sources/models.py",
-      "tokens": 190,
-      "size_bytes": 2637,
-      "hash": "c61afa8bf191"
-    },
-    {
-      "path": "backend/shared/data_sources/satellite_fetcher.py",
-      "tokens": 886,
-      "size_bytes": 9542,
-      "hash": "6d930cd06164"
-    },
-    {
-      "path": "backend/shared/data_sources/satellite_repository.py",
-      "tokens": 325,
-      "size_bytes": 4375,
-      "hash": "8e49546707a3"
-    },
-    {
-      "path": "backend/shared/data_sources/spacetrack.py",
-      "tokens": 1318,
-      "size_bytes": 16928,
-      "hash": "937e62203b71"
-    },
-    {
-      "path": "backend/shared/data_sources/sync_service.py",
-      "tokens": 433,
-      "size_bytes": 5370,
-      "hash": "4672d2f00881"
-    },
-    {
-      "path": "backend/shared/data_sources/vizier.py",
-      "tokens": 992,
-      "size_bytes": 10501,
-      "hash": "8f45364d08ec"
-    },
-    {
-      "path": "backend/shared/data_sources/vizier_catalogs.py",
-      "tokens": 769,
-      "size_bytes": 10585,
-      "hash": "eadd21ea0341"
-    },
-    {
-      "path": "backend/shared/external_catalogs/__init__.py",
-      "tokens": 37,
-      "size_bytes": 574,
-      "hash": "fc3daab1ff55"
-    },
-    {
-      "path": "backend/shared/external_catalogs/base.py",
-      "tokens": 151,
-      "size_bytes": 1475,
-      "hash": "89459e18af9a"
-    },
-    {
-      "path": "backend/shared/external_catalogs/matcher.py",
-      "tokens": 265,
-      "size_bytes": 2913,
-      "hash": "f8106fe1e09b"
-    },
-    {
-      "path": "backend/shared/external_catalogs/simbad.py",
-      "tokens": 838,
-      "size_bytes": 8293,
-      "hash": "72af1cc2af3c"
-    },
-    {
-      "path": "backend/shared/external_catalogs/vsx.py",
-      "tokens": 646,
-      "size_bytes": 6837,
-      "hash": "7bc1bc51a260"
-    },
-    {
-      "path": "backend/shared/orbital/__init__.py",
-      "tokens": 58,
-      "size_bytes": 952,
-      "hash": "7b931e99c438"
-    },
-    {
-      "path": "backend/shared/orbital/calculations.py",
-      "tokens": 315,
-      "size_bytes": 3218,
-      "hash": "2516144e3f19"
-    },
-    {
-      "path": "backend/shared/orbital/czml.py",
-      "tokens": 250,
-      "size_bytes": 3264,
-      "hash": "6dcd3db5d22b"
-    },
-    {
-      "path": "backend/shared/orbital/czml_precomputer.py",
-      "tokens": 440,
-      "size_bytes": 5203,
-      "hash": "15021697ca5f"
-    },
-    {
-      "path": "backend/shared/orbital/propagator.py",
-      "tokens": 1526,
-      "size_bytes": 13992,
-      "hash": "d6e6e9c49d12"
-    },
-    {
-      "path": "backend/migrations/env.py",
-      "tokens": 106,
-      "size_bytes": 1445,
-      "hash": "31166581a8dc"
-    },
-    {
-      "path": "backend/migrations/versions/000_initial_core_tables.py",
-      "tokens": 130,
-      "size_bytes": 2327,
-      "hash": "aeb2b488265f"
-    },
-    {
-      "path": "backend/migrations/versions/001_cosmic_queries_tables.py",
-      "tokens": 118,
-      "size_bytes": 1981,
-      "hash": "436cc237ef57"
-    },
-    {
-      "path": "backend/migrations/versions/002_discovery_engine_tables.py",
-      "tokens": 265,
-      "size_bytes": 5132,
-      "hash": "c43b10833274"
-    },
-    {
-      "path": "backend/migrations/versions/003_launch_risk_tables.py",
-      "tokens": 115,
-      "size_bytes": 2137,
-      "hash": "b0654781cf65"
-    },
-    {
-      "path": "backend/migrations/versions/004_globe_3d_tables.py",
-      "tokens": 147,
-      "size_bytes": 2919,
-      "hash": "8a44b3346c63"
-    },
-    {
-      "path": "backend/migrations/versions/005_formula_tables.py",
-      "tokens": 181,
-      "size_bytes": 3640,
-      "hash": "de13f345471d"
-    },
-    {
-      "path": "backend/migrations/versions/006_pipeline_run_table.py",
-      "tokens": 85,
-      "size_bytes": 1303,
-      "hash": "ed640c161f2f"
-    },
-    {
-      "path": "backend/migrations/versions/007_rgpd_user_fields.py",
-      "tokens": 66,
-      "size_bytes": 785,
-      "hash": "6e8332667e64"
-    },
-    {
-      "path": "backend/migrations/versions/008_query_history_archival.py",
-      "tokens": 59,
-      "size_bytes": 690,
-      "hash": "41d0493b43f3"
-    },
-    {
-      "path": "backend/migrations/versions/009_user_formula_overrides.py",
-      "tokens": 86,
-      "size_bytes": 1511,
-      "hash": "e7ecc385c608"
-    },
-    {
-      "path": "backend/migrations/versions/010_fix_poi_rule_fk_cascade_and_preset_index.py",
-      "tokens": 167,
-      "size_bytes": 1780,
-      "hash": "dca02f5c6f84"
-    },
-    {
-      "path": "backend/migrations/versions/011_external_pois_ra_dec_index.py",
-      "tokens": 55,
-      "size_bytes": 508,
-      "hash": "57f185270c18"
-    },
-    {
-      "path": "backend/migrations/versions/012_risk_assessments_user_created_index.py",
-      "tokens": 66,
-      "size_bytes": 666,
-      "hash": "2a8d3f8a6192"
-    },
-    {
-      "path": "backend/migrations/versions/013_satellite_catalog.py",
-      "tokens": 114,
-      "size_bytes": 2053,
-      "hash": "a1a2ba156b3e"
-    },
-    {
-      "path": "backend/migrations/versions/014_external_pois_user_ra_dec_index.py",
-      "tokens": 56,
-      "size_bytes": 530,
-      "hash": "7406a8272560"
-    },
-    {
-      "path": "backend/modules/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/modules/globe_3d/__init__.py",
-      "tokens": 63,
-      "size_bytes": 687,
-      "hash": "0d1a784d8fc8"
-    },
-    {
-      "path": "backend/modules/globe_3d/models.py",
-      "tokens": 222,
-      "size_bytes": 2706,
-      "hash": "38b1ee55ef2d"
-    },
-    {
-      "path": "backend/modules/globe_3d/router.py",
-      "tokens": 693,
-      "size_bytes": 8499,
-      "hash": "da12856aa33b"
-    },
-    {
-      "path": "backend/modules/globe_3d/schemas.py",
-      "tokens": 630,
-      "size_bytes": 5499,
-      "hash": "b2779ce8c92c"
-    },
-    {
-      "path": "backend/modules/globe_3d/service.py",
-      "tokens": 1683,
-      "size_bytes": 21564,
-      "hash": "134c68da36b1"
-    },
-    {
-      "path": "backend/modules/discovery_engine/__init__.py",
-      "tokens": 59,
-      "size_bytes": 714,
-      "hash": "7748a9be2ffc"
-    },
-    {
-      "path": "backend/modules/discovery_engine/matcher_integration.py",
-      "tokens": 233,
-      "size_bytes": 2817,
-      "hash": "3df2cc810be0"
-    },
-    {
-      "path": "backend/modules/discovery_engine/models.py",
-      "tokens": 540,
-      "size_bytes": 7059,
-      "hash": "6f28a6305799"
-    },
-    {
-      "path": "backend/modules/discovery_engine/poi_service.py",
-      "tokens": 975,
-      "size_bytes": 12483,
-      "hash": "921349093b6a"
-    },
-    {
-      "path": "backend/modules/discovery_engine/router.py",
-      "tokens": 935,
-      "size_bytes": 11976,
-      "hash": "eb2823390e49"
-    },
-    {
-      "path": "backend/modules/discovery_engine/rule_crud_service.py",
-      "tokens": 292,
-      "size_bytes": 2986,
-      "hash": "97f746e969b5"
-    },
-    {
-      "path": "backend/modules/discovery_engine/rule_evaluator.py",
-      "tokens": 717,
-      "size_bytes": 7031,
-      "hash": "0c52dc8f0569"
-    },
-    {
-      "path": "backend/modules/discovery_engine/rule_repository.py",
-      "tokens": 496,
-      "size_bytes": 4911,
-      "hash": "b0f8740f6e1e"
-    },
-    {
-      "path": "backend/modules/discovery_engine/rule_types.py",
-      "tokens": 136,
-      "size_bytes": 1131,
-      "hash": "54425ce68c75"
-    },
-    {
-      "path": "backend/modules/discovery_engine/rules_service.py",
-      "tokens": 919,
-      "size_bytes": 11218,
-      "hash": "bbef937f9b80"
-    },
-    {
-      "path": "backend/modules/discovery_engine/schemas.py",
-      "tokens": 568,
-      "size_bytes": 5587,
-      "hash": "5ce1918092a8"
-    },
-    {
-      "path": "backend/modules/discovery_engine/service.py",
-      "tokens": 1013,
-      "size_bytes": 12381,
-      "hash": "956c0b0a0ecd"
-    },
-    {
-      "path": "backend/modules/launch_risk/__init__.py",
-      "tokens": 61,
-      "size_bytes": 696,
-      "hash": "3cf89e1ebbad"
-    },
-    {
-      "path": "backend/modules/launch_risk/config.py",
-      "tokens": 556,
-      "size_bytes": 5812,
-      "hash": "691bcb7ea82a"
-    },
-    {
-      "path": "backend/modules/launch_risk/models.py",
-      "tokens": 136,
-      "size_bytes": 1788,
-      "hash": "bf132f18c026"
-    },
-    {
-      "path": "backend/modules/launch_risk/orbital_data.py",
-      "tokens": 797,
-      "size_bytes": 9995,
-      "hash": "c3361ca9fe44"
-    },
-    {
-      "path": "backend/modules/launch_risk/risk_calculator.py",
-      "tokens": 2124,
-      "size_bytes": 23090,
-      "hash": "4af149bd67b5"
-    },
-    {
-      "path": "backend/modules/launch_risk/router.py",
-      "tokens": 693,
-      "size_bytes": 8517,
-      "hash": "1d5a72db9b6c"
-    },
-    {
-      "path": "backend/modules/launch_risk/schemas.py",
-      "tokens": 488,
-      "size_bytes": 5628,
-      "hash": "4699ae4751b2"
-    },
-    {
-      "path": "backend/modules/launch_risk/service.py",
-      "tokens": 1111,
-      "size_bytes": 14677,
-      "hash": "6cc6ee29fce1"
-    },
-    {
-      "path": "backend/modules/formulas/__init__.py",
-      "tokens": 17,
-      "size_bytes": 152,
-      "hash": "1500d03e9e52"
-    },
-    {
-      "path": "backend/modules/formulas/router.py",
-      "tokens": 528,
-      "size_bytes": 6631,
-      "hash": "d7766d8ec884"
-    },
-    {
-      "path": "backend/modules/formulas/schemas.py",
-      "tokens": 335,
-      "size_bytes": 3253,
-      "hash": "7c5ebec0e893"
-    },
-    {
-      "path": "backend/modules/formulas/service.py",
-      "tokens": 475,
-      "size_bytes": 6071,
-      "hash": "14a8a9ddac73"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/__init__.py",
-      "tokens": 58,
-      "size_bytes": 707,
-      "hash": "7bde0813a485"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/anomaly_service.py",
-      "tokens": 21,
-      "size_bytes": 276,
-      "hash": "01e3cb02e0b5"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/history_repository.py",
-      "tokens": 423,
-      "size_bytes": 5205,
-      "hash": "4cb744805c46"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/models.py",
-      "tokens": 196,
-      "size_bytes": 2494,
-      "hash": "3554a5267364"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/router.py",
-      "tokens": 1120,
-      "size_bytes": 14095,
-      "hash": "6b30cae69ffb"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/saved_query_repository.py",
-      "tokens": 166,
-      "size_bytes": 1922,
-      "hash": "7bb530af28e8"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/schemas.py",
-      "tokens": 629,
-      "size_bytes": 5946,
-      "hash": "ebd4337109c7"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/sed_calculator.py",
-      "tokens": 473,
-      "size_bytes": 3759,
-      "hash": "5b997bb0e677"
-    },
-    {
-      "path": "backend/modules/cosmic_queries/service.py",
-      "tokens": 1174,
-      "size_bytes": 14699,
-      "hash": "78ba64dcb198"
-    },
-    {
-      "path": "backend/tests/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/conftest.py",
-      "tokens": 548,
-      "size_bytes": 5884,
-      "hash": "af4c0775b50e"
-    },
-    {
-      "path": "backend/tests/integration/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/shared/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_cache.py",
-      "tokens": 798,
-      "size_bytes": 8619,
-      "hash": "ba6ccb0d6573"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_celestrak.py",
-      "tokens": 1400,
-      "size_bytes": 19169,
-      "hash": "3e44e582b914"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_czml.py",
-      "tokens": 556,
-      "size_bytes": 6599,
-      "hash": "fb15d12875e7"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_czml_precomputer.py",
-      "tokens": 1156,
-      "size_bytes": 14279,
-      "hash": "72aee040fbf6"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_external_catalog_base.py",
-      "tokens": 280,
-      "size_bytes": 3996,
-      "hash": "af1146f1a0be"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_formula_engine.py",
-      "tokens": 826,
-      "size_bytes": 10535,
-      "hash": "74b1c472227d"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_formula_models.py",
-      "tokens": 936,
-      "size_bytes": 12848,
-      "hash": "5b3164ef3a5f"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_formula_provider.py",
-      "tokens": 1092,
-      "size_bytes": 15148,
-      "hash": "64a9e12673b1"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_formula_repository.py",
-      "tokens": 1325,
-      "size_bytes": 16246,
-      "hash": "2d15dedd14c0"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_formula_seed.py",
-      "tokens": 855,
-      "size_bytes": 11734,
-      "hash": "a441dfce6e28"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_health.py",
-      "tokens": 874,
-      "size_bytes": 13218,
-      "hash": "f163b952adf8"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_llm_agents.py",
-      "tokens": 521,
-      "size_bytes": 6725,
-      "hash": "f55f47585993"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_llm_client.py",
-      "tokens": 1216,
-      "size_bytes": 16858,
-      "hash": "b64b20e202ee"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_llm_prompts.py",
-      "tokens": 134,
-      "size_bytes": 1889,
-      "hash": "c16581a731fa"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_matcher.py",
-      "tokens": 388,
-      "size_bytes": 4834,
-      "hash": "0d997babe96a"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_orbital_calculations.py",
-      "tokens": 621,
-      "size_bytes": 6858,
-      "hash": "983987fe4c8f"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_propagator.py",
-      "tokens": 1437,
-      "size_bytes": 14900,
-      "hash": "bd460d95113f"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_satellite_fetcher.py",
-      "tokens": 906,
-      "size_bytes": 13269,
-      "hash": "e2c2b1ca6fc5"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_simbad.py",
-      "tokens": 625,
-      "size_bytes": 9220,
-      "hash": "2bd7074e2ce8"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_spacetrack.py",
-      "tokens": 1664,
-      "size_bytes": 24365,
-      "hash": "02891f6e536f"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_vizier.py",
-      "tokens": 2129,
-      "size_bytes": 29541,
-      "hash": "91a9f336220a"
-    },
-    {
-      "path": "backend/tests/unit/shared/test_vsx.py",
-      "tokens": 398,
-      "size_bytes": 5626,
-      "hash": "ae6ac2a1a165"
-    },
-    {
-      "path": "backend/tests/unit/shared/data_sources/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/shared/data_sources/test_satellite_repository.py",
-      "tokens": 816,
-      "size_bytes": 10739,
-      "hash": "6651a5ffe698"
-    },
-    {
-      "path": "backend/tests/unit/shared/data_sources/test_sync_service.py",
-      "tokens": 990,
-      "size_bytes": 14341,
-      "hash": "bb88b02a511c"
-    },
-    {
-      "path": "backend/tests/unit/modules/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/modules/globe_3d/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/modules/globe_3d/conftest.py",
-      "tokens": 484,
-      "size_bytes": 6706,
-      "hash": "24d9b4a5b3a8"
-    },
-    {
-      "path": "backend/tests/unit/modules/globe_3d/test_models.py",
-      "tokens": 491,
-      "size_bytes": 7138,
-      "hash": "83ae8955bb00"
-    },
-    {
-      "path": "backend/tests/unit/modules/globe_3d/test_router.py",
-      "tokens": 839,
-      "size_bytes": 12629,
-      "hash": "566177dbfc35"
-    },
-    {
-      "path": "backend/tests/unit/modules/globe_3d/test_schema.py",
-      "tokens": 296,
-      "size_bytes": 3881,
-      "hash": "7b8244f8b034"
-    },
-    {
-      "path": "backend/tests/unit/modules/globe_3d/test_schemas.py",
-      "tokens": 450,
-      "size_bytes": 7326,
-      "hash": "d7b2a4105f7d"
-    },
-    {
-      "path": "backend/tests/unit/modules/globe_3d/test_service.py",
-      "tokens": 2809,
-      "size_bytes": 39325,
-      "hash": "8f9d7b5e8650"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/conftest.py",
-      "tokens": 245,
-      "size_bytes": 3189,
-      "hash": "5fdf78c8e71f"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_discovery_service.py",
-      "tokens": 981,
-      "size_bytes": 12896,
-      "hash": "2fb96daecf81"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_formulas.py",
-      "tokens": 154,
-      "size_bytes": 1756,
-      "hash": "18232be2b3db"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_matcher_integration.py",
-      "tokens": 432,
-      "size_bytes": 5342,
-      "hash": "c7c3bd792d8d"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_models.py",
-      "tokens": 1505,
-      "size_bytes": 19524,
-      "hash": "a615ab9c6dff"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_poi_service.py",
-      "tokens": 1047,
-      "size_bytes": 14219,
-      "hash": "5b7de7c938c1"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_router.py",
-      "tokens": 1703,
-      "size_bytes": 25454,
-      "hash": "c2412b53413c"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_rule_crud_service.py",
-      "tokens": 598,
-      "size_bytes": 7621,
-      "hash": "fc631d1218d4"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_rule_repository.py",
-      "tokens": 415,
-      "size_bytes": 5298,
-      "hash": "45ba102dbc0f"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_rule_types.py",
-      "tokens": 140,
-      "size_bytes": 1998,
-      "hash": "a095c4c6256d"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_rules_service.py",
-      "tokens": 1514,
-      "size_bytes": 18882,
-      "hash": "88c8c448660e"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_schema.py",
-      "tokens": 598,
-      "size_bytes": 8069,
-      "hash": "8b36c572dc42"
-    },
-    {
-      "path": "backend/tests/unit/modules/discovery_engine/test_schemas.py",
-      "tokens": 536,
-      "size_bytes": 8582,
-      "hash": "11b51cc9507b"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/conftest.py",
-      "tokens": 288,
-      "size_bytes": 3922,
-      "hash": "69e1762c1727"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/test_config.py",
-      "tokens": 223,
-      "size_bytes": 2599,
-      "hash": "7c0211ae7d0d"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/test_formulas.py",
-      "tokens": 248,
-      "size_bytes": 3132,
-      "hash": "a909c7636c8c"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/test_models.py",
-      "tokens": 395,
-      "size_bytes": 5586,
-      "hash": "2ee751450ff1"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/test_orbital_data.py",
-      "tokens": 546,
-      "size_bytes": 6806,
-      "hash": "41fbdbd2ce69"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/test_router.py",
-      "tokens": 1619,
-      "size_bytes": 21605,
-      "hash": "0543e477ef99"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/test_schema.py",
-      "tokens": 391,
-      "size_bytes": 6126,
-      "hash": "34201ab1c04d"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/test_schemas.py",
-      "tokens": 735,
-      "size_bytes": 12256,
-      "hash": "c8345b0a7cb1"
-    },
-    {
-      "path": "backend/tests/unit/modules/launch_risk/test_service.py",
-      "tokens": 3837,
-      "size_bytes": 52673,
-      "hash": "1c43b55c93f3"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/conftest.py",
-      "tokens": 122,
-      "size_bytes": 1483,
-      "hash": "47e791de4254"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_anomaly_service.py",
-      "tokens": 834,
-      "size_bytes": 10409,
-      "hash": "39f3d2092986"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_formulas.py",
-      "tokens": 271,
-      "size_bytes": 3514,
-      "hash": "6d6c9b2a2bf0"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_history_repository.py",
-      "tokens": 680,
-      "size_bytes": 8587,
-      "hash": "4892690dbd1a"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_models.py",
-      "tokens": 601,
-      "size_bytes": 9588,
-      "hash": "946c81e66ba7"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_router.py",
-      "tokens": 1003,
-      "size_bytes": 14661,
-      "hash": "a0281b4afa5a"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_saved_query_repository.py",
-      "tokens": 266,
-      "size_bytes": 3545,
-      "hash": "8d2f60d7a1ac"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_schema.py",
-      "tokens": 386,
-      "size_bytes": 5027,
-      "hash": "d2d661b7d0b3"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_schemas.py",
-      "tokens": 494,
-      "size_bytes": 7623,
-      "hash": "2ce478b6de13"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_sed_calculator.py",
-      "tokens": 525,
-      "size_bytes": 5888,
-      "hash": "9389102c845a"
-    },
-    {
-      "path": "backend/tests/unit/modules/cosmic_queries/test_service.py",
-      "tokens": 2068,
-      "size_bytes": 27705,
-      "hash": "10c5c49aa86c"
-    },
-    {
-      "path": "backend/tests/unit/api/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/api/test_admin.py",
-      "tokens": 594,
-      "size_bytes": 8182,
-      "hash": "eb2692ea3aea"
-    },
-    {
-      "path": "backend/tests/unit/api/test_admin_pipeline.py",
-      "tokens": 879,
-      "size_bytes": 13169,
-      "hash": "57c057d7dbdd"
-    },
-    {
-      "path": "backend/tests/unit/api/test_auth.py",
-      "tokens": 1230,
-      "size_bytes": 15392,
-      "hash": "2fa24ef504ec"
-    },
-    {
-      "path": "backend/tests/unit/api/test_debug.py",
-      "tokens": 195,
-      "size_bytes": 2904,
-      "hash": "d5813162a541"
-    },
-    {
-      "path": "backend/tests/unit/api/test_formulas.py",
-      "tokens": 1520,
-      "size_bytes": 21437,
-      "hash": "fbecbd819c1e"
-    },
-    {
-      "path": "backend/tests/unit/api/test_status.py",
-      "tokens": 471,
-      "size_bytes": 6319,
-      "hash": "b1a8f9101c4d"
-    },
-    {
-      "path": "backend/tests/unit/factories/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/factories/test_astronomical.py",
-      "tokens": 165,
-      "size_bytes": 1939,
-      "hash": "0454e259b767"
-    },
-    {
-      "path": "backend/tests/unit/core/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/unit/core/test_base_module.py",
-      "tokens": 238,
-      "size_bytes": 3853,
-      "hash": "f9e90f151dfb"
-    },
-    {
-      "path": "backend/tests/unit/core/test_config.py",
-      "tokens": 601,
-      "size_bytes": 9030,
-      "hash": "5cfd40dcf12e"
-    },
-    {
-      "path": "backend/tests/unit/core/test_cookies.py",
-      "tokens": 197,
-      "size_bytes": 2486,
-      "hash": "f03f2feee0fc"
-    },
-    {
-      "path": "backend/tests/unit/core/test_correlation.py",
-      "tokens": 159,
-      "size_bytes": 2524,
-      "hash": "4a0606bd7294"
-    },
-    {
-      "path": "backend/tests/unit/core/test_database.py",
-      "tokens": 332,
-      "size_bytes": 4287,
-      "hash": "00933fe473e4"
-    },
-    {
-      "path": "backend/tests/unit/core/test_deps.py",
-      "tokens": 321,
-      "size_bytes": 4620,
-      "hash": "4fe92db4f0b1"
-    },
-    {
-      "path": "backend/tests/unit/core/test_exceptions.py",
-      "tokens": 453,
-      "size_bytes": 6259,
-      "hash": "eea48a8aec61"
-    },
-    {
-      "path": "backend/tests/unit/core/test_gdpr_admin.py",
-      "tokens": 390,
-      "size_bytes": 5642,
-      "hash": "7ea830df1268"
-    },
-    {
-      "path": "backend/tests/unit/core/test_gdpr_service.py",
-      "tokens": 862,
-      "size_bytes": 12610,
-      "hash": "2f2e7bb7a819"
-    },
-    {
-      "path": "backend/tests/unit/core/test_health.py",
-      "tokens": 294,
-      "size_bytes": 4206,
-      "hash": "7bafef31460b"
-    },
-    {
-      "path": "backend/tests/unit/core/test_lifespan.py",
-      "tokens": 296,
-      "size_bytes": 4661,
-      "hash": "763b5b518022"
-    },
-    {
-      "path": "backend/tests/unit/core/test_logging_config.py",
-      "tokens": 252,
-      "size_bytes": 3683,
-      "hash": "cf91143c35ce"
-    },
-    {
-      "path": "backend/tests/unit/core/test_middleware.py",
-      "tokens": 2191,
-      "size_bytes": 30706,
-      "hash": "99bb6b62f5ed"
-    },
-    {
-      "path": "backend/tests/unit/core/test_migrations.py",
-      "tokens": 113,
-      "size_bytes": 1338,
-      "hash": "729e5185591f"
-    },
-    {
-      "path": "backend/tests/unit/core/test_models.py",
-      "tokens": 216,
-      "size_bytes": 3150,
-      "hash": "733d164a1bcf"
-    },
-    {
-      "path": "backend/tests/unit/core/test_module_registry.py",
-      "tokens": 197,
-      "size_bytes": 2565,
-      "hash": "cbb8ff5ee8d8"
-    },
-    {
-      "path": "backend/tests/unit/core/test_pipeline_models.py",
-      "tokens": 262,
-      "size_bytes": 3698,
-      "hash": "776a6dfb40d9"
-    },
-    {
-      "path": "backend/tests/unit/core/test_quotas.py",
-      "tokens": 304,
-      "size_bytes": 4053,
-      "hash": "a9dd60ae9a86"
-    },
-    {
-      "path": "backend/tests/unit/core/test_rate_limiting.py",
-      "tokens": 165,
-      "size_bytes": 1999,
-      "hash": "3225f7593000"
-    },
-    {
-      "path": "backend/tests/unit/core/test_rgpd_fields.py",
-      "tokens": 403,
-      "size_bytes": 6288,
-      "hash": "a613db3b210e"
-    },
-    {
-      "path": "backend/tests/unit/core/test_scheduler.py",
-      "tokens": 620,
-      "size_bytes": 7976,
-      "hash": "8196c4dbc8e1"
-    },
-    {
-      "path": "backend/tests/unit/core/test_schemas.py",
-      "tokens": 208,
-      "size_bytes": 2837,
-      "hash": "52b9fee29b48"
-    },
-    {
-      "path": "backend/tests/unit/core/test_security.py",
-      "tokens": 356,
-      "size_bytes": 4752,
-      "hash": "0897f09a1f12"
-    },
-    {
-      "path": "backend/tests/unit/core/test_tier_integration.py",
-      "tokens": 326,
-      "size_bytes": 4309,
-      "hash": "ad82ee5934af"
-    },
-    {
-      "path": "backend/tests/unit/core/test_usage.py",
-      "tokens": 707,
-      "size_bytes": 8766,
-      "hash": "f8f863c49464"
-    },
-    {
-      "path": "backend/tests/unit/core/test_user_settings.py",
-      "tokens": 219,
-      "size_bytes": 3296,
-      "hash": "af129a1e5227"
-    },
-    {
-      "path": "backend/tests/factories/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/tests/factories/astronomical.py",
-      "tokens": 270,
-      "size_bytes": 2915,
-      "hash": "9474965f73c2"
-    },
-    {
-      "path": "backend/api/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/api/v1/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/api/v1/admin.py",
-      "tokens": 877,
-      "size_bytes": 11114,
-      "hash": "2030c9be98f9"
-    },
-    {
-      "path": "backend/api/v1/admin_schemas.py",
-      "tokens": 107,
-      "size_bytes": 1014,
-      "hash": "69c8594640a4"
-    },
-    {
-      "path": "backend/api/v1/auth.py",
-      "tokens": 842,
-      "size_bytes": 11101,
-      "hash": "e9cf94b8200d"
-    },
-    {
-      "path": "backend/api/v1/auth_schemas.py",
-      "tokens": 70,
-      "size_bytes": 748,
-      "hash": "531f5ae3b554"
-    },
-    {
-      "path": "backend/api/v1/debug.py",
-      "tokens": 188,
-      "size_bytes": 1989,
-      "hash": "d321cb434fd3"
-    },
-    {
-      "path": "backend/api/v1/status.py",
-      "tokens": 234,
-      "size_bytes": 2667,
-      "hash": "8f6a57d777f8"
-    },
-    {
-      "path": "backend/core/__init__.py",
-      "tokens": 0,
-      "size_bytes": 0,
-      "hash": "e3b0c44298fc"
-    },
-    {
-      "path": "backend/core/base_module.py",
-      "tokens": 122,
-      "size_bytes": 1215,
-      "hash": "7507a16d982d"
-    },
-    {
-      "path": "backend/core/config.py",
-      "tokens": 476,
-      "size_bytes": 5337,
-      "hash": "1fc97312cbfc"
-    },
-    {
-      "path": "backend/core/cookies.py",
-      "tokens": 88,
-      "size_bytes": 1113,
-      "hash": "dc5490b0f5a2"
-    },
-    {
-      "path": "backend/core/correlation.py",
-      "tokens": 71,
-      "size_bytes": 725,
-      "hash": "e213f2010402"
-    },
-    {
-      "path": "backend/core/database.py",
-      "tokens": 95,
-      "size_bytes": 1081,
-      "hash": "ff034b9db69b"
-    },
-    {
-      "path": "backend/core/deps.py",
-      "tokens": 562,
-      "size_bytes": 6396,
-      "hash": "c40d3691fca9"
-    },
-    {
-      "path": "backend/core/exceptions.py",
-      "tokens": 357,
-      "size_bytes": 4415,
-      "hash": "cc59968f6541"
-    },
-    {
-      "path": "backend/core/gdpr_service.py",
-      "tokens": 588,
-      "size_bytes": 6997,
-      "hash": "50ea357dad45"
-    },
-    {
-      "path": "backend/core/health.py",
-      "tokens": 144,
-      "size_bytes": 1537,
-      "hash": "ecb08344a3a4"
-    },
-    {
-      "path": "backend/core/logging_config.py",
-      "tokens": 118,
-      "size_bytes": 1552,
-      "hash": "9e878b6fc841"
-    },
-    {
-      "path": "backend/core/middleware.py",
-      "tokens": 1284,
-      "size_bytes": 15204,
-      "hash": "05bd7c18bfad"
-    },
-    {
-      "path": "backend/core/models.py",
-      "tokens": 235,
-      "size_bytes": 2985,
-      "hash": "40c55b6e4a03"
-    },
-    {
-      "path": "backend/core/module_registry.py",
-      "tokens": 111,
-      "size_bytes": 1179,
-      "hash": "02cc2315d7f3"
-    },
-    {
-      "path": "backend/core/pipeline_models.py",
-      "tokens": 127,
-      "size_bytes": 1469,
-      "hash": "5fdbe9020743"
-    },
-    {
-      "path": "backend/core/quotas.py",
-      "tokens": 165,
-      "size_bytes": 1725,
-      "hash": "7f4dee5ba311"
-    },
-    {
-      "path": "backend/core/scheduler.py",
-      "tokens": 712,
-      "size_bytes": 9696,
-      "hash": "75850861d198"
-    },
-    {
-      "path": "backend/core/schemas.py",
-      "tokens": 170,
-      "size_bytes": 1594,
-      "hash": "4e9467d9f388"
-    },
-    {
-      "path": "backend/core/security.py",
-      "tokens": 268,
-      "size_bytes": 2569,
-      "hash": "8693b6ef73a7"
-    },
-    {
-      "path": "backend/core/usage.py",
-      "tokens": 476,
-      "size_bytes": 4812,
-      "hash": "5d02122a1dde"
-    },
-    {
-      "path": "frontend/src/App.test.tsx",
-      "tokens": 392,
-      "size_bytes": 3899,
-      "hash": "4d8594b43261"
-    },
-    {
-      "path": "frontend/src/App.tsx",
-      "tokens": 353,
-      "size_bytes": 4907,
-      "hash": "ad219676b266"
-    },
-    {
-      "path": "frontend/src/app.css",
-      "tokens": 189,
-      "size_bytes": 1958,
-      "hash": "6659c69aa5d7"
-    },
-    {
-      "path": "frontend/src/main.tsx",
-      "tokens": 123,
-      "size_bytes": 1315,
-      "hash": "7bb27bf4711f"
-    },
-    {
-      "path": "frontend/src/vite-env.d.ts",
-      "tokens": 18,
-      "size_bytes": 163,
-      "hash": "0209610c59ec"
-    },
-    {
-      "path": "frontend/src/shared/utils/apiInterceptor.test.ts",
-      "tokens": 731,
-      "size_bytes": 7767,
-      "hash": "2d7b738b0d18"
-    },
-    {
-      "path": "frontend/src/shared/utils/apiInterceptor.ts",
-      "tokens": 200,
-      "size_bytes": 1929,
-      "hash": "c2a61cc38dcf"
-    },
-    {
-      "path": "frontend/src/shared/utils/errorReporter.test.ts",
-      "tokens": 1107,
-      "size_bytes": 12697,
-      "hash": "d7c4061122c1"
-    },
-    {
-      "path": "frontend/src/shared/utils/errorReporter.ts",
-      "tokens": 202,
-      "size_bytes": 2089,
-      "hash": "c362a23ac8c5"
-    },
-    {
-      "path": "frontend/src/shared/constants/moduleIcons.ts",
-      "tokens": 30,
-      "size_bytes": 282,
-      "hash": "3ac15ca28779"
-    },
-    {
-      "path": "frontend/src/shared/hooks/useKeyboard.ts",
-      "tokens": 57,
-      "size_bytes": 588,
-      "hash": "d6d73c234455"
-    },
-    {
-      "path": "frontend/src/shared/types/modules.ts",
-      "tokens": 26,
-      "size_bytes": 228,
-      "hash": "33d95aa3e6f2"
-    },
-    {
-      "path": "frontend/src/shared/components/Badge.test.tsx",
-      "tokens": 103,
-      "size_bytes": 1385,
-      "hash": "36240dbfab79"
-    },
-    {
-      "path": "frontend/src/shared/components/Badge.tsx",
-      "tokens": 88,
-      "size_bytes": 821,
-      "hash": "115728879663"
-    },
-    {
-      "path": "frontend/src/shared/components/Button.test.tsx",
-      "tokens": 128,
-      "size_bytes": 1749,
-      "hash": "2fd7ff1edc71"
-    },
-    {
-      "path": "frontend/src/shared/components/Button.tsx",
-      "tokens": 144,
-      "size_bytes": 1472,
-      "hash": "48c9a66f7e3f"
-    },
-    {
-      "path": "frontend/src/shared/components/Card.test.tsx",
-      "tokens": 77,
-      "size_bytes": 1014,
-      "hash": "2b543a82f9de"
-    },
-    {
-      "path": "frontend/src/shared/components/Card.tsx",
-      "tokens": 71,
-      "size_bytes": 737,
-      "hash": "54376102b3c8"
-    },
-    {
-      "path": "frontend/src/shared/components/CenteredSpinner.tsx",
-      "tokens": 21,
-      "size_bytes": 203,
-      "hash": "b20d8b181ea0"
-    },
-    {
-      "path": "frontend/src/shared/components/CookieBanner.test.tsx",
-      "tokens": 132,
-      "size_bytes": 1563,
-      "hash": "8ae993004cae"
-    },
-    {
-      "path": "frontend/src/shared/components/CookieBanner.tsx",
-      "tokens": 93,
-      "size_bytes": 1075,
-      "hash": "a6249355f12c"
-    },
-    {
-      "path": "frontend/src/shared/components/ErrorBoundary.test.tsx",
-      "tokens": 153,
-      "size_bytes": 1684,
-      "hash": "4588ec988e55"
-    },
-    {
-      "path": "frontend/src/shared/components/ErrorBoundary.tsx",
-      "tokens": 221,
-      "size_bytes": 2843,
-      "hash": "8db3f6053420"
-    },
-    {
-      "path": "frontend/src/shared/components/FormulaDisplay.test.tsx",
-      "tokens": 124,
-      "size_bytes": 1254,
-      "hash": "25052e7780c4"
-    },
-    {
-      "path": "frontend/src/shared/components/FormulaDisplay.tsx",
-      "tokens": 13,
-      "size_bytes": 146,
-      "hash": "bb2a8b73acb6"
-    },
-    {
-      "path": "frontend/src/shared/components/FormulaParameterPanel.test.tsx",
-      "tokens": 345,
-      "size_bytes": 3593,
-      "hash": "70d00cd71f41"
-    },
-    {
-      "path": "frontend/src/shared/components/LanguageSelector.test.tsx",
-      "tokens": 69,
-      "size_bytes": 858,
-      "hash": "f0ef159b0f62"
-    },
-    {
-      "path": "frontend/src/shared/components/LanguageSelector.tsx",
-      "tokens": 256,
-      "size_bytes": 2979,
-      "hash": "0bc2f01a948c"
-    },
-    {
-      "path": "frontend/src/shared/components/LoadingSpinner.test.tsx",
-      "tokens": 59,
-      "size_bytes": 703,
-      "hash": "310f7c1eb55a"
-    },
-    {
-      "path": "frontend/src/shared/components/LoadingSpinner.tsx",
-      "tokens": 60,
-      "size_bytes": 566,
-      "hash": "1d3575ef9c3a"
-    },
-    {
-      "path": "frontend/src/shared/components/Modal.test.tsx",
-      "tokens": 153,
-      "size_bytes": 1768,
-      "hash": "56a94cae722b"
-    },
-    {
-      "path": "frontend/src/shared/components/Modal.tsx",
-      "tokens": 287,
-      "size_bytes": 3147,
-      "hash": "ee257c09ff0d"
-    },
-    {
-      "path": "frontend/src/shared/components/Pagination.test.tsx",
-      "tokens": 130,
-      "size_bytes": 1391,
-      "hash": "8c46d2c9af14"
-    },
-    {
-      "path": "frontend/src/shared/components/Pagination.tsx",
-      "tokens": 85,
-      "size_bytes": 963,
-      "hash": "0eeb6301f176"
-    },
-    {
-      "path": "frontend/src/shared/components/ParameterSlider.test.tsx",
-      "tokens": 207,
-      "size_bytes": 2284,
-      "hash": "9cc33f53b407"
-    },
-    {
-      "path": "frontend/src/shared/components/ParameterSlider.tsx",
-      "tokens": 13,
-      "size_bytes": 155,
-      "hash": "01c98bfa30f7"
-    },
-    {
-      "path": "frontend/src/shared/components/Select.test.tsx",
-      "tokens": 127,
-      "size_bytes": 1436,
-      "hash": "a941728efb14"
-    },
-    {
-      "path": "frontend/src/shared/components/Select.tsx",
-      "tokens": 90,
-      "size_bytes": 1031,
-      "hash": "27597ee8d3fc"
-    },
-    {
-      "path": "frontend/src/shared/components/Table.test.tsx",
-      "tokens": 194,
-      "size_bytes": 2086,
-      "hash": "d6ededdc732b"
-    },
-    {
-      "path": "frontend/src/shared/components/Table.tsx",
-      "tokens": 141,
-      "size_bytes": 1879,
-      "hash": "57060ce875b7"
-    },
-    {
-      "path": "frontend/src/shared/components/Tabs.test.tsx",
-      "tokens": 166,
-      "size_bytes": 1785,
-      "hash": "da61e8fd2866"
-    },
-    {
-      "path": "frontend/src/shared/components/Tabs.tsx",
-      "tokens": 200,
-      "size_bytes": 1985,
-      "hash": "d1e322acf1aa"
-    },
-    {
-      "path": "frontend/src/shared/components/TierBadge.test.tsx",
-      "tokens": 273,
-      "size_bytes": 2603,
-      "hash": "e161ddd7dcfa"
-    },
-    {
-      "path": "frontend/src/shared/components/TierBadge.tsx",
-      "tokens": 91,
-      "size_bytes": 902,
-      "hash": "df41ee8aa434"
-    },
-    {
-      "path": "frontend/src/shared/components/index.ts",
-      "tokens": 88,
-      "size_bytes": 651,
-      "hash": "4a40f84883d2"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/CosmicQueriesPage.test.tsx",
-      "tokens": 526,
-      "size_bytes": 4838,
-      "hash": "17824cf4ab3f"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/CosmicQueriesPage.tsx",
-      "tokens": 263,
-      "size_bytes": 3073,
-      "hash": "c96750cacd55"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/api.test.ts",
-      "tokens": 602,
-      "size_bytes": 6711,
-      "hash": "ae2b18e0bb52"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/api.ts",
-      "tokens": 361,
-      "size_bytes": 3790,
-      "hash": "19e72ab2d3d3"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks.ts",
-      "tokens": 370,
-      "size_bytes": 3920,
-      "hash": "f97c39740ae4"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/keys.ts",
-      "tokens": 73,
-      "size_bytes": 653,
-      "hash": "d918c80b711c"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/types.ts",
-      "tokens": 305,
-      "size_bytes": 2782,
-      "hash": "3b0acaf32d9c"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/AnomaliesTab.test.tsx",
-      "tokens": 821,
-      "size_bytes": 8247,
-      "hash": "001e37b8e7b9"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/AnomaliesTab.tsx",
-      "tokens": 522,
-      "size_bytes": 7811,
-      "hash": "88defd3e92c9"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/ExploreTab.test.tsx",
-      "tokens": 225,
-      "size_bytes": 2630,
-      "hash": "f341692d6557"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/ExploreTab.tsx",
-      "tokens": 261,
-      "size_bytes": 3351,
-      "hash": "1de7fa793bab"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/HistoryTab.test.tsx",
-      "tokens": 277,
-      "size_bytes": 2948,
-      "hash": "650cef2fef85"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/HistoryTab.tsx",
-      "tokens": 732,
-      "size_bytes": 11070,
-      "hash": "572cc2351731"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/ResultsTab.test.tsx",
-      "tokens": 218,
-      "size_bytes": 2543,
-      "hash": "68f20033b857"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/ResultsTab.tsx",
-      "tokens": 728,
-      "size_bytes": 7318,
-      "hash": "27804c2051f8"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/SearchTab.test.tsx",
-      "tokens": 476,
-      "size_bytes": 5611,
-      "hash": "c01b569b4f45"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/tabs/SearchTab.tsx",
-      "tokens": 852,
-      "size_bytes": 10046,
-      "hash": "81acc9b2ccdf"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/utils/astronomyUtils.test.ts",
-      "tokens": 869,
-      "size_bytes": 7759,
-      "hash": "cde77b83b29f"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/utils/astronomyUtils.ts",
-      "tokens": 858,
-      "size_bytes": 5666,
-      "hash": "883ddcbef2be"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/useAladinViewer.test.ts",
-      "tokens": 635,
-      "size_bytes": 6073,
-      "hash": "3fb9ffe6f982"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/useAladinViewer.ts",
-      "tokens": 483,
-      "size_bytes": 4667,
-      "hash": "35aadcbc3c45"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/useHorizontalResize.test.ts",
-      "tokens": 202,
-      "size_bytes": 2302,
-      "hash": "7a4162da0539"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/useHorizontalResize.ts",
-      "tokens": 282,
-      "size_bytes": 2976,
-      "hash": "232b5e47e4ea"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/usePanelResize.test.ts",
-      "tokens": 191,
-      "size_bytes": 2204,
-      "hash": "99a652fac527"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/usePanelResize.ts",
-      "tokens": 331,
-      "size_bytes": 3297,
-      "hash": "33d1197630ce"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/useScatterTooltip.test.ts",
-      "tokens": 156,
-      "size_bytes": 1646,
-      "hash": "8710588f2971"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/useScatterTooltip.ts",
-      "tokens": 97,
-      "size_bytes": 1019,
-      "hash": "8a9c1c9c0883"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/useScatterZoom.test.ts",
-      "tokens": 114,
-      "size_bytes": 1393,
-      "hash": "1533aad48e65"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/hooks/useScatterZoom.ts",
-      "tokens": 72,
-      "size_bytes": 745,
-      "hash": "9523b5ee94c1"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/data/hr-reference.json",
-      "tokens": 1,
-      "size_bytes": 126403,
-      "hash": "18d7d0848391"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/store/selectionStore.test.ts",
-      "tokens": 259,
-      "size_bytes": 3210,
-      "hash": "7cf48b0a41a7"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/store/selectionStore.ts",
-      "tokens": 111,
-      "size_bytes": 1042,
-      "hash": "1e20cc15faa5"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/AladinViewer.test.tsx",
-      "tokens": 651,
-      "size_bytes": 6156,
-      "hash": "27878e65974a"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/AladinViewer.tsx",
-      "tokens": 1170,
-      "size_bytes": 11649,
-      "hash": "a0ef67ee212b"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/AnomalyCard.test.tsx",
-      "tokens": 195,
-      "size_bytes": 2349,
-      "hash": "fb975ada7738"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/AnomalyCard.tsx",
-      "tokens": 221,
-      "size_bytes": 2728,
-      "hash": "fcd8a6aa86e0"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/CatalogSelector.test.tsx",
-      "tokens": 241,
-      "size_bytes": 2782,
-      "hash": "533b291391a6"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/CatalogSelector.tsx",
-      "tokens": 131,
-      "size_bytes": 1822,
-      "hash": "8aea6a199f62"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/ColourColourDiagram.test.tsx",
-      "tokens": 387,
-      "size_bytes": 3548,
-      "hash": "27ec6395c728"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/ColourColourDiagram.tsx",
-      "tokens": 1148,
-      "size_bytes": 11526,
-      "hash": "82d2a5793370"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/CoordinateInput.test.tsx",
-      "tokens": 224,
-      "size_bytes": 2702,
-      "hash": "784a5bc11919"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/CoordinateInput.tsx",
-      "tokens": 364,
-      "size_bytes": 4527,
-      "hash": "3f0c04f1c8a8"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/CrossmatchOptions.test.tsx",
-      "tokens": 120,
-      "size_bytes": 1708,
-      "hash": "85aef2550b65"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/CrossmatchOptions.tsx",
-      "tokens": 137,
-      "size_bytes": 1817,
-      "hash": "acca66281c5d"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/ExploreDiagramPanel.test.tsx",
-      "tokens": 567,
-      "size_bytes": 5678,
-      "hash": "e60e4a0a8d67"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/ExploreDiagramPanel.tsx",
-      "tokens": 638,
-      "size_bytes": 7433,
-      "hash": "317f5e40974a"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/ExploreLeftPanel.test.tsx",
-      "tokens": 476,
-      "size_bytes": 5030,
-      "hash": "776f0275ffc5"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/ExploreLeftPanel.tsx",
-      "tokens": 722,
-      "size_bytes": 7114,
-      "hash": "9932be6595eb"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/HRDiagram.test.tsx",
-      "tokens": 264,
-      "size_bytes": 2841,
-      "hash": "24b8271dd1b1"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/HRDiagram.tsx",
-      "tokens": 1337,
-      "size_bytes": 14327,
-      "hash": "199564e037b0"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/HistogramChart.test.tsx",
-      "tokens": 447,
-      "size_bytes": 3982,
-      "hash": "4267066d87f7"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/HistogramChart.tsx",
-      "tokens": 1065,
-      "size_bytes": 9836,
-      "hash": "3f1bbfdecc2d"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/NLQueryInput.test.tsx",
-      "tokens": 552,
-      "size_bytes": 6075,
-      "hash": "b36171cfa8b9"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/NLQueryInput.tsx",
-      "tokens": 718,
-      "size_bytes": 10111,
-      "hash": "929c9e46651d"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/NameResolver.test.tsx",
-      "tokens": 177,
-      "size_bytes": 1805,
-      "hash": "8e5d1024bfd6"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/NameResolver.tsx",
-      "tokens": 179,
-      "size_bytes": 2194,
-      "hash": "3bc82165e513"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/PDFExportButton.test.tsx",
-      "tokens": 862,
-      "size_bytes": 10328,
-      "hash": "034fdee9ff5e"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/PDFExportButton.tsx",
-      "tokens": 277,
-      "size_bytes": 3086,
-      "hash": "cd2571aabac7"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/ResultsTable.test.tsx",
-      "tokens": 215,
-      "size_bytes": 2262,
-      "hash": "ea9b7a8995bc"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/ResultsTable.tsx",
-      "tokens": 561,
-      "size_bytes": 6158,
-      "hash": "20bf7f204141"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SEDChart.test.tsx",
-      "tokens": 248,
-      "size_bytes": 2589,
-      "hash": "a683bffdd160"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SEDChart.tsx",
-      "tokens": 961,
-      "size_bytes": 9861,
-      "hash": "ad51c5ef0607"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SavedQueryItem.test.tsx",
-      "tokens": 170,
-      "size_bytes": 1858,
-      "hash": "c0d8b675955a"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SavedQueryItem.tsx",
-      "tokens": 116,
-      "size_bytes": 1418,
-      "hash": "6d0625117d77"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SelectionIndicator.test.tsx",
-      "tokens": 137,
-      "size_bytes": 1631,
-      "hash": "899a129c2ce8"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SelectionIndicator.tsx",
-      "tokens": 89,
-      "size_bytes": 983,
-      "hash": "d17ecaa1e4c2"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SkyViewPanel.test.tsx",
-      "tokens": 1264,
-      "size_bytes": 14091,
-      "hash": "34055b89f207"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SkyViewPanel.tsx",
-      "tokens": 599,
-      "size_bytes": 9212,
-      "hash": "6a2b362b0145"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SourceDetailDrawer.test.tsx",
-      "tokens": 207,
-      "size_bytes": 2528,
-      "hash": "d6fd86bda05c"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SourceDetailDrawer.tsx",
-      "tokens": 574,
-      "size_bytes": 6132,
-      "hash": "a6c1d386724e"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SourceDetailPanel.test.tsx",
-      "tokens": 268,
-      "size_bytes": 2787,
-      "hash": "140629634fd7"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SourceDetailPanel.tsx",
-      "tokens": 401,
-      "size_bytes": 4159,
-      "hash": "482566189f0c"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SourcePicker.test.tsx",
-      "tokens": 332,
-      "size_bytes": 3360,
-      "hash": "cacf997db47c"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/SourcePicker.tsx",
-      "tokens": 213,
-      "size_bytes": 2193,
-      "hash": "3f9c389d2002"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/pdf/ReportAnalysisPage.tsx",
-      "tokens": 232,
-      "size_bytes": 3096,
-      "hash": "4ac5b0dda56d"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/pdf/ReportDataPage.tsx",
-      "tokens": 290,
-      "size_bytes": 4167,
-      "hash": "db410ba79c04"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/pdf/ReportDocument.test.tsx",
-      "tokens": 328,
-      "size_bytes": 3817,
-      "hash": "121d2b5ffa94"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/pdf/ReportDocument.tsx",
-      "tokens": 92,
-      "size_bytes": 1050,
-      "hash": "e9c5a4b4484f"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/pdf/reportStyles.test.ts",
-      "tokens": 85,
-      "size_bytes": 870,
-      "hash": "f88eeb81fc8f"
-    },
-    {
-      "path": "frontend/src/modules/cosmic-queries/components/pdf/reportStyles.ts",
-      "tokens": 300,
-      "size_bytes": 3160,
-      "hash": "f9f1a6c0a978"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/LaunchRiskPage.test.tsx",
-      "tokens": 559,
-      "size_bytes": 5388,
-      "hash": "e94467d7897c"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/LaunchRiskPage.tsx",
-      "tokens": 311,
-      "size_bytes": 3369,
-      "hash": "b0f163770790"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/api-orbital.test.ts",
-      "tokens": 381,
-      "size_bytes": 3777,
-      "hash": "479df17793be"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/api-spacetrack.test.ts",
-      "tokens": 240,
-      "size_bytes": 2452,
-      "hash": "3896949a1bd3"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/api-tle.test.ts",
-      "tokens": 280,
-      "size_bytes": 2773,
-      "hash": "ae19ece0d707"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/api.test.ts",
-      "tokens": 413,
-      "size_bytes": 4451,
-      "hash": "26e92388def9"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/api.ts",
-      "tokens": 381,
-      "size_bytes": 3810,
-      "hash": "7782e099d0b6"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/hooks.ts",
-      "tokens": 316,
-      "size_bytes": 3207,
-      "hash": "2728bfdf449d"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/keys.ts",
-      "tokens": 124,
-      "size_bytes": 1189,
-      "hash": "c8328833cf50"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/types-orbital.ts",
-      "tokens": 22,
-      "size_bytes": 241,
-      "hash": "04300cc6b764"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/types-spacetrack.ts",
-      "tokens": 23,
-      "size_bytes": 252,
-      "hash": "661cc7dcc3b2"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/types-tle.ts",
-      "tokens": 26,
-      "size_bytes": 278,
-      "hash": "bd764be81be4"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/types.ts",
-      "tokens": 19,
-      "size_bytes": 155,
-      "hash": "22a456e15474"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/ConfigTab.test.tsx",
-      "tokens": 334,
-      "size_bytes": 3652,
-      "hash": "b5c6e66aceed"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/ConfigTab.tsx",
-      "tokens": 323,
-      "size_bytes": 4589,
-      "hash": "e3d774d07c6d"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/HistoryTab.test.tsx",
-      "tokens": 181,
-      "size_bytes": 1852,
-      "hash": "1cc87bf38342"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/HistoryTab.tsx",
-      "tokens": 265,
-      "size_bytes": 3320,
-      "hash": "74ba41a9360d"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/ResultsTab.test.tsx",
-      "tokens": 290,
-      "size_bytes": 3881,
-      "hash": "26e7ac6e5c4c"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/ResultsTab.tsx",
-      "tokens": 308,
-      "size_bytes": 4179,
-      "hash": "19a36a6f8586"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/TLETab.test.tsx",
-      "tokens": 429,
-      "size_bytes": 4798,
-      "hash": "b00f65b3e970"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/TLETab.tsx",
-      "tokens": 798,
-      "size_bytes": 9059,
-      "hash": "76df858e0358"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/WindowsTab.test.tsx",
-      "tokens": 204,
-      "size_bytes": 2638,
-      "hash": "e3635cc40f45"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/tabs/WindowsTab.tsx",
-      "tokens": 244,
-      "size_bytes": 3126,
-      "hash": "3896c2794f01"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/DensityAnalysisCard.test.tsx",
-      "tokens": 196,
-      "size_bytes": 2704,
-      "hash": "2d28b34aa76c"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/DensityAnalysisCard.tsx",
-      "tokens": 199,
-      "size_bytes": 2967,
-      "hash": "c49ba13dec86"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/HighRiskObjectsTable.test.tsx",
-      "tokens": 158,
-      "size_bytes": 2049,
-      "hash": "8e7d05cc305c"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/HighRiskObjectsTable.tsx",
-      "tokens": 171,
-      "size_bytes": 2383,
-      "hash": "0e9a90aad742"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/OrbitSelector.test.tsx",
-      "tokens": 262,
-      "size_bytes": 3549,
-      "hash": "b6c4af441a78"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/OrbitSelector.tsx",
-      "tokens": 322,
-      "size_bytes": 4979,
-      "hash": "acdeca23b3ef"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/RiskFactorsCard.test.tsx",
-      "tokens": 133,
-      "size_bytes": 1806,
-      "hash": "f5b4ad3b3d1f"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/RiskFactorsCard.tsx",
-      "tokens": 221,
-      "size_bytes": 2649,
-      "hash": "45d91076f736"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/RiskScoreDisplay.test.tsx",
-      "tokens": 128,
-      "size_bytes": 2081,
-      "hash": "edb2f62eba39"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/RiskScoreDisplay.tsx",
-      "tokens": 159,
-      "size_bytes": 2043,
-      "hash": "44e44e070e8c"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/SiteSelector.test.tsx",
-      "tokens": 174,
-      "size_bytes": 2102,
-      "hash": "3ee4a3da115c"
-    },
-    {
-      "path": "frontend/src/modules/launch-risk/components/SiteSelector.tsx",
-      "tokens": 139,
-      "size_bytes": 1992,
-      "hash": "4744a6015732"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/DiscoveryEnginePage.test.tsx",
-      "tokens": 492,
-      "size_bytes": 4544,
-      "hash": "0a6e7a909d93"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/DiscoveryEnginePage.tsx",
-      "tokens": 158,
-      "size_bytes": 1487,
-      "hash": "8c01eab28dd5"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/api.test.ts",
-      "tokens": 806,
-      "size_bytes": 8856,
-      "hash": "bc92713d1bc1"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/api.ts",
-      "tokens": 283,
-      "size_bytes": 2704,
-      "hash": "d3c59235ea7b"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/hooks.ts",
-      "tokens": 393,
-      "size_bytes": 3918,
-      "hash": "08e992b1fea2"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/keys.ts",
-      "tokens": 42,
-      "size_bytes": 333,
-      "hash": "3456e89366b6"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/types.ts",
-      "tokens": 19,
-      "size_bytes": 150,
-      "hash": "ba83f2c9a585"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/utils.ts",
-      "tokens": 66,
-      "size_bytes": 372,
-      "hash": "9d5683a1b80e"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/tabs/POIsTab.test.tsx",
-      "tokens": 710,
-      "size_bytes": 7748,
-      "hash": "cb65a2b16b15"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/tabs/POIsTab.tsx",
-      "tokens": 715,
-      "size_bytes": 10137,
-      "hash": "d5b23a74ce36"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/tabs/RulesTab.test.tsx",
-      "tokens": 355,
-      "size_bytes": 3825,
-      "hash": "851f6420dc7a"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/tabs/RulesTab.tsx",
-      "tokens": 373,
-      "size_bytes": 4570,
-      "hash": "8337e1c22549"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/tabs/ScanTab.test.tsx",
-      "tokens": 287,
-      "size_bytes": 3529,
-      "hash": "86d2bdc74a59"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/tabs/ScanTab.tsx",
-      "tokens": 226,
-      "size_bytes": 3274,
-      "hash": "0c4e3478a7c1"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/tabs/StatsTab.test.tsx",
-      "tokens": 193,
-      "size_bytes": 2118,
-      "hash": "b580c1c3075a"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/tabs/StatsTab.tsx",
-      "tokens": 277,
-      "size_bytes": 3725,
-      "hash": "cb0f815004e6"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/POICard.test.tsx",
-      "tokens": 255,
-      "size_bytes": 3013,
-      "hash": "0791f03a31c3"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/POICard.tsx",
-      "tokens": 243,
-      "size_bytes": 3315,
-      "hash": "ffed9b39be15"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/POIDetailModal.test.tsx",
-      "tokens": 581,
-      "size_bytes": 7008,
-      "hash": "2f49474091be"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/POIDetailModal.tsx",
-      "tokens": 414,
-      "size_bytes": 5949,
-      "hash": "4e4357b34355"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/RuleCard.test.tsx",
-      "tokens": 414,
-      "size_bytes": 4979,
-      "hash": "61b3cfd0a42f"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/RuleCard.tsx",
-      "tokens": 319,
-      "size_bytes": 4246,
-      "hash": "ffdf971d360f"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/RuleForm.test.tsx",
-      "tokens": 215,
-      "size_bytes": 2656,
-      "hash": "ba9bf2e7b2a1"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/RuleForm.tsx",
-      "tokens": 664,
-      "size_bytes": 8675,
-      "hash": "10292671ef75"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/ScanForm.test.tsx",
-      "tokens": 218,
-      "size_bytes": 2622,
-      "hash": "a873f80a0137"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/ScanForm.tsx",
-      "tokens": 320,
-      "size_bytes": 4537,
-      "hash": "b94009e6acf8"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/StatusBadge.test.tsx",
-      "tokens": 130,
-      "size_bytes": 1592,
-      "hash": "689369050ba1"
-    },
-    {
-      "path": "frontend/src/modules/discovery-engine/components/StatusBadge.tsx",
-      "tokens": 68,
-      "size_bytes": 717,
-      "hash": "fa3e95b3286b"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/Globe3DPage.test.tsx",
-      "tokens": 371,
-      "size_bytes": 3765,
-      "hash": "35f1cc5bf1f7"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/Globe3DPage.tsx",
-      "tokens": 193,
-      "size_bytes": 2259,
-      "hash": "d8ba1bc293b6"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/api.test.ts",
-      "tokens": 820,
-      "size_bytes": 9538,
-      "hash": "6934ed7683c1"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/api.ts",
-      "tokens": 317,
-      "size_bytes": 3236,
-      "hash": "76d9c4c22bdc"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/hooks.ts",
-      "tokens": 385,
-      "size_bytes": 3748,
-      "hash": "cd40dafba642"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/keys.ts",
-      "tokens": 57,
-      "size_bytes": 519,
-      "hash": "478e1390d71a"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/types.ts",
-      "tokens": 28,
-      "size_bytes": 276,
-      "hash": "24741d52d6d0"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/tabs/GlobeTab.test.tsx",
-      "tokens": 545,
-      "size_bytes": 5725,
-      "hash": "433e7cd01c7a"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/tabs/GlobeTab.tsx",
-      "tokens": 985,
-      "size_bytes": 13839,
-      "hash": "9ee917e960ef"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/tabs/TrackedTab.test.tsx",
-      "tokens": 276,
-      "size_bytes": 2716,
-      "hash": "e8a747238e9e"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/tabs/TrackedTab.tsx",
-      "tokens": 284,
-      "size_bytes": 3541,
-      "hash": "eb8891d420f6"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/tabs/ViewsTab.test.tsx",
-      "tokens": 317,
-      "size_bytes": 3225,
-      "hash": "7001733028a9"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/tabs/ViewsTab.tsx",
-      "tokens": 307,
-      "size_bytes": 4278,
-      "hash": "b8ed1bbd690e"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/utils/cesiumUtils.ts",
-      "tokens": 64,
-      "size_bytes": 571,
-      "hash": "ce3d5b4317d1"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/CategorySelector.test.tsx",
-      "tokens": 95,
-      "size_bytes": 1265,
-      "hash": "2a4c7d69e00d"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/CategorySelector.tsx",
-      "tokens": 140,
-      "size_bytes": 1619,
-      "hash": "26761fa19a10"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/CesiumGlobe.test.tsx",
-      "tokens": 954,
-      "size_bytes": 10310,
-      "hash": "32d56addb239"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/CesiumGlobe.tsx",
-      "tokens": 854,
-      "size_bytes": 9787,
-      "hash": "8e935b3f0d7b"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/OrbitalInfoPanel.test.tsx",
-      "tokens": 333,
-      "size_bytes": 4340,
-      "hash": "b3d5115da1ad"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/OrbitalInfoPanel.tsx",
-      "tokens": 338,
-      "size_bytes": 6594,
-      "hash": "409693c4123d"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/SavedViewCard.test.tsx",
-      "tokens": 170,
-      "size_bytes": 1967,
-      "hash": "f7786b0c29be"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/SavedViewCard.tsx",
-      "tokens": 151,
-      "size_bytes": 1961,
-      "hash": "c9321e2d920d"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/TrackedObjectCard.test.tsx",
-      "tokens": 161,
-      "size_bytes": 2275,
-      "hash": "d15c19d57856"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/TrackedObjectCard.tsx",
-      "tokens": 181,
-      "size_bytes": 2584,
-      "hash": "8bbe3160e18f"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/TrackedObjectForm.test.tsx",
-      "tokens": 138,
-      "size_bytes": 1854,
-      "hash": "1ed760c8f7e7"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/TrackedObjectForm.tsx",
-      "tokens": 370,
-      "size_bytes": 5101,
-      "hash": "7a335c858758"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/VisibilityPanel.test.tsx",
-      "tokens": 503,
-      "size_bytes": 5998,
-      "hash": "e41e8cbda66d"
-    },
-    {
-      "path": "frontend/src/modules/globe-3d/components/VisibilityPanel.tsx",
-      "tokens": 422,
-      "size_bytes": 6400,
-      "hash": "35d5f77f02e5"
-    },
-    {
-      "path": "frontend/src/modules/formulas/FormulasPage.test.tsx",
-      "tokens": 305,
-      "size_bytes": 2870,
-      "hash": "8b7ff16c480c"
-    },
-    {
-      "path": "frontend/src/modules/formulas/FormulasPage.tsx",
-      "tokens": 137,
-      "size_bytes": 1324,
-      "hash": "b0c63c3ebeca"
-    },
-    {
-      "path": "frontend/src/modules/formulas/tabs/ManageTab.tsx",
-      "tokens": 992,
-      "size_bytes": 14192,
-      "hash": "5e1ccf9c350f"
-    },
-    {
-      "path": "frontend/src/modules/formulas/tabs/PreviewTab.tsx",
-      "tokens": 589,
-      "size_bytes": 8294,
-      "hash": "2e0e8e8d8622"
-    },
-    {
-      "path": "frontend/src/modules/formulas/tabs/VersionsTab.tsx",
-      "tokens": 338,
-      "size_bytes": 4697,
-      "hash": "ee408e2c600f"
-    },
-    {
-      "path": "frontend/src/api/client.test.ts",
-      "tokens": 596,
-      "size_bytes": 5787,
-      "hash": "4a4b3d844096"
-    },
-    {
-      "path": "frontend/src/api/client.ts",
-      "tokens": 241,
-      "size_bytes": 2502,
-      "hash": "6ddcdaa51420"
-    },
-    {
-      "path": "frontend/src/api/types.generated.ts",
-      "tokens": 15146,
-      "size_bytes": 199006,
-      "hash": "5c56a875a9cd"
-    },
-    {
-      "path": "frontend/src/api/types.ts",
-      "tokens": 488,
-      "size_bytes": 7612,
-      "hash": "7164f3042e6f"
-    },
-    {
-      "path": "frontend/src/types/aladin-lite.d.ts",
-      "tokens": 284,
-      "size_bytes": 2772,
-      "hash": "b859743923ef"
-    },
-    {
-      "path": "frontend/src/store/auth.test.ts",
-      "tokens": 752,
-      "size_bytes": 10021,
-      "hash": "5350a65eef4c"
-    },
-    {
-      "path": "frontend/src/store/auth.ts",
-      "tokens": 516,
-      "size_bytes": 4527,
-      "hash": "1081f9cf0348"
-    },
-    {
-      "path": "frontend/src/store/modules.test.ts",
-      "tokens": 248,
-      "size_bytes": 4016,
-      "hash": "a7bf8e73d649"
-    },
-    {
-      "path": "frontend/src/store/modules.ts",
-      "tokens": 368,
-      "size_bytes": 3483,
-      "hash": "324c3e189520"
-    },
-    {
-      "path": "frontend/src/core/layout/Shell.test.tsx",
-      "tokens": 265,
-      "size_bytes": 2892,
-      "hash": "e1034616c0dd"
-    },
-    {
-      "path": "frontend/src/core/layout/Shell.tsx",
-      "tokens": 216,
-      "size_bytes": 2335,
-      "hash": "de7780b085b9"
-    },
-    {
-      "path": "frontend/src/core/layout/Sidebar.test.tsx",
-      "tokens": 436,
-      "size_bytes": 4943,
-      "hash": "a15157bdd188"
-    },
-    {
-      "path": "frontend/src/core/layout/Sidebar.tsx",
-      "tokens": 632,
-      "size_bytes": 8209,
-      "hash": "f6f7fc673194"
-    },
-    {
-      "path": "frontend/src/core/layout/StatusIndicator.test.tsx",
-      "tokens": 372,
-      "size_bytes": 3791,
-      "hash": "eb0be5093878"
-    },
-    {
-      "path": "frontend/src/core/layout/StatusIndicator.tsx",
-      "tokens": 304,
-      "size_bytes": 3595,
-      "hash": "88e9276782d9"
-    },
-    {
-      "path": "frontend/src/core/layout/TopBar.test.tsx",
-      "tokens": 223,
-      "size_bytes": 2328,
-      "hash": "9a0a85db9bc8"
-    },
-    {
-      "path": "frontend/src/core/layout/TopBar.tsx",
-      "tokens": 66,
-      "size_bytes": 811,
-      "hash": "52d646f7f340"
-    },
-    {
-      "path": "frontend/src/core/layout/useSystemStatus.test.ts",
-      "tokens": 263,
-      "size_bytes": 2502,
-      "hash": "4dd808ce0d0e"
-    },
-    {
-      "path": "frontend/src/core/layout/useSystemStatus.ts",
-      "tokens": 121,
-      "size_bytes": 1156,
-      "hash": "56b3db6d38f8"
-    },
-    {
-      "path": "frontend/src/core/i18n/i18n.test.ts",
-      "tokens": 65,
-      "size_bytes": 617,
-      "hash": "4270b4a8ad3e"
-    },
-    {
-      "path": "frontend/src/core/i18n/i18n.ts",
-      "tokens": 58,
-      "size_bytes": 712,
-      "hash": "b2392571ead8"
-    },
-    {
-      "path": "frontend/src/core/settings/OverridesPage.test.tsx",
-      "tokens": 378,
-      "size_bytes": 3779,
-      "hash": "2795a97e7f5b"
-    },
-    {
-      "path": "frontend/src/core/settings/OverridesPage.tsx",
-      "tokens": 758,
-      "size_bytes": 9693,
-      "hash": "5261eaaa9c5e"
-    },
-    {
-      "path": "frontend/src/core/settings/SettingsPage.test.tsx",
-      "tokens": 850,
-      "size_bytes": 9571,
-      "hash": "c9e68b081edf"
-    },
-    {
-      "path": "frontend/src/core/settings/SettingsPage.tsx",
-      "tokens": 461,
-      "size_bytes": 6860,
-      "hash": "3aadac6484ef"
-    },
-    {
-      "path": "frontend/src/core/settings/api.test.ts",
-      "tokens": 275,
-      "size_bytes": 2941,
-      "hash": "42d515ea1a70"
-    },
-    {
-      "path": "frontend/src/core/settings/api.ts",
-      "tokens": 115,
-      "size_bytes": 1007,
-      "hash": "546311a0a602"
-    },
-    {
-      "path": "frontend/src/core/legal/PrivacyPage.test.tsx",
-      "tokens": 112,
-      "size_bytes": 1423,
-      "hash": "2ef59c94b2e8"
-    },
-    {
-      "path": "frontend/src/core/legal/PrivacyPage.tsx",
-      "tokens": 188,
-      "size_bytes": 3931,
-      "hash": "fb591acb5e8f"
-    },
-    {
-      "path": "frontend/src/core/legal/TermsPage.test.tsx",
-      "tokens": 106,
-      "size_bytes": 1375,
-      "hash": "e1b60c3d1f27"
-    },
-    {
-      "path": "frontend/src/core/legal/TermsPage.tsx",
-      "tokens": 116,
-      "size_bytes": 2124,
-      "hash": "078734995cf8"
-    },
-    {
-      "path": "frontend/src/core/admin/AdminPage.test.tsx",
-      "tokens": 280,
-      "size_bytes": 2591,
-      "hash": "e455af207033"
-    },
-    {
-      "path": "frontend/src/core/admin/AdminPage.tsx",
-      "tokens": 123,
-      "size_bytes": 1172,
-      "hash": "737d7c98980e"
-    },
-    {
-      "path": "frontend/src/core/admin/api.test.ts",
-      "tokens": 709,
-      "size_bytes": 7911,
-      "hash": "d3713b825477"
-    },
-    {
-      "path": "frontend/src/core/admin/api.ts",
-      "tokens": 232,
-      "size_bytes": 2414,
-      "hash": "d6a5186e4cb9"
-    },
-    {
-      "path": "frontend/src/core/admin/hooks.ts",
-      "tokens": 240,
-      "size_bytes": 2589,
-      "hash": "f9dde27c2014"
-    },
-    {
-      "path": "frontend/src/core/admin/keys.ts",
-      "tokens": 79,
-      "size_bytes": 692,
-      "hash": "d89a91517000"
-    },
-    {
-      "path": "frontend/src/core/admin/tabs/FormulasTab.test.tsx",
-      "tokens": 319,
-      "size_bytes": 3442,
-      "hash": "f351c08810aa"
-    },
-    {
-      "path": "frontend/src/core/admin/tabs/FormulasTab.tsx",
-      "tokens": 184,
-      "size_bytes": 2443,
-      "hash": "dc9329e2c239"
-    },
-    {
-      "path": "frontend/src/core/admin/tabs/PipelineTab.test.tsx",
-      "tokens": 340,
-      "size_bytes": 3916,
-      "hash": "7197e4d0c6cb"
-    },
-    {
-      "path": "frontend/src/core/admin/tabs/PipelineTab.tsx",
-      "tokens": 500,
-      "size_bytes": 6325,
-      "hash": "b0316062550d"
-    },
-    {
-      "path": "frontend/src/core/admin/tabs/UsageTab.test.tsx",
-      "tokens": 225,
-      "size_bytes": 2412,
-      "hash": "879bdea9dbd6"
-    },
-    {
-      "path": "frontend/src/core/admin/tabs/UsageTab.tsx",
-      "tokens": 171,
-      "size_bytes": 1775,
-      "hash": "7b9e7f1c532b"
-    },
-    {
-      "path": "frontend/src/core/admin/tabs/UsersTab.test.tsx",
-      "tokens": 280,
-      "size_bytes": 2871,
-      "hash": "630066cce087"
-    },
-    {
-      "path": "frontend/src/core/admin/tabs/UsersTab.tsx",
-      "tokens": 558,
-      "size_bytes": 7084,
-      "hash": "a94491f75799"
-    },
-    {
-      "path": "frontend/src/core/home/HomePage.test.tsx",
-      "tokens": 379,
-      "size_bytes": 4210,
-      "hash": "b7861b038266"
-    },
-    {
-      "path": "frontend/src/core/home/HomePage.tsx",
-      "tokens": 190,
-      "size_bytes": 2621,
-      "hash": "79598a0c4f42"
-    },
-    {
-      "path": "frontend/src/core/auth/AdminRoute.test.tsx",
-      "tokens": 159,
-      "size_bytes": 1688,
-      "hash": "7ba9594dd202"
-    },
-    {
-      "path": "frontend/src/core/auth/AdminRoute.tsx",
-      "tokens": 44,
-      "size_bytes": 373,
-      "hash": "8d41294a9829"
-    },
-    {
-      "path": "frontend/src/core/auth/LockedModulePage.test.tsx",
-      "tokens": 122,
-      "size_bytes": 1232,
-      "hash": "9f02c9a06289"
-    },
-    {
-      "path": "frontend/src/core/auth/LockedModulePage.tsx",
-      "tokens": 69,
-      "size_bytes": 799,
-      "hash": "469a7d5b128d"
-    },
-    {
-      "path": "frontend/src/core/auth/Login.test.tsx",
-      "tokens": 409,
-      "size_bytes": 4540,
-      "hash": "305b2727772d"
-    },
-    {
-      "path": "frontend/src/core/auth/Login.tsx",
-      "tokens": 433,
-      "size_bytes": 5633,
-      "hash": "00035f949a9c"
-    },
-    {
-      "path": "frontend/src/core/auth/PremiumRoute.test.tsx",
-      "tokens": 190,
-      "size_bytes": 2116,
-      "hash": "8bac7dba0dc9"
-    },
-    {
-      "path": "frontend/src/core/auth/PremiumRoute.tsx",
-      "tokens": 44,
-      "size_bytes": 448,
-      "hash": "d4af20966884"
-    },
-    {
-      "path": "frontend/src/core/auth/Register.test.tsx",
-      "tokens": 480,
-      "size_bytes": 5929,
-      "hash": "418029183acb"
-    },
-    {
-      "path": "frontend/src/core/auth/Register.tsx",
-      "tokens": 500,
-      "size_bytes": 7507,
-      "hash": "13baa71859c1"
-    },
-    {
-      "path": "frontend/src/core/auth/auth-schemas.ts",
-      "tokens": 66,
-      "size_bytes": 827,
-      "hash": "d22ff91633ec"
-    },
-    {
-      "path": "frontend/src/test/setup.ts",
-      "tokens": 189,
-      "size_bytes": 1617,
-      "hash": "fc2b32fffd8c"
-    },
-    {
-      "path": "frontend/src/test/test-utils.tsx",
-      "tokens": 561,
-      "size_bytes": 5065,
-      "hash": "6b6bb1aaacb6"
-    },
-    {
-      "path": "frontend/src/features/formulas/api.ts",
-      "tokens": 289,
-      "size_bytes": 3077,
-      "hash": "612ee4871283"
-    },
-    {
-      "path": "frontend/src/features/formulas/hooks.test.ts",
-      "tokens": 932,
-      "size_bytes": 10074,
-      "hash": "d64c2a339ca3"
-    },
-    {
-      "path": "frontend/src/features/formulas/hooks.ts",
-      "tokens": 321,
-      "size_bytes": 3187,
-      "hash": "71168200d3b2"
-    },
-    {
-      "path": "frontend/src/features/formulas/keys.ts",
-      "tokens": 61,
-      "size_bytes": 485,
-      "hash": "1020b8e43e9d"
-    },
-    {
-      "path": "frontend/src/features/formulas/types.ts",
-      "tokens": 17,
-      "size_bytes": 139,
-      "hash": "7d2344f09fad"
-    },
-    {
-      "path": "frontend/src/features/formulas/utils.ts",
-      "tokens": 50,
-      "size_bytes": 411,
-      "hash": "d77c600ea7a6"
-    },
-    {
-      "path": "frontend/src/features/formulas/components/FormulaDisplay.tsx",
-      "tokens": 59,
-      "size_bytes": 529,
-      "hash": "8fd649e6121c"
-    },
-    {
-      "path": "frontend/src/features/formulas/components/FormulaParameterPanel.tsx",
-      "tokens": 450,
-      "size_bytes": 5403,
-      "hash": "77fe5a8836ff"
-    },
-    {
-      "path": "frontend/src/features/formulas/components/FormulaSelector.tsx",
-      "tokens": 103,
-      "size_bytes": 1101,
-      "hash": "c5052e430880"
-    },
-    {
-      "path": "frontend/src/features/formulas/components/ModuleSectionHeading.tsx",
-      "tokens": 29,
-      "size_bytes": 295,
-      "hash": "2429fc72580e"
-    },
-    {
-      "path": "frontend/src/features/formulas/components/ParameterSlider.tsx",
-      "tokens": 152,
-      "size_bytes": 1691,
-      "hash": "20428ecd114f"
-    },
-    {
-      "path": "frontend/public/locales/fr/admin.json",
-      "tokens": 276,
-      "size_bytes": 2986,
-      "hash": "9199bf424370"
-    },
-    {
-      "path": "frontend/public/locales/fr/auth.json",
-      "tokens": 217,
-      "size_bytes": 2066,
-      "hash": "b135be53dd5d"
-    },
-    {
-      "path": "frontend/public/locales/fr/common.json",
-      "tokens": 198,
-      "size_bytes": 1954,
-      "hash": "fe213887f634"
-    },
-    {
-      "path": "frontend/public/locales/fr/legal.json",
-      "tokens": 644,
-      "size_bytes": 5393,
-      "hash": "79ec4811a53b"
-    },
-    {
-      "path": "frontend/public/locales/fr/modules.json",
-      "tokens": 1859,
-      "size_bytes": 20461,
-      "hash": "c2282b313b97"
-    },
-    {
-      "path": "frontend/public/locales/fr/settings.json",
-      "tokens": 156,
-      "size_bytes": 1455,
-      "hash": "f330f7681997"
-    },
-    {
-      "path": "frontend/public/locales/en/admin.json",
-      "tokens": 244,
-      "size_bytes": 2674,
-      "hash": "212ec98f1aa0"
-    },
-    {
-      "path": "frontend/public/locales/en/auth.json",
-      "tokens": 178,
-      "size_bytes": 1902,
-      "hash": "8d1b03ae5f90"
-    },
-    {
-      "path": "frontend/public/locales/en/common.json",
-      "tokens": 183,
-      "size_bytes": 1773,
-      "hash": "c4526ef0cad9"
-    },
-    {
-      "path": "frontend/public/locales/en/legal.json",
-      "tokens": 576,
-      "size_bytes": 4825,
-      "hash": "d18c0b41aa51"
-    },
-    {
-      "path": "frontend/public/locales/en/modules.json",
-      "tokens": 1731,
-      "size_bytes": 19046,
-      "hash": "6c0ec87b24d0"
-    },
-    {
-      "path": "frontend/public/locales/en/settings.json",
-      "tokens": 142,
-      "size_bytes": 1296,
-      "hash": "1dd971aee8e2"
-    },
-    {
-      "path": "docs/.mercator.json",
-      "tokens": 28047,
-      "size_bytes": 500436,
-      "hash": "46bceff094bf"
-    },
-    {
-      "path": "docs/CODEBASE_MAP.md",
-      "tokens": 4460,
-      "size_bytes": 36637,
-      "hash": "c35f0221ddce"
-    },
-    {
-      "path": "docs/bug-inventory-2026-03-07.md",
-      "tokens": 1285,
-      "size_bytes": 8773,
-      "hash": "a7aaa4179001"
-    },
-    {
-      "path": "docs/coverage-matrix.md",
-      "tokens": 1291,
-      "size_bytes": 7644,
-      "hash": "3a760f3a21da"
-    },
-    {
-      "path": "docs/findings-backlog.md",
-      "tokens": 7454,
-      "size_bytes": 44989,
-      "hash": "257e9510224e"
-    },
-    {
-      "path": "docs/audit/backend-complexity.json",
-      "tokens": 224,
-      "size_bytes": 2571,
-      "hash": "705bab084ee0"
-    },
-    {
-      "path": "docs/audit/backend-maintainability.json",
-      "tokens": 960,
-      "size_bytes": 15792,
-      "hash": "75a52fd7e7aa"
-    },
-    {
-      "path": "docs/audit/backend-raw-metrics.json",
-      "tokens": 2880,
-      "size_bytes": 27893,
-      "hash": "a00cf8c7aba5"
-    },
-    {
-      "path": "docs/audit/frontend-deps.json",
-      "tokens": 7770,
-      "size_bytes": 129826,
-      "hash": "c5b3f320fc17"
-    },
-    {
-      "path": "docs/audit/tools-integration-reference.md",
-      "tokens": 1395,
-      "size_bytes": 9597,
-      "hash": "fee1ce3429f0"
-    },
-    {
-      "path": "docs/plans/2026-02-15-bug-hunting-sequential-layers-design.md",
-      "tokens": 594,
-      "size_bytes": 3869,
-      "hash": "c76c2ebe9507"
-    },
-    {
-      "path": "docs/plans/2026-02-15-bug-hunting-sequential-layers.md",
-      "tokens": 1564,
-      "size_bytes": 11891,
-      "hash": "22151f9b1312"
-    },
-    {
-      "path": "docs/plans/2026-03-07-bug-inventory-design.md",
-      "tokens": 217,
-      "size_bytes": 1458,
-      "hash": "348018b9ada0"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-15-deep.md",
-      "tokens": 915,
-      "size_bytes": 5979,
-      "hash": "7396d4b4302c"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-15-pipeline.md",
-      "tokens": 355,
-      "size_bytes": 2241,
-      "hash": "a46cc1a85017"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-15-sequential-layers.md",
-      "tokens": 4577,
-      "size_bytes": 35475,
-      "hash": "90638bf4cd28"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-15.md",
-      "tokens": 1559,
-      "size_bytes": 11038,
-      "hash": "4c113233c662"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-16-pipeline-4.md",
-      "tokens": 733,
-      "size_bytes": 4466,
-      "hash": "fe1cbb55e56a"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-16-pipeline-5.md",
-      "tokens": 506,
-      "size_bytes": 3042,
-      "hash": "947c97c17a77"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-16-pipeline-6.md",
-      "tokens": 547,
-      "size_bytes": 3208,
-      "hash": "f42444cbc38f"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-16-pipeline-7.md",
-      "tokens": 577,
-      "size_bytes": 3503,
-      "hash": "6b023dde5ece"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-16.md",
-      "tokens": 730,
-      "size_bytes": 4415,
-      "hash": "6e985f92052d"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-02-18-pipeline-8.md",
-      "tokens": 466,
-      "size_bytes": 2892,
-      "hash": "c536630e4902"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-03-07-pipeline-10.md",
-      "tokens": 543,
-      "size_bytes": 3531,
-      "hash": "0e2f54e182d8"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-03-07-pipeline-11.md",
-      "tokens": 537,
-      "size_bytes": 3087,
-      "hash": "68c1ba760d0f"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-03-13.md",
-      "tokens": 1291,
-      "size_bytes": 10840,
-      "hash": "453f90369c47"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-03-13b.md",
-      "tokens": 457,
-      "size_bytes": 2841,
-      "hash": "4010f8935f36"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-03-16.md",
-      "tokens": 1892,
-      "size_bytes": 16012,
-      "hash": "c0a1c9456de2"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-03-17.md",
-      "tokens": 657,
-      "size_bytes": 5836,
-      "hash": "fec40ac0172e"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-03-18-run2.md",
-      "tokens": 436,
-      "size_bytes": 2723,
-      "hash": "c2a4299839d0"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-2026-03-18.md",
-      "tokens": 501,
-      "size_bytes": 2625,
-      "hash": "5a5e13f5b079"
-    },
-    {
-      "path": "docs/audits/security/bug-hunting-summary-v1.md",
-      "tokens": 2273,
-      "size_bytes": 16805,
-      "hash": "37854e8804fc"
-    },
-    {
-      "path": "scripts/check-phantom-tests.py",
-      "tokens": 619,
-      "size_bytes": 6844,
-      "hash": "7592087e3d7a"
-    },
-    {
-      "path": "scripts/export-openapi.py",
-      "tokens": 45,
-      "size_bytes": 368,
-      "hash": "a2a1ff636385"
-    },
-    {
-      "path": "scripts/generate-hr-reference.py",
-      "tokens": 365,
-      "size_bytes": 3409,
-      "hash": "7e63c0f7c498"
-    },
-    {
-      "path": "scripts/quality-health.sh",
-      "tokens": 579,
-      "size_bytes": 4126,
-      "hash": "4387ed1fb128"
-    },
-    {
-      "path": "scripts/seed-qa.py",
-      "tokens": 187,
-      "size_bytes": 2543,
-      "hash": "7294c475940b"
-    },
-    {
-      "path": "scripts/smoke-test.sh",
-      "tokens": 253,
-      "size_bytes": 1991,
-      "hash": "ee2708d69180"
-    },
-    {
-      "path": "scripts/start-debug.sh",
-      "tokens": 125,
-      "size_bytes": 1009,
-      "hash": "25cb23ca737e"
-    },
-    {
-      "path": "scripts/debug/debug-api.sh",
-      "tokens": 321,
-      "size_bytes": 2616,
-      "hash": "60b6d63ee0c5"
-    },
-    {
-      "path": "scripts/debug/debug-db.sh",
-      "tokens": 400,
-      "size_bytes": 3830,
-      "hash": "07ab343b30f1"
-    },
-    {
-      "path": "scripts/debug/debug-health.sh",
-      "tokens": 349,
-      "size_bytes": 3177,
-      "hash": "9abca45c9d02"
-    },
-    {
-      "path": "scripts/debug/debug-logs.sh",
-      "tokens": 443,
-      "size_bytes": 3956,
-      "hash": "d4663b057481"
-    },
-    {
-      "path": "scripts/debug/debug-trace.sh",
-      "tokens": 214,
-      "size_bytes": 1539,
-      "hash": "d0d3e46863df"
-    },
-    {
-      "path": "e2e/auth.setup.ts",
-      "tokens": 213,
-      "size_bytes": 1937,
-      "hash": "2fae86984dbe"
-    },
-    {
-      "path": "e2e/fixtures.ts",
-      "tokens": 124,
-      "size_bytes": 990,
-      "hash": "1f779c678686"
-    },
-    {
-      "path": "e2e/smoke.spec.ts",
-      "tokens": 20,
-      "size_bytes": 164,
-      "hash": "da147573c456"
-    },
-    {
-      "path": "e2e/.auth/admin.json",
-      "tokens": 45,
-      "size_bytes": 759,
-      "hash": "63a3e8899508"
-    },
-    {
-      "path": "e2e/.auth/free.json",
-      "tokens": 45,
-      "size_bytes": 758,
-      "hash": "3d1ff7c55f3f"
-    },
-    {
-      "path": "e2e/.auth/premium.json",
-      "tokens": 45,
-      "size_bytes": 761,
-      "hash": "463c5ed5632f"
-    },
-    {
-      "path": "e2e/core/auth.spec.ts",
-      "tokens": 216,
-      "size_bytes": 1779,
-      "hash": "a61cb44e1861"
-    },
-    {
-      "path": ".github/pull_request_template.md",
-      "tokens": 43,
-      "size_bytes": 246,
-      "hash": "47686a3fa37f"
-    },
-    {
       "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
-      "tokens": 143,
+      "tokens": 344,
       "size_bytes": 1377,
       "hash": "c204172942f7"
     },
     {
       "path": ".github/ISSUE_TEMPLATE/feature_request.yml",
-      "tokens": 104,
+      "tokens": 234,
       "size_bytes": 939,
       "hash": "88e65e14cc32"
     },
     {
       "path": ".github/ISSUE_TEMPLATE/refactor.yml",
-      "tokens": 112,
+      "tokens": 274,
       "size_bytes": 1096,
       "hash": "c4893e40e8f5"
     },
     {
       "path": ".github/ISSUE_TEMPLATE/security_finding.yml",
-      "tokens": 173,
+      "tokens": 410,
       "size_bytes": 1643,
       "hash": "a330c8e9a21a"
     },
     {
+      "path": ".github/pull_request_template.md",
+      "tokens": 61,
+      "size_bytes": 246,
+      "hash": "47686a3fa37f"
+    },
+    {
       "path": ".github/workflows/backend-ci.yml",
-      "tokens": 356,
+      "tokens": 1035,
       "size_bytes": 4143,
       "hash": "963f0360bd43"
     },
     {
       "path": ".github/workflows/frontend-ci.yml",
-      "tokens": 145,
+      "tokens": 381,
       "size_bytes": 1526,
       "hash": "47d42fb0c295"
     },
     {
       "path": ".github/workflows/main-guard.yml",
-      "tokens": 146,
-      "size_bytes": 1504,
-      "hash": "8f94f1bd1a89"
+      "tokens": 388,
+      "size_bytes": 1555,
+      "hash": "c799162c447f"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "tokens": 6149,
+      "size_bytes": 24598,
+      "hash": "aceb5beb906d"
+    },
+    {
+      "path": "CLAUDE.md",
+      "tokens": 2503,
+      "size_bytes": 10013,
+      "hash": "e8b837d530a3"
+    },
+    {
+      "path": "README.md",
+      "tokens": 406,
+      "size_bytes": 1626,
+      "hash": "538a4046e201"
+    },
+    {
+      "path": "alembic.ini",
+      "tokens": 1270,
+      "size_bytes": 5083,
+      "hash": "17b43bf235a0"
+    },
+    {
+      "path": "backend/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/api/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/api/v1/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/api/v1/admin.py",
+      "tokens": 2847,
+      "size_bytes": 11388,
+      "hash": "ffdcd7793b6b"
+    },
+    {
+      "path": "backend/api/v1/admin_schemas.py",
+      "tokens": 253,
+      "size_bytes": 1014,
+      "hash": "69c8594640a4"
+    },
+    {
+      "path": "backend/api/v1/auth.py",
+      "tokens": 1277,
+      "size_bytes": 5110,
+      "hash": "c6115db4f3eb"
+    },
+    {
+      "path": "backend/api/v1/auth_helpers.py",
+      "tokens": 303,
+      "size_bytes": 1215,
+      "hash": "13c634e8a992"
+    },
+    {
+      "path": "backend/api/v1/auth_repository.py",
+      "tokens": 759,
+      "size_bytes": 3039,
+      "hash": "b828781d9573"
+    },
+    {
+      "path": "backend/api/v1/auth_schemas.py",
+      "tokens": 187,
+      "size_bytes": 748,
+      "hash": "531f5ae3b554"
+    },
+    {
+      "path": "backend/api/v1/auth_service.py",
+      "tokens": 1524,
+      "size_bytes": 6096,
+      "hash": "54677c6d9ebb"
+    },
+    {
+      "path": "backend/api/v1/debug.py",
+      "tokens": 497,
+      "size_bytes": 1989,
+      "hash": "d321cb434fd3"
+    },
+    {
+      "path": "backend/api/v1/status.py",
+      "tokens": 666,
+      "size_bytes": 2667,
+      "hash": "8f6a57d777f8"
+    },
+    {
+      "path": "backend/core/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/core/api_key_repository.py",
+      "tokens": 350,
+      "size_bytes": 1400,
+      "hash": "3a9238178047"
+    },
+    {
+      "path": "backend/core/base_module.py",
+      "tokens": 303,
+      "size_bytes": 1215,
+      "hash": "7507a16d982d"
+    },
+    {
+      "path": "backend/core/config.py",
+      "tokens": 1334,
+      "size_bytes": 5337,
+      "hash": "1fc97312cbfc"
+    },
+    {
+      "path": "backend/core/cookies.py",
+      "tokens": 278,
+      "size_bytes": 1113,
+      "hash": "dc5490b0f5a2"
+    },
+    {
+      "path": "backend/core/correlation.py",
+      "tokens": 181,
+      "size_bytes": 725,
+      "hash": "e213f2010402"
+    },
+    {
+      "path": "backend/core/database.py",
+      "tokens": 270,
+      "size_bytes": 1081,
+      "hash": "ff034b9db69b"
+    },
+    {
+      "path": "backend/core/deps.py",
+      "tokens": 1502,
+      "size_bytes": 6009,
+      "hash": "4dfe6abc1126"
+    },
+    {
+      "path": "backend/core/exceptions.py",
+      "tokens": 1158,
+      "size_bytes": 4634,
+      "hash": "604ffb671d76"
+    },
+    {
+      "path": "backend/core/gdpr_service.py",
+      "tokens": 1749,
+      "size_bytes": 6997,
+      "hash": "50ea357dad45"
+    },
+    {
+      "path": "backend/core/health.py",
+      "tokens": 384,
+      "size_bytes": 1537,
+      "hash": "ecb08344a3a4"
+    },
+    {
+      "path": "backend/core/logging_config.py",
+      "tokens": 388,
+      "size_bytes": 1552,
+      "hash": "9e878b6fc841"
+    },
+    {
+      "path": "backend/core/middleware.py",
+      "tokens": 3701,
+      "size_bytes": 14805,
+      "hash": "ece490198d6d"
+    },
+    {
+      "path": "backend/core/models.py",
+      "tokens": 746,
+      "size_bytes": 2985,
+      "hash": "40c55b6e4a03"
+    },
+    {
+      "path": "backend/core/module_registry.py",
+      "tokens": 294,
+      "size_bytes": 1179,
+      "hash": "02cc2315d7f3"
+    },
+    {
+      "path": "backend/core/pipeline_models.py",
+      "tokens": 367,
+      "size_bytes": 1469,
+      "hash": "5fdbe9020743"
+    },
+    {
+      "path": "backend/core/quotas.py",
+      "tokens": 431,
+      "size_bytes": 1725,
+      "hash": "7f4dee5ba311"
+    },
+    {
+      "path": "backend/core/scheduler.py",
+      "tokens": 2424,
+      "size_bytes": 9696,
+      "hash": "75850861d198"
+    },
+    {
+      "path": "backend/core/schemas.py",
+      "tokens": 398,
+      "size_bytes": 1594,
+      "hash": "4e9467d9f388"
+    },
+    {
+      "path": "backend/core/security.py",
+      "tokens": 642,
+      "size_bytes": 2569,
+      "hash": "8693b6ef73a7"
+    },
+    {
+      "path": "backend/core/usage.py",
+      "tokens": 1203,
+      "size_bytes": 4812,
+      "hash": "5d02122a1dde"
+    },
+    {
+      "path": "backend/gunicorn.conf.py",
+      "tokens": 68,
+      "size_bytes": 273,
+      "hash": "da294829c1bc"
+    },
+    {
+      "path": "backend/main.py",
+      "tokens": 1949,
+      "size_bytes": 7799,
+      "hash": "9876d8dbcce4"
+    },
+    {
+      "path": "backend/migrations/env.py",
+      "tokens": 361,
+      "size_bytes": 1445,
+      "hash": "31166581a8dc"
+    },
+    {
+      "path": "backend/migrations/versions/000_initial_core_tables.py",
+      "tokens": 581,
+      "size_bytes": 2327,
+      "hash": "aeb2b488265f"
+    },
+    {
+      "path": "backend/migrations/versions/001_cosmic_queries_tables.py",
+      "tokens": 495,
+      "size_bytes": 1981,
+      "hash": "436cc237ef57"
+    },
+    {
+      "path": "backend/migrations/versions/002_discovery_engine_tables.py",
+      "tokens": 1283,
+      "size_bytes": 5132,
+      "hash": "c43b10833274"
+    },
+    {
+      "path": "backend/migrations/versions/003_launch_risk_tables.py",
+      "tokens": 534,
+      "size_bytes": 2137,
+      "hash": "b0654781cf65"
+    },
+    {
+      "path": "backend/migrations/versions/004_globe_3d_tables.py",
+      "tokens": 729,
+      "size_bytes": 2919,
+      "hash": "8a44b3346c63"
+    },
+    {
+      "path": "backend/migrations/versions/005_formula_tables.py",
+      "tokens": 910,
+      "size_bytes": 3640,
+      "hash": "de13f345471d"
+    },
+    {
+      "path": "backend/migrations/versions/006_pipeline_run_table.py",
+      "tokens": 325,
+      "size_bytes": 1303,
+      "hash": "ed640c161f2f"
+    },
+    {
+      "path": "backend/migrations/versions/007_rgpd_user_fields.py",
+      "tokens": 196,
+      "size_bytes": 785,
+      "hash": "6e8332667e64"
+    },
+    {
+      "path": "backend/migrations/versions/008_query_history_archival.py",
+      "tokens": 172,
+      "size_bytes": 690,
+      "hash": "41d0493b43f3"
+    },
+    {
+      "path": "backend/migrations/versions/009_user_formula_overrides.py",
+      "tokens": 377,
+      "size_bytes": 1511,
+      "hash": "e7ecc385c608"
+    },
+    {
+      "path": "backend/migrations/versions/010_fix_poi_rule_fk_cascade_and_preset_index.py",
+      "tokens": 445,
+      "size_bytes": 1780,
+      "hash": "dca02f5c6f84"
+    },
+    {
+      "path": "backend/migrations/versions/011_external_pois_ra_dec_index.py",
+      "tokens": 127,
+      "size_bytes": 508,
+      "hash": "57f185270c18"
+    },
+    {
+      "path": "backend/migrations/versions/012_risk_assessments_user_created_index.py",
+      "tokens": 166,
+      "size_bytes": 666,
+      "hash": "2a8d3f8a6192"
+    },
+    {
+      "path": "backend/migrations/versions/013_satellite_catalog.py",
+      "tokens": 513,
+      "size_bytes": 2053,
+      "hash": "a1a2ba156b3e"
+    },
+    {
+      "path": "backend/migrations/versions/014_external_pois_user_ra_dec_index.py",
+      "tokens": 132,
+      "size_bytes": 530,
+      "hash": "7406a8272560"
+    },
+    {
+      "path": "backend/modules/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/__init__.py",
+      "tokens": 176,
+      "size_bytes": 707,
+      "hash": "7bde0813a485"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/anomaly_service.py",
+      "tokens": 69,
+      "size_bytes": 276,
+      "hash": "01e3cb02e0b5"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/history_repository.py",
+      "tokens": 1486,
+      "size_bytes": 5946,
+      "hash": "e7579d4ff397"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/models.py",
+      "tokens": 623,
+      "size_bytes": 2494,
+      "hash": "3554a5267364"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/router.py",
+      "tokens": 3529,
+      "size_bytes": 14119,
+      "hash": "fc4d79581753"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/saved_query_repository.py",
+      "tokens": 480,
+      "size_bytes": 1922,
+      "hash": "7bb530af28e8"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/schemas.py",
+      "tokens": 1498,
+      "size_bytes": 5994,
+      "hash": "8c239b98a20d"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/sed_calculator.py",
+      "tokens": 939,
+      "size_bytes": 3759,
+      "hash": "5b997bb0e677"
+    },
+    {
+      "path": "backend/modules/cosmic_queries/service.py",
+      "tokens": 3857,
+      "size_bytes": 15429,
+      "hash": "4e8f90e5d07d"
+    },
+    {
+      "path": "backend/modules/discovery_engine/__init__.py",
+      "tokens": 178,
+      "size_bytes": 714,
+      "hash": "7748a9be2ffc"
+    },
+    {
+      "path": "backend/modules/discovery_engine/matcher_integration.py",
+      "tokens": 704,
+      "size_bytes": 2817,
+      "hash": "3df2cc810be0"
+    },
+    {
+      "path": "backend/modules/discovery_engine/models.py",
+      "tokens": 1764,
+      "size_bytes": 7059,
+      "hash": "6f28a6305799"
+    },
+    {
+      "path": "backend/modules/discovery_engine/poi_service.py",
+      "tokens": 3120,
+      "size_bytes": 12483,
+      "hash": "921349093b6a"
+    },
+    {
+      "path": "backend/modules/discovery_engine/router.py",
+      "tokens": 2994,
+      "size_bytes": 11976,
+      "hash": "eb2823390e49"
+    },
+    {
+      "path": "backend/modules/discovery_engine/rule_crud_service.py",
+      "tokens": 724,
+      "size_bytes": 2898,
+      "hash": "ab04d491e8da"
+    },
+    {
+      "path": "backend/modules/discovery_engine/rule_evaluator.py",
+      "tokens": 1757,
+      "size_bytes": 7031,
+      "hash": "0c52dc8f0569"
+    },
+    {
+      "path": "backend/modules/discovery_engine/rule_repository.py",
+      "tokens": 1227,
+      "size_bytes": 4911,
+      "hash": "b0f8740f6e1e"
+    },
+    {
+      "path": "backend/modules/discovery_engine/rule_types.py",
+      "tokens": 282,
+      "size_bytes": 1131,
+      "hash": "54425ce68c75"
+    },
+    {
+      "path": "backend/modules/discovery_engine/rules_service.py",
+      "tokens": 2804,
+      "size_bytes": 11218,
+      "hash": "bbef937f9b80"
+    },
+    {
+      "path": "backend/modules/discovery_engine/schemas.py",
+      "tokens": 1396,
+      "size_bytes": 5587,
+      "hash": "5ce1918092a8"
+    },
+    {
+      "path": "backend/modules/discovery_engine/service.py",
+      "tokens": 3129,
+      "size_bytes": 12519,
+      "hash": "379ed4f13fc1"
+    },
+    {
+      "path": "backend/modules/formulas/__init__.py",
+      "tokens": 38,
+      "size_bytes": 152,
+      "hash": "1500d03e9e52"
+    },
+    {
+      "path": "backend/modules/formulas/router.py",
+      "tokens": 1657,
+      "size_bytes": 6631,
+      "hash": "d7766d8ec884"
+    },
+    {
+      "path": "backend/modules/formulas/schemas.py",
+      "tokens": 813,
+      "size_bytes": 3253,
+      "hash": "7c5ebec0e893"
+    },
+    {
+      "path": "backend/modules/formulas/service.py",
+      "tokens": 1517,
+      "size_bytes": 6071,
+      "hash": "14a8a9ddac73"
+    },
+    {
+      "path": "backend/modules/globe_3d/__init__.py",
+      "tokens": 171,
+      "size_bytes": 687,
+      "hash": "0d1a784d8fc8"
+    },
+    {
+      "path": "backend/modules/globe_3d/models.py",
+      "tokens": 676,
+      "size_bytes": 2706,
+      "hash": "38b1ee55ef2d"
+    },
+    {
+      "path": "backend/modules/globe_3d/router.py",
+      "tokens": 2124,
+      "size_bytes": 8499,
+      "hash": "da12856aa33b"
+    },
+    {
+      "path": "backend/modules/globe_3d/schemas.py",
+      "tokens": 1374,
+      "size_bytes": 5499,
+      "hash": "b2779ce8c92c"
+    },
+    {
+      "path": "backend/modules/globe_3d/service.py",
+      "tokens": 5391,
+      "size_bytes": 21564,
+      "hash": "134c68da36b1"
+    },
+    {
+      "path": "backend/modules/launch_risk/__init__.py",
+      "tokens": 174,
+      "size_bytes": 696,
+      "hash": "3cf89e1ebbad"
+    },
+    {
+      "path": "backend/modules/launch_risk/config.py",
+      "tokens": 1453,
+      "size_bytes": 5812,
+      "hash": "691bcb7ea82a"
+    },
+    {
+      "path": "backend/modules/launch_risk/models.py",
+      "tokens": 447,
+      "size_bytes": 1788,
+      "hash": "bf132f18c026"
+    },
+    {
+      "path": "backend/modules/launch_risk/orbital_data.py",
+      "tokens": 2498,
+      "size_bytes": 9995,
+      "hash": "c3361ca9fe44"
+    },
+    {
+      "path": "backend/modules/launch_risk/risk_calculator.py",
+      "tokens": 5772,
+      "size_bytes": 23090,
+      "hash": "4af149bd67b5"
+    },
+    {
+      "path": "backend/modules/launch_risk/router.py",
+      "tokens": 2208,
+      "size_bytes": 8835,
+      "hash": "8cec3b7a6dbb"
+    },
+    {
+      "path": "backend/modules/launch_risk/schemas.py",
+      "tokens": 1415,
+      "size_bytes": 5660,
+      "hash": "84f20ffd8588"
+    },
+    {
+      "path": "backend/modules/launch_risk/service.py",
+      "tokens": 3670,
+      "size_bytes": 14681,
+      "hash": "159aadc9303d"
+    },
+    {
+      "path": "backend/shared/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/shared/anomaly_service.py",
+      "tokens": 4084,
+      "size_bytes": 16338,
+      "hash": "21b5461838af"
+    },
+    {
+      "path": "backend/shared/cache.py",
+      "tokens": 1158,
+      "size_bytes": 4635,
+      "hash": "4fbcababb530"
+    },
+    {
+      "path": "backend/shared/data_sources/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/shared/data_sources/celestrak.py",
+      "tokens": 2815,
+      "size_bytes": 11260,
+      "hash": "fccc0f6cffd5"
+    },
+    {
+      "path": "backend/shared/data_sources/health.py",
+      "tokens": 1805,
+      "size_bytes": 7220,
+      "hash": "9404b58c5d9b"
+    },
+    {
+      "path": "backend/shared/data_sources/models.py",
+      "tokens": 659,
+      "size_bytes": 2637,
+      "hash": "c61afa8bf191"
+    },
+    {
+      "path": "backend/shared/data_sources/satellite_fetcher.py",
+      "tokens": 2385,
+      "size_bytes": 9542,
+      "hash": "6d930cd06164"
+    },
+    {
+      "path": "backend/shared/data_sources/satellite_repository.py",
+      "tokens": 1115,
+      "size_bytes": 4460,
+      "hash": "71e0f97b916d"
+    },
+    {
+      "path": "backend/shared/data_sources/spacetrack.py",
+      "tokens": 4232,
+      "size_bytes": 16928,
+      "hash": "937e62203b71"
+    },
+    {
+      "path": "backend/shared/data_sources/sync_service.py",
+      "tokens": 1342,
+      "size_bytes": 5370,
+      "hash": "4672d2f00881"
+    },
+    {
+      "path": "backend/shared/data_sources/vizier.py",
+      "tokens": 2625,
+      "size_bytes": 10501,
+      "hash": "8f45364d08ec"
+    },
+    {
+      "path": "backend/shared/data_sources/vizier_catalogs.py",
+      "tokens": 2646,
+      "size_bytes": 10585,
+      "hash": "eadd21ea0341"
+    },
+    {
+      "path": "backend/shared/external_catalogs/__init__.py",
+      "tokens": 143,
+      "size_bytes": 574,
+      "hash": "fc3daab1ff55"
+    },
+    {
+      "path": "backend/shared/external_catalogs/base.py",
+      "tokens": 368,
+      "size_bytes": 1475,
+      "hash": "89459e18af9a"
+    },
+    {
+      "path": "backend/shared/external_catalogs/matcher.py",
+      "tokens": 728,
+      "size_bytes": 2913,
+      "hash": "f8106fe1e09b"
+    },
+    {
+      "path": "backend/shared/external_catalogs/simbad.py",
+      "tokens": 2073,
+      "size_bytes": 8293,
+      "hash": "72af1cc2af3c"
+    },
+    {
+      "path": "backend/shared/external_catalogs/vsx.py",
+      "tokens": 1709,
+      "size_bytes": 6837,
+      "hash": "7bc1bc51a260"
+    },
+    {
+      "path": "backend/shared/formula_engine.py",
+      "tokens": 1297,
+      "size_bytes": 5188,
+      "hash": "2506a1241ffe"
+    },
+    {
+      "path": "backend/shared/formula_models.py",
+      "tokens": 1115,
+      "size_bytes": 4463,
+      "hash": "3f8345876d1b"
+    },
+    {
+      "path": "backend/shared/formula_provider.py",
+      "tokens": 872,
+      "size_bytes": 3488,
+      "hash": "aaa350501750"
+    },
+    {
+      "path": "backend/shared/formula_repository.py",
+      "tokens": 2716,
+      "size_bytes": 10866,
+      "hash": "5ece284b2052"
+    },
+    {
+      "path": "backend/shared/formula_seed.py",
+      "tokens": 5950,
+      "size_bytes": 23800,
+      "hash": "7a053f50b368"
+    },
+    {
+      "path": "backend/shared/llm/__init__.py",
+      "tokens": 217,
+      "size_bytes": 870,
+      "hash": "4ae5e6c1d86b"
+    },
+    {
+      "path": "backend/shared/llm/agents.py",
+      "tokens": 1828,
+      "size_bytes": 7315,
+      "hash": "0ee41711b3d9"
+    },
+    {
+      "path": "backend/shared/llm/client.py",
+      "tokens": 2556,
+      "size_bytes": 10225,
+      "hash": "6db25035cd21"
+    },
+    {
+      "path": "backend/shared/llm/prompts.py",
+      "tokens": 1780,
+      "size_bytes": 7124,
+      "hash": "6811fdbc7b3e"
+    },
+    {
+      "path": "backend/shared/orbital/__init__.py",
+      "tokens": 238,
+      "size_bytes": 952,
+      "hash": "7b931e99c438"
+    },
+    {
+      "path": "backend/shared/orbital/calculations.py",
+      "tokens": 804,
+      "size_bytes": 3218,
+      "hash": "2516144e3f19"
+    },
+    {
+      "path": "backend/shared/orbital/czml.py",
+      "tokens": 816,
+      "size_bytes": 3264,
+      "hash": "6dcd3db5d22b"
+    },
+    {
+      "path": "backend/shared/orbital/czml_precomputer.py",
+      "tokens": 1300,
+      "size_bytes": 5203,
+      "hash": "15021697ca5f"
+    },
+    {
+      "path": "backend/shared/orbital/propagator.py",
+      "tokens": 3498,
+      "size_bytes": 13992,
+      "hash": "d6e6e9c49d12"
+    },
+    {
+      "path": "backend/tests/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/conftest.py",
+      "tokens": 1656,
+      "size_bytes": 6624,
+      "hash": "93ce3644a61b"
+    },
+    {
+      "path": "backend/tests/e2e/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/e2e/conftest.py",
+      "tokens": 2203,
+      "size_bytes": 8814,
+      "hash": "065d7d1a3f7e"
+    },
+    {
+      "path": "backend/tests/e2e/test_auth.py",
+      "tokens": 2288,
+      "size_bytes": 9153,
+      "hash": "57bcb92b882d"
+    },
+    {
+      "path": "backend/tests/e2e/test_cosmic_queries.py",
+      "tokens": 3190,
+      "size_bytes": 12762,
+      "hash": "90d9002ef53c"
+    },
+    {
+      "path": "backend/tests/e2e/test_discovery_engine.py",
+      "tokens": 2277,
+      "size_bytes": 9111,
+      "hash": "88232aa87539"
+    },
+    {
+      "path": "backend/tests/e2e/test_globe_3d.py",
+      "tokens": 2544,
+      "size_bytes": 10179,
+      "hash": "f12861a14ef0"
+    },
+    {
+      "path": "backend/tests/e2e/test_launch_risk.py",
+      "tokens": 2943,
+      "size_bytes": 11774,
+      "hash": "065107e9d9a8"
+    },
+    {
+      "path": "backend/tests/factories/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/factories/astronomical.py",
+      "tokens": 728,
+      "size_bytes": 2915,
+      "hash": "9474965f73c2"
+    },
+    {
+      "path": "backend/tests/integration/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/api/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/api/test_admin.py",
+      "tokens": 2057,
+      "size_bytes": 8231,
+      "hash": "096ce05f624a"
+    },
+    {
+      "path": "backend/tests/unit/api/test_admin_pipeline.py",
+      "tokens": 3304,
+      "size_bytes": 13219,
+      "hash": "b0504b7515f9"
+    },
+    {
+      "path": "backend/tests/unit/api/test_auth.py",
+      "tokens": 3848,
+      "size_bytes": 15392,
+      "hash": "2fa24ef504ec"
+    },
+    {
+      "path": "backend/tests/unit/api/test_auth_helpers.py",
+      "tokens": 791,
+      "size_bytes": 3167,
+      "hash": "fd82e6a3ad8f"
+    },
+    {
+      "path": "backend/tests/unit/api/test_debug.py",
+      "tokens": 713,
+      "size_bytes": 2855,
+      "hash": "1e253c9436c0"
+    },
+    {
+      "path": "backend/tests/unit/api/test_formulas.py",
+      "tokens": 5373,
+      "size_bytes": 21493,
+      "hash": "cf5f3aceb03b"
+    },
+    {
+      "path": "backend/tests/unit/api/test_status.py",
+      "tokens": 1574,
+      "size_bytes": 6297,
+      "hash": "867c003b8aa4"
+    },
+    {
+      "path": "backend/tests/unit/core/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/core/test_api_key_repository.py",
+      "tokens": 896,
+      "size_bytes": 3587,
+      "hash": "a7026cbe7029"
+    },
+    {
+      "path": "backend/tests/unit/core/test_base_module.py",
+      "tokens": 940,
+      "size_bytes": 3760,
+      "hash": "306a0c19ab2e"
+    },
+    {
+      "path": "backend/tests/unit/core/test_config.py",
+      "tokens": 2208,
+      "size_bytes": 8832,
+      "hash": "cf4ccf1f8bd4"
+    },
+    {
+      "path": "backend/tests/unit/core/test_cookies.py",
+      "tokens": 614,
+      "size_bytes": 2456,
+      "hash": "9b0d7cc8152a"
+    },
+    {
+      "path": "backend/tests/unit/core/test_correlation.py",
+      "tokens": 643,
+      "size_bytes": 2574,
+      "hash": "7db2ea073cf8"
+    },
+    {
+      "path": "backend/tests/unit/core/test_database.py",
+      "tokens": 1071,
+      "size_bytes": 4287,
+      "hash": "00933fe473e4"
+    },
+    {
+      "path": "backend/tests/unit/core/test_deps.py",
+      "tokens": 1160,
+      "size_bytes": 4641,
+      "hash": "5c226ca36223"
+    },
+    {
+      "path": "backend/tests/unit/core/test_exceptions.py",
+      "tokens": 1532,
+      "size_bytes": 6129,
+      "hash": "5c2ae4e7fc8b"
+    },
+    {
+      "path": "backend/tests/unit/core/test_gdpr_admin.py",
+      "tokens": 1414,
+      "size_bytes": 5659,
+      "hash": "c293f8e17a45"
+    },
+    {
+      "path": "backend/tests/unit/core/test_gdpr_service.py",
+      "tokens": 3161,
+      "size_bytes": 12644,
+      "hash": "e24408822a3b"
+    },
+    {
+      "path": "backend/tests/unit/core/test_health.py",
+      "tokens": 1033,
+      "size_bytes": 4132,
+      "hash": "3c6c1d2a98ba"
+    },
+    {
+      "path": "backend/tests/unit/core/test_lifespan.py",
+      "tokens": 1173,
+      "size_bytes": 4692,
+      "hash": "63c7144db44b"
+    },
+    {
+      "path": "backend/tests/unit/core/test_logging_config.py",
+      "tokens": 933,
+      "size_bytes": 3733,
+      "hash": "4796a7d3ab4e"
+    },
+    {
+      "path": "backend/tests/unit/core/test_middleware.py",
+      "tokens": 7752,
+      "size_bytes": 31010,
+      "hash": "ea708a88ca6c"
+    },
+    {
+      "path": "backend/tests/unit/core/test_migrations.py",
+      "tokens": 337,
+      "size_bytes": 1350,
+      "hash": "ea97b3f7b596"
+    },
+    {
+      "path": "backend/tests/unit/core/test_models.py",
+      "tokens": 787,
+      "size_bytes": 3150,
+      "hash": "733d164a1bcf"
+    },
+    {
+      "path": "backend/tests/unit/core/test_module_registry.py",
+      "tokens": 630,
+      "size_bytes": 2523,
+      "hash": "9def5080b770"
+    },
+    {
+      "path": "backend/tests/unit/core/test_pipeline_models.py",
+      "tokens": 924,
+      "size_bytes": 3698,
+      "hash": "776a6dfb40d9"
+    },
+    {
+      "path": "backend/tests/unit/core/test_quotas.py",
+      "tokens": 1025,
+      "size_bytes": 4101,
+      "hash": "f6e582787408"
+    },
+    {
+      "path": "backend/tests/unit/core/test_rate_limiting.py",
+      "tokens": 496,
+      "size_bytes": 1987,
+      "hash": "fb64357237f9"
+    },
+    {
+      "path": "backend/tests/unit/core/test_rgpd_fields.py",
+      "tokens": 1572,
+      "size_bytes": 6288,
+      "hash": "a613db3b210e"
+    },
+    {
+      "path": "backend/tests/unit/core/test_scheduler.py",
+      "tokens": 2000,
+      "size_bytes": 8000,
+      "hash": "35747fed4fc5"
+    },
+    {
+      "path": "backend/tests/unit/core/test_schemas.py",
+      "tokens": 698,
+      "size_bytes": 2792,
+      "hash": "06361e8c1206"
+    },
+    {
+      "path": "backend/tests/unit/core/test_security.py",
+      "tokens": 1163,
+      "size_bytes": 4652,
+      "hash": "226174a71e9d"
+    },
+    {
+      "path": "backend/tests/unit/core/test_tier_integration.py",
+      "tokens": 1089,
+      "size_bytes": 4357,
+      "hash": "e043e99e03dc"
+    },
+    {
+      "path": "backend/tests/unit/core/test_usage.py",
+      "tokens": 2145,
+      "size_bytes": 8581,
+      "hash": "7eb4df20719e"
+    },
+    {
+      "path": "backend/tests/unit/core/test_user_settings.py",
+      "tokens": 824,
+      "size_bytes": 3296,
+      "hash": "af129a1e5227"
+    },
+    {
+      "path": "backend/tests/unit/factories/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/factories/test_astronomical.py",
+      "tokens": 496,
+      "size_bytes": 1985,
+      "hash": "cc0683e2b4ae"
+    },
+    {
+      "path": "backend/tests/unit/modules/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/conftest.py",
+      "tokens": 370,
+      "size_bytes": 1483,
+      "hash": "47e791de4254"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_anomaly_service.py",
+      "tokens": 2614,
+      "size_bytes": 10457,
+      "hash": "8e8bfe398a05"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_formulas.py",
+      "tokens": 864,
+      "size_bytes": 3459,
+      "hash": "80bb79a3572a"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_history_repository.py",
+      "tokens": 2390,
+      "size_bytes": 9562,
+      "hash": "c3a318de9a6b"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_models.py",
+      "tokens": 2397,
+      "size_bytes": 9588,
+      "hash": "946c81e66ba7"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_router.py",
+      "tokens": 3671,
+      "size_bytes": 14685,
+      "hash": "ba7eb3b97297"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_saved_query_repository.py",
+      "tokens": 886,
+      "size_bytes": 3545,
+      "hash": "8d2f60d7a1ac"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_schema.py",
+      "tokens": 1256,
+      "size_bytes": 5027,
+      "hash": "d2d661b7d0b3"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_schemas.py",
+      "tokens": 1903,
+      "size_bytes": 7615,
+      "hash": "e655b430187b"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_sed_calculator.py",
+      "tokens": 1479,
+      "size_bytes": 5919,
+      "hash": "39f985ef3b47"
+    },
+    {
+      "path": "backend/tests/unit/modules/cosmic_queries/test_service.py",
+      "tokens": 7636,
+      "size_bytes": 30547,
+      "hash": "acd214100ff3"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/conftest.py",
+      "tokens": 811,
+      "size_bytes": 3247,
+      "hash": "73965169e087"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_discovery_service.py",
+      "tokens": 3176,
+      "size_bytes": 12704,
+      "hash": "5ea3c99e73a9"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_formulas.py",
+      "tokens": 437,
+      "size_bytes": 1748,
+      "hash": "487cc1e12a06"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_matcher_integration.py",
+      "tokens": 1347,
+      "size_bytes": 5388,
+      "hash": "4fb855c745d9"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_models.py",
+      "tokens": 4886,
+      "size_bytes": 19547,
+      "hash": "15131e436e21"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_poi_service.py",
+      "tokens": 3554,
+      "size_bytes": 14219,
+      "hash": "5b7de7c938c1"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_router.py",
+      "tokens": 6365,
+      "size_bytes": 25461,
+      "hash": "55c4b5fb8a81"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_rule_crud_service.py",
+      "tokens": 2155,
+      "size_bytes": 8621,
+      "hash": "cfadc3d2fb5e"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_rule_repository.py",
+      "tokens": 1324,
+      "size_bytes": 5298,
+      "hash": "45ba102dbc0f"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_rule_types.py",
+      "tokens": 511,
+      "size_bytes": 2044,
+      "hash": "25c6209381d3"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_rules_service.py",
+      "tokens": 4588,
+      "size_bytes": 18354,
+      "hash": "4d6f7b26cc25"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_schema.py",
+      "tokens": 2017,
+      "size_bytes": 8069,
+      "hash": "8b36c572dc42"
+    },
+    {
+      "path": "backend/tests/unit/modules/discovery_engine/test_schemas.py",
+      "tokens": 2082,
+      "size_bytes": 8330,
+      "hash": "3d3a066847f2"
+    },
+    {
+      "path": "backend/tests/unit/modules/globe_3d/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/modules/globe_3d/conftest.py",
+      "tokens": 1691,
+      "size_bytes": 6764,
+      "hash": "763f906802a4"
+    },
+    {
+      "path": "backend/tests/unit/modules/globe_3d/test_models.py",
+      "tokens": 1783,
+      "size_bytes": 7134,
+      "hash": "7b0bc807b254"
+    },
+    {
+      "path": "backend/tests/unit/modules/globe_3d/test_router.py",
+      "tokens": 3168,
+      "size_bytes": 12675,
+      "hash": "561c68877f74"
+    },
+    {
+      "path": "backend/tests/unit/modules/globe_3d/test_schema.py",
+      "tokens": 954,
+      "size_bytes": 3819,
+      "hash": "7c20acbc2744"
+    },
+    {
+      "path": "backend/tests/unit/modules/globe_3d/test_schemas.py",
+      "tokens": 1781,
+      "size_bytes": 7127,
+      "hash": "6c590d3e6925"
+    },
+    {
+      "path": "backend/tests/unit/modules/globe_3d/test_service.py",
+      "tokens": 9831,
+      "size_bytes": 39325,
+      "hash": "8f9d7b5e8650"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/conftest.py",
+      "tokens": 993,
+      "size_bytes": 3972,
+      "hash": "10da1bdf02c5"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/test_config.py",
+      "tokens": 641,
+      "size_bytes": 2565,
+      "hash": "b392a5748118"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/test_formulas.py",
+      "tokens": 772,
+      "size_bytes": 3089,
+      "hash": "a0390f1fe42f"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/test_models.py",
+      "tokens": 1396,
+      "size_bytes": 5586,
+      "hash": "2ee751450ff1"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/test_orbital_data.py",
+      "tokens": 1709,
+      "size_bytes": 6837,
+      "hash": "cbb1c7aabfc5"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/test_router.py",
+      "tokens": 5412,
+      "size_bytes": 21651,
+      "hash": "e473b4bae87e"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/test_schema.py",
+      "tokens": 1531,
+      "size_bytes": 6126,
+      "hash": "34201ab1c04d"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/test_schemas.py",
+      "tokens": 3064,
+      "size_bytes": 12256,
+      "hash": "c8345b0a7cb1"
+    },
+    {
+      "path": "backend/tests/unit/modules/launch_risk/test_service.py",
+      "tokens": 13169,
+      "size_bytes": 52679,
+      "hash": "3a28db4cc430"
+    },
+    {
+      "path": "backend/tests/unit/shared/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/shared/data_sources/__init__.py",
+      "tokens": 1,
+      "size_bytes": 0,
+      "hash": "e3b0c44298fc"
+    },
+    {
+      "path": "backend/tests/unit/shared/data_sources/test_satellite_repository.py",
+      "tokens": 2684,
+      "size_bytes": 10739,
+      "hash": "6651a5ffe698"
+    },
+    {
+      "path": "backend/tests/unit/shared/data_sources/test_sync_service.py",
+      "tokens": 3585,
+      "size_bytes": 14341,
+      "hash": "bb88b02a511c"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_cache.py",
+      "tokens": 2110,
+      "size_bytes": 8441,
+      "hash": "9457619e1853"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_celestrak.py",
+      "tokens": 4800,
+      "size_bytes": 19200,
+      "hash": "a43b7bede841"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_czml.py",
+      "tokens": 1607,
+      "size_bytes": 6430,
+      "hash": "a572c6238e03"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_czml_precomputer.py",
+      "tokens": 3569,
+      "size_bytes": 14279,
+      "hash": "72aee040fbf6"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_external_catalog_base.py",
+      "tokens": 972,
+      "size_bytes": 3891,
+      "hash": "3a868465199a"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_formula_engine.py",
+      "tokens": 2578,
+      "size_bytes": 10313,
+      "hash": "1f04e772d1d1"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_formula_models.py",
+      "tokens": 3172,
+      "size_bytes": 12690,
+      "hash": "bb36c4d1ebf7"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_formula_provider.py",
+      "tokens": 3760,
+      "size_bytes": 15042,
+      "hash": "dcca6d3ae114"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_formula_repository.py",
+      "tokens": 4050,
+      "size_bytes": 16202,
+      "hash": "7f0318349183"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_formula_seed.py",
+      "tokens": 2933,
+      "size_bytes": 11734,
+      "hash": "a441dfce6e28"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_health.py",
+      "tokens": 3232,
+      "size_bytes": 12928,
+      "hash": "9f5a7d806e87"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_llm_agents.py",
+      "tokens": 1641,
+      "size_bytes": 6566,
+      "hash": "ace0ea35cd28"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_llm_client.py",
+      "tokens": 4226,
+      "size_bytes": 16906,
+      "hash": "c0beff482651"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_llm_prompts.py",
+      "tokens": 470,
+      "size_bytes": 1882,
+      "hash": "fe644b6be468"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_matcher.py",
+      "tokens": 1221,
+      "size_bytes": 4884,
+      "hash": "2172e4238d43"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_orbital_calculations.py",
+      "tokens": 1726,
+      "size_bytes": 6904,
+      "hash": "9f6c641ea472"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_propagator.py",
+      "tokens": 3732,
+      "size_bytes": 14931,
+      "hash": "e74e37dd46d8"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_satellite_fetcher.py",
+      "tokens": 3328,
+      "size_bytes": 13315,
+      "hash": "5a39e82313ef"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_simbad.py",
+      "tokens": 2248,
+      "size_bytes": 8994,
+      "hash": "e3bf7bcf4105"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_spacetrack.py",
+      "tokens": 6099,
+      "size_bytes": 24396,
+      "hash": "347b9834718a"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_vizier.py",
+      "tokens": 7393,
+      "size_bytes": 29572,
+      "hash": "0dbe974b2b2d"
+    },
+    {
+      "path": "backend/tests/unit/shared/test_vsx.py",
+      "tokens": 1373,
+      "size_bytes": 5494,
+      "hash": "f46c0d5dc5ad"
+    },
+    {
+      "path": "dev.py",
+      "tokens": 2188,
+      "size_bytes": 8755,
+      "hash": "40aadb1c9922"
+    },
+    {
+      "path": "docker-compose.prod.yml",
+      "tokens": 441,
+      "size_bytes": 1766,
+      "hash": "7adbf2d55816"
+    },
+    {
+      "path": "docker-compose.yml",
+      "tokens": 231,
+      "size_bytes": 927,
+      "hash": "3cdfca60feb2"
+    },
+    {
+      "path": "docs/.mercator.json",
+      "tokens": 23198,
+      "size_bytes": 92794,
+      "hash": "95299b13b887"
+    },
+    {
+      "path": "docs/CODEBASE_MAP.md",
+      "tokens": 10958,
+      "size_bytes": 43834,
+      "hash": "d0934cf9bfda"
+    },
+    {
+      "path": "docs/audit/backend-complexity.json",
+      "tokens": 642,
+      "size_bytes": 2571,
+      "hash": "705bab084ee0"
+    },
+    {
+      "path": "docs/audit/backend-dead-code.txt",
+      "tokens": 574,
+      "size_bytes": 2299,
+      "hash": "f77ebb81b52e"
+    },
+    {
+      "path": "docs/audit/backend-maintainability.json",
+      "tokens": 3948,
+      "size_bytes": 15792,
+      "hash": "75a52fd7e7aa"
+    },
+    {
+      "path": "docs/audit/backend-raw-metrics.json",
+      "tokens": 6973,
+      "size_bytes": 27893,
+      "hash": "a00cf8c7aba5"
+    },
+    {
+      "path": "docs/audit/frontend-dead-code.txt",
+      "tokens": 230,
+      "size_bytes": 923,
+      "hash": "35efa47257a2"
+    },
+    {
+      "path": "docs/audit/frontend-deps.json",
+      "tokens": 32456,
+      "size_bytes": 129826,
+      "hash": "c5b3f320fc17"
+    },
+    {
+      "path": "docs/audit/hotspots-by-changes.txt",
+      "tokens": 209,
+      "size_bytes": 838,
+      "hash": "2be39654c536"
+    },
+    {
+      "path": "docs/audit/tools-integration-reference.md",
+      "tokens": 2399,
+      "size_bytes": 9597,
+      "hash": "fee1ce3429f0"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-15-deep.md",
+      "tokens": 1494,
+      "size_bytes": 5979,
+      "hash": "7396d4b4302c"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-15-pipeline.md",
+      "tokens": 560,
+      "size_bytes": 2241,
+      "hash": "a46cc1a85017"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-15-sequential-layers.md",
+      "tokens": 8868,
+      "size_bytes": 35475,
+      "hash": "90638bf4cd28"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-15.md",
+      "tokens": 2759,
+      "size_bytes": 11038,
+      "hash": "4c113233c662"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-16-pipeline-4.md",
+      "tokens": 1116,
+      "size_bytes": 4466,
+      "hash": "fe1cbb55e56a"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-16-pipeline-5.md",
+      "tokens": 760,
+      "size_bytes": 3042,
+      "hash": "947c97c17a77"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-16-pipeline-6.md",
+      "tokens": 802,
+      "size_bytes": 3208,
+      "hash": "f42444cbc38f"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-16-pipeline-7.md",
+      "tokens": 875,
+      "size_bytes": 3503,
+      "hash": "6b023dde5ece"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-16.md",
+      "tokens": 1103,
+      "size_bytes": 4415,
+      "hash": "6e985f92052d"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-02-18-pipeline-8.md",
+      "tokens": 723,
+      "size_bytes": 2892,
+      "hash": "c536630e4902"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-03-07-pipeline-10.md",
+      "tokens": 882,
+      "size_bytes": 3531,
+      "hash": "0e2f54e182d8"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-03-07-pipeline-11.md",
+      "tokens": 771,
+      "size_bytes": 3087,
+      "hash": "68c1ba760d0f"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-03-13.md",
+      "tokens": 2710,
+      "size_bytes": 10840,
+      "hash": "453f90369c47"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-03-13b.md",
+      "tokens": 710,
+      "size_bytes": 2841,
+      "hash": "4010f8935f36"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-03-16.md",
+      "tokens": 3998,
+      "size_bytes": 16012,
+      "hash": "c0a1c9456de2"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-03-17.md",
+      "tokens": 1457,
+      "size_bytes": 5836,
+      "hash": "fec40ac0172e"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-03-18-run2.md",
+      "tokens": 680,
+      "size_bytes": 2723,
+      "hash": "c2a4299839d0"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-2026-03-18.md",
+      "tokens": 656,
+      "size_bytes": 2625,
+      "hash": "5a5e13f5b079"
+    },
+    {
+      "path": "docs/audits/security/bug-hunting-summary-v1.md",
+      "tokens": 4201,
+      "size_bytes": 16805,
+      "hash": "37854e8804fc"
+    },
+    {
+      "path": "docs/bug-inventory-2026-03-07.md",
+      "tokens": 2193,
+      "size_bytes": 8773,
+      "hash": "a7aaa4179001"
+    },
+    {
+      "path": "docs/coverage-matrix.md",
+      "tokens": 1911,
+      "size_bytes": 7644,
+      "hash": "3a760f3a21da"
+    },
+    {
+      "path": "docs/findings-backlog.md",
+      "tokens": 11247,
+      "size_bytes": 44989,
+      "hash": "257e9510224e"
+    },
+    {
+      "path": "docs/plans/2026-02-15-bug-hunting-sequential-layers-design.md",
+      "tokens": 967,
+      "size_bytes": 3869,
+      "hash": "c76c2ebe9507"
+    },
+    {
+      "path": "docs/plans/2026-02-15-bug-hunting-sequential-layers.md",
+      "tokens": 2972,
+      "size_bytes": 11891,
+      "hash": "22151f9b1312"
+    },
+    {
+      "path": "docs/plans/2026-03-07-bug-inventory-design.md",
+      "tokens": 364,
+      "size_bytes": 1458,
+      "hash": "348018b9ada0"
+    },
+    {
+      "path": "e2e/.auth/admin-token.txt",
+      "tokens": 63,
+      "size_bytes": 253,
+      "hash": "a54d1870784e"
+    },
+    {
+      "path": "e2e/.auth/admin.json",
+      "tokens": 189,
+      "size_bytes": 759,
+      "hash": "63a3e8899508"
+    },
+    {
+      "path": "e2e/.auth/free-token.txt",
+      "tokens": 62,
+      "size_bytes": 251,
+      "hash": "debc7bb4b0d5"
+    },
+    {
+      "path": "e2e/.auth/free.json",
+      "tokens": 189,
+      "size_bytes": 758,
+      "hash": "3d1ff7c55f3f"
+    },
+    {
+      "path": "e2e/.auth/premium-token.txt",
+      "tokens": 64,
+      "size_bytes": 259,
+      "hash": "c6f7c8d430a8"
+    },
+    {
+      "path": "e2e/.auth/premium.json",
+      "tokens": 190,
+      "size_bytes": 761,
+      "hash": "463c5ed5632f"
+    },
+    {
+      "path": "e2e/auth.setup.ts",
+      "tokens": 484,
+      "size_bytes": 1937,
+      "hash": "2fae86984dbe"
+    },
+    {
+      "path": "e2e/core/auth.spec.ts",
+      "tokens": 444,
+      "size_bytes": 1779,
+      "hash": "a61cb44e1861"
+    },
+    {
+      "path": "e2e/fixtures.ts",
+      "tokens": 247,
+      "size_bytes": 990,
+      "hash": "1f779c678686"
+    },
+    {
+      "path": "e2e/smoke.spec.ts",
+      "tokens": 41,
+      "size_bytes": 164,
+      "hash": "da147573c456"
+    },
+    {
+      "path": "frontend/eslint.config.js",
+      "tokens": 266,
+      "size_bytes": 1067,
+      "hash": "223a37f6ed1f"
+    },
+    {
+      "path": "frontend/index.html",
+      "tokens": 145,
+      "size_bytes": 580,
+      "hash": "ad50dad695fe"
+    },
+    {
+      "path": "frontend/openapi.json",
+      "tokens": 82339,
+      "size_bytes": 329359,
+      "hash": "f97d13d4b7b9"
+    },
+    {
+      "path": "frontend/package.json",
+      "tokens": 562,
+      "size_bytes": 2249,
+      "hash": "2cd0821b0957"
+    },
+    {
+      "path": "frontend/public/locales/en/admin.json",
+      "tokens": 668,
+      "size_bytes": 2674,
+      "hash": "212ec98f1aa0"
+    },
+    {
+      "path": "frontend/public/locales/en/auth.json",
+      "tokens": 475,
+      "size_bytes": 1902,
+      "hash": "8d1b03ae5f90"
+    },
+    {
+      "path": "frontend/public/locales/en/common.json",
+      "tokens": 495,
+      "size_bytes": 1983,
+      "hash": "22023d15e5f4"
+    },
+    {
+      "path": "frontend/public/locales/en/legal.json",
+      "tokens": 1206,
+      "size_bytes": 4825,
+      "hash": "d18c0b41aa51"
+    },
+    {
+      "path": "frontend/public/locales/en/modules.json",
+      "tokens": 4843,
+      "size_bytes": 19372,
+      "hash": "61538e5c6324"
+    },
+    {
+      "path": "frontend/public/locales/en/settings.json",
+      "tokens": 324,
+      "size_bytes": 1296,
+      "hash": "1dd971aee8e2"
+    },
+    {
+      "path": "frontend/public/locales/fr/admin.json",
+      "tokens": 746,
+      "size_bytes": 2986,
+      "hash": "9199bf424370"
+    },
+    {
+      "path": "frontend/public/locales/fr/auth.json",
+      "tokens": 516,
+      "size_bytes": 2066,
+      "hash": "b135be53dd5d"
+    },
+    {
+      "path": "frontend/public/locales/fr/common.json",
+      "tokens": 543,
+      "size_bytes": 2174,
+      "hash": "13e8ddd5dd44"
+    },
+    {
+      "path": "frontend/public/locales/fr/legal.json",
+      "tokens": 1348,
+      "size_bytes": 5393,
+      "hash": "79ec4811a53b"
+    },
+    {
+      "path": "frontend/public/locales/fr/modules.json",
+      "tokens": 5209,
+      "size_bytes": 20837,
+      "hash": "6f6ea6795ba5"
+    },
+    {
+      "path": "frontend/public/locales/fr/settings.json",
+      "tokens": 363,
+      "size_bytes": 1455,
+      "hash": "f330f7681997"
+    },
+    {
+      "path": "frontend/src/App.test.tsx",
+      "tokens": 974,
+      "size_bytes": 3899,
+      "hash": "4d8594b43261"
+    },
+    {
+      "path": "frontend/src/App.tsx",
+      "tokens": 1278,
+      "size_bytes": 5112,
+      "hash": "aab8b5f409dc"
+    },
+    {
+      "path": "frontend/src/api/client.test.ts",
+      "tokens": 1446,
+      "size_bytes": 5787,
+      "hash": "4a4b3d844096"
+    },
+    {
+      "path": "frontend/src/api/client.ts",
+      "tokens": 625,
+      "size_bytes": 2502,
+      "hash": "6ddcdaa51420"
+    },
+    {
+      "path": "frontend/src/api/types.generated.ts",
+      "tokens": 49696,
+      "size_bytes": 198786,
+      "hash": "eeeabb28b832"
+    },
+    {
+      "path": "frontend/src/api/types.ts",
+      "tokens": 1903,
+      "size_bytes": 7612,
+      "hash": "7164f3042e6f"
+    },
+    {
+      "path": "frontend/src/app.css",
+      "tokens": 489,
+      "size_bytes": 1958,
+      "hash": "6659c69aa5d7"
+    },
+    {
+      "path": "frontend/src/core/admin/AdminPage.test.tsx",
+      "tokens": 647,
+      "size_bytes": 2591,
+      "hash": "e455af207033"
+    },
+    {
+      "path": "frontend/src/core/admin/AdminPage.tsx",
+      "tokens": 293,
+      "size_bytes": 1172,
+      "hash": "737d7c98980e"
+    },
+    {
+      "path": "frontend/src/core/admin/api.test.ts",
+      "tokens": 1977,
+      "size_bytes": 7911,
+      "hash": "d3713b825477"
+    },
+    {
+      "path": "frontend/src/core/admin/api.ts",
+      "tokens": 603,
+      "size_bytes": 2414,
+      "hash": "d6a5186e4cb9"
+    },
+    {
+      "path": "frontend/src/core/admin/hooks.ts",
+      "tokens": 647,
+      "size_bytes": 2589,
+      "hash": "f9dde27c2014"
+    },
+    {
+      "path": "frontend/src/core/admin/keys.ts",
+      "tokens": 173,
+      "size_bytes": 692,
+      "hash": "d89a91517000"
+    },
+    {
+      "path": "frontend/src/core/admin/tabs/FormulasTab.test.tsx",
+      "tokens": 860,
+      "size_bytes": 3442,
+      "hash": "f351c08810aa"
+    },
+    {
+      "path": "frontend/src/core/admin/tabs/FormulasTab.tsx",
+      "tokens": 610,
+      "size_bytes": 2443,
+      "hash": "dc9329e2c239"
+    },
+    {
+      "path": "frontend/src/core/admin/tabs/PipelineTab.test.tsx",
+      "tokens": 979,
+      "size_bytes": 3916,
+      "hash": "7197e4d0c6cb"
+    },
+    {
+      "path": "frontend/src/core/admin/tabs/PipelineTab.tsx",
+      "tokens": 1581,
+      "size_bytes": 6325,
+      "hash": "b0316062550d"
+    },
+    {
+      "path": "frontend/src/core/admin/tabs/UsageTab.test.tsx",
+      "tokens": 603,
+      "size_bytes": 2412,
+      "hash": "879bdea9dbd6"
+    },
+    {
+      "path": "frontend/src/core/admin/tabs/UsageTab.tsx",
+      "tokens": 443,
+      "size_bytes": 1775,
+      "hash": "7b9e7f1c532b"
+    },
+    {
+      "path": "frontend/src/core/admin/tabs/UsersTab.test.tsx",
+      "tokens": 717,
+      "size_bytes": 2871,
+      "hash": "630066cce087"
+    },
+    {
+      "path": "frontend/src/core/admin/tabs/UsersTab.tsx",
+      "tokens": 1771,
+      "size_bytes": 7084,
+      "hash": "a94491f75799"
+    },
+    {
+      "path": "frontend/src/core/auth/AdminRoute.test.tsx",
+      "tokens": 422,
+      "size_bytes": 1688,
+      "hash": "7ba9594dd202"
+    },
+    {
+      "path": "frontend/src/core/auth/AdminRoute.tsx",
+      "tokens": 93,
+      "size_bytes": 373,
+      "hash": "8d41294a9829"
+    },
+    {
+      "path": "frontend/src/core/auth/LockedModulePage.test.tsx",
+      "tokens": 308,
+      "size_bytes": 1232,
+      "hash": "9f02c9a06289"
+    },
+    {
+      "path": "frontend/src/core/auth/LockedModulePage.tsx",
+      "tokens": 199,
+      "size_bytes": 799,
+      "hash": "469a7d5b128d"
+    },
+    {
+      "path": "frontend/src/core/auth/Login.test.tsx",
+      "tokens": 1135,
+      "size_bytes": 4540,
+      "hash": "305b2727772d"
+    },
+    {
+      "path": "frontend/src/core/auth/Login.tsx",
+      "tokens": 1408,
+      "size_bytes": 5633,
+      "hash": "00035f949a9c"
+    },
+    {
+      "path": "frontend/src/core/auth/PremiumRoute.test.tsx",
+      "tokens": 529,
+      "size_bytes": 2116,
+      "hash": "8bac7dba0dc9"
+    },
+    {
+      "path": "frontend/src/core/auth/PremiumRoute.tsx",
+      "tokens": 112,
+      "size_bytes": 448,
+      "hash": "d4af20966884"
+    },
+    {
+      "path": "frontend/src/core/auth/Register.test.tsx",
+      "tokens": 1482,
+      "size_bytes": 5929,
+      "hash": "418029183acb"
+    },
+    {
+      "path": "frontend/src/core/auth/Register.tsx",
+      "tokens": 1876,
+      "size_bytes": 7507,
+      "hash": "13baa71859c1"
+    },
+    {
+      "path": "frontend/src/core/auth/auth-schemas.ts",
+      "tokens": 206,
+      "size_bytes": 827,
+      "hash": "d22ff91633ec"
+    },
+    {
+      "path": "frontend/src/core/home/HomePage.test.tsx",
+      "tokens": 1052,
+      "size_bytes": 4210,
+      "hash": "b7861b038266"
+    },
+    {
+      "path": "frontend/src/core/home/HomePage.tsx",
+      "tokens": 655,
+      "size_bytes": 2621,
+      "hash": "79598a0c4f42"
+    },
+    {
+      "path": "frontend/src/core/i18n/i18n.test.ts",
+      "tokens": 154,
+      "size_bytes": 617,
+      "hash": "4270b4a8ad3e"
+    },
+    {
+      "path": "frontend/src/core/i18n/i18n.ts",
+      "tokens": 178,
+      "size_bytes": 712,
+      "hash": "b2392571ead8"
+    },
+    {
+      "path": "frontend/src/core/layout/Shell.test.tsx",
+      "tokens": 723,
+      "size_bytes": 2892,
+      "hash": "e1034616c0dd"
+    },
+    {
+      "path": "frontend/src/core/layout/Shell.tsx",
+      "tokens": 583,
+      "size_bytes": 2335,
+      "hash": "de7780b085b9"
+    },
+    {
+      "path": "frontend/src/core/layout/Sidebar.test.tsx",
+      "tokens": 1235,
+      "size_bytes": 4943,
+      "hash": "a15157bdd188"
+    },
+    {
+      "path": "frontend/src/core/layout/Sidebar.tsx",
+      "tokens": 2052,
+      "size_bytes": 8209,
+      "hash": "f6f7fc673194"
+    },
+    {
+      "path": "frontend/src/core/layout/StatusIndicator.test.tsx",
+      "tokens": 947,
+      "size_bytes": 3791,
+      "hash": "eb0be5093878"
+    },
+    {
+      "path": "frontend/src/core/layout/StatusIndicator.tsx",
+      "tokens": 898,
+      "size_bytes": 3595,
+      "hash": "88e9276782d9"
+    },
+    {
+      "path": "frontend/src/core/layout/TopBar.test.tsx",
+      "tokens": 582,
+      "size_bytes": 2328,
+      "hash": "9a0a85db9bc8"
+    },
+    {
+      "path": "frontend/src/core/layout/TopBar.tsx",
+      "tokens": 202,
+      "size_bytes": 811,
+      "hash": "52d646f7f340"
+    },
+    {
+      "path": "frontend/src/core/layout/useSystemStatus.test.ts",
+      "tokens": 625,
+      "size_bytes": 2502,
+      "hash": "4dd808ce0d0e"
+    },
+    {
+      "path": "frontend/src/core/layout/useSystemStatus.ts",
+      "tokens": 289,
+      "size_bytes": 1156,
+      "hash": "56b3db6d38f8"
+    },
+    {
+      "path": "frontend/src/core/legal/PrivacyPage.test.tsx",
+      "tokens": 355,
+      "size_bytes": 1423,
+      "hash": "2ef59c94b2e8"
+    },
+    {
+      "path": "frontend/src/core/legal/PrivacyPage.tsx",
+      "tokens": 982,
+      "size_bytes": 3931,
+      "hash": "fb591acb5e8f"
+    },
+    {
+      "path": "frontend/src/core/legal/TermsPage.test.tsx",
+      "tokens": 343,
+      "size_bytes": 1375,
+      "hash": "e1b60c3d1f27"
+    },
+    {
+      "path": "frontend/src/core/legal/TermsPage.tsx",
+      "tokens": 531,
+      "size_bytes": 2124,
+      "hash": "078734995cf8"
+    },
+    {
+      "path": "frontend/src/core/not-found/NotFoundPage.test.tsx",
+      "tokens": 425,
+      "size_bytes": 1702,
+      "hash": "210c8082653b"
+    },
+    {
+      "path": "frontend/src/core/not-found/NotFoundPage.tsx",
+      "tokens": 555,
+      "size_bytes": 2222,
+      "hash": "fa5b9067b5d5"
+    },
+    {
+      "path": "frontend/src/core/settings/OverridesPage.test.tsx",
+      "tokens": 944,
+      "size_bytes": 3779,
+      "hash": "2795a97e7f5b"
+    },
+    {
+      "path": "frontend/src/core/settings/OverridesPage.tsx",
+      "tokens": 2423,
+      "size_bytes": 9693,
+      "hash": "5261eaaa9c5e"
+    },
+    {
+      "path": "frontend/src/core/settings/SettingsPage.test.tsx",
+      "tokens": 2392,
+      "size_bytes": 9571,
+      "hash": "c9e68b081edf"
+    },
+    {
+      "path": "frontend/src/core/settings/SettingsPage.tsx",
+      "tokens": 1715,
+      "size_bytes": 6860,
+      "hash": "3aadac6484ef"
+    },
+    {
+      "path": "frontend/src/core/settings/api.test.ts",
+      "tokens": 735,
+      "size_bytes": 2941,
+      "hash": "42d515ea1a70"
+    },
+    {
+      "path": "frontend/src/core/settings/api.ts",
+      "tokens": 251,
+      "size_bytes": 1007,
+      "hash": "546311a0a602"
+    },
+    {
+      "path": "frontend/src/features/formulas/api.ts",
+      "tokens": 769,
+      "size_bytes": 3077,
+      "hash": "612ee4871283"
+    },
+    {
+      "path": "frontend/src/features/formulas/components/FormulaDisplay.tsx",
+      "tokens": 132,
+      "size_bytes": 529,
+      "hash": "8fd649e6121c"
+    },
+    {
+      "path": "frontend/src/features/formulas/components/FormulaParameterPanel.tsx",
+      "tokens": 1350,
+      "size_bytes": 5403,
+      "hash": "77fe5a8836ff"
+    },
+    {
+      "path": "frontend/src/features/formulas/components/FormulaSelector.tsx",
+      "tokens": 275,
+      "size_bytes": 1101,
+      "hash": "c5052e430880"
+    },
+    {
+      "path": "frontend/src/features/formulas/components/ModuleSectionHeading.tsx",
+      "tokens": 73,
+      "size_bytes": 295,
+      "hash": "2429fc72580e"
+    },
+    {
+      "path": "frontend/src/features/formulas/components/ParameterSlider.tsx",
+      "tokens": 422,
+      "size_bytes": 1691,
+      "hash": "20428ecd114f"
+    },
+    {
+      "path": "frontend/src/features/formulas/hooks.test.ts",
+      "tokens": 2518,
+      "size_bytes": 10074,
+      "hash": "d64c2a339ca3"
+    },
+    {
+      "path": "frontend/src/features/formulas/hooks.ts",
+      "tokens": 796,
+      "size_bytes": 3187,
+      "hash": "71168200d3b2"
+    },
+    {
+      "path": "frontend/src/features/formulas/keys.ts",
+      "tokens": 121,
+      "size_bytes": 485,
+      "hash": "1020b8e43e9d"
+    },
+    {
+      "path": "frontend/src/features/formulas/types.ts",
+      "tokens": 34,
+      "size_bytes": 139,
+      "hash": "7d2344f09fad"
+    },
+    {
+      "path": "frontend/src/features/formulas/utils.ts",
+      "tokens": 102,
+      "size_bytes": 411,
+      "hash": "d77c600ea7a6"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "tokens": 376,
+      "size_bytes": 1507,
+      "hash": "cd0a762529b1"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/CosmicQueriesPage.test.tsx",
+      "tokens": 1209,
+      "size_bytes": 4838,
+      "hash": "17824cf4ab3f"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/CosmicQueriesPage.tsx",
+      "tokens": 768,
+      "size_bytes": 3073,
+      "hash": "c96750cacd55"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/api.test.ts",
+      "tokens": 1677,
+      "size_bytes": 6711,
+      "hash": "ae2b18e0bb52"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/api.ts",
+      "tokens": 947,
+      "size_bytes": 3790,
+      "hash": "19e72ab2d3d3"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/AladinViewer.test.tsx",
+      "tokens": 1539,
+      "size_bytes": 6156,
+      "hash": "27878e65974a"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/AladinViewer.tsx",
+      "tokens": 2912,
+      "size_bytes": 11649,
+      "hash": "a0ef67ee212b"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/AnomalyCard.test.tsx",
+      "tokens": 587,
+      "size_bytes": 2349,
+      "hash": "fb975ada7738"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/AnomalyCard.tsx",
+      "tokens": 682,
+      "size_bytes": 2728,
+      "hash": "fcd8a6aa86e0"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/CatalogSelector.test.tsx",
+      "tokens": 695,
+      "size_bytes": 2782,
+      "hash": "533b291391a6"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/CatalogSelector.tsx",
+      "tokens": 455,
+      "size_bytes": 1822,
+      "hash": "8aea6a199f62"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/ColourColourDiagram.test.tsx",
+      "tokens": 887,
+      "size_bytes": 3548,
+      "hash": "27ec6395c728"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/ColourColourDiagram.tsx",
+      "tokens": 2881,
+      "size_bytes": 11526,
+      "hash": "82d2a5793370"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/CoordinateInput.test.tsx",
+      "tokens": 675,
+      "size_bytes": 2702,
+      "hash": "784a5bc11919"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/CoordinateInput.tsx",
+      "tokens": 1131,
+      "size_bytes": 4527,
+      "hash": "3f0c04f1c8a8"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/CrossmatchOptions.test.tsx",
+      "tokens": 427,
+      "size_bytes": 1708,
+      "hash": "85aef2550b65"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/CrossmatchOptions.tsx",
+      "tokens": 454,
+      "size_bytes": 1817,
+      "hash": "acca66281c5d"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/ExploreDiagramPanel.test.tsx",
+      "tokens": 1419,
+      "size_bytes": 5678,
+      "hash": "e60e4a0a8d67"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/ExploreDiagramPanel.tsx",
+      "tokens": 1858,
+      "size_bytes": 7433,
+      "hash": "317f5e40974a"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/ExploreLeftPanel.test.tsx",
+      "tokens": 1257,
+      "size_bytes": 5030,
+      "hash": "776f0275ffc5"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/ExploreLeftPanel.tsx",
+      "tokens": 1833,
+      "size_bytes": 7335,
+      "hash": "eaeabcc73b87"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/HRDiagram.test.tsx",
+      "tokens": 710,
+      "size_bytes": 2841,
+      "hash": "24b8271dd1b1"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/HRDiagram.tsx",
+      "tokens": 3581,
+      "size_bytes": 14327,
+      "hash": "199564e037b0"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/HistogramChart.test.tsx",
+      "tokens": 995,
+      "size_bytes": 3982,
+      "hash": "4267066d87f7"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/HistogramChart.tsx",
+      "tokens": 2459,
+      "size_bytes": 9836,
+      "hash": "3f1bbfdecc2d"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/NLQueryInput.test.tsx",
+      "tokens": 1518,
+      "size_bytes": 6075,
+      "hash": "b36171cfa8b9"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/NLQueryInput.tsx",
+      "tokens": 2527,
+      "size_bytes": 10111,
+      "hash": "929c9e46651d"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/NameResolver.test.tsx",
+      "tokens": 451,
+      "size_bytes": 1805,
+      "hash": "8e5d1024bfd6"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/NameResolver.tsx",
+      "tokens": 548,
+      "size_bytes": 2194,
+      "hash": "3bc82165e513"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/PDFExportButton.test.tsx",
+      "tokens": 2582,
+      "size_bytes": 10328,
+      "hash": "034fdee9ff5e"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/PDFExportButton.tsx",
+      "tokens": 771,
+      "size_bytes": 3086,
+      "hash": "cd2571aabac7"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/ResultsTable.test.tsx",
+      "tokens": 565,
+      "size_bytes": 2262,
+      "hash": "ea9b7a8995bc"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/ResultsTable.tsx",
+      "tokens": 1539,
+      "size_bytes": 6158,
+      "hash": "20bf7f204141"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SEDChart.test.tsx",
+      "tokens": 647,
+      "size_bytes": 2589,
+      "hash": "a683bffdd160"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SEDChart.tsx",
+      "tokens": 2465,
+      "size_bytes": 9861,
+      "hash": "ad51c5ef0607"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SavedQueryItem.test.tsx",
+      "tokens": 464,
+      "size_bytes": 1858,
+      "hash": "c0d8b675955a"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SavedQueryItem.tsx",
+      "tokens": 354,
+      "size_bytes": 1418,
+      "hash": "6d0625117d77"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SelectionIndicator.test.tsx",
+      "tokens": 407,
+      "size_bytes": 1631,
+      "hash": "899a129c2ce8"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SelectionIndicator.tsx",
+      "tokens": 245,
+      "size_bytes": 983,
+      "hash": "d17ecaa1e4c2"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SkyViewPanel.test.tsx",
+      "tokens": 3522,
+      "size_bytes": 14091,
+      "hash": "34055b89f207"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SkyViewPanel.tsx",
+      "tokens": 2303,
+      "size_bytes": 9212,
+      "hash": "6a2b362b0145"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SourceDetailDrawer.test.tsx",
+      "tokens": 632,
+      "size_bytes": 2528,
+      "hash": "d6fd86bda05c"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SourceDetailDrawer.tsx",
+      "tokens": 1533,
+      "size_bytes": 6132,
+      "hash": "a6c1d386724e"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SourceDetailPanel.test.tsx",
+      "tokens": 696,
+      "size_bytes": 2787,
+      "hash": "140629634fd7"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SourceDetailPanel.tsx",
+      "tokens": 1039,
+      "size_bytes": 4159,
+      "hash": "482566189f0c"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SourcePicker.test.tsx",
+      "tokens": 840,
+      "size_bytes": 3360,
+      "hash": "cacf997db47c"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/SourcePicker.tsx",
+      "tokens": 548,
+      "size_bytes": 2193,
+      "hash": "3f9c389d2002"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/pdf/ReportAnalysisPage.tsx",
+      "tokens": 774,
+      "size_bytes": 3096,
+      "hash": "4ac5b0dda56d"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/pdf/ReportDataPage.tsx",
+      "tokens": 1041,
+      "size_bytes": 4167,
+      "hash": "db410ba79c04"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/pdf/ReportDocument.test.tsx",
+      "tokens": 954,
+      "size_bytes": 3817,
+      "hash": "121d2b5ffa94"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/pdf/ReportDocument.tsx",
+      "tokens": 262,
+      "size_bytes": 1050,
+      "hash": "e9c5a4b4484f"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/pdf/reportStyles.test.ts",
+      "tokens": 217,
+      "size_bytes": 870,
+      "hash": "f88eeb81fc8f"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/components/pdf/reportStyles.ts",
+      "tokens": 790,
+      "size_bytes": 3160,
+      "hash": "f9f1a6c0a978"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/data/hr-reference.json",
+      "tokens": 31600,
+      "size_bytes": 126403,
+      "hash": "18d7d0848391"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks.ts",
+      "tokens": 980,
+      "size_bytes": 3920,
+      "hash": "f97c39740ae4"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/useAladinViewer.test.ts",
+      "tokens": 1518,
+      "size_bytes": 6073,
+      "hash": "3fb9ffe6f982"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/useAladinViewer.ts",
+      "tokens": 1166,
+      "size_bytes": 4667,
+      "hash": "35aadcbc3c45"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/useHorizontalResize.test.ts",
+      "tokens": 575,
+      "size_bytes": 2302,
+      "hash": "7a4162da0539"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/useHorizontalResize.ts",
+      "tokens": 744,
+      "size_bytes": 2976,
+      "hash": "232b5e47e4ea"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/usePanelResize.test.ts",
+      "tokens": 551,
+      "size_bytes": 2204,
+      "hash": "99a652fac527"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/usePanelResize.ts",
+      "tokens": 824,
+      "size_bytes": 3297,
+      "hash": "33d1197630ce"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/useScatterTooltip.test.ts",
+      "tokens": 411,
+      "size_bytes": 1646,
+      "hash": "8710588f2971"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/useScatterTooltip.ts",
+      "tokens": 254,
+      "size_bytes": 1019,
+      "hash": "8a9c1c9c0883"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/useScatterZoom.test.ts",
+      "tokens": 348,
+      "size_bytes": 1393,
+      "hash": "1533aad48e65"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/hooks/useScatterZoom.ts",
+      "tokens": 186,
+      "size_bytes": 745,
+      "hash": "9523b5ee94c1"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/keys.ts",
+      "tokens": 163,
+      "size_bytes": 653,
+      "hash": "d918c80b711c"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/store/selectionStore.test.ts",
+      "tokens": 802,
+      "size_bytes": 3210,
+      "hash": "7cf48b0a41a7"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/store/selectionStore.ts",
+      "tokens": 260,
+      "size_bytes": 1042,
+      "hash": "1e20cc15faa5"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/AnomaliesTab.test.tsx",
+      "tokens": 2061,
+      "size_bytes": 8247,
+      "hash": "001e37b8e7b9"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/AnomaliesTab.tsx",
+      "tokens": 1952,
+      "size_bytes": 7811,
+      "hash": "88defd3e92c9"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/ExploreTab.test.tsx",
+      "tokens": 657,
+      "size_bytes": 2630,
+      "hash": "f341692d6557"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/ExploreTab.tsx",
+      "tokens": 837,
+      "size_bytes": 3351,
+      "hash": "1de7fa793bab"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/HistoryTab.test.tsx",
+      "tokens": 737,
+      "size_bytes": 2948,
+      "hash": "650cef2fef85"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/HistoryTab.tsx",
+      "tokens": 2767,
+      "size_bytes": 11070,
+      "hash": "572cc2351731"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/ResultsTab.test.tsx",
+      "tokens": 635,
+      "size_bytes": 2543,
+      "hash": "68f20033b857"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/ResultsTab.tsx",
+      "tokens": 1886,
+      "size_bytes": 7544,
+      "hash": "3b69a9ae966f"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/SearchTab.test.tsx",
+      "tokens": 1402,
+      "size_bytes": 5611,
+      "hash": "c01b569b4f45"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/tabs/SearchTab.tsx",
+      "tokens": 2511,
+      "size_bytes": 10046,
+      "hash": "81acc9b2ccdf"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/types.ts",
+      "tokens": 695,
+      "size_bytes": 2782,
+      "hash": "3b0acaf32d9c"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/utils/astronomyUtils.test.ts",
+      "tokens": 1939,
+      "size_bytes": 7759,
+      "hash": "cde77b83b29f"
+    },
+    {
+      "path": "frontend/src/modules/cosmic-queries/utils/astronomyUtils.ts",
+      "tokens": 1416,
+      "size_bytes": 5666,
+      "hash": "883ddcbef2be"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/DiscoveryEnginePage.test.tsx",
+      "tokens": 1136,
+      "size_bytes": 4544,
+      "hash": "0a6e7a909d93"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/DiscoveryEnginePage.tsx",
+      "tokens": 371,
+      "size_bytes": 1487,
+      "hash": "8c01eab28dd5"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/api.test.ts",
+      "tokens": 2214,
+      "size_bytes": 8856,
+      "hash": "bc92713d1bc1"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/api.ts",
+      "tokens": 676,
+      "size_bytes": 2704,
+      "hash": "d3c59235ea7b"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/POICard.test.tsx",
+      "tokens": 753,
+      "size_bytes": 3013,
+      "hash": "0791f03a31c3"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/POICard.tsx",
+      "tokens": 828,
+      "size_bytes": 3315,
+      "hash": "ffed9b39be15"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/POIDetailModal.test.tsx",
+      "tokens": 1752,
+      "size_bytes": 7008,
+      "hash": "2f49474091be"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/POIDetailModal.tsx",
+      "tokens": 1487,
+      "size_bytes": 5949,
+      "hash": "4e4357b34355"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/RuleCard.test.tsx",
+      "tokens": 1244,
+      "size_bytes": 4979,
+      "hash": "61b3cfd0a42f"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/RuleCard.tsx",
+      "tokens": 1061,
+      "size_bytes": 4246,
+      "hash": "ffdf971d360f"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/RuleForm.test.tsx",
+      "tokens": 664,
+      "size_bytes": 2656,
+      "hash": "ba9bf2e7b2a1"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/RuleForm.tsx",
+      "tokens": 2168,
+      "size_bytes": 8675,
+      "hash": "10292671ef75"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/ScanForm.test.tsx",
+      "tokens": 655,
+      "size_bytes": 2622,
+      "hash": "a873f80a0137"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/ScanForm.tsx",
+      "tokens": 1134,
+      "size_bytes": 4537,
+      "hash": "b94009e6acf8"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/StatusBadge.test.tsx",
+      "tokens": 398,
+      "size_bytes": 1592,
+      "hash": "689369050ba1"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/components/StatusBadge.tsx",
+      "tokens": 179,
+      "size_bytes": 717,
+      "hash": "fa3e95b3286b"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/hooks.ts",
+      "tokens": 996,
+      "size_bytes": 3986,
+      "hash": "866445338355"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/keys.ts",
+      "tokens": 83,
+      "size_bytes": 333,
+      "hash": "3456e89366b6"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/tabs/POIsTab.test.tsx",
+      "tokens": 1937,
+      "size_bytes": 7748,
+      "hash": "cb65a2b16b15"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/tabs/POIsTab.tsx",
+      "tokens": 2629,
+      "size_bytes": 10517,
+      "hash": "4216165354da"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/tabs/RulesTab.test.tsx",
+      "tokens": 956,
+      "size_bytes": 3825,
+      "hash": "851f6420dc7a"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/tabs/RulesTab.tsx",
+      "tokens": 1238,
+      "size_bytes": 4954,
+      "hash": "4860335b31ad"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/tabs/ScanTab.test.tsx",
+      "tokens": 882,
+      "size_bytes": 3529,
+      "hash": "86d2bdc74a59"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/tabs/ScanTab.tsx",
+      "tokens": 818,
+      "size_bytes": 3274,
+      "hash": "0c4e3478a7c1"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/tabs/StatsTab.test.tsx",
+      "tokens": 529,
+      "size_bytes": 2118,
+      "hash": "b580c1c3075a"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/tabs/StatsTab.tsx",
+      "tokens": 931,
+      "size_bytes": 3725,
+      "hash": "cb0f815004e6"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/types.ts",
+      "tokens": 37,
+      "size_bytes": 150,
+      "hash": "ba83f2c9a585"
+    },
+    {
+      "path": "frontend/src/modules/discovery-engine/utils.ts",
+      "tokens": 93,
+      "size_bytes": 372,
+      "hash": "9d5683a1b80e"
+    },
+    {
+      "path": "frontend/src/modules/formulas/FormulasPage.test.tsx",
+      "tokens": 717,
+      "size_bytes": 2870,
+      "hash": "8b7ff16c480c"
+    },
+    {
+      "path": "frontend/src/modules/formulas/FormulasPage.tsx",
+      "tokens": 331,
+      "size_bytes": 1324,
+      "hash": "b0c63c3ebeca"
+    },
+    {
+      "path": "frontend/src/modules/formulas/tabs/ManageTab.tsx",
+      "tokens": 3548,
+      "size_bytes": 14192,
+      "hash": "5e1ccf9c350f"
+    },
+    {
+      "path": "frontend/src/modules/formulas/tabs/PreviewTab.tsx",
+      "tokens": 2073,
+      "size_bytes": 8294,
+      "hash": "2e0e8e8d8622"
+    },
+    {
+      "path": "frontend/src/modules/formulas/tabs/VersionsTab.tsx",
+      "tokens": 1174,
+      "size_bytes": 4697,
+      "hash": "ee408e2c600f"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/Globe3DPage.test.tsx",
+      "tokens": 941,
+      "size_bytes": 3765,
+      "hash": "35f1cc5bf1f7"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/Globe3DPage.tsx",
+      "tokens": 564,
+      "size_bytes": 2259,
+      "hash": "d8ba1bc293b6"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/api.test.ts",
+      "tokens": 2384,
+      "size_bytes": 9538,
+      "hash": "6934ed7683c1"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/api.ts",
+      "tokens": 809,
+      "size_bytes": 3236,
+      "hash": "76d9c4c22bdc"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/CategorySelector.test.tsx",
+      "tokens": 316,
+      "size_bytes": 1265,
+      "hash": "2a4c7d69e00d"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/CategorySelector.tsx",
+      "tokens": 404,
+      "size_bytes": 1619,
+      "hash": "26761fa19a10"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/CesiumGlobe.test.tsx",
+      "tokens": 2577,
+      "size_bytes": 10310,
+      "hash": "32d56addb239"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/CesiumGlobe.tsx",
+      "tokens": 2492,
+      "size_bytes": 9970,
+      "hash": "e4f58915a5a6"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/OrbitalInfoPanel.test.tsx",
+      "tokens": 1085,
+      "size_bytes": 4340,
+      "hash": "b3d5115da1ad"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/OrbitalInfoPanel.tsx",
+      "tokens": 1648,
+      "size_bytes": 6594,
+      "hash": "409693c4123d"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/SavedViewCard.test.tsx",
+      "tokens": 491,
+      "size_bytes": 1967,
+      "hash": "f7786b0c29be"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/SavedViewCard.tsx",
+      "tokens": 490,
+      "size_bytes": 1961,
+      "hash": "c9321e2d920d"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/TrackedObjectCard.test.tsx",
+      "tokens": 568,
+      "size_bytes": 2275,
+      "hash": "d15c19d57856"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/TrackedObjectCard.tsx",
+      "tokens": 646,
+      "size_bytes": 2584,
+      "hash": "8bbe3160e18f"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/TrackedObjectForm.test.tsx",
+      "tokens": 463,
+      "size_bytes": 1854,
+      "hash": "1ed760c8f7e7"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/TrackedObjectForm.tsx",
+      "tokens": 1275,
+      "size_bytes": 5101,
+      "hash": "7a335c858758"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/VisibilityPanel.test.tsx",
+      "tokens": 1492,
+      "size_bytes": 5969,
+      "hash": "7cbf107eab0a"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/components/VisibilityPanel.tsx",
+      "tokens": 1596,
+      "size_bytes": 6384,
+      "hash": "40ff9db4e76d"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/hooks.ts",
+      "tokens": 937,
+      "size_bytes": 3748,
+      "hash": "cd40dafba642"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/keys.ts",
+      "tokens": 129,
+      "size_bytes": 519,
+      "hash": "478e1390d71a"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/tabs/GlobeTab.test.tsx",
+      "tokens": 1431,
+      "size_bytes": 5725,
+      "hash": "433e7cd01c7a"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/tabs/GlobeTab.tsx",
+      "tokens": 3483,
+      "size_bytes": 13934,
+      "hash": "c14a01d48fce"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/tabs/TrackedTab.test.tsx",
+      "tokens": 679,
+      "size_bytes": 2716,
+      "hash": "e8a747238e9e"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/tabs/TrackedTab.tsx",
+      "tokens": 982,
+      "size_bytes": 3928,
+      "hash": "498160e5d8b3"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/tabs/ViewsTab.test.tsx",
+      "tokens": 806,
+      "size_bytes": 3225,
+      "hash": "7001733028a9"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/tabs/ViewsTab.tsx",
+      "tokens": 1069,
+      "size_bytes": 4278,
+      "hash": "b8ed1bbd690e"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/types.ts",
+      "tokens": 69,
+      "size_bytes": 276,
+      "hash": "24741d52d6d0"
+    },
+    {
+      "path": "frontend/src/modules/globe-3d/utils/cesiumUtils.ts",
+      "tokens": 142,
+      "size_bytes": 571,
+      "hash": "ce3d5b4317d1"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/LaunchRiskPage.test.tsx",
+      "tokens": 1347,
+      "size_bytes": 5388,
+      "hash": "e94467d7897c"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/LaunchRiskPage.tsx",
+      "tokens": 980,
+      "size_bytes": 3921,
+      "hash": "2fed00566565"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/api-orbital.test.ts",
+      "tokens": 944,
+      "size_bytes": 3777,
+      "hash": "479df17793be"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/api-spacetrack.test.ts",
+      "tokens": 613,
+      "size_bytes": 2452,
+      "hash": "3896949a1bd3"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/api-tle.test.ts",
+      "tokens": 693,
+      "size_bytes": 2773,
+      "hash": "ae19ece0d707"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/api.test.ts",
+      "tokens": 1112,
+      "size_bytes": 4451,
+      "hash": "26e92388def9"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/api.ts",
+      "tokens": 952,
+      "size_bytes": 3810,
+      "hash": "7782e099d0b6"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/DensityAnalysisCard.test.tsx",
+      "tokens": 676,
+      "size_bytes": 2704,
+      "hash": "2d28b34aa76c"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/DensityAnalysisCard.tsx",
+      "tokens": 741,
+      "size_bytes": 2967,
+      "hash": "c49ba13dec86"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/HighRiskObjectsTable.test.tsx",
+      "tokens": 512,
+      "size_bytes": 2049,
+      "hash": "8e7d05cc305c"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/HighRiskObjectsTable.tsx",
+      "tokens": 595,
+      "size_bytes": 2383,
+      "hash": "0e9a90aad742"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/OrbitSelector.test.tsx",
+      "tokens": 887,
+      "size_bytes": 3549,
+      "hash": "b6c4af441a78"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/OrbitSelector.tsx",
+      "tokens": 1244,
+      "size_bytes": 4979,
+      "hash": "acdeca23b3ef"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/RiskFactorsCard.test.tsx",
+      "tokens": 451,
+      "size_bytes": 1806,
+      "hash": "f5b4ad3b3d1f"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/RiskFactorsCard.tsx",
+      "tokens": 662,
+      "size_bytes": 2649,
+      "hash": "45d91076f736"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/RiskScoreDisplay.test.tsx",
+      "tokens": 520,
+      "size_bytes": 2081,
+      "hash": "edb2f62eba39"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/RiskScoreDisplay.tsx",
+      "tokens": 510,
+      "size_bytes": 2043,
+      "hash": "44e44e070e8c"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/SiteSelector.test.tsx",
+      "tokens": 525,
+      "size_bytes": 2102,
+      "hash": "3ee4a3da115c"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/components/SiteSelector.tsx",
+      "tokens": 498,
+      "size_bytes": 1992,
+      "hash": "4744a6015732"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/hooks.ts",
+      "tokens": 801,
+      "size_bytes": 3207,
+      "hash": "2728bfdf449d"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/keys.ts",
+      "tokens": 297,
+      "size_bytes": 1189,
+      "hash": "c8328833cf50"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/ConfigTab.test.tsx",
+      "tokens": 913,
+      "size_bytes": 3652,
+      "hash": "b5c6e66aceed"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/ConfigTab.tsx",
+      "tokens": 1147,
+      "size_bytes": 4589,
+      "hash": "e3d774d07c6d"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/HistoryTab.test.tsx",
+      "tokens": 463,
+      "size_bytes": 1852,
+      "hash": "1cc87bf38342"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/HistoryTab.tsx",
+      "tokens": 922,
+      "size_bytes": 3690,
+      "hash": "73e33d6f0c26"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/ResultsTab.test.tsx",
+      "tokens": 970,
+      "size_bytes": 3881,
+      "hash": "26e7ac6e5c4c"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/ResultsTab.tsx",
+      "tokens": 1044,
+      "size_bytes": 4179,
+      "hash": "19a36a6f8586"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/TLETab.test.tsx",
+      "tokens": 1199,
+      "size_bytes": 4798,
+      "hash": "b00f65b3e970"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/TLETab.tsx",
+      "tokens": 2264,
+      "size_bytes": 9059,
+      "hash": "76df858e0358"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/WindowsTab.test.tsx",
+      "tokens": 659,
+      "size_bytes": 2638,
+      "hash": "e3635cc40f45"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/tabs/WindowsTab.tsx",
+      "tokens": 781,
+      "size_bytes": 3126,
+      "hash": "3896c2794f01"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/types-orbital.ts",
+      "tokens": 60,
+      "size_bytes": 241,
+      "hash": "04300cc6b764"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/types-spacetrack.ts",
+      "tokens": 63,
+      "size_bytes": 252,
+      "hash": "661cc7dcc3b2"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/types-tle.ts",
+      "tokens": 69,
+      "size_bytes": 278,
+      "hash": "bd764be81be4"
+    },
+    {
+      "path": "frontend/src/modules/launch-risk/types.ts",
+      "tokens": 38,
+      "size_bytes": 155,
+      "hash": "22a456e15474"
+    },
+    {
+      "path": "frontend/src/shared/components/Badge.test.tsx",
+      "tokens": 346,
+      "size_bytes": 1385,
+      "hash": "36240dbfab79"
+    },
+    {
+      "path": "frontend/src/shared/components/Badge.tsx",
+      "tokens": 205,
+      "size_bytes": 821,
+      "hash": "115728879663"
+    },
+    {
+      "path": "frontend/src/shared/components/Button.test.tsx",
+      "tokens": 437,
+      "size_bytes": 1749,
+      "hash": "2fd7ff1edc71"
+    },
+    {
+      "path": "frontend/src/shared/components/Button.tsx",
+      "tokens": 368,
+      "size_bytes": 1472,
+      "hash": "48c9a66f7e3f"
+    },
+    {
+      "path": "frontend/src/shared/components/Card.test.tsx",
+      "tokens": 253,
+      "size_bytes": 1014,
+      "hash": "2b543a82f9de"
+    },
+    {
+      "path": "frontend/src/shared/components/Card.tsx",
+      "tokens": 184,
+      "size_bytes": 737,
+      "hash": "54376102b3c8"
+    },
+    {
+      "path": "frontend/src/shared/components/CenteredSpinner.tsx",
+      "tokens": 50,
+      "size_bytes": 203,
+      "hash": "b20d8b181ea0"
+    },
+    {
+      "path": "frontend/src/shared/components/CookieBanner.test.tsx",
+      "tokens": 390,
+      "size_bytes": 1563,
+      "hash": "8ae993004cae"
+    },
+    {
+      "path": "frontend/src/shared/components/CookieBanner.tsx",
+      "tokens": 268,
+      "size_bytes": 1075,
+      "hash": "a6249355f12c"
+    },
+    {
+      "path": "frontend/src/shared/components/ErrorBoundary.test.tsx",
+      "tokens": 421,
+      "size_bytes": 1684,
+      "hash": "4588ec988e55"
+    },
+    {
+      "path": "frontend/src/shared/components/ErrorBoundary.tsx",
+      "tokens": 710,
+      "size_bytes": 2843,
+      "hash": "8db3f6053420"
+    },
+    {
+      "path": "frontend/src/shared/components/FormulaDisplay.test.tsx",
+      "tokens": 313,
+      "size_bytes": 1254,
+      "hash": "25052e7780c4"
+    },
+    {
+      "path": "frontend/src/shared/components/FormulaDisplay.tsx",
+      "tokens": 36,
+      "size_bytes": 146,
+      "hash": "bb2a8b73acb6"
+    },
+    {
+      "path": "frontend/src/shared/components/FormulaParameterPanel.test.tsx",
+      "tokens": 898,
+      "size_bytes": 3593,
+      "hash": "70d00cd71f41"
+    },
+    {
+      "path": "frontend/src/shared/components/LanguageSelector.test.tsx",
+      "tokens": 214,
+      "size_bytes": 858,
+      "hash": "f0ef159b0f62"
+    },
+    {
+      "path": "frontend/src/shared/components/LanguageSelector.tsx",
+      "tokens": 744,
+      "size_bytes": 2979,
+      "hash": "0bc2f01a948c"
+    },
+    {
+      "path": "frontend/src/shared/components/LoadingSpinner.test.tsx",
+      "tokens": 175,
+      "size_bytes": 703,
+      "hash": "310f7c1eb55a"
+    },
+    {
+      "path": "frontend/src/shared/components/LoadingSpinner.tsx",
+      "tokens": 141,
+      "size_bytes": 566,
+      "hash": "1d3575ef9c3a"
+    },
+    {
+      "path": "frontend/src/shared/components/Modal.test.tsx",
+      "tokens": 442,
+      "size_bytes": 1768,
+      "hash": "56a94cae722b"
+    },
+    {
+      "path": "frontend/src/shared/components/Modal.tsx",
+      "tokens": 786,
+      "size_bytes": 3147,
+      "hash": "ee257c09ff0d"
+    },
+    {
+      "path": "frontend/src/shared/components/Pagination.test.tsx",
+      "tokens": 347,
+      "size_bytes": 1391,
+      "hash": "8c46d2c9af14"
+    },
+    {
+      "path": "frontend/src/shared/components/Pagination.tsx",
+      "tokens": 240,
+      "size_bytes": 963,
+      "hash": "0eeb6301f176"
+    },
+    {
+      "path": "frontend/src/shared/components/ParameterSlider.test.tsx",
+      "tokens": 571,
+      "size_bytes": 2284,
+      "hash": "9cc33f53b407"
+    },
+    {
+      "path": "frontend/src/shared/components/ParameterSlider.tsx",
+      "tokens": 38,
+      "size_bytes": 155,
+      "hash": "01c98bfa30f7"
+    },
+    {
+      "path": "frontend/src/shared/components/Select.test.tsx",
+      "tokens": 359,
+      "size_bytes": 1436,
+      "hash": "a941728efb14"
+    },
+    {
+      "path": "frontend/src/shared/components/Select.tsx",
+      "tokens": 257,
+      "size_bytes": 1031,
+      "hash": "27597ee8d3fc"
+    },
+    {
+      "path": "frontend/src/shared/components/Table.test.tsx",
+      "tokens": 521,
+      "size_bytes": 2086,
+      "hash": "d6ededdc732b"
+    },
+    {
+      "path": "frontend/src/shared/components/Table.tsx",
+      "tokens": 469,
+      "size_bytes": 1879,
+      "hash": "57060ce875b7"
+    },
+    {
+      "path": "frontend/src/shared/components/Tabs.test.tsx",
+      "tokens": 446,
+      "size_bytes": 1785,
+      "hash": "da61e8fd2866"
+    },
+    {
+      "path": "frontend/src/shared/components/Tabs.tsx",
+      "tokens": 496,
+      "size_bytes": 1985,
+      "hash": "d1e322acf1aa"
+    },
+    {
+      "path": "frontend/src/shared/components/TierBadge.test.tsx",
+      "tokens": 650,
+      "size_bytes": 2603,
+      "hash": "e161ddd7dcfa"
+    },
+    {
+      "path": "frontend/src/shared/components/TierBadge.tsx",
+      "tokens": 225,
+      "size_bytes": 902,
+      "hash": "df41ee8aa434"
+    },
+    {
+      "path": "frontend/src/shared/components/index.ts",
+      "tokens": 162,
+      "size_bytes": 651,
+      "hash": "4a40f84883d2"
+    },
+    {
+      "path": "frontend/src/shared/constants/moduleIcons.ts",
+      "tokens": 70,
+      "size_bytes": 282,
+      "hash": "3ac15ca28779"
+    },
+    {
+      "path": "frontend/src/shared/hooks/useKeyboard.ts",
+      "tokens": 147,
+      "size_bytes": 588,
+      "hash": "d6d73c234455"
+    },
+    {
+      "path": "frontend/src/shared/types/modules.ts",
+      "tokens": 57,
+      "size_bytes": 228,
+      "hash": "33d95aa3e6f2"
+    },
+    {
+      "path": "frontend/src/shared/utils/apiInterceptor.test.ts",
+      "tokens": 1941,
+      "size_bytes": 7767,
+      "hash": "2d7b738b0d18"
+    },
+    {
+      "path": "frontend/src/shared/utils/apiInterceptor.ts",
+      "tokens": 482,
+      "size_bytes": 1929,
+      "hash": "c2a61cc38dcf"
+    },
+    {
+      "path": "frontend/src/shared/utils/errorReporter.test.ts",
+      "tokens": 3174,
+      "size_bytes": 12697,
+      "hash": "d7c4061122c1"
+    },
+    {
+      "path": "frontend/src/shared/utils/errorReporter.ts",
+      "tokens": 522,
+      "size_bytes": 2089,
+      "hash": "c362a23ac8c5"
+    },
+    {
+      "path": "frontend/src/store/auth.test.ts",
+      "tokens": 2505,
+      "size_bytes": 10021,
+      "hash": "5350a65eef4c"
+    },
+    {
+      "path": "frontend/src/store/auth.ts",
+      "tokens": 1131,
+      "size_bytes": 4527,
+      "hash": "1081f9cf0348"
+    },
+    {
+      "path": "frontend/src/store/modules.test.ts",
+      "tokens": 1004,
+      "size_bytes": 4016,
+      "hash": "a7bf8e73d649"
+    },
+    {
+      "path": "frontend/src/store/modules.ts",
+      "tokens": 870,
+      "size_bytes": 3483,
+      "hash": "324c3e189520"
+    },
+    {
+      "path": "frontend/src/test/setup.ts",
+      "tokens": 404,
+      "size_bytes": 1617,
+      "hash": "fc2b32fffd8c"
+    },
+    {
+      "path": "frontend/src/test/test-utils.tsx",
+      "tokens": 1313,
+      "size_bytes": 5255,
+      "hash": "f0f46004cebf"
+    },
+    {
+      "path": "frontend/src/types/aladin-lite.d.ts",
+      "tokens": 693,
+      "size_bytes": 2772,
+      "hash": "b859743923ef"
+    },
+    {
+      "path": "frontend/src/vite-env.d.ts",
+      "tokens": 40,
+      "size_bytes": 163,
+      "hash": "0209610c59ec"
+    },
+    {
+      "path": "frontend/tsconfig.build.json",
+      "tokens": 26,
+      "size_bytes": 107,
+      "hash": "bbca05d912b2"
+    },
+    {
+      "path": "frontend/tsconfig.json",
+      "tokens": 185,
+      "size_bytes": 741,
+      "hash": "d93cab3d109a"
+    },
+    {
+      "path": "frontend/tsconfig.node.json",
+      "tokens": 141,
+      "size_bytes": 564,
+      "hash": "ea2f8baf7614"
+    },
+    {
+      "path": "frontend/vite.config.ts",
+      "tokens": 441,
+      "size_bytes": 1766,
+      "hash": "477745197885"
+    },
+    {
+      "path": "package.json",
+      "tokens": 73,
+      "size_bytes": 292,
+      "hash": "edbcca27ec68"
+    },
+    {
+      "path": "playwright.config.ts",
+      "tokens": 260,
+      "size_bytes": 1043,
+      "hash": "d74945721b56"
+    },
+    {
+      "path": "pyproject.toml",
+      "tokens": 1136,
+      "size_bytes": 4545,
+      "hash": "74299a0cb222"
+    },
+    {
+      "path": "pyrightconfig.json",
+      "tokens": 24,
+      "size_bytes": 97,
+      "hash": "7f17f28b5cc3"
+    },
+    {
+      "path": "requirements-ci.txt",
+      "tokens": 568,
+      "size_bytes": 2275,
+      "hash": "929ef08b0ef7"
+    },
+    {
+      "path": "scripts/check-phantom-tests.py",
+      "tokens": 1711,
+      "size_bytes": 6844,
+      "hash": "7592087e3d7a"
+    },
+    {
+      "path": "scripts/debug/debug-api.sh",
+      "tokens": 654,
+      "size_bytes": 2616,
+      "hash": "60b6d63ee0c5"
+    },
+    {
+      "path": "scripts/debug/debug-db.sh",
+      "tokens": 957,
+      "size_bytes": 3830,
+      "hash": "07ab343b30f1"
+    },
+    {
+      "path": "scripts/debug/debug-health.sh",
+      "tokens": 794,
+      "size_bytes": 3177,
+      "hash": "9abca45c9d02"
+    },
+    {
+      "path": "scripts/debug/debug-logs.sh",
+      "tokens": 989,
+      "size_bytes": 3956,
+      "hash": "d4663b057481"
+    },
+    {
+      "path": "scripts/debug/debug-trace.sh",
+      "tokens": 384,
+      "size_bytes": 1539,
+      "hash": "d0d3e46863df"
+    },
+    {
+      "path": "scripts/export-openapi.py",
+      "tokens": 92,
+      "size_bytes": 368,
+      "hash": "a2a1ff636385"
+    },
+    {
+      "path": "scripts/generate-hr-reference.py",
+      "tokens": 852,
+      "size_bytes": 3409,
+      "hash": "7e63c0f7c498"
+    },
+    {
+      "path": "scripts/quality-health.sh",
+      "tokens": 1031,
+      "size_bytes": 4126,
+      "hash": "4387ed1fb128"
+    },
+    {
+      "path": "scripts/seed-qa.py",
+      "tokens": 635,
+      "size_bytes": 2543,
+      "hash": "7294c475940b"
+    },
+    {
+      "path": "scripts/smoke-test.sh",
+      "tokens": 497,
+      "size_bytes": 1991,
+      "hash": "ee2708d69180"
+    },
+    {
+      "path": "scripts/start-debug.sh",
+      "tokens": 252,
+      "size_bytes": 1009,
+      "hash": "25cb23ca737e"
     }
   ]
 }
