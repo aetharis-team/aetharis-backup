@@ -38,6 +38,9 @@ jobs:
             (echo "::error::DRIFT DETECTED: types.generated.ts is out of sync with openapi.json. Run 'npm run generate:types' and commit." && exit 1)
 
       - run: npx vitest run --coverage
+      - name: Architecture (dependency-cruiser)
+        run: npx depcruise src --config .dependency-cruiser.cjs
+
       - run: npm run build
       - name: TS suppression baseline
         run: |
