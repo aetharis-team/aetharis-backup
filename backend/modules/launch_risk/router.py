@@ -33,7 +33,6 @@ from backend.modules.launch_risk.schemas import (
     TLEDataResponse,
 )
 from backend.modules.launch_risk.service import RiskService
-from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -98,9 +97,12 @@ async def get_orbit(
 @router.get("/tle/categories", response_model=TLECategoriesResponse)
 async def tle_categories(
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """List available TLE categories from Celestrak."""
-    return {"categories": SATELLITE_CATEGORIES}
+    svc = RiskService(db=db, cache=cache)
+    return await svc.list_tle_categories()
 
 
 @router.get("/tle/{category}", response_model=TLEDataResponse)
@@ -112,16 +114,8 @@ async def tle_by_category(
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Fetch TLE satellite data for a category."""
-    if category not in SATELLITE_CATEGORIES:
-        raise NotFoundError(f"TLE category '{category}' not found")
     svc = RiskService(db=db, cache=cache)
-    result = await svc.get_tle_by_category(category=category, limit=limit)
-    if result["count"] == 0:
-        health = await svc.get_data_sources_status()
-        celestrak_info = health.get("celestrak")
-        if celestrak_info and not getattr(celestrak_info, "available", True):
-            result["warning"] = "Data source (Celestrak) is currently unavailable"
-    return result
+    return await svc.get_tle_by_category(category=category, limit=limit)
 
 
 # -- SpaceTrack ---------------------------------------------------------------

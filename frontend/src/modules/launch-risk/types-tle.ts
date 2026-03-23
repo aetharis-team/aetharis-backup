@@ -8,4 +8,5 @@ export interface TLEDataResponse {
   category: string;
   count: number;
   satellites: Record<string, unknown>[];
+  warning?: string;
 }
