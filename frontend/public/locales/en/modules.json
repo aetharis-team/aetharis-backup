@@ -228,6 +228,7 @@
       "ascending": "Asc",
       "apply": "Apply",
       "title": "POIs",
+      "loadError": "Failed to load POIs",
       "empty": "No points of interest found.",
       "prev": "Prev",
       "next": "Next",
@@ -267,6 +268,7 @@
     },
     "rules": {
       "title": "Discovery Rules",
+      "loadError": "Failed to load rules",
       "newRule": "New rule",
       "presets": "Presets",
       "noPresets": "No preset rules.",
@@ -337,6 +339,7 @@
     "history": {
       "title": "Assessment History",
       "empty": "No past assessments. Run an assessment from the Config tab.",
+      "loadError": "Failed to load assessment history",
       "loading": "Loading history...",
       "score": "Score",
       "load": "Load",
@@ -346,6 +349,7 @@
     "assess": {
       "error": "Risk assessment failed"
     },
+    "loadError": "Failed to load launch configuration",
     "config": {
       "launchDate": "Launch Date/Time (optional)",
       "assessRisk": "Assess Risk",
@@ -498,6 +502,7 @@
     },
     "tracked": {
       "title": "Tracked Objects",
+      "loadError": "Failed to load tracked objects",
       "trackNew": "Track New Object",
       "editTitle": "Edit Tracked Object",
       "empty": "No tracked objects yet. Start tracking satellites to see them here.",

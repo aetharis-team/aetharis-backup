@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Button, CenteredSpinner, Modal } from "@/shared/components";
@@ -20,7 +20,7 @@ export default function POIsTab() {
   const [appliedFilters, setAppliedFilters] = useState<Record<string, unknown>>({ limit: PAGE_SIZE, offset: 0, order_by: "score", descending: true });
   const [pendingDelete, setPendingDelete] = useState<{ id: string; sourceId: string } | null>(null);
 
-  const { data, isLoading } = usePOIs(appliedFilters);
+  const { data, isLoading, isError } = usePOIs(appliedFilters);
   const updateStatus = useUpdatePOIStatus();
   const interpretMutation = useInterpretPOI();
   const deleteMutation = useDeletePOI();
@@ -90,6 +90,12 @@ export default function POIsTab() {
       offset: (prev.offset as number) + PAGE_SIZE,
     }));
   }, []);
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(t("discoveryEngine.pois.loadError"));
+    }
+  }, [isError, t]);
 
   const offset = (appliedFilters.offset as number) || 0;
   const total = data?.total ?? 0;
@@ -178,8 +184,15 @@ export default function POIsTab() {
       {/* Loading */}
       {isLoading && <CenteredSpinner />}
 
+      {/* Error state */}
+      {isError && (
+        <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
+          {t("discoveryEngine.pois.loadError")}
+        </div>
+      )}
+
       {/* Empty state */}
-      {!isLoading && total === 0 && (
+      {!isLoading && !isError && total === 0 && (
         <p className="py-8 text-center text-sm text-text-tertiary">{t("discoveryEngine.pois.empty")}</p>
       )}
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { FormulaParameterPanel, LoadingSpinner, Tabs } from "@/shared/components";
@@ -53,12 +53,29 @@ export default function LaunchRiskPage() {
     ? historyDetail.data
     : assessmentResult;
 
+  useEffect(() => {
+    if (sites.isError || orbits.isError) {
+      toast.error(t("launchRisk.loadError"));
+    }
+  }, [sites.isError, orbits.isError, t]);
+
   const isLoading = sites.isLoading || orbits.isLoading;
 
   if (isLoading) {
     return (
       <div className="flex justify-center py-12">
         <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  if (sites.isError || orbits.isError) {
+    return (
+      <div className="space-y-6">
+        <h2 className="font-display text-xl font-semibold text-text-primary">{t("launchRisk.title")}</h2>
+        <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
+          {t("launchRisk.loadError")}
+        </div>
       </div>
     );
   }

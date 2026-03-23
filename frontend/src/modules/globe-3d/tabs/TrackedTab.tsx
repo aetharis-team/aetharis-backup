@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button, Card, LoadingSpinner } from "@/shared/components";
 import TrackedObjectCard from "../components/TrackedObjectCard";
 import TrackedObjectForm from "../components/TrackedObjectForm";
@@ -55,10 +56,24 @@ export default function TrackedTab() {
     setEditingObject(null);
   }
 
+  useEffect(() => {
+    if (tracked.isError) {
+      toast.error(t("globe3d.tracked.loadError"));
+    }
+  }, [tracked.isError, t]);
+
   if (tracked.isLoading) {
     return (
       <div className="flex justify-center py-12">
         <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  if (tracked.isError) {
+    return (
+      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
+        {t("globe3d.tracked.loadError")}
       </div>
     );
   }

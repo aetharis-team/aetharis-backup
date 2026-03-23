@@ -55,6 +55,7 @@ export function useStats() {
 export function useScan() {
   return useMutation({
     mutationFn: (req: ScanRequest) => createScan(req),
+    meta: { handlesError: true },
   });
 }
 
@@ -107,6 +108,7 @@ export function useDeletePOI() {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
     },
+    meta: { handlesError: true },
   });
 }
 

@@ -228,6 +228,7 @@
       "ascending": "Asc",
       "apply": "Appliquer",
       "title": "POIs",
+      "loadError": "Echec du chargement des POIs",
       "empty": "Aucun point d'interet trouve.",
       "prev": "Prec",
       "next": "Suiv",
@@ -267,6 +268,7 @@
     },
     "rules": {
       "title": "Regles de decouverte",
+      "loadError": "Echec du chargement des regles",
       "newRule": "Nouvelle regle",
       "presets": "Predefinies",
       "noPresets": "Aucune regle predefinie.",
@@ -337,6 +339,7 @@
     "history": {
       "title": "Historique des analyses",
       "empty": "Aucune analyse precedente. Lancez une analyse depuis l'onglet Config.",
+      "loadError": "Echec du chargement de l'historique",
       "loading": "Chargement de l'historique...",
       "score": "Score",
       "load": "Charger",
@@ -346,6 +349,7 @@
     "assess": {
       "error": "L'evaluation du risque a echoue"
     },
+    "loadError": "Echec du chargement de la configuration de lancement",
     "config": {
       "launchDate": "Date/Heure de lancement (optionnel)",
       "assessRisk": "Evaluer le risque",
@@ -498,6 +502,7 @@
     },
     "tracked": {
       "title": "Objets suivis",
+      "loadError": "Echec du chargement des objets suivis",
       "trackNew": "Suivre un nouvel objet",
       "editTitle": "Modifier l'objet suivi",
       "empty": "Aucun objet suivi. Commencez a suivre des satellites pour les voir ici.",

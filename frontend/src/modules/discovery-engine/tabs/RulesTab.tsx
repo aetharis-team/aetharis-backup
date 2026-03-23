@@ -1,5 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { Button, CenteredSpinner, Modal } from "@/shared/components";
 import { useRules, useCreateRule, useUpdateRule, useToggleRule, useDeleteRule } from "../hooks";
 import { useAuthStore } from "@/store/auth";
@@ -10,7 +11,7 @@ import RuleForm from "../components/RuleForm";
 export default function RulesTab() {
   const { t } = useTranslation("modules");
   const isAdmin = useAuthStore((s) => s.isAdmin);
-  const { data: rules, isLoading } = useRules();
+  const { data: rules, isLoading, isError } = useRules();
   const createRule = useCreateRule();
   const updateRule = useUpdateRule();
   const toggleRule = useToggleRule();
@@ -55,8 +56,22 @@ export default function RulesTab() {
     [editingRule, updateRule],
   );
 
+  useEffect(() => {
+    if (isError) {
+      toast.error(t("discoveryEngine.rules.loadError"));
+    }
+  }, [isError, t]);
+
   if (isLoading) {
     return <CenteredSpinner />;
+  }
+
+  if (isError) {
+    return (
+      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
+        {t("discoveryEngine.rules.loadError")}
+      </div>
+    );
   }
 
   return (

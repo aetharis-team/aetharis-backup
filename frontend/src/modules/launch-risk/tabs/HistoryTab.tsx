@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { useAssessmentHistory, useDeleteAssessment } from "../hooks";
@@ -60,11 +61,25 @@ function HistoryRow({ item, onLoad, onDelete }: {
 
 export default function HistoryTab({ onLoad }: HistoryTabProps) {
   const { t } = useTranslation("modules");
-  const { data, isLoading } = useAssessmentHistory();
+  const { data, isLoading, isError } = useAssessmentHistory();
   const deleteMutation = useDeleteAssessment();
+
+  useEffect(() => {
+    if (isError) {
+      toast.error(t("launchRisk.history.loadError"));
+    }
+  }, [isError, t]);
 
   if (isLoading) {
     return <div className="text-sm text-text-tertiary">{t("launchRisk.history.loading")}</div>;
+  }
+
+  if (isError) {
+    return (
+      <div className="rounded-lg border border-alert/30 bg-alert/5 p-4 text-sm text-alert">
+        {t("launchRisk.history.loadError")}
+      </div>
+    );
   }
 
   if (!data || data.items.length === 0) {
