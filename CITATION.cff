@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: Aetharis
+message: "If you use this software, please cite it as below."
+type: software
+version: 1.0.0
+date-released: "2026-01-01"
+license: MIT
+repository-code: "https://github.com/aetharis-team/aetharis"
+url: "https://github.com/aetharis-team/aetharis"
+keywords:
+  - space-operations
+  - orbital-mechanics
+  - anomaly-detection
+  - launch-risk
+  - satellite-tracking
+  - space-situational-awareness
+abstract: >-
+  Modular space operations platform for orbital analysis,
+  anomaly detection, and launch risk assessment.
+
+# TODO: Fill in before JOSS submission (see issue #409)
+authors:
+  - family-names: "PLACEHOLDER"
+    given-names: "PLACEHOLDER"
+    # affiliation: "PLACEHOLDER"
+    # orcid: "https://orcid.org/XXXX-XXXX-XXXX-XXXX"
