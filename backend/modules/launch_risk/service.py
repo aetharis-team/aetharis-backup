@@ -19,13 +19,13 @@ from backend.modules.launch_risk.risk_calculator import (
     calculate_collision_probability,
     calculate_orbital_density,
     calculate_risk_factors,
-    detect_object_type,
     generate_optimal_windows,
     generate_recommendations,
     generate_trajectory_points,
     get_risk_level,
 )
 from backend.shared.formula_provider import FormulaProvider
+from backend.shared.orbital.calculations import detect_object_type
 
 if TYPE_CHECKING:
     from datetime import datetime

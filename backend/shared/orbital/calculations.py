@@ -93,3 +93,16 @@ def get_orbit_info(omm_fields: dict[str, Any]) -> dict[str, Any]:
     except (ValueError, KeyError, TypeError) as e:
         logger.warning("Failed to parse orbital info from OMM: %s", e)
         return {"error": str(e)}
+
+
+# -- Object type detection ----------------------------------------------------
+
+
+def detect_object_type(name: str) -> str:
+    """Heuristic type detection from satellite name."""
+    upper = name.upper()
+    if " DEB" in upper:
+        return "DEBRIS"
+    if " R/B" in upper:
+        return "ROCKET BODY"
+    return "PAYLOAD"

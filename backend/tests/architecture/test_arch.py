@@ -36,8 +36,6 @@ class TestModuleIndependence:
             for src in DOMAIN_MODULES
             for tgt in DOMAIN_MODULES
             if src != tgt
-            # Known violation: globe_3d -> launch_risk (to be refactored)
-            and not (src == "backend.modules.globe_3d" and tgt == "backend.modules.launch_risk")
         ],
     )
     def test_no_cross_module_import(self, source: str, target: str) -> None:

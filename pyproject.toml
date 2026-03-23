@@ -207,10 +207,6 @@ modules = [
     "backend.modules.globe_3d",
     "backend.modules.formulas",
 ]
-# Known violations to fix (move shared logic to backend/shared/)
-ignore_imports = [
-    "backend.modules.globe_3d.service -> backend.modules.launch_risk.risk_calculator",
-]
 
 [[tool.importlinter.contracts]]
 name = "Pure logic: no I/O in calculators and evaluators"

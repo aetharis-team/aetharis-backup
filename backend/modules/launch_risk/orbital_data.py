@@ -12,11 +12,11 @@ from typing import TYPE_CHECKING, Any
 
 from backend.core.exceptions import ServiceUnavailableError
 from backend.modules.launch_risk.config import ALTITUDE_MARGIN_KM
-from backend.modules.launch_risk.risk_calculator import detect_object_type
 from backend.modules.launch_risk.schemas import CelestrakStatusSchema, SpaceTrackStatusSchema
 from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
 from backend.shared.data_sources.spacetrack import SpaceTrackClient
+from backend.shared.orbital.calculations import detect_object_type
 from backend.shared.orbital.propagator import _create_satrec, datetime_to_jd, teme_to_geodetic
 
 if TYPE_CHECKING:

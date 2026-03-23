@@ -17,9 +17,8 @@ from backend.modules.globe_3d.schemas import (
 )
 from backend.modules.globe_3d.tracked_repository import TrackedRepository
 from backend.modules.globe_3d.view_repository import ViewRepository
-from backend.modules.launch_risk.risk_calculator import detect_object_type
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
-from backend.shared.orbital.calculations import get_orbit_info
+from backend.shared.orbital.calculations import detect_object_type, get_orbit_info
 from backend.shared.orbital.czml import generate_czml
 from backend.shared.orbital.czml_precomputer import CZMLPrecomputer
 from backend.shared.orbital.propagator import check_visibility, propagate_batch, propagate_orbit

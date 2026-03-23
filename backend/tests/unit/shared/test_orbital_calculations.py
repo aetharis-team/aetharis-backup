@@ -10,6 +10,7 @@ from backend.shared.orbital.calculations import (
     EARTH_MU,
     EARTH_RADIUS_KM,
     MINUTES_PER_DAY,
+    detect_object_type,
     get_altitude,
     get_orbit_info,
     get_orbital_period,
@@ -233,3 +234,32 @@ class TestGetOrbitInfo:
         assert get_orbit_info(GEO_OMM)["orbit_type"] == "GEO"
         assert get_orbit_info(MEO_OMM)["orbit_type"] == "MEO"
         assert get_orbit_info(HEO_OMM)["orbit_type"] == "HEO"
+
+
+# -- detect_object_type -------------------------------------------------------
+
+
+class TestDetectObjectType:
+    def test_debris(self):
+        assert detect_object_type("COSMOS 2251 DEB") == "DEBRIS"
+
+    def test_debris_case_insensitive(self):
+        assert detect_object_type("cosmos 2251 deb") == "DEBRIS"
+
+    def test_rocket_body(self):
+        assert detect_object_type("CZ-2C R/B") == "ROCKET BODY"
+
+    def test_rocket_body_case_insensitive(self):
+        assert detect_object_type("falcon 9 r/b") == "ROCKET BODY"
+
+    def test_payload_default(self):
+        assert detect_object_type("ISS (ZARYA)") == "PAYLOAD"
+
+    def test_payload_for_named_satellite(self):
+        assert detect_object_type("STARLINK-1234") == "PAYLOAD"
+
+    def test_empty_string(self):
+        assert detect_object_type("") == "PAYLOAD"
+
+    def test_debris_priority_over_rocket_body(self):
+        assert detect_object_type("ATLAS 5 DEB R/B") == "DEBRIS"

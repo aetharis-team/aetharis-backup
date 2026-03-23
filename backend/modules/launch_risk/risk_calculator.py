@@ -576,19 +576,6 @@ def format_day_label(day_offset: int) -> str:
     return f"Day {day_offset + 1}"
 
 
-# -- Object type detection ----------------------------------------------------
-
-
-def detect_object_type(name: str) -> str:
-    """Heuristic type detection from satellite name."""
-    upper = name.upper()
-    if " DEB" in upper:
-        return "DEBRIS"
-    if " R/B" in upper:
-        return "ROCKET BODY"
-    return "PAYLOAD"
-
-
 # -- Main orchestrator --------------------------------------------------------
 
 
