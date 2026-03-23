@@ -1,0 +1,22 @@
+{
+  "title": "Aetharis: Modular Space Operations Platform",
+  "description": "Modular space operations platform for orbital analysis, anomaly detection, and launch risk assessment.",
+  "upload_type": "software",
+  "license": {
+    "id": "MIT"
+  },
+  "keywords": [
+    "space-operations",
+    "orbital-mechanics",
+    "anomaly-detection",
+    "launch-risk",
+    "satellite-tracking",
+    "space-situational-awareness"
+  ],
+  "creators": [
+    {
+      "name": "PLACEHOLDER, PLACEHOLDER"
+    }
+  ],
+  "access_right": "open"
+}
