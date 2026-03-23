@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, Depends, Path, Query
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import NotFoundError, ValidationError
+from backend.core.exceptions import NotFoundError
 from backend.core.middleware import RateLimitDep
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
@@ -62,7 +62,7 @@ def _build_service(
         settings = get_settings()
         llm = create_llm_client(settings, lms_client=lms_client)
     except Exception as exc:
-        logger.debug("LLM client init failed: %s", exc)
+        logger.warning("LLM client init failed: %s", exc, exc_info=True)
         llm = None
     return CatalogService(vizier=vizier, cache=cache, db=db, llm=llm)
 
@@ -130,8 +130,6 @@ async def query_multi(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> QueryResponse:
-    if len(catalogs) > 10:
-        raise ValidationError("Maximum 10 catalogs allowed")
     svc = _build_service(db, cache)
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset

@@ -156,7 +156,7 @@ async def interpret_anomaly(client: LLMClient, anomaly: dict[str, Any]) -> str:
 
 async def parse_user_intent(client: LLMClient, query: str) -> dict[str, Any]:
     if not client.is_available:
-        return _basic_intent_parsing(query)
+        return basic_intent_parsing(query)
 
     result = await client.chat_completion(
         messages=[
@@ -172,10 +172,10 @@ async def parse_user_intent(client: LLMClient, query: str) -> dict[str, Any]:
             return parsed
 
     logger.warning("LLM intent parsing failed, falling back to regex")
-    return _basic_intent_parsing(query)
+    return basic_intent_parsing(query)
 
 
-def _basic_intent_parsing(query: str) -> dict[str, Any]:
+def basic_intent_parsing(query: str) -> dict[str, Any]:
     """Regex fallback when LLM unavailable or fails."""
     query_lower = query.lower()
 

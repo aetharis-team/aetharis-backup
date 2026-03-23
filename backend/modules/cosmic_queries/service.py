@@ -8,8 +8,13 @@ import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
 from backend.core.config import get_settings
-from backend.core.exceptions import ConflictError, NotFoundError
+from backend.core.exceptions import ConflictError, NotFoundError, ValidationError
 from backend.modules.cosmic_queries.history_repository import HistoryRepository
+from backend.modules.cosmic_queries.label_builder import (
+    build_crossmatch_meta,
+    build_multi_meta,
+    build_single_meta,
+)
 from backend.modules.cosmic_queries.saved_query_repository import SavedQueryRepository
 from backend.modules.cosmic_queries.sed_calculator import compute_sed
 from backend.shared.anomaly_service import AnomalyService
@@ -141,6 +146,8 @@ class CatalogService:
         limit: int = 500,
         offset: int = 0,
     ) -> dict[str, Any]:
+        if len(catalogs) > 10:
+            raise ValidationError("Maximum 10 catalogs allowed")
         for cat in catalogs:
             if cat.lower() not in VALID_CATALOGS:
                 raise NotFoundError(f"Unknown catalog: {cat}")
@@ -240,9 +247,9 @@ class CatalogService:
     ) -> dict[str, Any]:
         """Parse a natural-language query into structured search parameters."""
         if self._llm is None:
-            from backend.shared.llm.agents import _basic_intent_parsing
+            from backend.shared.llm.agents import basic_intent_parsing
 
-            intent_data = _basic_intent_parsing(query)
+            intent_data = basic_intent_parsing(query)
         else:
             intent_data = await parse_user_intent(self._llm, query)
 
@@ -273,7 +280,9 @@ class CatalogService:
                 else:
                     result["error"] = f"Could not resolve object: {result['object_name']}"
             except Exception as e:
-                logger.warning("Object resolution failed for %s: %s", result["object_name"], e)
+                logger.warning(
+                    "Object resolution failed for %s: %s", result["object_name"], e, exc_info=True
+                )
                 result["error"] = f"Resolution failed: {e}"
 
         return result
@@ -356,8 +365,7 @@ class CatalogService:
         result_count: int,
     ) -> QueryHistory:
         """Save history for a single-catalog query."""
-        display_label = f"{catalog_name} @ RA={ra:.2f} Dec={dec:.2f}"
-        result_summary: dict[str, Any] = {"count": result_count, "catalog": catalog_name}
+        meta = build_single_meta(catalog_name, ra, dec, result_count)
 
         await self._ensure_history_capacity(user_id)
         return await self._history_repo.create(
@@ -366,8 +374,8 @@ class CatalogService:
             catalog_name=catalog_name,
             query_params=query_params,
             result_count=result_count,
-            display_label=display_label,
-            result_summary=result_summary,
+            display_label=meta.display_label,
+            result_summary=meta.result_summary,
         )
 
     async def save_multi_query_history(
@@ -381,8 +389,7 @@ class CatalogService:
         result_count: int,
     ) -> QueryHistory:
         """Save history for a multi-catalog query."""
-        display_label = f"Multi ({','.join(catalogs)}) @ RA={ra:.2f} Dec={dec:.2f}"
-        result_summary: dict[str, Any] = {"count": result_count, "catalogs": catalogs}
+        meta = build_multi_meta(catalogs, ra, dec, result_count)
 
         await self._ensure_history_capacity(user_id)
         return await self._history_repo.create(
@@ -391,8 +398,8 @@ class CatalogService:
             catalog_name=",".join(catalogs),
             query_params=query_params,
             result_count=result_count,
-            display_label=display_label,
-            result_summary=result_summary,
+            display_label=meta.display_label,
+            result_summary=meta.result_summary,
         )
 
     async def save_crossmatch_history(
@@ -406,11 +413,7 @@ class CatalogService:
         max_sep_arcsec: float,
     ) -> QueryHistory:
         """Save history for a crossmatch query."""
-        display_label = f"Crossmatch @ RA={ra:.2f} Dec={dec:.2f}"
-        result_summary: dict[str, Any] = {
-            "count": result_count,
-            "max_sep_arcsec": max_sep_arcsec,
-        }
+        meta = build_crossmatch_meta(ra, dec, result_count, max_sep_arcsec)
 
         await self._ensure_history_capacity(user_id)
         return await self._history_repo.create(
@@ -419,8 +422,8 @@ class CatalogService:
             catalog_name="gaia+crossmatch",
             query_params=query_params,
             result_count=result_count,
-            display_label=display_label,
-            result_summary=result_summary,
+            display_label=meta.display_label,
+            result_summary=meta.result_summary,
         )
 
     # -- History passthrough ---------------------------------------------------

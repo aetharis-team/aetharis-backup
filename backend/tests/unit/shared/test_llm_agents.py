@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 
 from backend.shared.llm.agents import (
-    _basic_intent_parsing,
+    basic_intent_parsing,
     interpret_anomaly,
     natural_language_to_adql,
     parse_user_intent,
@@ -170,23 +170,23 @@ class TestParseUserIntent:
         assert result["object_name"] is not None
 
 
-# -- _basic_intent_parsing -----------------------------------------------------
+# -- basic_intent_parsing -----------------------------------------------------
 
 
 class TestBasicIntentParsing:
     def test_extracts_object_names(self):
-        assert _basic_intent_parsing("etoiles autour de M31")["object_name"] == "M31"
-        assert _basic_intent_parsing("NGC 1234 crossmatch")["object_name"] == "NGC1234"
-        assert _basic_intent_parsing("IC10 data")["object_name"] == "IC10"
+        assert basic_intent_parsing("etoiles autour de M31")["object_name"] == "M31"
+        assert basic_intent_parsing("NGC 1234 crossmatch")["object_name"] == "NGC1234"
+        assert basic_intent_parsing("IC10 data")["object_name"] == "IC10"
 
     def test_extracts_coordinates(self):
-        result = _basic_intent_parsing("ra=180.5 dec=-30.2 rayon=0.5")
+        result = basic_intent_parsing("ra=180.5 dec=-30.2 rayon=0.5")
         assert result["intent"] == "search_region"
         assert result["ra"] == 180.5
         assert result["dec"] == -30.2
         assert result["radius_deg"] == 0.5
 
     def test_detects_crossmatch(self):
-        result = _basic_intent_parsing("crossmatch gaia 2mass")
+        result = basic_intent_parsing("crossmatch gaia 2mass")
         assert result["intent"] == "crossmatch"
         assert "2mass" in result["catalogs"]

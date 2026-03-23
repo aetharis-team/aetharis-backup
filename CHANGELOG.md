@@ -178,7 +178,7 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Async LLM client (`backend/shared/llm/client.py`): `LLMClient` class with `AsyncOpenAI`, factory `create_llm_client`, exponential backoff retry on transient errors, content extraction helpers (think-tag stripping, code block, JSON, repetition detection)
-- LLM agent functions (`backend/shared/llm/agents.py`): `natural_language_to_adql`, `synthesize_results`, `interpret_anomaly`, `parse_user_intent` with regex fallback `_basic_intent_parsing`
+- LLM agent functions (`backend/shared/llm/agents.py`): `natural_language_to_adql`, `synthesize_results`, `interpret_anomaly`, `parse_user_intent` with regex fallback `basic_intent_parsing`
 - System prompt templates (`backend/shared/llm/prompts.py`): 4 constants ported from RefactorV3 (ADQL, synthesis, anomaly, intent)
 - LLM config fields: `llm_local_model`, `llm_local_api_key`, `llm_timeout` in Settings
 - 66 new unit tests (client: 40, agents: 17, prompts: 9)
