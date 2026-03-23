@@ -98,6 +98,7 @@ markers = [
     "unit: Unit tests (no external dependencies)",
     "integration: Integration tests (requires DB/Redis)",
     "slow: Slow tests (external API calls)",
+    "e2e: End-to-end API regression tests (full app, ASGI in-process)",
 ]
 
 [tool.mypy]
