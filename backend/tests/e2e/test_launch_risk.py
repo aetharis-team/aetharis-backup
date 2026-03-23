@@ -25,9 +25,16 @@ class TestTierEnforcement:
     async def test_free_user_blocked_403(
         self, e2e_client: AsyncClient, user_headers: dict[str, str]
     ) -> None:
-        """FREE-tier user gets 403 on PREMIUM module."""
-        resp = await e2e_client.get(f"{LR}/sites", headers=user_headers)
+        """FREE-tier user gets 403 on non-public PREMIUM endpoint."""
+        resp = await e2e_client.get(f"{LR}/orbital-data", headers=user_headers)
         assert resp.status_code == 403
+
+    async def test_free_user_public_endpoint_200(
+        self, e2e_client: AsyncClient, user_headers: dict[str, str]
+    ) -> None:
+        """FREE-tier user can access public endpoints on PREMIUM module."""
+        resp = await e2e_client.get(f"{LR}/sites", headers=user_headers)
+        assert resp.status_code == 200
 
     async def test_no_auth_401(self, e2e_client: AsyncClient) -> None:
         resp = await e2e_client.get(f"{LR}/sites")
