@@ -85,9 +85,14 @@ dev = [
     "debugpy>=1.8.0",
     "vulture>=2.11",
 ]
+docs = [
+    "mkdocs>=1.6.0",
+    "mkdocs-material>=9.5.0",
+]
 
 [project.urls]
 Homepage = "https://github.com/aetharis-team/aetharis"
+Documentation = "https://aetharis-team.github.io/aetharis"
 Repository = "https://github.com/aetharis-team/aetharis"
 Issues = "https://github.com/aetharis-team/aetharis/issues"
 Changelog = "https://github.com/aetharis-team/aetharis/blob/main/CHANGELOG.md"

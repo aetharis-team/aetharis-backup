@@ -1,0 +1,60 @@
+site_name: Aetharis
+site_description: Modular space operations platform - orbital analysis, anomaly detection, launch risk assessment
+site_url: https://aetharis-team.github.io/aetharis
+repo_url: https://github.com/aetharis-team/aetharis
+repo_name: aetharis-team/aetharis
+
+theme:
+  name: material
+  palette:
+    - scheme: slate
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: indigo
+      accent: cyan
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - content.code.copy
+    - search.highlight
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.tabbed:
+      alternate_style: true
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Installation: getting-started/installation.md
+      - Quick Start: getting-started/quickstart.md
+  - User Guide:
+      - Cosmic Queries: user-guide/modules/cosmic-queries.md
+      - Discovery Engine: user-guide/modules/discovery-engine.md
+      - Launch Risk: user-guide/modules/launch-risk.md
+      - Globe 3D: user-guide/modules/globe-3d.md
+      - Formulas: user-guide/modules/formulas.md
+      - Administration: user-guide/admin.md
+      - API Keys: user-guide/api-keys.md
+  - API Reference:
+      - Authentication: api/authentication.md
+      - Endpoints: api/endpoints.md
+  - Developer Guide:
+      - Architecture: developer/architecture.md
+      - Contributing: developer/contributing.md
+      - Testing: developer/testing.md
+  - Changelog: changelog.md
