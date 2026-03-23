@@ -80,7 +80,7 @@ export const useAuthStore = create<AuthStore>()(
         );
         set({ accessToken: data.access_token });
         const { data: user } = await apiClient.get<UserResponse>("/auth/me");
-        set({ user, isLoading: false });
+        set({ user, isLoading: false, isInitializing: false });
       } catch (err: unknown) {
         const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
         set({ isLoading: false, error: extractErrorMessage(detail) });

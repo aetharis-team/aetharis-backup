@@ -86,9 +86,9 @@ describe("POIsTab", () => {
     expect(screen.getByText(/no points of interest/i)).toBeInTheDocument();
   });
 
-  it("shows error alert when interpret returns success:false (regression ISSUE-77)", async () => {
+  it("shows error alert when interpret fails with 503 (regression ISSUE-77, GH-400)", async () => {
     mockInterpret.mutate = vi.fn((_poiId, opts) => {
-      opts?.onSuccess?.({ success: false, error: "LLM unavailable" });
+      opts?.onError?.(new Error("LLM unavailable"));
     });
     const user = userEvent.setup();
     render(
