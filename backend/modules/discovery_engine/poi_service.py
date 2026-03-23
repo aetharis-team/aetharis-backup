@@ -17,6 +17,7 @@ from backend.modules.discovery_engine.models import (
     ExternalPOI,
     POIExternalMatch,
 )
+from backend.modules.discovery_engine.schemas import ExternalMatchResponse, POIResponse
 
 if TYPE_CHECKING:
     import uuid as uuid_mod
@@ -24,6 +25,45 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
+
+
+# -- Pure helpers (no I/O) ---------------------------------------------------
+
+
+def poi_to_response(poi: Any) -> POIResponse:
+    """Convert a POI ORM object to a response schema."""
+    ext_matches = []
+    if hasattr(poi, "external_matches") and poi.external_matches:
+        for m in poi.external_matches:
+            ep = m.external_poi
+            ext_matches.append(
+                ExternalMatchResponse(
+                    external_id=ep.external_id,
+                    source=ep.source,
+                    name=ep.name,
+                    object_type=ep.object_type,
+                    separation_arcsec=m.separation_arcsec,
+                    confidence=m.confidence,
+                )
+            )
+    return POIResponse(
+        id=poi.id,
+        source_id=poi.source_id,
+        rule_id=poi.rule_id,
+        rule_name=poi.rule_name,
+        status=poi.status,
+        score=poi.score,
+        ra=poi.ra,
+        dec=poi.dec,
+        source_data=poi.source_data,
+        anomalies=poi.anomalies,
+        interpretation=poi.interpretation,
+        notes=poi.notes,
+        region=poi.region,
+        created_at=poi.created_at,
+        updated_at=poi.updated_at,
+        external_matches=ext_matches,
+    )
 
 
 class POIService:

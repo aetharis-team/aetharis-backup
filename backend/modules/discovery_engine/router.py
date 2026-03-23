@@ -16,7 +16,7 @@ from backend.core.exceptions import (
     ServiceUnavailableError,
     ValidationError,
 )
-from backend.modules.discovery_engine.poi_service import POIService
+from backend.modules.discovery_engine.poi_service import POIService, poi_to_response
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.schemas import (
@@ -25,7 +25,6 @@ from backend.modules.discovery_engine.schemas import (
     DiscoveryRuleCreate,
     DiscoveryRuleResponse,
     DiscoveryRuleUpdate,
-    ExternalMatchResponse,
     InterpretResponse,
     POIListResponse,
     POIResponse,
@@ -70,42 +69,6 @@ def _build_discovery_service(
         logger.debug("LLM client init failed: %s", exc)
         llm = None
     return DiscoveryService(db=db, cache=cache, vizier=vizier, llm=llm)
-
-
-def _poi_to_response(poi: Any) -> POIResponse:
-    """Convert a POI ORM object to a response schema."""
-    ext_matches = []
-    if hasattr(poi, "external_matches") and poi.external_matches:
-        for m in poi.external_matches:
-            ep = m.external_poi
-            ext_matches.append(
-                ExternalMatchResponse(
-                    external_id=ep.external_id,
-                    source=ep.source,
-                    name=ep.name,
-                    object_type=ep.object_type,
-                    separation_arcsec=m.separation_arcsec,
-                    confidence=m.confidence,
-                )
-            )
-    return POIResponse(
-        id=poi.id,
-        source_id=poi.source_id,
-        rule_id=poi.rule_id,
-        rule_name=poi.rule_name,
-        status=poi.status,
-        score=poi.score,
-        ra=poi.ra,
-        dec=poi.dec,
-        source_data=poi.source_data,
-        anomalies=poi.anomalies,
-        interpretation=poi.interpretation,
-        notes=poi.notes,
-        region=poi.region,
-        created_at=poi.created_at,
-        updated_at=poi.updated_at,
-        external_matches=ext_matches,
-    )
 
 
 # -- Rules -------------------------------------------------------------------
@@ -218,7 +181,7 @@ async def scan_region(
             sources_scanned=result["sources_scanned"],
             anomalies_found=result["anomalies_found"],
             pois_found=result["pois_found"],
-            pois=[_poi_to_response(p) for p in result.get("pois", [])],
+            pois=[poi_to_response(p) for p in result.get("pois", [])],
         )
     except (NotFoundError, ServiceUnavailableError, ValidationError):
         raise
@@ -255,7 +218,7 @@ async def list_pois(
     total = await svc.count_pois(user_id=user.id, status=status, min_score=min_score)
     return POIListResponse(
         total=total,
-        pois=[_poi_to_response(p) for p in pois],
+        pois=[poi_to_response(p) for p in pois],
     )
 
 
@@ -270,7 +233,7 @@ async def get_poi(
     poi = await svc.get_poi(poi_id)
     if not poi or poi.user_id != user.id:
         raise NotFoundError("POI not found")
-    return _poi_to_response(poi)
+    return poi_to_response(poi)
 
 
 @router.post("/pois/batch", response_model=BatchCreateResponse)
