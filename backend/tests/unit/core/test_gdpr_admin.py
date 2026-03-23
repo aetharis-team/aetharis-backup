@@ -136,6 +136,8 @@ class TestAdminForcePurge:
             email="active@example.com",
             hashed_password=HASHED_TEST_PASSWORD,
             consented_at=datetime.now(UTC),
+            is_active=True,
+            deletion_requested_at=None,
         )
         test_session.add(active_user)
         await test_session.commit()
