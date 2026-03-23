@@ -352,9 +352,9 @@ def _make_external_match(
     )
 
 
-def _build_svc_with_matcher() -> (
-    tuple[DiscoveryService, AsyncMock, MagicMock, MagicMock, AsyncMock]
-):
+def _build_svc_with_matcher() -> tuple[
+    DiscoveryService, AsyncMock, MagicMock, MagicMock, AsyncMock
+]:
     """Build a DiscoveryService with mocked matcher. Returns (svc, db, poi_repo, rule_repo, matcher)."""
     db = AsyncMock()
     cache = MagicMock()
@@ -363,9 +363,7 @@ def _build_svc_with_matcher() -> (
     svc = DiscoveryService(db=db, cache=cache, vizier=vizier, matcher=matcher)
     poi_repo = MagicMock()
     poi_repo.create_poi = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
-    poi_repo.get_or_create_external_poi = AsyncMock(
-        return_value=(MagicMock(id=uuid.uuid4()), True)
-    )
+    poi_repo.get_or_create_external_poi = AsyncMock(return_value=(MagicMock(id=uuid.uuid4()), True))
     poi_repo.link_match = AsyncMock(return_value=MagicMock())
     svc._poi_repo = poi_repo
     rule_repo = MagicMock()
@@ -385,9 +383,7 @@ class TestExternalMatchingWiring:
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
         created_pois = [fake_poi]
 
-        matcher.match_pois_batch = AsyncMock(
-            return_value={"src-1": [_make_external_match()]}
-        )
+        matcher.match_pois_batch = AsyncMock(return_value={"src-1": [_make_external_match()]})
 
         await svc._run_external_matching(created_pois, user_id)
 
@@ -406,23 +402,15 @@ class TestExternalMatchingWiring:
 
         import pandas as pd
 
-        svc._vizier.resolve_object_name = AsyncMock(
-            return_value={"ra": 180.0, "dec": 45.0}
-        )
+        svc._vizier.resolve_object_name = AsyncMock(return_value={"ra": 180.0, "dec": 45.0})
         svc._vizier.query_catalog = AsyncMock(
             return_value=pd.DataFrame([{"source_id": "s1", "ra": 180.0, "dec": 45.0}])
         )
 
         with (
-            patch(
-                "backend.modules.discovery_engine.service.FormulaProvider"
-            ) as MockProvider,
-            patch(
-                "backend.modules.discovery_engine.service.AnomalyService"
-            ),
-            patch(
-                "backend.modules.discovery_engine.service.RulesService"
-            ) as MockRules,
+            patch("backend.modules.discovery_engine.service.FormulaProvider") as MockProvider,
+            patch("backend.modules.discovery_engine.service.AnomalyService"),
+            patch("backend.modules.discovery_engine.service.RulesService") as MockRules,
         ):
             mock_provider = AsyncMock()
             MockProvider.return_value = mock_provider
@@ -453,23 +441,15 @@ class TestExternalMatchingWiring:
 
         import pandas as pd
 
-        svc._vizier.resolve_object_name = AsyncMock(
-            return_value={"ra": 180.0, "dec": 45.0}
-        )
+        svc._vizier.resolve_object_name = AsyncMock(return_value={"ra": 180.0, "dec": 45.0})
         svc._vizier.query_catalog = AsyncMock(
             return_value=pd.DataFrame([{"source_id": "s1", "ra": 180.0, "dec": 45.0}])
         )
 
         with (
-            patch(
-                "backend.modules.discovery_engine.service.FormulaProvider"
-            ) as MockProvider,
-            patch(
-                "backend.modules.discovery_engine.service.AnomalyService"
-            ),
-            patch(
-                "backend.modules.discovery_engine.service.RulesService"
-            ) as MockRules,
+            patch("backend.modules.discovery_engine.service.FormulaProvider") as MockProvider,
+            patch("backend.modules.discovery_engine.service.AnomalyService"),
+            patch("backend.modules.discovery_engine.service.RulesService") as MockRules,
         ):
             mock_provider = AsyncMock()
             MockProvider.return_value = mock_provider
@@ -496,9 +476,7 @@ class TestExternalMatchingWiring:
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
         created_pois = [fake_poi]
 
-        matcher.match_pois_batch = AsyncMock(
-            side_effect=RuntimeError("SIMBAD connection refused")
-        )
+        matcher.match_pois_batch = AsyncMock(side_effect=RuntimeError("SIMBAD connection refused"))
 
         # Should NOT raise
         await svc._run_external_matching(created_pois, user_id)
@@ -515,16 +493,12 @@ class TestExternalMatchingWiring:
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
 
-        match1 = _make_external_match(
-            external_id="simbad:HD 123", source="simbad", name="HD 123"
-        )
+        match1 = _make_external_match(external_id="simbad:HD 123", source="simbad", name="HD 123")
         match2 = _make_external_match(
             external_id="vsx:V* AB Aur", source="vsx", name="V* AB Aur", sep=3.0, conf=0.70
         )
 
-        matcher.match_pois_batch = AsyncMock(
-            return_value={"src-1": [match1, match2]}
-        )
+        matcher.match_pois_batch = AsyncMock(return_value={"src-1": [match1, match2]})
 
         await svc._run_external_matching([fake_poi], user_id)
 
@@ -539,9 +513,7 @@ class TestExternalMatchingWiring:
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
 
-        matcher.match_pois_batch = AsyncMock(
-            return_value={"src-1": [_make_external_match()]}
-        )
+        matcher.match_pois_batch = AsyncMock(return_value={"src-1": [_make_external_match()]})
         poi_repo.link_match = AsyncMock(side_effect=RuntimeError("DB error"))
 
         # Should NOT raise
@@ -554,14 +526,10 @@ class TestExternalMatchingWiring:
         user_id = uuid.uuid4()
 
         existing_ext_poi = MagicMock(id=uuid.uuid4())
-        poi_repo.get_or_create_external_poi = AsyncMock(
-            return_value=(existing_ext_poi, False)
-        )
+        poi_repo.get_or_create_external_poi = AsyncMock(return_value=(existing_ext_poi, False))
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
-        matcher.match_pois_batch = AsyncMock(
-            return_value={"src-1": [_make_external_match()]}
-        )
+        matcher.match_pois_batch = AsyncMock(return_value={"src-1": [_make_external_match()]})
 
         await svc._run_external_matching([fake_poi], user_id)
 

@@ -51,7 +51,9 @@ class DiscoveryMatcher:
                 poi.ra, poi.dec, radius_deg=0.05, max_sep_arcsec=10.0
             )
         except Exception as exc:
-            logger.warning("External catalog match failed for POI %s: %s", poi.id, exc, exc_info=True)
+            logger.warning(
+                "External catalog match failed for POI %s: %s", poi.id, exc, exc_info=True
+            )
             return []
 
         results = []

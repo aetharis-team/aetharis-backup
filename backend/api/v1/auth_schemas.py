@@ -28,4 +28,5 @@ class GDPRExportResponse(BaseModel):
     discovery_engine: dict[str, Any]
     launch_risk: dict[str, Any]
     globe_3d: dict[str, Any]
+    formula_overrides: list[dict[str, Any]]
     exported_at: str

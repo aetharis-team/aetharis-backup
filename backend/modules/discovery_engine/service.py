@@ -104,9 +104,7 @@ class DiscoveryService:
             "pois": [poi_to_response(p) for p in created_pois],
         }
 
-    async def _run_external_matching(
-        self, pois: list[Any], user_id: uuid.UUID
-    ) -> None:
+    async def _run_external_matching(self, pois: list[Any], user_id: uuid.UUID) -> None:
         """Best-effort external catalog matching and persistence.
 
         Silently catches all exceptions so that a matching failure never
@@ -190,7 +188,9 @@ class DiscoveryService:
         try:
             return anomaly_svc.analyze_crossmatch_data(data)
         except Exception as exc:
-            logger.warning("Anomaly detection failed, continuing without anomalies: %s", exc, exc_info=True)
+            logger.warning(
+                "Anomaly detection failed, continuing without anomalies: %s", exc, exc_info=True
+            )
             return {"source_anomalies": {}, "total_anomalies": 0}
 
     @staticmethod

@@ -354,3 +354,9 @@ class TestRegressionResponseModels:
         )
         assert route is not None
         assert route.response_model is not None
+
+    def test_regression_GH387_export_schema_includes_formula_overrides(self) -> None:
+        """GH-387: GDPRExportResponse must declare formula_overrides to prevent silent data loss."""
+        from backend.api.v1.auth_schemas import GDPRExportResponse
+
+        assert "formula_overrides" in GDPRExportResponse.model_fields
