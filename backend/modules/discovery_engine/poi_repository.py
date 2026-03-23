@@ -303,6 +303,53 @@ class POIRepository:
 
     # -- External POI --------------------------------------------------------
 
+    async def get_or_create_external_poi(
+        self,
+        *,
+        user_id: uuid_mod.UUID,
+        external_id: str,
+        source: str,
+        ra: float,
+        dec: float,
+        name: str,
+        object_type: str | None = None,
+        magnitude: float | None = None,
+        aliases: list[str] | None = None,
+        properties: dict[str, Any] | None = None,
+        variability_type: str | None = None,
+        discovery_date: str | None = None,
+    ) -> tuple[ExternalPOI, bool]:
+        """Get an existing ExternalPOI by (source, external_id, user_id) or create it.
+
+        Returns (external_poi, created) where created is True if a new row was inserted.
+        """
+        result = await self._session.execute(
+            select(ExternalPOI).where(
+                ExternalPOI.source == source,
+                ExternalPOI.external_id == external_id,
+                ExternalPOI.user_id == user_id,
+            )
+        )
+        existing = result.scalar_one_or_none()
+        if existing is not None:
+            return existing, False
+
+        new_poi = await self.create_external_poi(
+            user_id=user_id,
+            external_id=external_id,
+            source=source,
+            ra=ra,
+            dec=dec,
+            name=name,
+            object_type=object_type,
+            magnitude=magnitude,
+            aliases=aliases,
+            properties=properties,
+            variability_type=variability_type,
+            discovery_date=discovery_date,
+        )
+        return new_poi, True
+
     async def create_external_poi(
         self,
         *,

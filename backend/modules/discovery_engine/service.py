@@ -26,6 +26,7 @@ if TYPE_CHECKING:
     import pandas as pd
     from sqlalchemy.ext.asyncio import AsyncSession
 
+    from backend.modules.discovery_engine.matcher_integration import DiscoveryMatcher
     from backend.modules.discovery_engine.schemas import BatchPOIItem
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
@@ -46,11 +47,13 @@ class DiscoveryService:
         cache: RedisCache,
         vizier: VizierSource,
         llm: LLMClient | None = None,
+        matcher: DiscoveryMatcher | None = None,
     ) -> None:
         self._db = db
         self._cache = cache
         self._vizier = vizier
         self._llm = llm
+        self._matcher = matcher
         self._poi_repo = POIRepository(db)
         self._rule_repo = RuleRepository(db)
 
@@ -64,6 +67,7 @@ class DiscoveryService:
         radius_deg: float,
         target: str | None,
         user_id: uuid.UUID,
+        match_external: bool = False,
     ) -> dict[str, Any]:
         """Execute the full scan pipeline: resolve -> query -> anomalies -> rules -> persist."""
         import pandas as pd_mod
@@ -90,12 +94,53 @@ class DiscoveryService:
 
         created_pois = await self._persist_pois(poi_results, user_id, target)
 
+        if match_external and self._matcher and created_pois:
+            await self._run_external_matching(created_pois, user_id)
+
         return {
             "sources_scanned": len(data),
             "anomalies_found": anomaly_result.get("total_anomalies", 0),
             "pois_found": len(created_pois),
             "pois": [poi_to_response(p) for p in created_pois],
         }
+
+    async def _run_external_matching(
+        self, pois: list[Any], user_id: uuid.UUID
+    ) -> None:
+        """Best-effort external catalog matching and persistence.
+
+        Silently catches all exceptions so that a matching failure never
+        breaks the scan pipeline.
+        """
+        try:
+            match_results = await self._matcher.match_pois_batch(pois)  # type: ignore[union-attr] -- guarded by `if self._matcher` in caller
+            pois_by_source_id = {p.source_id: p for p in pois}
+            for source_id, matches in match_results.items():
+                poi = pois_by_source_id.get(source_id)
+                if poi is None:
+                    continue
+                for m in matches:
+                    ext_poi, _ = await self._poi_repo.get_or_create_external_poi(
+                        user_id=user_id,
+                        external_id=m.external_id,
+                        source=m.source,
+                        ra=m.ra,
+                        dec=m.dec,
+                        name=m.name,
+                        object_type=m.object_type,
+                        magnitude=m.magnitude,
+                    )
+                    await self._poi_repo.link_match(
+                        poi_id=poi.id,
+                        external_poi_id=ext_poi.id,
+                        separation_arcsec=m.separation_arcsec,
+                        confidence=m.confidence,
+                    )
+        except Exception:
+            logger.warning(
+                "External matching failed (best-effort), scan continues",
+                exc_info=True,
+            )
 
     async def _resolve_coordinates(
         self, ra: float | None, dec: float | None, target: str | None

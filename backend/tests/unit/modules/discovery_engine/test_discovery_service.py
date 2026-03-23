@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import uuid
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from backend.core.exceptions import NotFoundError, ServiceUnavailableError
+from backend.modules.discovery_engine.matcher_integration import ExternalMatchResult
 from backend.modules.discovery_engine.schemas import BatchPOIItem
 from backend.modules.discovery_engine.service import DiscoveryService
 from backend.shared.data_sources.vizier import SimbadError
@@ -324,3 +325,250 @@ class TestResolveCoordinates:
         assert ra == 10.68
         assert dec == 41.27
         svc._vizier.resolve_object_name.assert_awaited_once_with("M31")
+
+
+# -- External matching wiring (F-405) ----------------------------------------
+
+
+def _make_external_match(
+    external_id: str = "simbad:HD 123",
+    source: str = "simbad",
+    name: str = "HD 123",
+    ra: float = 180.0,
+    dec: float = 45.0,
+    sep: float = 1.5,
+    conf: float = 0.95,
+) -> ExternalMatchResult:
+    return ExternalMatchResult(
+        external_id=external_id,
+        source=source,
+        name=name,
+        object_type="Star",
+        ra=ra,
+        dec=dec,
+        magnitude=8.5,
+        separation_arcsec=sep,
+        confidence=conf,
+    )
+
+
+def _build_svc_with_matcher() -> (
+    tuple[DiscoveryService, AsyncMock, MagicMock, MagicMock, AsyncMock]
+):
+    """Build a DiscoveryService with mocked matcher. Returns (svc, db, poi_repo, rule_repo, matcher)."""
+    db = AsyncMock()
+    cache = MagicMock()
+    vizier = MagicMock()
+    matcher = AsyncMock()
+    svc = DiscoveryService(db=db, cache=cache, vizier=vizier, matcher=matcher)
+    poi_repo = MagicMock()
+    poi_repo.create_poi = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
+    poi_repo.get_or_create_external_poi = AsyncMock(
+        return_value=(MagicMock(id=uuid.uuid4()), True)
+    )
+    poi_repo.link_match = AsyncMock(return_value=MagicMock())
+    svc._poi_repo = poi_repo
+    rule_repo = MagicMock()
+    svc._rule_repo = rule_repo
+    return svc, db, poi_repo, rule_repo, matcher
+
+
+class TestExternalMatchingWiring:
+    """F-405: DiscoveryMatcher wired into scan pipeline."""
+
+    @pytest.mark.asyncio
+    async def test_scan_with_match_external_true_calls_matcher(self):
+        """When match_external=True, match_pois_batch is called after persist."""
+        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+        created_pois = [fake_poi]
+
+        matcher.match_pois_batch = AsyncMock(
+            return_value={"src-1": [_make_external_match()]}
+        )
+
+        await svc._run_external_matching(created_pois, user_id)
+
+        matcher.match_pois_batch.assert_awaited_once_with(created_pois)
+        poi_repo.get_or_create_external_poi.assert_awaited_once()
+        poi_repo.link_match.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_scan_with_match_external_false_skips_matcher(self):
+        """When match_external=False (default), matcher is never called."""
+        svc, _, _poi_repo, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        fake_rule = MagicMock(id="rule-uuid-1")
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+
+        import pandas as pd
+
+        svc._vizier.resolve_object_name = AsyncMock(
+            return_value={"ra": 180.0, "dec": 45.0}
+        )
+        svc._vizier.query_catalog = AsyncMock(
+            return_value=pd.DataFrame([{"source_id": "s1", "ra": 180.0, "dec": 45.0}])
+        )
+
+        with (
+            patch(
+                "backend.modules.discovery_engine.service.FormulaProvider"
+            ) as MockProvider,
+            patch(
+                "backend.modules.discovery_engine.service.AnomalyService"
+            ),
+            patch(
+                "backend.modules.discovery_engine.service.RulesService"
+            ) as MockRules,
+        ):
+            mock_provider = AsyncMock()
+            MockProvider.return_value = mock_provider
+            MockRules.return_value.evaluate_dataframe.return_value = []
+
+            result = await svc.scan_region(
+                ra=180.0,
+                dec=45.0,
+                radius_deg=0.1,
+                target=None,
+                user_id=user_id,
+                match_external=False,
+            )
+
+        matcher.match_pois_batch.assert_not_awaited()
+        assert result["pois_found"] == 0
+
+    @pytest.mark.asyncio
+    async def test_scan_match_external_true_without_matcher_is_noop(self):
+        """When match_external=True but no matcher injected, nothing happens."""
+        svc, _, _, _, _ = _build_svc_with_matcher()
+        # Replace matcher with None
+        svc._matcher = None
+        user_id = uuid.uuid4()
+
+        fake_rule = MagicMock(id="rule-uuid-1")
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+
+        import pandas as pd
+
+        svc._vizier.resolve_object_name = AsyncMock(
+            return_value={"ra": 180.0, "dec": 45.0}
+        )
+        svc._vizier.query_catalog = AsyncMock(
+            return_value=pd.DataFrame([{"source_id": "s1", "ra": 180.0, "dec": 45.0}])
+        )
+
+        with (
+            patch(
+                "backend.modules.discovery_engine.service.FormulaProvider"
+            ) as MockProvider,
+            patch(
+                "backend.modules.discovery_engine.service.AnomalyService"
+            ),
+            patch(
+                "backend.modules.discovery_engine.service.RulesService"
+            ) as MockRules,
+        ):
+            mock_provider = AsyncMock()
+            MockProvider.return_value = mock_provider
+            MockRules.return_value.evaluate_dataframe.return_value = []
+
+            # Should not raise
+            result = await svc.scan_region(
+                ra=180.0,
+                dec=45.0,
+                radius_deg=0.1,
+                target=None,
+                user_id=user_id,
+                match_external=True,
+            )
+
+        assert result["pois_found"] == 0
+
+    @pytest.mark.asyncio
+    async def test_matcher_failure_is_best_effort(self):
+        """If matcher raises, scan continues normally without matches."""
+        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+        created_pois = [fake_poi]
+
+        matcher.match_pois_batch = AsyncMock(
+            side_effect=RuntimeError("SIMBAD connection refused")
+        )
+
+        # Should NOT raise
+        await svc._run_external_matching(created_pois, user_id)
+
+        matcher.match_pois_batch.assert_awaited_once()
+        poi_repo.get_or_create_external_poi.assert_not_awaited()
+        poi_repo.link_match.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_multiple_matches_persisted(self):
+        """Multiple matches for a POI all get persisted."""
+        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+
+        match1 = _make_external_match(
+            external_id="simbad:HD 123", source="simbad", name="HD 123"
+        )
+        match2 = _make_external_match(
+            external_id="vsx:V* AB Aur", source="vsx", name="V* AB Aur", sep=3.0, conf=0.70
+        )
+
+        matcher.match_pois_batch = AsyncMock(
+            return_value={"src-1": [match1, match2]}
+        )
+
+        await svc._run_external_matching([fake_poi], user_id)
+
+        assert poi_repo.get_or_create_external_poi.await_count == 2
+        assert poi_repo.link_match.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_link_match_failure_is_best_effort(self):
+        """If link_match raises, the whole matching is best-effort (no crash)."""
+        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+
+        matcher.match_pois_batch = AsyncMock(
+            return_value={"src-1": [_make_external_match()]}
+        )
+        poi_repo.link_match = AsyncMock(side_effect=RuntimeError("DB error"))
+
+        # Should NOT raise
+        await svc._run_external_matching([fake_poi], user_id)
+
+    @pytest.mark.asyncio
+    async def test_upsert_reuses_existing_external_poi(self):
+        """get_or_create_external_poi returns existing (created=False) -- link_match still called."""
+        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        existing_ext_poi = MagicMock(id=uuid.uuid4())
+        poi_repo.get_or_create_external_poi = AsyncMock(
+            return_value=(existing_ext_poi, False)
+        )
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+        matcher.match_pois_batch = AsyncMock(
+            return_value={"src-1": [_make_external_match()]}
+        )
+
+        await svc._run_external_matching([fake_poi], user_id)
+
+        poi_repo.get_or_create_external_poi.assert_awaited_once()
+        poi_repo.link_match.assert_awaited_once_with(
+            poi_id=fake_poi.id,
+            external_poi_id=existing_ext_poi.id,
+            separation_arcsec=1.5,
+            confidence=0.95,
+        )

@@ -56,6 +56,11 @@ def _build_discovery_service(
     lms_client: lms.AsyncClient | None = None,
 ) -> DiscoveryService:
     """Build a DiscoveryService with real dependencies."""
+    from backend.modules.discovery_engine.matcher_integration import DiscoveryMatcher
+    from backend.shared.external_catalogs.matcher import CatalogMatcher
+    from backend.shared.external_catalogs.simbad import SimbadCatalogSource
+    from backend.shared.external_catalogs.vsx import VSXCatalogSource
+
     vizier = VizierSource(cache=cache)
     try:
         from backend.core.config import get_settings
@@ -66,7 +71,14 @@ def _build_discovery_service(
     except Exception as exc:
         logger.warning("LLM client init failed: %s", exc, exc_info=True)
         llm = None
-    return DiscoveryService(db=db, cache=cache, vizier=vizier, llm=llm)
+
+    poi_repo = POIRepository(db)
+    catalog_matcher = CatalogMatcher(
+        sources=[SimbadCatalogSource(cache=cache), VSXCatalogSource(cache=cache)]
+    )
+    matcher = DiscoveryMatcher(matcher=catalog_matcher, poi_repo=poi_repo)
+
+    return DiscoveryService(db=db, cache=cache, vizier=vizier, llm=llm, matcher=matcher)
 
 
 # -- Rules -------------------------------------------------------------------
@@ -152,6 +164,7 @@ async def scan_region(
             radius_deg=body.radius_deg,
             target=body.target,
             user_id=user.id,
+            match_external=body.match_external,
         )
         return ScanResponse(
             success=True,
