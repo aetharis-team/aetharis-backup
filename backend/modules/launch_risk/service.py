@@ -33,6 +33,11 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.modules.launch_risk.models import RiskAssessment
+    from backend.modules.launch_risk.schemas import (
+        AssessmentHistoryResponse,
+        LaunchSitesResponse,
+        TargetOrbitsResponse,
+    )
     from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
@@ -92,6 +97,24 @@ class RiskService:
     # -- Re-exports: orbital data static methods ------------------------------
 
     get_satellite_position = staticmethod(OrbitalDataService.get_satellite_position)
+
+    # -- Config lists (no I/O) ------------------------------------------------
+
+    def list_sites(self) -> LaunchSitesResponse:
+        """List all launch sites from static config."""
+        from backend.modules.launch_risk.config import LAUNCH_SITES
+        from backend.modules.launch_risk.schemas import LaunchSiteSchema, LaunchSitesResponse
+
+        sites = [LaunchSiteSchema(name=name, **data) for name, data in LAUNCH_SITES.items()]
+        return LaunchSitesResponse(sites=sites, count=len(sites))
+
+    def list_orbits(self) -> TargetOrbitsResponse:
+        """List all target orbit regimes from static config."""
+        from backend.modules.launch_risk.config import TARGET_ORBITS
+        from backend.modules.launch_risk.schemas import TargetOrbitSchema, TargetOrbitsResponse
+
+        orbits = [TargetOrbitSchema(name=name, **data) for name, data in TARGET_ORBITS.items()]
+        return TargetOrbitsResponse(orbits=orbits, count=len(orbits))
 
     # -- Delegation: orbital data instance methods ----------------------------
 
@@ -293,21 +316,26 @@ class RiskService:
 
     async def list_assessments(
         self, user_id: Any, *, limit: int = 20, offset: int = 0
-    ) -> tuple[list[dict[str, Any]], int]:
-        """List past risk assessments for a user. Returns (items, total)."""
+    ) -> AssessmentHistoryResponse:
+        """List past risk assessments for a user."""
+        from backend.modules.launch_risk.schemas import (
+            AssessmentHistoryItem,
+            AssessmentHistoryResponse,
+        )
+
         rows, total = await self._assessments.list(user_id, limit=limit, offset=offset)
         items = [
-            {
-                "id": str(row.id),
-                "launch_site": row.launch_site,
-                "target_orbit": row.target_orbit,
-                "overall_score": row.overall_score,
-                "risk_level": row.risk_level,
-                "created_at": row.created_at.isoformat(),
-            }
+            AssessmentHistoryItem(
+                id=str(row.id),
+                launch_site=row.launch_site,
+                target_orbit=row.target_orbit,
+                overall_score=row.overall_score,
+                risk_level=row.risk_level,
+                created_at=row.created_at.isoformat(),
+            )
             for row in rows
         ]
-        return items, total
+        return AssessmentHistoryResponse(items=items, total=total)
 
     async def get_assessment(self, assessment_id: str, user_id: Any) -> dict[str, Any]:
         """Get a specific past assessment by ID."""

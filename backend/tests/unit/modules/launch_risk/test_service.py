@@ -1343,3 +1343,69 @@ class TestDataWarningsPersistence:
         )
         fetched = await svc.get_assessment(str(ra.id), user_id)
         assert fetched["data_warnings"] == []
+
+
+# -- Config list delegation (#416) -------------------------------------------
+
+
+class TestListSites:
+    """#416: list_sites delegates config -> schema to service."""
+
+    def test_returns_all_sites(self):
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = svc.list_sites()
+
+        from backend.modules.launch_risk.config import LAUNCH_SITES
+        from backend.modules.launch_risk.schemas import LaunchSitesResponse
+
+        assert isinstance(result, LaunchSitesResponse)
+        assert result.count == len(LAUNCH_SITES)
+        assert len(result.sites) == len(LAUNCH_SITES)
+
+    def test_site_names_match_config(self):
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = svc.list_sites()
+
+        from backend.modules.launch_risk.config import LAUNCH_SITES
+
+        names = {s.name for s in result.sites}
+        assert names == set(LAUNCH_SITES.keys())
+
+
+class TestListOrbits:
+    """#416: list_orbits delegates config -> schema to service."""
+
+    def test_returns_all_orbits(self):
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = svc.list_orbits()
+
+        from backend.modules.launch_risk.config import TARGET_ORBITS
+        from backend.modules.launch_risk.schemas import TargetOrbitsResponse
+
+        assert isinstance(result, TargetOrbitsResponse)
+        assert result.count == len(TARGET_ORBITS)
+        assert len(result.orbits) == len(TARGET_ORBITS)
+
+    def test_orbit_names_match_config(self):
+        svc = RiskService(db=AsyncMock(), cache=AsyncMock())
+        result = svc.list_orbits()
+
+        from backend.modules.launch_risk.config import TARGET_ORBITS
+
+        names = {o.name for o in result.orbits}
+        assert names == set(TARGET_ORBITS.keys())
+
+
+class TestListAssessmentsResponse:
+    """#416: list_assessments returns AssessmentHistoryResponse directly."""
+
+    async def test_returns_typed_response(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ):
+        from backend.modules.launch_risk.schemas import AssessmentHistoryResponse
+
+        svc = RiskService(db=test_session, cache=AsyncMock())
+        result = await svc.list_assessments(user_id)
+        assert isinstance(result, AssessmentHistoryResponse)
+        assert result.total == 0
+        assert result.items == []

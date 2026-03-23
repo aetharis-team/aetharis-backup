@@ -10,14 +10,11 @@ from fastapi import APIRouter, Depends, Query
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import NotFoundError
 from backend.modules.launch_risk.config import (
-    LAUNCH_SITES,
-    TARGET_ORBITS,
     get_orbit_details,
     get_site_details,
 )
 from backend.modules.launch_risk.schemas import (
     AssessmentDetailResponse,
-    AssessmentHistoryItem,
     AssessmentHistoryResponse,
     DataSourcesStatusResponse,
     LaunchSiteSchema,
@@ -49,10 +46,12 @@ router = APIRouter()
 @router.get("/sites", response_model=LaunchSitesResponse)
 async def list_sites(
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> LaunchSitesResponse:
     """List all 10 launch sites."""
-    sites = [LaunchSiteSchema(name=name, **data) for name, data in LAUNCH_SITES.items()]
-    return LaunchSitesResponse(sites=sites, count=len(sites))
+    svc = RiskService(db=db, cache=cache)
+    return svc.list_sites()
 
 
 @router.get("/sites/{name}", response_model=LaunchSiteSchema)
@@ -73,10 +72,12 @@ async def get_site(
 @router.get("/orbits", response_model=TargetOrbitsResponse)
 async def list_orbits(
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> TargetOrbitsResponse:
     """List all 6 target orbit regimes."""
-    orbits = [TargetOrbitSchema(name=name, **data) for name, data in TARGET_ORBITS.items()]
-    return TargetOrbitsResponse(orbits=orbits, count=len(orbits))
+    svc = RiskService(db=db, cache=cache)
+    return svc.list_orbits()
 
 
 @router.get("/orbits/{name}", response_model=TargetOrbitSchema)
@@ -189,11 +190,7 @@ async def list_assessments(
 ) -> AssessmentHistoryResponse:
     """List past risk assessments for the current user."""
     svc = RiskService(db=db, cache=cache)
-    items, total = await svc.list_assessments(user.id, limit=limit, offset=offset)
-    return AssessmentHistoryResponse(
-        items=[AssessmentHistoryItem(**i) for i in items],
-        total=total,
-    )
+    return await svc.list_assessments(user.id, limit=limit, offset=offset)
 
 
 @router.get("/assessments/{assessment_id}", response_model=AssessmentDetailResponse)
