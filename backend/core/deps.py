@@ -3,12 +3,13 @@
 import asyncio
 from collections.abc import AsyncGenerator, Callable
 
-from fastapi import Depends, Header, HTTPException, status
+from fastapi import Depends, Header
 from jwt.exceptions import PyJWTError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from backend.core.config import get_settings
+from backend.core.exceptions import AuthenticationError, ForbiddenError
 from backend.core.models import User, UserRole
 from backend.core.security import decode_token, hash_api_key
 from backend.shared.cache import RedisCache
@@ -82,7 +83,7 @@ async def get_current_user(
 
     # Then JWT
     if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+        raise AuthenticationError("Not authenticated")
 
     # Strip "Bearer " prefix if present
     if token.startswith("Bearer "):
@@ -91,23 +92,21 @@ async def get_current_user(
     try:
         payload = decode_token(token, _secret)
     except PyJWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        ) from None
+        raise AuthenticationError("Invalid token") from None
 
     if payload.get("type") != "access":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
+        raise AuthenticationError("Invalid token type")
 
     email: str | None = payload.get("sub")
     if not email:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+        raise AuthenticationError("Invalid token")
 
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        raise AuthenticationError("User not found")
     if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Inactive user")
+        raise ForbiddenError("Inactive user")
 
     return user
 
@@ -120,7 +119,7 @@ async def _resolve_api_key(key: str, db: AsyncSession) -> User:
     repo = ApiKeyRepository(db)
     user = await repo.resolve_user_by_key_hash(key_hash)
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
+        raise AuthenticationError("Invalid API key")
     return user
 
 
@@ -135,28 +134,26 @@ async def get_current_user_allow_inactive(
     _secret = secret_key or settings.secret_key
 
     if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+        raise AuthenticationError("Not authenticated")
     if token.startswith("Bearer "):
         token = token[7:]
 
     try:
         payload = decode_token(token, _secret)
     except PyJWTError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        ) from None
+        raise AuthenticationError("Invalid token") from None
 
     if payload.get("type") != "access":
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token type")
+        raise AuthenticationError("Invalid token type")
 
     email: str | None = payload.get("sub")
     if not email:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+        raise AuthenticationError("Invalid token")
 
     result = await db.execute(select(User).where(User.email == email))
     user = result.scalar_one_or_none()
     if not user:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
+        raise AuthenticationError("User not found")
 
     return user
 
@@ -166,9 +163,7 @@ def require_role(*roles: UserRole) -> Callable:
 
     def checker(current_user: User = Depends(get_current_user)) -> User:
         if current_user.role not in [r.value if isinstance(r, UserRole) else r for r in roles]:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
-            )
+            raise ForbiddenError("Insufficient permissions")
         return current_user
 
     return checker

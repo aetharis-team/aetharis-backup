@@ -63,6 +63,13 @@ class AuthenticationError(AetharisError):
         super().__init__(status_code=401, detail=detail)
 
 
+class BadRequestError(AetharisError):
+    """Bad request (400)."""
+
+    def __init__(self, detail: str = "Bad request") -> None:
+        super().__init__(status_code=400, detail=detail)
+
+
 class ServiceUnavailableError(AetharisError):
     """External service unavailable (503)."""
 

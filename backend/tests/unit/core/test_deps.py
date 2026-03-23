@@ -4,10 +4,10 @@ import contextlib
 from datetime import timedelta
 
 import pytest
-from fastapi import HTTPException
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from backend.core.deps import get_current_user, get_db, require_role
+from backend.core.exceptions import AuthenticationError, ForbiddenError
 from backend.core.models import ApiKey, User, UserRole
 from backend.core.security import (
     create_access_token,
@@ -47,19 +47,19 @@ class TestGetCurrentUser:
         self, test_session: AsyncSession, test_user: User
     ) -> None:
         token = create_access_token(test_user.email, SECRET, expires_delta=timedelta(seconds=-1))
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AuthenticationError) as exc_info:
             await get_current_user(token=token, api_key=None, db=test_session, secret_key=SECRET)
         assert exc_info.value.status_code == 401
 
     async def test_get_current_user_invalid_jwt(self, test_session: AsyncSession) -> None:
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AuthenticationError) as exc_info:
             await get_current_user(
                 token="invalid.token.here", api_key=None, db=test_session, secret_key=SECRET
             )
         assert exc_info.value.status_code == 401
 
     async def test_get_current_user_missing_token(self, test_session: AsyncSession) -> None:
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(AuthenticationError) as exc_info:
             await get_current_user(token=None, api_key=None, db=test_session, secret_key=SECRET)
         assert exc_info.value.status_code == 401
 
@@ -72,7 +72,7 @@ class TestGetCurrentUser:
         test_session.add(user)
         await test_session.commit()
         token = create_access_token("inactive@example.com", SECRET)
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ForbiddenError) as exc_info:
             await get_current_user(token=token, api_key=None, db=test_session, secret_key=SECRET)
         assert exc_info.value.status_code == 403
 
@@ -112,6 +112,6 @@ class TestRequireRole:
             hashed_password="hash",
             role=UserRole.USER,
         )
-        with pytest.raises(HTTPException) as exc_info:
+        with pytest.raises(ForbiddenError) as exc_info:
             checker(user)
         assert exc_info.value.status_code == 403

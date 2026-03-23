@@ -6,7 +6,7 @@ import logging
 import uuid  # noqa: TC003 - needed at runtime by FastAPI/Pydantic
 from typing import TYPE_CHECKING
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, status
+from fastapi import APIRouter, Depends, Path, Query, Request, status
 from pydantic import BaseModel
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - needed at runtime by FastAPI
@@ -19,6 +19,13 @@ from backend.api.v1.admin_schemas import (
     PipelineRunResponse,
 )
 from backend.core.deps import get_cache, get_current_user, get_db
+from backend.core.exceptions import (
+    BadRequestError,
+    ForbiddenError,
+    NotFoundError,
+    ServiceUnavailableError,
+    ValidationError,
+)
 from backend.core.models import User, UserRole
 from backend.core.pipeline_models import PipelineRun
 from backend.core.quotas import TIER_QUOTAS
@@ -54,10 +61,7 @@ class ModuleUsageResponse(BaseModel):
 def _require_admin(current_user: User = Depends(get_current_user)) -> User:
     """Dependency: require ADMIN role."""
     if current_user.role != UserRole.ADMIN:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin access required",
-        )
+        raise ForbiddenError("Admin access required")
     return current_user
 
 
@@ -99,25 +103,16 @@ async def update_user_role(
 ) -> UserResponse:
     """Update a user's role (ADMIN only)."""
     if body.role not in [r.value for r in UserRole]:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail=f"Invalid role: {body.role}",
-        )
+        raise ValidationError(f"Invalid role: {body.role}")
 
     # Cannot demote self
     if admin.id == user_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot change your own role",
-        )
+        raise BadRequestError("Cannot change your own role")
 
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
     if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="User not found",
-        )
+        raise NotFoundError("User not found")
 
     old_role = user.role
     user.role = body.role
@@ -143,8 +138,6 @@ async def get_user_usage(
     cache: RedisCache = Depends(get_cache),
 ) -> ModuleUsageResponse:
     """Get usage statistics for a user across all modules."""
-    from backend.core.exceptions import NotFoundError
-
     result = await db.execute(select(User).where(User.id == user_id))
     if result.scalar_one_or_none() is None:
         raise NotFoundError(f"User {user_id} not found")
@@ -213,17 +206,11 @@ async def trigger_pipeline(
     """Manually trigger a pipeline job."""
     scheduler = getattr(request.app.state, "scheduler", None)
     if scheduler is None:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Scheduler not running",
-        )
+        raise ServiceUnavailableError("Scheduler not running")
     try:
         run = await scheduler.run_job_now(job_id, triggered_by=f"admin:{admin.email}")
     except ValueError:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Pipeline job not found",
-        ) from None
+        raise NotFoundError("Pipeline job not found") from None
     return PipelineRunResponse.model_validate(run, from_attributes=True)
 
 
@@ -277,9 +264,8 @@ async def clear_cache(
 ) -> None:
     """Purge all cached entries for a given source."""
     if source not in _VALID_CACHE_SOURCES:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid cache source. Valid: {', '.join(sorted(_VALID_CACHE_SOURCES))}",
+        raise BadRequestError(
+            f"Invalid cache source. Valid: {', '.join(sorted(_VALID_CACHE_SOURCES))}"
         )
     await cache.delete_pattern(source, "*")
     logger.info("AUDIT: action=cache_clear admin=%s source=%s", admin.email, source)
