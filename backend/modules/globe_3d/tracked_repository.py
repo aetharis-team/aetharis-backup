@@ -58,6 +58,11 @@ class TrackedRepository:
             await self._db.commit()
             await self._db.refresh(obj)
         except IntegrityError:
+            logger.debug(
+                "IntegrityError on track_object (race condition), user_id=%s norad_id=%s",
+                user_id,
+                norad_id,
+            )
             await self._db.rollback()
             result = await self._db.execute(
                 select(TrackedObject).where(

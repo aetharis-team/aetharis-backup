@@ -38,6 +38,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+# -- Pure helpers (no I/O) ---------------------------------------------------
+
+
 def _normalize_recommendations(recs: list[Any]) -> list[dict[str, Any]]:
     """Normalize stored recommendations to current schema format."""
     from backend.modules.launch_risk.schemas import RecommendationSchema

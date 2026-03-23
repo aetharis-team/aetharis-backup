@@ -61,6 +61,9 @@ class ViewRepository:
             await self._db.commit()
             await self._db.refresh(view)
         except IntegrityError:
+            logger.debug(
+                "IntegrityError on create_view (race condition), user_id=%s name=%s", user_id, name
+            )
             await self._db.rollback()
             result = await self._db.execute(
                 select(SavedView).where(
