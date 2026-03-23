@@ -1,51 +1,12 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { QueryErrorAlert } from "@/shared/components";
+import TLESatelliteTable from "../components/TLESatelliteTable";
 import { useTLECategories, useTLEData } from "../hooks";
-
-type SortField = "name" | "norad_id" | "epoch" | "inclination" | "period" | "eccentricity";
-type SortDir = "asc" | "desc";
+import { sortValue } from "./tle-utils";
+import type { SortDir, SortField } from "./tle-utils";
 
 const PAGE_SIZE = 25;
-
-function getOmm(sat: Record<string, unknown>, key: string): unknown {
-  const omm = sat.omm as Record<string, unknown> | undefined;
-  return omm?.[key];
-}
-
-function formatEpoch(sat: Record<string, unknown>): string {
-  const epoch = sat.epoch as string | null | undefined;
-  if (!epoch) return "-";
-  const d = new Date(epoch);
-  return isNaN(d.getTime()) ? "-" : d.toLocaleDateString();
-}
-
-function getNumericField(sat: Record<string, unknown>, ommKey: string): number | null {
-  const v = getOmm(sat, ommKey);
-  return typeof v === "number" ? v : null;
-}
-
-function meanMotionToPeriod(meanMotion: number | null): number | null {
-  if (meanMotion === null || meanMotion <= 0) return null;
-  return 1440 / meanMotion;
-}
-
-function sortValue(sat: Record<string, unknown>, field: SortField): string | number {
-  switch (field) {
-    case "name":
-      return (sat.name as string) ?? "";
-    case "norad_id":
-      return (sat.norad_id as number) ?? 0;
-    case "epoch":
-      return (sat.epoch as string) ?? "";
-    case "inclination":
-      return getNumericField(sat, "INCLINATION") ?? 0;
-    case "period":
-      return meanMotionToPeriod(getNumericField(sat, "MEAN_MOTION")) ?? 0;
-    case "eccentricity":
-      return getNumericField(sat, "ECCENTRICITY") ?? 0;
-  }
-}
 
 export default function TLETab() {
   const { t } = useTranslation("modules");
@@ -166,56 +127,13 @@ export default function TLETab() {
             })}
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-graphite">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-graphite bg-obsidian">
-                  {COLUMNS.map((col) => (
-                    <th
-                      key={col.field}
-                      onClick={() => handleSort(col.field)}
-                      className="cursor-pointer px-3 py-2 text-left text-xs font-medium text-text-secondary hover:text-text-primary"
-                    >
-                      {col.label}
-                      {sortField === col.field && (
-                        <span className="ml-1">{sortDir === "asc" ? "^" : "v"}</span>
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {pageData.map((sat, i) => {
-                  const inclination = getNumericField(sat, "INCLINATION");
-                  const period = meanMotionToPeriod(getNumericField(sat, "MEAN_MOTION"));
-                  const eccentricity = getNumericField(sat, "ECCENTRICITY");
-                  return (
-                    <tr
-                      key={`${sat.norad_id}-${i}`}
-                      className="border-b border-graphite/50 hover:bg-graphite/20"
-                    >
-                      <td className="px-3 py-2 font-medium text-text-primary">
-                        {(sat.name as string) ?? "-"}
-                      </td>
-                      <td className="px-3 py-2 text-text-secondary">
-                        {(sat.norad_id as number) ?? "-"}
-                      </td>
-                      <td className="px-3 py-2 text-text-secondary">{formatEpoch(sat)}</td>
-                      <td className="px-3 py-2 text-text-secondary">
-                        {inclination !== null ? `${inclination.toFixed(2)}` : "-"}
-                      </td>
-                      <td className="px-3 py-2 text-text-secondary">
-                        {period !== null ? `${period.toFixed(1)}` : "-"}
-                      </td>
-                      <td className="px-3 py-2 text-text-secondary">
-                        {eccentricity !== null ? eccentricity.toFixed(6) : "-"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TLESatelliteTable
+            pageData={pageData}
+            columns={COLUMNS}
+            sortField={sortField}
+            sortDir={sortDir}
+            onSort={handleSort}
+          />
 
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 text-sm">
