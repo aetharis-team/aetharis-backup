@@ -39,6 +39,7 @@ class RiskAssessment(Base):
     recommendations: Mapped[list] = mapped_column(JSON, nullable=False)
     optimal_windows: Mapped[list] = mapped_column(JSON, nullable=False)
     density_analysis: Mapped[dict] = mapped_column(JSON, nullable=False)
+    data_warnings: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False
     )

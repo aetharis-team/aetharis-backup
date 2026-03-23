@@ -221,6 +221,7 @@ class RiskService:
                 launch_site=launch_site,
                 target_orbit=target_orbit,
                 launch_datetime=launch_datetime_str,
+                data_warnings=data_warnings,
             )
         except Exception:
             logger.error(
@@ -246,8 +247,26 @@ class RiskService:
             "data_warnings": data_warnings,
         }
 
+    async def list_tle_categories(self) -> dict[str, Any]:
+        """Return available TLE categories from Celestrak."""
+        from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
+
+        return {"categories": SATELLITE_CATEGORIES}
+
     async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
-        return await self._orbital.get_tle_by_category(category, limit)
+        """Fetch TLE data for a category, with warning if source is down."""
+        from backend.core.exceptions import NotFoundError
+        from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
+
+        if category not in SATELLITE_CATEGORIES:
+            raise NotFoundError(f"TLE category '{category}' not found")
+        result = await self._orbital.get_tle_by_category(category, limit)
+        if result["count"] == 0:
+            health = await self._orbital.get_data_sources_status()
+            celestrak_info = health.get("celestrak")
+            if celestrak_info and not getattr(celestrak_info, "available", True):
+                result["warning"] = "Data source (Celestrak) is currently unavailable"
+        return result
 
     def get_spacetrack_status(self) -> dict[str, Any]:
         return self._orbital.get_spacetrack_status()
@@ -308,7 +327,7 @@ class RiskService:
             "recommendations": _normalize_recommendations(row.recommendations or []),
             "optimal_windows": row.optimal_windows,
             "density_analysis": row.density_analysis,
-            "data_warnings": [],
+            "data_warnings": row.data_warnings or [],
         }
 
     async def delete_assessment(self, assessment_id: str, user_id: Any) -> None:
@@ -323,6 +342,7 @@ class RiskService:
         launch_site: str,
         target_orbit: str,
         launch_datetime: str | None = None,
+        data_warnings: list[str] | None = None,
     ) -> RiskAssessment:
         """Persist a risk assessment result to DB."""
         return await self._assessments.save(
@@ -331,4 +351,5 @@ class RiskService:
             launch_site=launch_site,
             target_orbit=target_orbit,
             launch_datetime=launch_datetime,
+            data_warnings=data_warnings,
         )

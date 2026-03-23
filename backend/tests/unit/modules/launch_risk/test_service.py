@@ -1070,7 +1070,7 @@ class TestRunAssessment:
         """Full valid assessment returns complete dict."""
         mock_site.return_value = _site()
         mock_orbit.return_value = _orbit()
-        mock_fetch.return_value = ([], [])
+        mock_fetch.return_value = ([{"norad_id": 25544}], ["Celestrak timeout"])
         mock_save.return_value = MagicMock()
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
@@ -1083,9 +1083,12 @@ class TestRunAssessment:
         assert result["overall_score"] == 25.0
         assert result["risk_level"] == "Medium"
         assert "risk_factors" in result
-        assert "data_warnings" in result
+        assert result["data_warnings"] == ["Celestrak timeout"]
         mock_load.assert_awaited_once()
         mock_save.assert_awaited_once()
+        # Verify data_warnings forwarded to save_assessment (#165)
+        save_kwargs = mock_save.call_args.kwargs
+        assert save_kwargs["data_warnings"] == ["Celestrak timeout"]
 
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_unknown_site(self, mock_site):
@@ -1291,3 +1294,52 @@ class TestRunAssessment:
         mock_fetch.assert_awaited_once()
         call_kwargs = mock_fetch.call_args
         assert "source" not in call_kwargs.kwargs
+
+
+class TestDataWarningsPersistence:
+    """Regression tests for issue #165: data_warnings must survive save/get roundtrip."""
+
+    def _base_result(self) -> dict:
+        return {
+            "overall_risk_score": 25.0,
+            "risk_level": "Medium",
+            "success_probability": 87.5,
+            "collision_probability": 0.001,
+            "conjunction_events": 3,
+            "risk_factors": {"debris_density": 10.0, "total": 25.0},
+            "high_risk_objects": [],
+            "recommendations": [],
+            "optimal_windows": [],
+            "density_analysis": {},
+        }
+
+    async def test_data_warnings_roundtrip(self, test_session: AsyncSession, user_id: uuid.UUID):
+        """#165: data_warnings saved with assessment are returned on get."""
+        svc = RiskService(db=test_session, cache=AsyncMock())
+        warnings = [
+            "Satellite data unavailable: connection timeout",
+            "Using cached data from 2h ago",
+        ]
+        ra = await svc.save_assessment(
+            result=self._base_result(),
+            user_id=user_id,
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+            data_warnings=warnings,
+        )
+        fetched = await svc.get_assessment(str(ra.id), user_id)
+        assert fetched["data_warnings"] == warnings
+
+    async def test_data_warnings_empty_default(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ):
+        """#165: assessment saved without data_warnings returns empty list."""
+        svc = RiskService(db=test_session, cache=AsyncMock())
+        ra = await svc.save_assessment(
+            result=self._base_result(),
+            user_id=user_id,
+            launch_site="Cape Canaveral",
+            target_orbit="LEO (400km)",
+        )
+        fetched = await svc.get_assessment(str(ra.id), user_id)
+        assert fetched["data_warnings"] == []

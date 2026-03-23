@@ -83,6 +83,7 @@ class AssessmentRepository:
         launch_site: str,
         target_orbit: str,
         launch_datetime: str | None = None,
+        data_warnings: list[str] | None = None,
     ) -> RiskAssessment:
         """Persist a risk assessment result to DB."""
         ra = RiskAssessment(
@@ -100,6 +101,7 @@ class AssessmentRepository:
             recommendations=result["recommendations"],
             optimal_windows=result.get("optimal_windows", []),
             density_analysis=result.get("density_analysis", {}),
+            data_warnings=data_warnings or [],
         )
         self._db.add(ra)
         await self._db.commit()
