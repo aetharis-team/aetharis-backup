@@ -336,7 +336,7 @@ class DiscoveryService:
             raise NotFoundError("POI not found")
 
         if not self._llm or not self._llm.is_available:
-            return {"success": False, "error": "LLM service unavailable"}
+            raise ServiceUnavailableError("LLM service unavailable")
 
         try:
             from backend.shared.llm.agents import interpret_anomaly
@@ -353,6 +353,8 @@ class DiscoveryService:
             interpretation = await interpret_anomaly(self._llm, anomaly_data)
             await self._poi_repo.update_poi_interpretation(poi_id, interpretation)
             return {"success": True, "interpretation": interpretation}
+        except ServiceUnavailableError:
+            raise
         except Exception as exc:
             logger.warning("Interpretation failed for POI %s: %s", poi_id, exc, exc_info=True)
-            return {"success": False, "error": "Interpretation failed"}
+            raise ServiceUnavailableError("Interpretation failed") from exc

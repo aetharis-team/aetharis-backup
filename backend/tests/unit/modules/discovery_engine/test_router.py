@@ -595,12 +595,10 @@ class TestRegressionF179InterpretLeak:
                     f"{MODULE_PREFIX}/pois/{fake_poi_id}/interpret",
                     headers=de_auth_headers,
                 )
-                assert resp.status_code == 200
+                assert resp.status_code == 503
                 data = resp.json()
-                assert data["success"] is False
-                assert "internal-llm" not in data.get("error", "")
-                assert "8080" not in data.get("error", "")
-                assert data["error"] in ("Interpretation failed", "LLM service unavailable")
+                assert "internal-llm" not in data.get("detail", "")
+                assert "8080" not in data.get("detail", "")
         finally:
             de_app.dependency_overrides.pop(get_current_user, None)
 

@@ -46,11 +46,6 @@ export default function POIsTab() {
     (poiId: string) => {
       setInterpretError(null);
       interpretMutation.mutate(poiId, {
-        onSuccess: (response) => {
-          if (!response.success) {
-            setInterpretError(response.error ?? t("discoveryEngine.pois.interpretError"));
-          }
-        },
         onError: () => setInterpretError(t("discoveryEngine.pois.interpretError")),
       });
     },
