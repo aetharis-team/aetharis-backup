@@ -51,7 +51,10 @@
     "records": "Records",
     "triggeredBy": "Triggered by",
     "error": "Error",
-    "noRuns": "No pipeline runs yet"
+    "noRuns": "No pipeline runs yet",
+    "clearCache": "Clear",
+    "clearCacheSuccess": "Cache cleared for {{source}}",
+    "clearCacheError": "Failed to clear cache for {{source}}"
   },
   "usage": {
     "selectUser": "Select a user",

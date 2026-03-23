@@ -8,6 +8,7 @@ import { testI18n } from "@/test/test-utils";
 import PipelineTab from "./PipelineTab";
 
 const mockTrigger = vi.fn();
+const mockClearCache = vi.fn();
 
 vi.mock("../hooks", () => ({
   useSourceHealth: () => ({
@@ -42,6 +43,7 @@ vi.mock("../hooks", () => ({
   }),
   useTriggerPipeline: () => ({ mutate: mockTrigger, isPending: false }),
   useCacheStats: () => ({ data: { hits: 100, misses: 20, sets: 50, key_count: 30 } }),
+  useClearCache: () => ({ mutate: mockClearCache, isPending: false }),
 }));
 
 function renderTab() {
@@ -112,5 +114,23 @@ describe("PipelineTab", () => {
   it("renders source filter for history", () => {
     renderTab();
     expect(screen.getByText("All sources")).toBeInTheDocument();
+  });
+
+  it("renders clear cache button", () => {
+    renderTab();
+    expect(screen.getByText("Clear")).toBeInTheDocument();
+  });
+
+  it("renders cache source selector", () => {
+    renderTab();
+    expect(screen.getByText("CelesTrak")).toBeInTheDocument();
+  });
+
+  it("calls clearCache mutation on button click", async () => {
+    const user = userEvent.setup();
+    renderTab();
+    const clearButton = screen.getByText("Clear");
+    await user.click(clearButton);
+    expect(mockClearCache).toHaveBeenCalledWith("celestrak", expect.any(Object));
   });
 });

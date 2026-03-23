@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import Card from "@/shared/components/Card";
 import Badge from "@/shared/components/Badge";
 import Button from "@/shared/components/Button";
@@ -12,7 +13,9 @@ import {
   usePipelineHistory,
   useTriggerPipeline,
   useCacheStats,
+  useClearCache,
 } from "../hooks";
+import type { CacheSource } from "../api";
 import type { Column } from "@/shared/components/Table";
 import type { DataSourceHealthResponse, PipelineRunResponse, PipelineJobStatusResponse } from "@/api/types";
 
@@ -31,8 +34,10 @@ export default function PipelineTab() {
   const { data: jobsData } = usePipelineStatus();
   const { data: cacheData } = useCacheStats();
   const trigger = useTriggerPipeline();
+  const clearCacheMutation = useClearCache();
 
   const [sourceFilter, setSourceFilter] = useState("");
+  const [cacheSource, setCacheSource] = useState<CacheSource>("celestrak");
   const [historyPage, setHistoryPage] = useState(1);
 
   const { data: historyData } = usePipelineHistory({
@@ -45,6 +50,15 @@ export default function PipelineTab() {
     { value: "", label: t("pipeline.allSources") },
     { value: "tle", label: "TLE" },
     { value: "vizier", label: "VizieR" },
+  ];
+
+  const CACHE_SOURCES = [
+    { value: "celestrak", label: "CelesTrak" },
+    { value: "spacetrack", label: "SpaceTrack" },
+    { value: "vizier", label: "VizieR" },
+    { value: "simbad", label: "SIMBAD" },
+    { value: "vsx", label: "VSX" },
+    { value: "health", label: "Health" },
   ];
 
   // -- Health cards -----------------------------------------------------------
@@ -149,6 +163,30 @@ export default function PipelineTab() {
             <span>{t("pipeline.misses")} {cacheData.misses}</span>
             <span>{t("pipeline.sets")} {cacheData.sets}</span>
             <span>{t("pipeline.keys")} {cacheData.key_count}</span>
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <Select
+              options={CACHE_SOURCES}
+              value={cacheSource}
+              onChange={(v) => setCacheSource(v as CacheSource)}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={clearCacheMutation.isPending}
+              onClick={() => {
+                clearCacheMutation.mutate(cacheSource, {
+                  onSuccess: () => {
+                    toast.success(t("pipeline.clearCacheSuccess", { source: cacheSource }));
+                  },
+                  onError: () => {
+                    toast.error(t("pipeline.clearCacheError", { source: cacheSource }));
+                  },
+                });
+              }}
+            >
+              {t("pipeline.clearCache")}
+            </Button>
           </div>
         </section>
       )}

@@ -75,3 +75,9 @@ export async function purgeUser(userId: string): Promise<{ message: string }> {
   );
   return data;
 }
+
+export type CacheSource = "celestrak" | "spacetrack" | "vizier" | "simbad" | "vsx" | "health";
+
+export async function clearCache(source: CacheSource): Promise<void> {
+  await apiClient.post(`${BASE}/cache/clear/${source}`);
+}

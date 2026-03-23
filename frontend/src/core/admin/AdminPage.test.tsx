@@ -19,6 +19,7 @@ vi.mock("./hooks", () => ({
   useCacheStats: () => ({ data: null, isLoading: false }),
   useGdprPendingDeletions: () => ({ data: { users: [] }, isLoading: false }),
   usePurgeUser: () => ({ mutate: vi.fn(), isPending: false }),
+  useClearCache: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 function renderPage() {

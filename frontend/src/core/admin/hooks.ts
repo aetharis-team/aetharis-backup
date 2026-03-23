@@ -10,6 +10,8 @@ import {
   fetchCacheStats,
   fetchGdprPendingDeletions,
   purgeUser,
+  clearCache,
+  type CacheSource,
 } from "./api";
 import { adminKeys } from "./keys";
 
@@ -93,6 +95,16 @@ export function usePurgeUser() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminKeys.gdprPendingDeletions() });
       void queryClient.invalidateQueries({ queryKey: adminKeys.users() });
+    },
+  });
+}
+
+export function useClearCache() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (source: CacheSource) => clearCache(source),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.cacheStats() });
     },
   });
 }

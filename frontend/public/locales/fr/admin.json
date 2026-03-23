@@ -51,7 +51,10 @@
     "records": "Enregistrements",
     "triggeredBy": "Declenche par",
     "error": "Erreur",
-    "noRuns": "Aucune execution de pipeline"
+    "noRuns": "Aucune execution de pipeline",
+    "clearCache": "Vider",
+    "clearCacheSuccess": "Cache vide pour {{source}}",
+    "clearCacheError": "Echec du vidage du cache pour {{source}}"
   },
   "usage": {
     "selectUser": "Selectionnez un utilisateur",

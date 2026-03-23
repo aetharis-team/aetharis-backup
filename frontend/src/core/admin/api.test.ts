@@ -14,6 +14,7 @@ import {
   useUserUsage,
   useGdprPendingDeletions,
   usePurgeUser,
+  useClearCache,
 } from "./hooks";
 
 vi.mock("@/api/client", () => ({
@@ -208,5 +209,18 @@ describe("usePurgeUser", () => {
 
   it("produces correct gdprPendingDeletions query key", () => {
     expect(adminKeys.gdprPendingDeletions()).toEqual(["admin", "gdpr-pending-deletions"]);
+  });
+});
+
+describe("useClearCache", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("POSTs to /admin/cache/clear/:source", async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ data: undefined });
+
+    const { result } = renderHook(() => useClearCache(), { wrapper: createWrapper() });
+    result.current.mutate("celestrak");
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith("/admin/cache/clear/celestrak");
   });
 });
