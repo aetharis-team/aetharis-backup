@@ -28,7 +28,8 @@ export default function ScanTab() {
 
       {scanMutation.isError && (
         <p className="text-sm text-flare" role="alert">
-          {t("discoveryEngine.scan.error")}
+          {(scanMutation.error as { response?: { data?: { detail?: string } } })
+            ?.response?.data?.detail ?? t("discoveryEngine.scan.error")}
         </p>
       )}
 

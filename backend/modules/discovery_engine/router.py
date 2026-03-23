@@ -176,7 +176,11 @@ async def scan_region(
         raise
     except Exception as exc:
         logger.error("Scan failed: %s", exc, exc_info=True)
-        raise ServiceUnavailableError("Scan temporarily unavailable") from exc
+        detail = f"Scan failed: {type(exc).__name__}: {exc}"
+        # Cap length to avoid leaking excessive internals to the client
+        if len(detail) > 200:
+            detail = detail[:200] + "..."
+        raise ServiceUnavailableError(detail) from exc
 
 
 # -- POIs --------------------------------------------------------------------
