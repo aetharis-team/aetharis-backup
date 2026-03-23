@@ -1,0 +1,32 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "Aetharis",
+  "description": "Modular space operations platform for orbital analysis, anomaly detection, and launch risk assessment.",
+  "version": "1.0.0",
+  "license": "https://spdx.org/licenses/MIT",
+  "codeRepository": "https://github.com/aetharis-team/aetharis",
+  "issueTracker": "https://github.com/aetharis-team/aetharis/issues",
+  "programmingLanguage": [
+    "Python",
+    "TypeScript"
+  ],
+  "runtimePlatform": "Python 3.12+",
+  "operatingSystem": "Linux",
+  "keywords": [
+    "space-operations",
+    "orbital-mechanics",
+    "anomaly-detection",
+    "launch-risk",
+    "satellite-tracking",
+    "space-situational-awareness"
+  ],
+  "developmentStatus": "active",
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "PLACEHOLDER",
+      "familyName": "PLACEHOLDER"
+    }
+  ]
+}
