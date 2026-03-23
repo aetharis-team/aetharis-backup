@@ -50,8 +50,8 @@ class DiscoveryMatcher:
             cross_results = await self._matcher.match_position(
                 poi.ra, poi.dec, radius_deg=0.05, max_sep_arcsec=10.0
             )
-        except Exception:
-            logger.warning("External catalog match failed for POI %s", poi.id)
+        except Exception as exc:
+            logger.warning("External catalog match failed for POI %s: %s", poi.id, exc, exc_info=True)
             return []
 
         results = []

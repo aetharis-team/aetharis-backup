@@ -6,6 +6,7 @@ Extracts business/auth logic that was previously embedded in router handlers
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.exc import IntegrityError
@@ -22,6 +23,9 @@ if TYPE_CHECKING:
     from backend.core.models import User
     from backend.modules.discovery_engine.models import DiscoveryRule
     from backend.modules.discovery_engine.schemas import DiscoveryRuleCreate, DiscoveryRuleUpdate
+
+
+logger = logging.getLogger(__name__)
 
 
 class RuleCRUDService:
@@ -70,7 +74,12 @@ class RuleCRUDService:
         return rule
 
     def _check_ownership(self, rule: DiscoveryRule, user: User) -> None:
-        """Verify user can access this rule (preset=admin only, custom=owner only)."""
+        """Verify user can access this rule (preset=admin only, custom=owner only).
+
+        Intentionally raises NotFoundError (not ForbiddenError) to avoid
+        revealing the existence of rules the user cannot access (security
+        obfuscation pattern).
+        """
         if rule.user_id is None and user.role != "admin":
             raise NotFoundError("Rule not found")
         if rule.user_id is not None and rule.user_id != user.id:

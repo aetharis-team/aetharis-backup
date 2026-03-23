@@ -664,5 +664,5 @@ class TestRegressionF310LLMInitLogging:
             patch("backend.modules.discovery_engine.router.logger") as mock_logger,
         ):
             _build_discovery_service(db=mock_db, cache=mock_cache)
-            mock_logger.debug.assert_called_once()
-            assert "bad config" in str(mock_logger.debug.call_args)
+            mock_logger.warning.assert_called_once()
+            assert "bad config" in str(mock_logger.warning.call_args)

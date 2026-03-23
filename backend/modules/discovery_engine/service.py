@@ -122,7 +122,7 @@ class DiscoveryService:
                 "gaia", ra=ra, dec=dec, radius_deg=radius_deg, limit=500
             )
         except Exception as exc:
-            logger.error("Gaia catalog query failed: %s", exc)
+            logger.error("Gaia catalog query failed: %s", exc, exc_info=True)
             raise ServiceUnavailableError("Catalog query temporarily unavailable") from exc
         return gaia_result.to_dict(orient="records") if not gaia_result.empty else []
 
@@ -145,7 +145,7 @@ class DiscoveryService:
         try:
             return anomaly_svc.analyze_crossmatch_data(data)
         except Exception as exc:
-            logger.warning("Anomaly detection failed, continuing without anomalies: %s", exc)
+            logger.warning("Anomaly detection failed, continuing without anomalies: %s", exc, exc_info=True)
             return {"source_anomalies": {}, "total_anomalies": 0}
 
     @staticmethod
@@ -309,5 +309,5 @@ class DiscoveryService:
             await self._poi_repo.update_poi_interpretation(poi_id, interpretation)
             return {"success": True, "interpretation": interpretation}
         except Exception as exc:
-            logger.warning("Interpretation failed for POI %s: %s", poi_id, exc)
+            logger.warning("Interpretation failed for POI %s: %s", poi_id, exc, exc_info=True)
             return {"success": False, "error": "Interpretation failed"}

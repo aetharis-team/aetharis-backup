@@ -182,6 +182,7 @@ class POIRepository:
                         data.get("source_id"),
                         type(exc).__name__,
                         exc,
+                        exc_info=True,
                     )
         if created > 0:
             await self._session.commit()
@@ -372,6 +373,7 @@ class POIRepository:
                         data.get("external_id"),
                         type(exc).__name__,
                         exc,
+                        exc_info=True,
                     )
         if created > 0:
             await self._session.commit()

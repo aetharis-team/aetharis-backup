@@ -64,7 +64,7 @@ def _build_discovery_service(
         settings = get_settings()
         llm = create_llm_client(settings, lms_client=lms_client)
     except Exception as exc:
-        logger.debug("LLM client init failed: %s", exc)
+        logger.warning("LLM client init failed: %s", exc, exc_info=True)
         llm = None
     return DiscoveryService(db=db, cache=cache, vizier=vizier, llm=llm)
 
