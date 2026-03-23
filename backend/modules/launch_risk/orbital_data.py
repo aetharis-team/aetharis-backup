@@ -51,7 +51,7 @@ class OrbitalDataService:
             if e != 0:
                 return None
             return teme_to_geodetic(r, dt)
-        except Exception as exc:
+        except (ValueError, RuntimeError, TypeError, AttributeError, KeyError) as exc:
             logger.warning(
                 "SGP4 propagation failed for NORAD %s: %s",
                 omm_fields.get("NORAD_CAT_ID", "?"),
@@ -180,7 +180,7 @@ class OrbitalDataService:
         """Fetch satellite data for a category from the local catalog."""
         try:
             catalog_entries = await self._repo.get_by_category(category, limit=limit)
-        except Exception as exc:
+        except Exception as exc:  # Broad: SQLAlchemy errors are varied; convert all to 503
             logger.error("Failed to fetch satellite data for %s: %s", category, exc)
             raise ServiceUnavailableError("Satellite data temporarily unavailable") from exc
         satellites = [entry.to_satellite() for entry in catalog_entries]
@@ -197,7 +197,7 @@ class OrbitalDataService:
         try:
             client = SpaceTrackClient(cache=self._cache)
             return {"available": client.is_configured()}
-        except Exception:
+        except Exception:  # Broad: best-effort status check, any failure = unavailable
             logger.warning("SpaceTrack status check failed", exc_info=True)
             return {"available": False}
 
@@ -208,7 +208,7 @@ class OrbitalDataService:
                 raise ServiceUnavailableError("SpaceTrack API not configured")
             try:
                 objects = await client.fetch_all_objects(limit_per_type=limit)
-            except Exception as exc:
+            except Exception as exc:  # Broad: external API boundary, convert all to 503
                 logger.error("Failed to fetch SpaceTrack objects: %s", exc)
                 raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
             return {"count": len(objects), "objects": [o.to_dict() for o in objects]}
@@ -228,13 +228,13 @@ class OrbitalDataService:
                 available=celestrak_health.healthy,
                 categories=len(SATELLITE_CATEGORIES),
             )
-        except Exception:
+        except Exception:  # Broad: best-effort health check, any failure = unavailable
             logger.warning("CelesTrak health check failed", exc_info=True)
             celestrak_info = CelestrakStatusSchema(available=False, categories=0)
         try:
             client = SpaceTrackClient(cache=self._cache)
             spacetrack_info = SpaceTrackStatusSchema(available=client.is_configured())
-        except Exception:
+        except Exception:  # Broad: best-effort health check, any failure = unavailable
             logger.warning("SpaceTrack status check failed", exc_info=True)
             spacetrack_info = SpaceTrackStatusSchema(available=False)
         return {"celestrak": celestrak_info, "spacetrack": spacetrack_info}
