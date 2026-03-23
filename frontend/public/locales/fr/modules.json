@@ -306,6 +306,7 @@
       "deleteError": "Echec de la suppression de la regle"
     },
     "stats": {
+      "error": "Echec du chargement des statistiques.",
       "empty": "Aucune statistique disponible.",
       "totalPois": "POIs totaux",
       "newPois": "Nouveaux",

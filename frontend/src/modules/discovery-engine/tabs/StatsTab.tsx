@@ -12,10 +12,14 @@ const STATUS_COLORS: Record<string, string> = {
 
 export default function StatsTab() {
   const { t } = useTranslation("modules");
-  const { data, isLoading } = useStats();
+  const { data, isLoading, isError } = useStats();
 
   if (isLoading) {
     return <CenteredSpinner />;
+  }
+
+  if (isError) {
+    return <p className="py-8 text-center text-sm text-flare">{t("discoveryEngine.stats.error")}</p>;
   }
 
   if (!data) {

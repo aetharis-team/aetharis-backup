@@ -306,6 +306,7 @@
       "deleteError": "Failed to delete rule"
     },
     "stats": {
+      "error": "Failed to load statistics.",
       "empty": "No statistics available yet.",
       "totalPois": "Total POIs",
       "newPois": "New",

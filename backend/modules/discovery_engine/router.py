@@ -291,5 +291,6 @@ async def get_stats(
         total=stats["total"],
         by_status=stats["by_status"],
         avg_score=stats["avg_score"],
+        high_priority=stats["high_priority"],
         rules=rule_stats,
     )
