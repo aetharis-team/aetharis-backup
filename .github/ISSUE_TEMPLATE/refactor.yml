@@ -4,6 +4,23 @@ title: "[REFACTOR] "
 labels: ["type:refactor"]
 body:
   - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: "Which part of the codebase is affected?"
+      options:
+        - cosmic-queries
+        - discovery-engine
+        - launch-risk
+        - globe-3d
+        - formulas
+        - core
+        - shared
+        - infra
+    validations:
+      required: true
+
+  - type: dropdown
     id: severity
     attributes:
       label: Severity

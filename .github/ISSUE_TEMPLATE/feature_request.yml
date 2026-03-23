@@ -3,6 +3,23 @@ description: Suggest a new feature or improvement
 title: "[FEATURE] "
 labels: ["type:feature"]
 body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: "Which part of the codebase is affected?"
+      options:
+        - cosmic-queries
+        - discovery-engine
+        - launch-risk
+        - globe-3d
+        - formulas
+        - core
+        - shared
+        - infra
+    validations:
+      required: true
+
   - type: textarea
     id: description
     attributes:
