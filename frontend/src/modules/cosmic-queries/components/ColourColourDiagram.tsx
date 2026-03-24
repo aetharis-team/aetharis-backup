@@ -1,4 +1,5 @@
-import { useMemo, useCallback, useState } from "react";
+import { useMemo, useState, useRef } from "react";
+import { useRectangleSelect } from "../hooks/useRectangleSelect";
 import { scaleLinear } from "@visx/scale";
 import { Group } from "@visx/group";
 import { AxisBottom, AxisLeft } from "@visx/axis";
@@ -57,9 +58,7 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
   const isSelectionActive = useIsSelectionActive();
   const { tooltipData, tooltipLeft, tooltipTop, tooltipOpen, hoveredIdx, handleHover, handleLeave } = useScatterTooltip();
 
-  // Rectangle selection state
-  const [rectStart, setRectStart] = useState<{ x: number; y: number } | null>(null);
-  const [rectEnd, setRectEnd] = useState<{ x: number; y: number } | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   const preset = PRESETS.find((p) => p.id === activePreset) ?? PRESETS[0]!;
 
@@ -103,47 +102,19 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
     return scaleLinear<number>({ domain: [Math.min(...ys) - pad, Math.max(...ys) + pad], range: [0, INNER_H] });
   }, [points]);
 
-  // Selection rect helpers
-  const getSvgPoint = useCallback((e: React.MouseEvent, svg: SVGSVGElement) => {
-    const rect = svg.getBoundingClientRect();
-    return { x: e.clientX - rect.left - MARGIN.left, y: e.clientY - rect.top - MARGIN.top };
-  }, []);
-
-  const handleSelectMouseDown = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
-    if (interactionMode !== "select") return;
-    const pt = getSvgPoint(e, e.currentTarget);
-    setRectStart(pt);
-    setRectEnd(pt);
-  }, [interactionMode, getSvgPoint]);
-
-  const handleSelectMouseMove = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
-    if (interactionMode !== "select" || !rectStart) return;
-    const pt = getSvgPoint(e, e.currentTarget);
-    setRectEnd(pt);
-  }, [interactionMode, rectStart, getSvgPoint]);
-
-  const handleSelectMouseUp = useCallback(() => {
-    if (interactionMode !== "select" || !rectStart || !rectEnd || !onRectangleSelect) {
-      setRectStart(null);
-      setRectEnd(null);
-      return;
-    }
-    const x1 = xScale.invert(Math.min(rectStart.x, rectEnd.x));
-    const x2 = xScale.invert(Math.max(rectStart.x, rectEnd.x));
-    const y1 = yScale.invert(Math.min(rectStart.y, rectEnd.y));
-    const y2 = yScale.invert(Math.max(rectStart.y, rectEnd.y));
-    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
-    const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
-    const ids = points.filter((p) => p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY).map((p) => p.source_id);
-    if (ids.length > 0) onRectangleSelect(ids);
-    setRectStart(null);
-    setRectEnd(null);
-  }, [interactionMode, rectStart, rectEnd, xScale, yScale, points, onRectangleSelect]);
-
-  const selectionRect = useMemo(() => {
-    if (!rectStart || !rectEnd) return null;
-    return { x: Math.min(rectStart.x, rectEnd.x), y: Math.min(rectStart.y, rectEnd.y), width: Math.abs(rectEnd.x - rectStart.x), height: Math.abs(rectEnd.y - rectStart.y) };
-  }, [rectStart, rectEnd]);
+  const { selectionRect, handleMouseDown, handleMouseMove, handleMouseUp } =
+    useRectangleSelect<ScatterDataPoint>({
+      interactionMode,
+      svgRef,
+      margin: { top: MARGIN.top, left: MARGIN.left },
+      xScale,
+      yScale,
+      data: points,
+      getX: (p) => p.x,
+      getY: (p) => p.y,
+      getId: (p) => p.source_id,
+      onSelect: onRectangleSelect,
+    });
 
   if (availablePresets.length === 0) {
     return (
@@ -185,14 +156,15 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
                 if (interactionMode === "pan" && node) {
                   (zoom.containerRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
                 }
+                (svgRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
               }}
               width={WIDTH}
               height={HEIGHT}
               className="touch-none"
               style={{ cursor: interactionMode === "select" ? "crosshair" : zoom.isDragging ? "grabbing" : "grab" }}
-              onMouseDown={interactionMode === "select" ? handleSelectMouseDown : undefined}
-              onMouseMove={interactionMode === "select" ? handleSelectMouseMove : undefined}
-              onMouseUp={interactionMode === "select" ? handleSelectMouseUp : undefined}
+              onMouseDown={interactionMode === "select" ? handleMouseDown : undefined}
+              onMouseMove={interactionMode === "select" ? handleMouseMove : undefined}
+              onMouseUp={interactionMode === "select" ? handleMouseUp : undefined}
             >
               <rect width={WIDTH} height={HEIGHT} fill="#0a0a0f" rx={4} />
               <Group left={MARGIN.left} top={MARGIN.top} transform={zoom.toString()}>
