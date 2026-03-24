@@ -129,11 +129,11 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result(n_sats=1),
             ),
             patch(
-                "backend.modules.globe_3d.service.generate_czml",
+                "backend.modules.globe_3d.orbital_service.generate_czml",
                 return_value=[{"id": "document"}, {"id": "sat_25544"}],
             ),
         ):
@@ -149,11 +149,11 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result(n_sats=2),
             ),
             patch(
-                "backend.modules.globe_3d.service.generate_czml",
+                "backend.modules.globe_3d.orbital_service.generate_czml",
                 return_value=[{"id": "document"}, {"id": "sat_25544"}, {"id": "sat_48274"}],
             ),
         ):
@@ -188,11 +188,11 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result(n_sats=1),
             ),
             patch(
-                "backend.modules.globe_3d.service.generate_czml",
+                "backend.modules.globe_3d.orbital_service.generate_czml",
                 return_value=[{"id": "document"}, {"id": "sat_25544"}],
             ),
         ):
@@ -210,11 +210,11 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result(n_sats=5),
             ),
             patch(
-                "backend.modules.globe_3d.service.generate_czml",
+                "backend.modules.globe_3d.orbital_service.generate_czml",
                 return_value=[{"id": "document"}] + [{"id": f"sat_{i}"} for i in range(5)],
             ),
         ):
@@ -232,11 +232,11 @@ class TestGenerateCZML:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result(n_sats=3),
             ),
             patch(
-                "backend.modules.globe_3d.service.generate_czml",
+                "backend.modules.globe_3d.orbital_service.generate_czml",
                 return_value=[{"id": "document"}] + [{"id": f"sat_{i}"} for i in range(3)],
             ),
         ):
@@ -263,7 +263,7 @@ class TestGenerateCZML:
         sat = _make_satellite()
 
         with patch(
-            "backend.modules.globe_3d.service.propagate_batch",
+            "backend.modules.globe_3d.orbital_service.propagate_batch",
             return_value=_make_batch_result(n_sats=1, lat=10.0, lon=20.0, alt_km=408.0),
         ):
             result, failed_count = await svc._propagate_satellites(
@@ -464,10 +464,10 @@ class TestSilentErrorHandling:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.get_orbit_info",
+                "backend.modules.globe_3d.orbital_service.get_orbit_info",
                 side_effect=ValueError("bad TLE"),
             ),
-            caplog.at_level(logging.WARNING, logger="backend.modules.globe_3d.service"),
+            caplog.at_level(logging.WARNING, logger="backend.modules.globe_3d.orbital_service"),
         ):
             result = svc._apply_altitude_filter([sat], altitude_min=200, altitude_max=600)
 
@@ -481,7 +481,7 @@ class TestSilentErrorHandling:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result_all_failed(n_sats=3),
             ),
             pytest.raises(ServiceUnavailableError, match="All satellite propagations failed"),
@@ -499,10 +499,10 @@ class TestSilentErrorHandling:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result_all_failed(n_sats=3),
             ),
-            caplog.at_level(logging.ERROR, logger="backend.modules.globe_3d.service"),
+            caplog.at_level(logging.ERROR, logger="backend.modules.globe_3d.orbital_service"),
             pytest.raises(ServiceUnavailableError),
         ):
             await svc._propagate_satellites(sats, hours_ahead=2, step_minutes=1)
@@ -526,7 +526,7 @@ class TestSilentErrorHandling:
         result.valid_mask[2, :] = False
 
         with patch(
-            "backend.modules.globe_3d.service.propagate_batch",
+            "backend.modules.globe_3d.orbital_service.propagate_batch",
             return_value=result,
         ):
             sat_dicts, failed_count = await svc._propagate_satellites(
@@ -553,10 +553,10 @@ class TestSilentErrorHandling:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=result,
             ),
-            caplog.at_level(logging.WARNING, logger="backend.modules.globe_3d.service"),
+            caplog.at_level(logging.WARNING, logger="backend.modules.globe_3d.orbital_service"),
         ):
             await svc._propagate_satellites(sats, hours_ahead=2, step_minutes=1)
 
@@ -574,7 +574,7 @@ class TestSilentErrorHandling:
         _patch_repo(svc, [_make_catalog_entry()])
 
         with patch(
-            "backend.modules.globe_3d.service.propagate_batch",
+            "backend.modules.globe_3d.orbital_service.propagate_batch",
             return_value=_make_batch_result_all_failed(n_sats=1),
         ):
             resp = await svc.generate_czml(norad_ids=[25544])
@@ -599,11 +599,11 @@ class TestSilentErrorHandling:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=result,
             ),
             patch(
-                "backend.modules.globe_3d.service.generate_czml",
+                "backend.modules.globe_3d.orbital_service.generate_czml",
                 return_value=[{"id": "document"}, {"id": "sat_0"}, {"id": "sat_1"}],
             ),
         ):
@@ -623,11 +623,11 @@ class TestSilentErrorHandling:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result(n_sats=1),
             ),
             patch(
-                "backend.modules.globe_3d.service.generate_czml",
+                "backend.modules.globe_3d.orbital_service.generate_czml",
                 return_value=[{"id": "document"}, {"id": "sat_25544"}],
             ),
         ):
@@ -642,7 +642,7 @@ class TestGetGroundTrack:
         _patch_repo(svc, [_make_catalog_entry()])
 
         with patch(
-            "backend.modules.globe_3d.service.propagate_orbit",
+            "backend.modules.globe_3d.orbital_service.propagate_orbit",
             new_callable=AsyncMock,
             return_value=[
                 {
@@ -681,7 +681,7 @@ class TestCheckVisibility:
         _patch_repo(svc, [_make_catalog_entry()])
 
         with patch(
-            "backend.modules.globe_3d.service.check_visibility",
+            "backend.modules.globe_3d.orbital_service.check_visibility",
             new_callable=AsyncMock,
             return_value={
                 "altitude_deg": 45.2,
@@ -708,7 +708,7 @@ class TestCheckVisibility:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.check_visibility",
+                "backend.modules.globe_3d.orbital_service.check_visibility",
                 new_callable=AsyncMock,
                 return_value={"error": "SGP4 error code 6"},
             ),
@@ -723,7 +723,7 @@ class TestGetOrbitalInfo:
         _patch_repo(svc, [_make_catalog_entry()])
 
         with patch(
-            "backend.modules.globe_3d.service.get_orbit_info",
+            "backend.modules.globe_3d.orbital_service.get_orbit_info",
             return_value={
                 "inclination_deg": 51.64,
                 "eccentricity": 0.0001402,
@@ -922,11 +922,11 @@ class TestTrackedObjectsCRUD:
 
         with (
             patch(
-                "backend.modules.globe_3d.service.propagate_batch",
+                "backend.modules.globe_3d.orbital_service.propagate_batch",
                 return_value=_make_batch_result(n_sats=1),
             ),
             patch(
-                "backend.modules.globe_3d.service.generate_czml",
+                "backend.modules.globe_3d.orbital_service.generate_czml",
                 return_value=[{"id": "document"}, {"id": "sat_25544"}],
             ),
         ):
