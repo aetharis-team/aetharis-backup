@@ -55,10 +55,10 @@ async def get_site(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-) -> dict[str, Any]:
+) -> LaunchSiteSchema:
     """Get details for a specific launch site."""
     svc = RiskService(db=db, cache=cache)
-    return svc.get_site(name)
+    return LaunchSiteSchema.model_validate(svc.get_site(name))
 
 
 # -- Target orbits ------------------------------------------------------------
@@ -81,10 +81,10 @@ async def get_orbit(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
-) -> dict[str, Any]:
+) -> TargetOrbitSchema:
     """Get details for a specific target orbit."""
     svc = RiskService(db=db, cache=cache)
-    return svc.get_orbit(name)
+    return TargetOrbitSchema.model_validate(svc.get_orbit(name))
 
 
 # -- TLE data -----------------------------------------------------------------
