@@ -151,6 +151,47 @@ class TestAstrometricAnomalies:
         anomalies = svc.detect_astrometric_anomalies(df)
         assert len(anomalies) == 0
 
+    def test_astrometric_with_prefixed_crossmatch(self):
+        """GH-424: data produced by crossmatch with catalog_prefix must include
+        xmatch_dist_arcsec so the detector finds it."""
+        from backend.shared.data_sources.vizier import crossmatch_catalogs
+
+        # Each source at a unique position so match_coordinates_sky pairs them 1:1.
+        # 8 close matches (~0.25 arcsec) + 2 outliers (~25 arcsec).
+        base_ra = [10.0 + i * 0.1 for i in range(10)]
+        base_dec = [41.0] * 10
+        cat_ra = [r + 0.00005 for r in base_ra[:8]] + [base_ra[8] + 0.007, base_ra[9] + 0.007]
+        cat_dec = [41.00005] * 8 + [41.007, 41.007]
+
+        base = pd.DataFrame(
+            {
+                "source_id": [f"s{i}" for i in range(10)],
+                "ra": base_ra,
+                "dec": base_dec,
+                "pmra": [0.0] * 10,
+                "pmdec": [0.0] * 10,
+            }
+        )
+        cat2 = pd.DataFrame(
+            {
+                "ra": cat_ra,
+                "dec": cat_dec,
+                "j_mag": [14.0] * 10,
+            }
+        )
+        merged = crossmatch_catalogs(
+            base,
+            cat2,
+            max_sep_arcsec=60.0,
+            catalog_prefix="2mass",
+        )
+        # The canonical column must exist
+        assert "xmatch_dist_arcsec" in merged.columns
+        # Detector should find anomalies in the outlier rows
+        svc = AnomalyService()
+        anomalies = svc.detect_astrometric_anomalies(merged, sigma_threshold=3.0)
+        assert len(anomalies) >= 1
+
 
 # -- Color anomalies ---------------------------------------------------------
 

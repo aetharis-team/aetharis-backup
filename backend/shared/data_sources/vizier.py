@@ -284,6 +284,18 @@ def crossmatch_catalogs(
         result.loc[valid_match, new_col] = matched_vals
 
     result.loc[~valid_match, dist_col] = np.nan
+
+    # GH-424: Always produce canonical "xmatch_dist_arcsec" so downstream
+    # consumers (e.g. detect_astrometric_anomalies) find it regardless of
+    # catalog_prefix.
+    if catalog_prefix:
+        canonical = "xmatch_dist_arcsec"
+        if canonical in result.columns:
+            # Chained crossmatch: keep element-wise minimum distance.
+            result[canonical] = result[[canonical, dist_col]].min(axis=1)
+        else:
+            result[canonical] = result[dist_col].copy()
+
     result = result.drop(columns=["xmatch_idx"])
     return result
 

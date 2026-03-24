@@ -688,6 +688,95 @@ class TestCrossmatchCatalogPrefix:
         assert "xmatch_dist_arcsec" in result.columns
 
 
+class TestCrossmatchCanonicalDistColumn:
+    """GH-424: crossmatch with catalog_prefix must also produce xmatch_dist_arcsec."""
+
+    @pytest.fixture
+    def base_df(self):
+        return pd.DataFrame(
+            {
+                "ra": [10.0, 20.0],
+                "dec": [45.0, 45.0],
+                "source_id": ["a", "b"],
+            }
+        )
+
+    @pytest.fixture
+    def cat_close(self):
+        return pd.DataFrame(
+            {
+                "ra": [10.00005, 20.00005],
+                "dec": [45.00005, 45.00005],
+                "j_mag": [14.0, 15.0],
+            }
+        )
+
+    @pytest.fixture
+    def cat_farther(self):
+        return pd.DataFrame(
+            {
+                "ra": [10.0001, 20.0001],
+                "dec": [45.0001, 45.0001],
+                "sdss_g": [17.0, 18.0],
+            }
+        )
+
+    def test_single_prefix_produces_canonical_column(self, base_df, cat_close):
+        """Single crossmatch with prefix must produce both prefixed and canonical columns."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_close,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+        )
+        assert "xmatch_dist_2mass_arcsec" in result.columns
+        assert "xmatch_dist_arcsec" in result.columns
+        # Both columns must have the same values
+        pd.testing.assert_series_equal(
+            result["xmatch_dist_arcsec"],
+            result["xmatch_dist_2mass_arcsec"],
+            check_names=False,
+        )
+
+    def test_chained_canonical_is_elementwise_min(self, base_df, cat_close, cat_farther):
+        """Chained crossmatches: canonical column = element-wise min of all distances."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_close,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+        )
+        result = crossmatch_catalogs(
+            result,
+            cat_farther,
+            max_sep_arcsec=2.0,
+            catalog_prefix="sdss",
+        )
+        assert "xmatch_dist_arcsec" in result.columns
+        assert "xmatch_dist_2mass_arcsec" in result.columns
+        assert "xmatch_dist_sdss_arcsec" in result.columns
+        # Canonical must be <= both prefixed distances (element-wise min)
+        canon = result["xmatch_dist_arcsec"]
+        dist_2mass = result["xmatch_dist_2mass_arcsec"]
+        dist_sdss = result["xmatch_dist_sdss_arcsec"]
+        assert (canon <= dist_2mass).all()
+        assert (canon <= dist_sdss).all()
+
+    def test_no_prefix_unchanged(self, base_df, cat_close):
+        """Without prefix, only canonical column exists (no duplication)."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_close,
+            max_sep_arcsec=2.0,
+        )
+        assert "xmatch_dist_arcsec" in result.columns
+        # No prefixed column
+        prefixed = [
+            c for c in result.columns if c.startswith("xmatch_dist_") and c != "xmatch_dist_arcsec"
+        ]
+        assert len(prefixed) == 0
+
+
 # -- SIMBAD name resolution ---------------------------------------------------
 
 
