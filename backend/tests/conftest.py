@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 from testcontainers.postgres import PostgresContainer
 
+import backend.core.pipeline_models  # noqa: F401  -- register model before create_all
 from backend.core.database import Base
 from backend.core.models import User
 from backend.shared.cache import RedisCache
