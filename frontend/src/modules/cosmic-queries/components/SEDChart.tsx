@@ -9,6 +9,7 @@ import { LoadingSpinner, QueryErrorAlert } from "@/shared/components";
 import { useCosmicSelectionStore } from "../store/selectionStore";
 import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { magToFlux, type SEDPoint } from "../utils/astronomyUtils";
+import { findSourceId } from "../utils/sourceUtils";
 import { useSED } from "../hooks";
 import type { SEDResponse } from "@/api/types";
 
@@ -22,7 +23,6 @@ const HEIGHT = 450;
 const INNER_W = WIDTH - MARGIN.left - MARGIN.right;
 const INNER_H = HEIGHT - MARGIN.top - MARGIN.bottom;
 
-const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
 const MAG_PATTERN = /^(phot_[a-z]+_mean_mag|[a-z]_mag|sdss_[a-z]|w[1-4]_mag|fuv_mag|nuv_mag|apass_[bv]|hip_vmag)$/;
 
 // Color by catalog family
@@ -48,13 +48,6 @@ const BAND_COLORS: Record<string, string> = {
   apass_v: "#d2a8ff",
   hip_vmag: "#d2a8ff",
 };
-
-function findSourceId(row: Record<string, unknown>): string | null {
-  for (const key of SOURCE_ID_KEYS) {
-    if (row[key] != null) return String(row[key]);
-  }
-  return null;
-}
 
 export default function SEDChart({ data }: SEDChartProps) {
   const { t } = useTranslation("modules");

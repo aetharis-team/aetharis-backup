@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, Button } from "@/shared/components";
 import { useCosmicSelectionStore } from "../store/selectionStore";
 import type { SourceAnomalyInfo, AnomalySeverity } from "../types";
+import { findSourceId } from "../utils/sourceUtils";
 
 interface SourceDetailDrawerProps {
   data: Record<string, unknown>[];
@@ -13,20 +14,11 @@ interface SourceDetailDrawerProps {
 const COORD_KEYS = ["ra", "dec", "RA", "Dec", "DEC", "_RAJ2000", "_DEJ2000"];
 const MAG_PATTERN = /mag|phot_.*_mean/i;
 const SKIP_KEYS = new Set(["source_id", "SOURCE_ID", "DESIGNATION", "designation"]);
-const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
-
 const severityVariant: Record<AnomalySeverity, "danger" | "warning" | "success"> = {
   high: "danger",
   medium: "warning",
   low: "success",
 };
-
-function findSourceId(row: Record<string, unknown>): string | null {
-  for (const key of SOURCE_ID_KEYS) {
-    if (row[key] != null) return String(row[key]);
-  }
-  return null;
-}
 
 export default function SourceDetailDrawer({ data, anomalyMap }: SourceDetailDrawerProps) {
   const { t } = useTranslation("modules");

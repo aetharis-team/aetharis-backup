@@ -7,6 +7,7 @@ import SkyViewPanel from "../components/SkyViewPanel";
 import PDFExportButton from "../components/PDFExportButton";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
 import type { AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
+import { findSourceId } from "../utils/sourceUtils";
 
 interface ResultsTabProps {
   searchResults: QueryResponse | null;
@@ -44,8 +45,6 @@ function exportCSV(data: Record<string, unknown>[]) {
 // RA/Dec field name variants from different catalogs
 const RA_KEYS = ["ra", "RA", "_RAJ2000", "ra_ep2000", "RAJ2000"];
 const DEC_KEYS = ["dec", "Dec", "DEC", "_DEJ2000", "dec_ep2000", "DEJ2000"];
-const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
-
 function findField(row: Record<string, unknown>, keys: string[]): number | null {
   for (const key of keys) {
     const val = row[key];
@@ -54,13 +53,6 @@ function findField(row: Record<string, unknown>, keys: string[]): number | null 
       const parsed = parseFloat(val);
       if (!isNaN(parsed)) return parsed;
     }
-  }
-  return null;
-}
-
-function findSourceId(row: Record<string, unknown>): string | null {
-  for (const key of SOURCE_ID_KEYS) {
-    if (row[key] != null) return String(row[key]);
   }
   return null;
 }

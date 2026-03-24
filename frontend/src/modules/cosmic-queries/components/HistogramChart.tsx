@@ -6,6 +6,7 @@ import { Bar } from "@visx/shape";
 import { useTranslation } from "react-i18next";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
 import { gaussianKDE, silvermanBandwidth } from "../utils/astronomyUtils";
+import { SOURCE_ID_KEYS, findSourceId } from "../utils/sourceUtils";
 
 interface HistogramChartProps {
   data: Record<string, unknown>[];
@@ -16,14 +17,6 @@ const WIDTH = 650;
 const HEIGHT = 400;
 const INNER_W = WIDTH - MARGIN.left - MARGIN.right;
 const INNER_H = HEIGHT - MARGIN.top - MARGIN.bottom;
-const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
-
-function findSourceId(row: Record<string, unknown>): string | null {
-  for (const key of SOURCE_ID_KEYS) {
-    if (row[key] != null) return String(row[key]);
-  }
-  return null;
-}
 
 function getNumericColumns(data: Record<string, unknown>[]): string[] {
   if (data.length === 0) return [];

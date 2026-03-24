@@ -8,6 +8,7 @@ import SourceDetailDrawer from "./SourceDetailDrawer";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
 import type { AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
+import { findSourceId } from "../utils/sourceUtils";
 
 interface ExploreLeftPanelProps {
   searchResults: QueryResponse | null;
@@ -18,8 +19,6 @@ interface ExploreLeftPanelProps {
 
 const RA_KEYS = ["ra", "RA", "_RAJ2000", "ra_ep2000", "RAJ2000"];
 const DEC_KEYS = ["dec", "Dec", "DEC", "_DEJ2000", "dec_ep2000", "DEJ2000"];
-const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
-
 function findField(row: Record<string, unknown>, keys: string[]): number | null {
   for (const key of keys) {
     const val = row[key];
@@ -28,13 +27,6 @@ function findField(row: Record<string, unknown>, keys: string[]): number | null 
       const parsed = parseFloat(val);
       if (!isNaN(parsed)) return parsed;
     }
-  }
-  return null;
-}
-
-function findSourceId(row: Record<string, unknown>): string | null {
-  for (const key of SOURCE_ID_KEYS) {
-    if (row[key] != null) return String(row[key]);
   }
   return null;
 }

@@ -2,15 +2,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCosmicSelectionStore } from "../store/selectionStore";
 import type { QueryResponse } from "@/api/types";
-
-const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
-
-function findSourceId(row: Record<string, unknown>): string | null {
-  for (const key of SOURCE_ID_KEYS) {
-    if (row[key] != null) return String(row[key]);
-  }
-  return null;
-}
+import { findSourceId } from "../utils/sourceUtils";
 
 interface SourcePickerProps {
   queryResults: QueryResponse | null;

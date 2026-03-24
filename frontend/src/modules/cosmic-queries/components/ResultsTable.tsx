@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { findSourceId } from "../utils/sourceUtils";
 
 interface ResultsTableProps {
   data: Record<string, unknown>[];
@@ -8,16 +9,8 @@ interface ResultsTableProps {
 }
 
 type SortDir = "asc" | "desc";
+
 const PAGE_SIZES = [10, 25, 50] as const;
-
-const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
-
-function extractSourceId(row: Record<string, unknown>): string | null {
-  for (const key of SOURCE_ID_KEYS) {
-    if (row[key] != null) return String(row[key]);
-  }
-  return null;
-}
 
 export default function ResultsTable({ data, selectedSourceId, onRowClick }: ResultsTableProps) {
   const { t } = useTranslation("modules");
@@ -101,7 +94,7 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
           </thead>
           <tbody className="divide-y divide-graphite">
             {paged.map((row, i) => {
-              const rowSourceId = extractSourceId(row);
+              const rowSourceId = findSourceId(row);
               const isSelected = selectedSourceId != null && rowSourceId === selectedSourceId;
               return (
                 <tr

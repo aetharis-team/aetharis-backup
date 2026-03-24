@@ -10,6 +10,7 @@ import { Button } from "@/shared/components";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
 import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { colourIndex } from "../utils/astronomyUtils";
+import { findSourceId } from "../utils/sourceUtils";
 import type { InteractionMode, ScatterDataPoint } from "../types";
 
 interface ColourColourPreset {
@@ -40,14 +41,6 @@ const WIDTH = 650;
 const HEIGHT = 500;
 const INNER_W = WIDTH - MARGIN.left - MARGIN.right;
 const INNER_H = HEIGHT - MARGIN.top - MARGIN.bottom;
-const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
-
-function findSourceId(row: Record<string, unknown>): string | null {
-  for (const key of SOURCE_ID_KEYS) {
-    if (row[key] != null) return String(row[key]);
-  }
-  return null;
-}
 
 export default function ColourColourDiagram({ data, interactionMode, onRectangleSelect }: ColourColourDiagramProps) {
   const { t } = useTranslation("modules");
