@@ -187,6 +187,45 @@
       "otherFields": "Autres donnees",
       "moreFields": "champs supplementaires",
       "anomalies": "anomalies"
+    },
+    "tooltip": {
+      "absMag": "Mag abs :",
+      "spectralType": "Type :"
+    },
+    "nlPreview": {
+      "intent": "Intention :",
+      "object": "Objet :",
+      "ra": "AD :",
+      "dec": "Dec :",
+      "radius": "Rayon :",
+      "catalogs": "Catalogues :",
+      "editDone": "Terminer",
+      "edit": "Modifier"
+    },
+    "colourColour": {
+      "preset": "Preset :"
+    },
+    "report": {
+      "title": "AETHARIS",
+      "subtitle": "Rapport Requetes Cosmiques",
+      "queryParameters": "Parametres de requete",
+      "catalog": "Catalogue :",
+      "target": "Cible :",
+      "ra": "AD :",
+      "dec": "Dec :",
+      "radius": "Rayon :",
+      "results": "Resultats :",
+      "skyView": "Vue du ciel",
+      "resultsShowing": "Resultats ({{shown}} sur {{total}} affiches)",
+      "hrDiagram": "Diagramme HR",
+      "anomalyAnalysis": "Analyse des anomalies",
+      "totalSources": "Sources totales",
+      "withAnomalies": "Avec anomalies",
+      "anomalyRate": "Taux d'anomalie",
+      "byType": "Par type :",
+      "source": "Source :",
+      "score": "Score :",
+      "footer": "Aetharis v1.0.0"
     }
   },
   "discoveryEngine": {
@@ -590,6 +629,60 @@
       "invalidLat": "La latitude doit etre entre -90 et 90",
       "invalidLon": "La longitude doit etre entre -180 et 180",
       "computeError": "Echec du calcul de visibilite. Veuillez reessayer."
+    }
+  },
+  "formulas": {
+    "title": "Gestion des formules",
+    "tabs": {
+      "manage": "Gestion",
+      "preview": "Apercu",
+      "versions": "Versions"
+    },
+    "manage": {
+      "error": "Echec du chargement des formules.",
+      "saved": "Formule mise a jour.",
+      "saveFailed": "Echec de la mise a jour de la formule.",
+      "reverted": "Formule retablie a la v{{version}}.",
+      "revertFailed": "Echec du retablissement.",
+      "empty": "Aucune formule trouvee.",
+      "expression": "Expression",
+      "parameters": "Parametres",
+      "cancelEdit": "Annuler",
+      "edit": "Modifier"
+    },
+    "edit": {
+      "expression": "Expression",
+      "latex": "LaTeX",
+      "changeSummary": "Resume du changement",
+      "changeSummaryPlaceholder": "Qu'est-ce qui a change ?",
+      "save": "Sauvegarder",
+      "cancel": "Annuler"
+    },
+    "preview": {
+      "selectFormula": "Selectionner une formule",
+      "placeholder": "-- Choisir une formule --",
+      "currentFormula": "Formule actuelle",
+      "expressionOverride": "Expression personnalisee (admin)",
+      "variables": "Variables",
+      "evaluate": "Evaluer",
+      "evalFailed": "Echec de l'evaluation.",
+      "result": "Resultat",
+      "expressionUsed": "Expression utilisee",
+      "variablesUsed": "Variables",
+      "evalError": "Echec de l'evaluation. Verifiez l'expression et les variables.",
+      "noResult": "Selectionnez une formule et evaluez pour voir le resultat."
+    },
+    "versions": {
+      "selectFormula": "Selectionner une formule",
+      "allFormulas": "-- Choisir une formule pour voir l'historique --",
+      "history": "Historique des versions",
+      "current": "Actuelle : v{{version}}",
+      "currentLabel": "actuelle",
+      "empty": "Aucun historique de versions.",
+      "selectPrompt": "Selectionnez une formule pour voir son historique de versions.",
+      "hide": "Masquer l'historique des versions",
+      "show": "Afficher l'historique des versions",
+      "revert": "Retablir"
     }
   }
 }

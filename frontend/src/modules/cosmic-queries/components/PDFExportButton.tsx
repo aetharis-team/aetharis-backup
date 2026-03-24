@@ -64,6 +64,33 @@ export default function PDFExportButton({
         date: new Date().toLocaleDateString(),
       };
 
+      const shown = Math.min(queryResults.length, 50);
+      const dataPageLabels = {
+        title: t("cosmicQueries.report.title"),
+        subtitle: t("cosmicQueries.report.subtitle"),
+        queryParameters: t("cosmicQueries.report.queryParameters"),
+        catalog: t("cosmicQueries.report.catalog"),
+        target: t("cosmicQueries.report.target"),
+        ra: t("cosmicQueries.report.ra"),
+        dec: t("cosmicQueries.report.dec"),
+        radius: t("cosmicQueries.report.radius"),
+        results: t("cosmicQueries.report.results"),
+        skyView: t("cosmicQueries.report.skyView"),
+        resultsShowing: t("cosmicQueries.report.resultsShowing", { shown, total: queryResults.length }),
+      };
+
+      const analysisPageLabels = {
+        hrDiagram: t("cosmicQueries.report.hrDiagram"),
+        anomalyAnalysis: t("cosmicQueries.report.anomalyAnalysis"),
+        totalSources: t("cosmicQueries.report.totalSources"),
+        withAnomalies: t("cosmicQueries.report.withAnomalies"),
+        anomalyRate: t("cosmicQueries.report.anomalyRate"),
+        byType: t("cosmicQueries.report.byType"),
+        source: t("cosmicQueries.report.source"),
+        score: t("cosmicQueries.report.score"),
+        footer: t("cosmicQueries.report.footer"),
+      };
+
       const blob = await pdf(
         ReportDocument({
           queryResults,
@@ -71,6 +98,8 @@ export default function PDFExportButton({
           skyViewImage,
           hrDiagramImage,
           metadata,
+          dataPageLabels,
+          analysisPageLabels,
         }),
       ).toBlob();
 

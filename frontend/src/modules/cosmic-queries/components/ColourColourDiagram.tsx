@@ -133,7 +133,7 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
     <div>
       {/* Preset selector */}
       <div className="mb-2 flex items-center gap-2">
-        <span className="text-xs text-text-secondary">Preset:</span>
+        <span className="text-xs text-text-secondary">{t("cosmicQueries.colourColour.preset")}</span>
         {availablePresets.map((p) => (
           <button
             key={p.id}

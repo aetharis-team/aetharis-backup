@@ -14,6 +14,32 @@ import { render, screen } from "@testing-library/react";
 import ReportDocument from "./ReportDocument";
 
 describe("ReportDocument", () => {
+  const dataPageLabels = {
+    title: "AETHARIS",
+    subtitle: "Cosmic Queries Report",
+    queryParameters: "Query Parameters",
+    catalog: "Catalog:",
+    target: "Target:",
+    ra: "RA:",
+    dec: "Dec:",
+    radius: "Radius:",
+    results: "Results:",
+    skyView: "Sky View",
+    resultsShowing: "Results (showing 1 of 1)",
+  };
+
+  const analysisPageLabels = {
+    hrDiagram: "HR Diagram",
+    anomalyAnalysis: "Anomaly Analysis",
+    totalSources: "Total Sources",
+    withAnomalies: "With Anomalies",
+    anomalyRate: "Anomaly Rate",
+    byType: "By type:",
+    source: "Source:",
+    score: "Score:",
+    footer: "Aetharis v1.0.0",
+  };
+
   const minimalProps = {
     queryResults: [
       { source_id: "star1", ra: 10.5, dec: 41.2, phot_g_mean_mag: 12.0, bp_rp: 0.8, parallax: 5 },
@@ -25,6 +51,8 @@ describe("ReportDocument", () => {
       resultCount: 1,
       date: "2026-03-14",
     },
+    dataPageLabels,
+    analysisPageLabels,
   };
 
   it("renders without crash with minimal data", () => {
@@ -75,6 +103,7 @@ describe("ReportDocument", () => {
   it("renders all metadata fields when provided", () => {
     const fullMetadata = {
       ...minimalProps,
+      dataPageLabels: { ...dataPageLabels, resultsShowing: "Results (showing 42 of 42)" },
       metadata: {
         catalog: "gaia",
         target: "M31",

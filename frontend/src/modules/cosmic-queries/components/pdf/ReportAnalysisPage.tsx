@@ -2,19 +2,31 @@ import { Page, View, Text, Image } from "@react-pdf/renderer";
 import type { AnomalyResponse } from "@/api/types";
 import { colors, styles } from "./reportStyles";
 
+export interface ReportAnalysisPageLabels {
+  hrDiagram: string;
+  anomalyAnalysis: string;
+  totalSources: string;
+  withAnomalies: string;
+  anomalyRate: string;
+  byType: string;
+  source: string;
+  score: string;
+  footer: string;
+}
+
 interface ReportAnalysisPageProps {
   anomalyResult: AnomalyResponse | null;
   hrDiagramImage: string | null;
+  labels: ReportAnalysisPageLabels;
 }
 
-export default function ReportAnalysisPage({ anomalyResult, hrDiagramImage }: ReportAnalysisPageProps) {
+export default function ReportAnalysisPage({ anomalyResult, hrDiagramImage, labels }: ReportAnalysisPageProps) {
   return (
     <Page size="A4" style={styles.page}>
       {/* HR Diagram */}
       {hrDiagramImage && (
         <>
-          {/* TODO:i18n */}
-          <Text style={styles.sectionTitle}>HR Diagram</Text>
+          <Text style={styles.sectionTitle}>{labels.hrDiagram}</Text>
           <Image src={hrDiagramImage} style={styles.image} />
         </>
       )}
@@ -22,31 +34,26 @@ export default function ReportAnalysisPage({ anomalyResult, hrDiagramImage }: Re
       {/* Anomalies */}
       {anomalyResult && anomalyResult.success && (
         <>
-          {/* TODO:i18n */}
-          <Text style={styles.sectionTitle}>Anomaly Analysis</Text>
+          <Text style={styles.sectionTitle}>{labels.anomalyAnalysis}</Text>
           <View style={styles.anomalySummary}>
             <View style={styles.anomalyStat}>
               <Text style={styles.anomalyStatValue}>{anomalyResult.total_sources}</Text>
-              {/* TODO:i18n */}
-              <Text style={styles.anomalyStatLabel}>Total Sources</Text>
+              <Text style={styles.anomalyStatLabel}>{labels.totalSources}</Text>
             </View>
             <View style={styles.anomalyStat}>
               <Text style={styles.anomalyStatValue}>{anomalyResult.sources_with_anomalies}</Text>
-              {/* TODO:i18n */}
-              <Text style={styles.anomalyStatLabel}>With Anomalies</Text>
+              <Text style={styles.anomalyStatLabel}>{labels.withAnomalies}</Text>
             </View>
             <View style={styles.anomalyStat}>
               <Text style={styles.anomalyStatValue}>{anomalyResult.anomaly_rate.toFixed(1)}%</Text>
-              {/* TODO:i18n */}
-              <Text style={styles.anomalyStatLabel}>Anomaly Rate</Text>
+              <Text style={styles.anomalyStatLabel}>{labels.anomalyRate}</Text>
             </View>
           </View>
 
           {/* By type */}
           {Object.entries(anomalyResult.by_type).length > 0 && (
             <View style={{ marginBottom: 8 }}>
-              {/* TODO:i18n */}
-              <Text style={{ fontSize: 9, color: colors.textSecondary, marginBottom: 4 }}>By type:</Text>
+              <Text style={{ fontSize: 9, color: colors.textSecondary, marginBottom: 4 }}>{labels.byType}</Text>
               {Object.entries(anomalyResult.by_type).map(([type, count]) => (
                 <Text key={type} style={{ fontSize: 8, color: colors.textPrimary, marginLeft: 8 }}>
                   {type}: {count}
@@ -61,7 +68,7 @@ export default function ReportAnalysisPage({ anomalyResult, hrDiagramImage }: Re
             return (
               <View key={i} style={styles.anomalyItem}>
                 <Text style={{ fontSize: 8, color: colors.textPrimary }}>
-                  Source: {String(a.source_id ?? "?")} | Score: {String(a.score ?? "?")}
+                  {labels.source} {String(a.source_id ?? "?")} | {labels.score} {String(a.score ?? "?")}
                 </Text>
               </View>
             );
@@ -71,8 +78,7 @@ export default function ReportAnalysisPage({ anomalyResult, hrDiagramImage }: Re
 
       {/* Footer */}
       <View style={styles.footer}>
-{/* TODO:i18n */}
-        <Text>Aetharis v1.0.0</Text>
+        <Text>{labels.footer}</Text>
         <Text render={({ pageNumber, totalPages }) => `${pageNumber}/${totalPages}`} />
       </View>
     </Page>

@@ -187,6 +187,45 @@
       "otherFields": "Other data",
       "moreFields": "more fields",
       "anomalies": "anomalies"
+    },
+    "tooltip": {
+      "absMag": "Abs Mag:",
+      "spectralType": "Type:"
+    },
+    "nlPreview": {
+      "intent": "Intent:",
+      "object": "Object:",
+      "ra": "RA:",
+      "dec": "Dec:",
+      "radius": "Radius:",
+      "catalogs": "Catalogs:",
+      "editDone": "Done",
+      "edit": "Edit"
+    },
+    "colourColour": {
+      "preset": "Preset:"
+    },
+    "report": {
+      "title": "AETHARIS",
+      "subtitle": "Cosmic Queries Report",
+      "queryParameters": "Query Parameters",
+      "catalog": "Catalog:",
+      "target": "Target:",
+      "ra": "RA:",
+      "dec": "Dec:",
+      "radius": "Radius:",
+      "results": "Results:",
+      "skyView": "Sky View",
+      "resultsShowing": "Results (showing {{shown}} of {{total}})",
+      "hrDiagram": "HR Diagram",
+      "anomalyAnalysis": "Anomaly Analysis",
+      "totalSources": "Total Sources",
+      "withAnomalies": "With Anomalies",
+      "anomalyRate": "Anomaly Rate",
+      "byType": "By type:",
+      "source": "Source:",
+      "score": "Score:",
+      "footer": "Aetharis v1.0.0"
     }
   },
   "discoveryEngine": {
@@ -590,6 +629,60 @@
       "invalidLat": "Latitude must be between -90 and 90",
       "invalidLon": "Longitude must be between -180 and 180",
       "computeError": "Failed to compute visibility. Please try again."
+    }
+  },
+  "formulas": {
+    "title": "Formula Management",
+    "tabs": {
+      "manage": "Manage",
+      "preview": "Preview",
+      "versions": "Versions"
+    },
+    "manage": {
+      "error": "Failed to load formulas.",
+      "saved": "Formula updated.",
+      "saveFailed": "Failed to update formula.",
+      "reverted": "Formula reverted to v{{version}}.",
+      "revertFailed": "Failed to revert.",
+      "empty": "No formulas found.",
+      "expression": "Expression",
+      "parameters": "Parameters",
+      "cancelEdit": "Cancel",
+      "edit": "Edit"
+    },
+    "edit": {
+      "expression": "Expression",
+      "latex": "LaTeX",
+      "changeSummary": "Change summary",
+      "changeSummaryPlaceholder": "What changed?",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "preview": {
+      "selectFormula": "Select formula",
+      "placeholder": "-- Choose a formula --",
+      "currentFormula": "Current formula",
+      "expressionOverride": "Expression override (admin)",
+      "variables": "Variables",
+      "evaluate": "Evaluate",
+      "evalFailed": "Evaluation failed.",
+      "result": "Result",
+      "expressionUsed": "Expression used",
+      "variablesUsed": "Variables",
+      "evalError": "Evaluation failed. Check expression and variables.",
+      "noResult": "Select a formula and evaluate to see the result."
+    },
+    "versions": {
+      "selectFormula": "Select formula",
+      "allFormulas": "-- Choose a formula to view history --",
+      "history": "Version history",
+      "current": "Current: v{{version}}",
+      "currentLabel": "current",
+      "empty": "No version history.",
+      "selectPrompt": "Select a formula to view its version history.",
+      "hide": "Hide version history",
+      "show": "Show version history",
+      "revert": "Revert"
     }
   }
 }

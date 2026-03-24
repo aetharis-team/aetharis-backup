@@ -172,18 +172,18 @@ export default function NLQueryInput({ onParamsParsed, isLLMAvailable }: NLQuery
           <div className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
             {editedResult.intent && (
               <div>
-                <span className="text-text-tertiary">Intent: </span>
+                <span className="text-text-tertiary">{t("cosmicQueries.nlPreview.intent")} </span>
                 <span className="text-text-primary">{editedResult.intent}</span>
               </div>
             )}
             {editedResult.object_name && (
               <div>
-                <span className="text-text-tertiary">Object: </span>
+                <span className="text-text-tertiary">{t("cosmicQueries.nlPreview.object")} </span>
                 <span className="text-text-primary">{editedResult.object_name}</span>
               </div>
             )}
             <div>
-              <span className="text-text-tertiary">RA: </span>
+              <span className="text-text-tertiary">{t("cosmicQueries.nlPreview.ra")} </span>
               {editMode ? (
                 <input
                   type="number"
@@ -201,7 +201,7 @@ export default function NLQueryInput({ onParamsParsed, isLLMAvailable }: NLQuery
               )}
             </div>
             <div>
-              <span className="text-text-tertiary">Dec: </span>
+              <span className="text-text-tertiary">{t("cosmicQueries.nlPreview.dec")} </span>
               {editMode ? (
                 <input
                   type="number"
@@ -220,7 +220,7 @@ export default function NLQueryInput({ onParamsParsed, isLLMAvailable }: NLQuery
             </div>
             {editedResult.radius_deg != null && (
               <div>
-                <span className="text-text-tertiary">Radius: </span>
+                <span className="text-text-tertiary">{t("cosmicQueries.nlPreview.radius")} </span>
                 {editMode ? (
                   <input
                     type="number"
@@ -238,7 +238,7 @@ export default function NLQueryInput({ onParamsParsed, isLLMAvailable }: NLQuery
             )}
             {editedResult.catalogs && editedResult.catalogs.length > 0 && (
               <div>
-                <span className="text-text-tertiary">Catalogs: </span>
+                <span className="text-text-tertiary">{t("cosmicQueries.nlPreview.catalogs")} </span>
                 <span className="font-data text-text-primary">{editedResult.catalogs.join(", ")}</span>
               </div>
             )}
@@ -254,7 +254,7 @@ export default function NLQueryInput({ onParamsParsed, isLLMAvailable }: NLQuery
               onClick={() => setEditMode(!editMode)}
               className="rounded px-2 py-1 text-xs text-text-secondary hover:text-text-primary"
             >
-              {editMode ? "Done" : "Edit"}
+              {editMode ? t("cosmicQueries.nlPreview.editDone") : t("cosmicQueries.nlPreview.edit")}
             </button>
             <Button size="sm" onClick={handleApply}>
               {t("cosmicQueries.search.nlApply")}

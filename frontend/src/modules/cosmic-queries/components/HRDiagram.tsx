@@ -299,8 +299,8 @@ export default function HRDiagram({ queryPoints, referenceData, interactionMode 
           <div className="space-y-0.5">
             {tooltipData.source_id && <div>ID: {tooltipData.source_id}</div>}
             <div>BP-RP: {tooltipData.bp_rp.toFixed(3)}</div>
-            <div>Abs Mag: {tooltipData.abs_mag.toFixed(2)}</div>
-            {tooltipData.spectral_type && <div>Type: {tooltipData.spectral_type}</div>}
+            <div>{t("cosmicQueries.tooltip.absMag")} {tooltipData.abs_mag.toFixed(2)}</div>
+            {tooltipData.spectral_type && <div>{t("cosmicQueries.tooltip.spectralType")} {tooltipData.spectral_type}</div>}
           </div>
         </TooltipWithBounds>
       )}
