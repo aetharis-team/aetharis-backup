@@ -4,9 +4,17 @@ from __future__ import annotations
 
 import uuid
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
+
+from backend.modules.globe_3d.schemas import (
+    CZMLResponse,
+    GroundTrackPoint,
+    GroundTrackResponse,
+    OrbitalInfoResponse,
+    VisibilityResponse,
+)
 
 if TYPE_CHECKING:
     from httpx import AsyncClient
@@ -46,7 +54,7 @@ class TestCZML:
         with patch(
             "backend.modules.globe_3d.service.Globe3DService.generate_czml",
             new_callable=AsyncMock,
-            return_value=MagicMock(
+            return_value=CZMLResponse(
                 czml=[{"id": "document", "name": "test"}],
                 object_count=1,
                 warnings=[],
@@ -75,10 +83,10 @@ class TestGroundTrack:
         with patch(
             "backend.modules.globe_3d.service.Globe3DService.get_ground_track",
             new_callable=AsyncMock,
-            return_value=MagicMock(
+            return_value=GroundTrackResponse(
                 norad_id=25544,
                 points=[
-                    {"lat": 51.6, "lon": -0.1, "alt_km": 420.0, "time": "2026-01-01T00:00:00Z"}
+                    GroundTrackPoint(lat=51.6, lon=-0.1, alt_km=420.0, time="2026-01-01T00:00:00Z")
                 ],
                 duration_minutes=90,
             ),
@@ -102,7 +110,7 @@ class TestVisibility:
         with patch(
             "backend.modules.globe_3d.service.Globe3DService.check_satellite_visibility",
             new_callable=AsyncMock,
-            return_value=MagicMock(
+            return_value=VisibilityResponse(
                 norad_id=25544,
                 altitude_deg=45.0,
                 azimuth_deg=180.0,
@@ -138,7 +146,7 @@ class TestOrbitalInfo:
         with patch(
             "backend.modules.globe_3d.service.Globe3DService.get_orbital_info",
             new_callable=AsyncMock,
-            return_value=MagicMock(
+            return_value=OrbitalInfoResponse(
                 norad_id=25544,
                 inclination_deg=51.6,
                 eccentricity=0.0007,
@@ -268,6 +276,22 @@ class TestTrackedObjects:
         resp = await e2e_client.delete(f"{G3D}/tracked/{fake_id}", headers=premium_headers)
         assert resp.status_code == 404
 
+    async def test_track_nonexistent_norad_404(
+        self, e2e_client: AsyncClient, premium_headers: dict[str, str]
+    ) -> None:
+        """GH-419: POST /tracked with unknown NORAD ID returns 404."""
+        with patch(
+            "backend.shared.data_sources.satellite_repository.SatelliteRepository.exists_by_norad_id",
+            new_callable=AsyncMock,
+            return_value=False,
+        ):
+            resp = await e2e_client.post(
+                f"{G3D}/tracked",
+                headers=premium_headers,
+                json={"norad_id": 99999},
+            )
+        assert resp.status_code == 404
+
     async def test_tracked_invalid_color_422(
         self, e2e_client: AsyncClient, premium_headers: dict[str, str]
     ) -> None:
@@ -291,7 +315,7 @@ class TestTrackedCZML:
         with patch(
             "backend.modules.globe_3d.service.Globe3DService.get_tracked_czml",
             new_callable=AsyncMock,
-            return_value=MagicMock(
+            return_value=CZMLResponse(
                 czml=[{"id": "document", "name": "tracked"}],
                 object_count=0,
                 warnings=[],
