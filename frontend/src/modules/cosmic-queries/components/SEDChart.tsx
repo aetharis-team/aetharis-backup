@@ -101,7 +101,7 @@ export default function SEDChart({ data }: SEDChartProps) {
   if (!focusedSourceId) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-16 text-text-secondary">
-        <p>Click a source to view its SED</p>
+        <p>{t("cosmicQueries.sed.clickToView")}</p>
       </div>
     );
   }
@@ -123,7 +123,7 @@ export default function SEDChart({ data }: SEDChartProps) {
           disabled={sedMutation.isPending}
           className="rounded border border-graphite px-2 py-0.5 text-xs text-text-primary hover:bg-slate disabled:opacity-50"
         >
-          {sedMutation.isPending ? <LoadingSpinner size="sm" /> : "Fetch blackbody"}
+          {sedMutation.isPending ? <LoadingSpinner size="sm" /> : t("cosmicQueries.sed.fetchBlackbody")}
         </button>
         {sedMutation.isError && <QueryErrorAlert>{String(sedMutation.error)}</QueryErrorAlert>}
       </div>

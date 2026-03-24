@@ -175,6 +175,10 @@
       "toggle": "Proper motion vectors",
       "label": "PM"
     },
+    "sed": {
+      "clickToView": "Click a source to view its SED",
+      "fetchBlackbody": "Fetch blackbody"
+    },
     "errors": {
       "missingBands": "Bands {{x}} and {{y}} required. Run a cross-match with the relevant catalog.",
       "needsCrossmatch": "SED requires a multi-catalog cross-match.",

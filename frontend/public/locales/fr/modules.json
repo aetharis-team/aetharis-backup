@@ -175,6 +175,10 @@
       "toggle": "Vecteurs de mouvement propre",
       "label": "MP"
     },
+    "sed": {
+      "clickToView": "Cliquez sur une source pour voir son SED",
+      "fetchBlackbody": "Calculer le corps noir"
+    },
     "errors": {
       "missingBands": "Bandes {{x}} et {{y}} requises. Lancez un cross-match avec le catalogue correspondant.",
       "needsCrossmatch": "Le SED necessite un cross-match multi-catalogues.",
