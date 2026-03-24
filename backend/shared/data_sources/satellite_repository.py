@@ -110,6 +110,14 @@ class SatelliteRepository:
         result = await self._db.execute(stmt)
         return list(result.scalars().all())
 
+    async def exists_by_norad_id(self, norad_id: int) -> bool:
+        """Check whether a satellite with the given NORAD ID exists in the catalog."""
+        stmt = select(
+            select(SatelliteCatalog).where(SatelliteCatalog.norad_id == norad_id).exists()
+        )
+        result = await self._db.execute(stmt)
+        return bool(result.scalar())
+
     async def count(self) -> int:
         """Total count of satellites in catalog."""
         stmt = select(func.count()).select_from(SatelliteCatalog)

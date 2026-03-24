@@ -195,6 +195,11 @@ def _no_bootstrap():
             new_callable=AsyncMock,
             return_value=1000,
         ),
+        patch(
+            "backend.shared.data_sources.satellite_repository.SatelliteRepository.exists_by_norad_id",
+            new_callable=AsyncMock,
+            return_value=True,
+        ),
     ):
         yield
 

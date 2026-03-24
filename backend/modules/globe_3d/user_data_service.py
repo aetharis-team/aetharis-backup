@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 
+from backend.core.exceptions import NotFoundError
 from backend.modules.globe_3d.schemas import CZMLResponse
 from backend.modules.globe_3d.tracked_repository import TrackedRepository
 from backend.modules.globe_3d.view_repository import ViewRepository
+from backend.shared.data_sources.satellite_repository import SatelliteRepository
 
 if TYPE_CHECKING:
     import uuid
@@ -22,6 +25,8 @@ if TYPE_CHECKING:
         TrackedObjectUpdate,
     )
 
+logger = logging.getLogger(__name__)
+
 
 class UserDataService:
     """User-facing CRUD: saved views, tracked objects, tracked CZML."""
@@ -31,6 +36,7 @@ class UserDataService:
         self._orbital = orbital_service
         self._views = ViewRepository(db)
         self._tracked_repo = TrackedRepository(db)
+        self._sat_repo = SatelliteRepository(db)
 
     # -- CRUD saved_views (delegated to ViewRepository) ------------------------
 
@@ -70,6 +76,12 @@ class UserDataService:
 
     async def track_object(self, user_id: uuid.UUID, data: TrackedObjectCreate) -> TrackedObject:
         """Start tracking a satellite."""
+        exists = await self._sat_repo.exists_by_norad_id(data.norad_id)
+        if not exists:
+            catalog_count = await self._sat_repo.count()
+            if catalog_count > 0:
+                raise NotFoundError(f"NORAD ID {data.norad_id} not found in satellite catalog")
+            logger.warning("action=track_object_empty_catalog norad_id=%s", data.norad_id)
         return await self._tracked_repo.create(
             user_id,
             norad_id=data.norad_id,

@@ -934,6 +934,50 @@ class TestTrackedObjectsCRUD:
 
         assert resp.object_count >= 1
 
+    async def test_track_invalid_norad_raises_not_found(
+        self, test_session: AsyncSession, cache: RedisCache, test_user: User
+    ):
+        """GH-419: tracking an unknown NORAD ID raises NotFoundError when catalog is populated."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        with (
+            patch(
+                "backend.shared.data_sources.satellite_repository.SatelliteRepository.exists_by_norad_id",
+                new_callable=AsyncMock,
+                return_value=False,
+            ),
+            patch(
+                "backend.shared.data_sources.satellite_repository.SatelliteRepository.count",
+                new_callable=AsyncMock,
+                return_value=1000,
+            ),
+            pytest.raises(NotFoundError, match="NORAD ID 99999"),
+        ):
+            await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=99999))
+
+    async def test_track_unknown_norad_passes_when_catalog_empty(
+        self, test_session: AsyncSession, cache: RedisCache, test_user: User
+    ):
+        """GH-419: tracking an unknown NORAD ID is allowed when catalog is empty (bootstrap)."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        from backend.modules.globe_3d.schemas import TrackedObjectCreate
+
+        with (
+            patch(
+                "backend.shared.data_sources.satellite_repository.SatelliteRepository.exists_by_norad_id",
+                new_callable=AsyncMock,
+                return_value=False,
+            ),
+            patch(
+                "backend.shared.data_sources.satellite_repository.SatelliteRepository.count",
+                new_callable=AsyncMock,
+                return_value=0,
+            ),
+        ):
+            obj = await svc.track_object(test_user.id, TrackedObjectCreate(norad_id=99999))
+            assert obj.norad_id == 99999
+
 
 # -- Regression: ISSUE-24-A race condition -----------------------------------
 
