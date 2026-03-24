@@ -49,6 +49,12 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
   const { tooltipData, tooltipLeft, tooltipTop, tooltipOpen, hoveredIdx, handleHover, handleLeave } = useScatterTooltip();
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const zoomRef = useRef<{ applyInverseToPoint: (pt: { x: number; y: number }) => { x: number; y: number } } | null>(null);
+  // Stable proxy so the hook reference never changes -- delegates to zoomRef.current at call time
+  const zoomProxy = useMemo(() => ({
+    applyInverseToPoint: (pt: { x: number; y: number }) =>
+      zoomRef.current ? zoomRef.current.applyInverseToPoint(pt) : pt,
+  }), []);
 
   const preset = PRESETS.find((p) => p.id === activePreset) ?? PRESETS[0]!;
 
@@ -104,6 +110,7 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
       getY: (p) => p.y,
       getId: (p) => p.source_id,
       onSelect: onRectangleSelect,
+      zoom: zoomProxy,
     });
 
   if (availablePresets.length === 0) {
@@ -139,13 +146,15 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
       </div>
 
       <Zoom<SVGSVGElement> width={WIDTH} height={HEIGHT} scaleXMin={0.5} scaleXMax={10} scaleYMin={0.5} scaleYMax={10}>
-        {(zoom) => (
+        {(zoom) => {
+          zoomRef.current = zoom;
+          return (
           <div className="relative">
             <svg
               ref={(node) => {
-                if (interactionMode === "pan" && node) {
-                  (zoom.containerRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
-                }
+                // Clear or set zoom ref based on mode -- prevents pan listeners firing in select mode
+                (zoom.containerRef as React.MutableRefObject<SVGSVGElement | null>).current =
+                  interactionMode === "pan" && node ? node : null;
                 (svgRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
               }}
               width={WIDTH}
@@ -185,10 +194,23 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
                   );
                 })}
 
-                {selectionRect && (
-                  <rect x={selectionRect.x} y={selectionRect.y} width={selectionRect.width} height={selectionRect.height} fill="#ffd700" fillOpacity={0.1} stroke="#ffd700" strokeWidth={1.5} strokeDasharray="5,3" pointerEvents="none" />
-                )}
               </Group>
+
+              {/* Selection rectangle overlay (outside zoom transform) */}
+              {selectionRect && (
+                <rect
+                  x={selectionRect.x + MARGIN.left}
+                  y={selectionRect.y + MARGIN.top}
+                  width={selectionRect.width}
+                  height={selectionRect.height}
+                  fill="#ffd700"
+                  fillOpacity={0.1}
+                  stroke="#ffd700"
+                  strokeWidth={1.5}
+                  strokeDasharray="5,3"
+                  pointerEvents="none"
+                />
+              )}
 
               <Group left={MARGIN.left} top={MARGIN.top}>
                 <AxisBottom scale={xScale} top={INNER_H} stroke="#444" tickStroke="#444" tickLabelProps={{ fill: "#999", fontSize: 10, textAnchor: "middle" }} label={preset.xLabel} labelProps={{ fill: "#999", fontSize: 12, textAnchor: "middle" }} labelOffset={15} />
@@ -199,7 +221,7 @@ export default function ColourColourDiagram({ data, interactionMode, onRectangle
               <Button size="sm" onClick={() => zoom.reset()}>{t("cosmicQueries.diagram.resetZoom")}</Button>
             </div>
           </div>
-        )}
+        ); }}
       </Zoom>
 
       {tooltipOpen && tooltipData && (

@@ -28,7 +28,7 @@ export interface RectangleSelectResult {
 }
 
 export function useRectangleSelect<T>(options: RectangleSelectOptions<T>): RectangleSelectResult {
-  const { interactionMode, svgRef, margin, xScale, yScale, data, getX, getY, getId, onSelect } = options;
+  const { interactionMode, svgRef, margin, xScale, yScale, data, getX, getY, getId, onSelect, zoom } = options;
 
   const [rectStart, setRectStart] = useState<PixelPoint | null>(null);
   const [rectEnd, setRectEnd] = useState<PixelPoint | null>(null);
@@ -74,15 +74,17 @@ export function useRectangleSelect<T>(options: RectangleSelectOptions<T>): Recta
       return;
     }
 
-    const px1 = Math.min(rectStart.x, rectEnd.x);
-    const px2 = Math.max(rectStart.x, rectEnd.x);
-    const py1 = Math.min(rectStart.y, rectEnd.y);
-    const py2 = Math.max(rectStart.y, rectEnd.y);
+    const rawP1 = { x: Math.min(rectStart.x, rectEnd.x), y: Math.min(rectStart.y, rectEnd.y) };
+    const rawP2 = { x: Math.max(rectStart.x, rectEnd.x), y: Math.max(rectStart.y, rectEnd.y) };
 
-    const dataX1 = xScale.invert(px1);
-    const dataX2 = xScale.invert(px2);
-    const dataY1 = yScale.invert(py1);
-    const dataY2 = yScale.invert(py2);
+    // When zoomed, screen pixels don't match data-space pixels -- apply inverse transform
+    const p1 = zoom ? zoom.applyInverseToPoint(rawP1) : rawP1;
+    const p2 = zoom ? zoom.applyInverseToPoint(rawP2) : rawP2;
+
+    const dataX1 = xScale.invert(p1.x);
+    const dataX2 = xScale.invert(p2.x);
+    const dataY1 = yScale.invert(p1.y);
+    const dataY2 = yScale.invert(p2.y);
 
     const minX = Math.min(dataX1, dataX2);
     const maxX = Math.max(dataX1, dataX2);
@@ -103,7 +105,7 @@ export function useRectangleSelect<T>(options: RectangleSelectOptions<T>): Recta
 
     setRectStart(null);
     setRectEnd(null);
-  }, [interactionMode, rectStart, rectEnd, xScale, yScale, data, getX, getY, getId, onSelect]);
+  }, [interactionMode, rectStart, rectEnd, xScale, yScale, data, getX, getY, getId, onSelect, zoom]);
 
   const selectionRect = useMemo(() => {
     if (!rectStart || !rectEnd) return null;

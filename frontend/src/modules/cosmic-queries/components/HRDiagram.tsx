@@ -34,6 +34,12 @@ export default function HRDiagram({ queryPoints, referenceData, interactionMode 
   const isSelectionActive = useIsSelectionActive();
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const zoomRef = useRef<{ applyInverseToPoint: (pt: { x: number; y: number }) => { x: number; y: number } } | null>(null);
+  // Stable proxy so the hook reference never changes -- delegates to zoomRef.current at call time
+  const zoomProxy = useMemo(() => ({
+    applyInverseToPoint: (pt: { x: number; y: number }) =>
+      zoomRef.current ? zoomRef.current.applyInverseToPoint(pt) : pt,
+  }), []);
 
   const xScale = useMemo(
     () =>
@@ -121,6 +127,7 @@ export default function HRDiagram({ queryPoints, referenceData, interactionMode 
       getY: (p) => p.abs_mag,
       getId: (p) => p.source_id,
       onSelect: onRectangleSelect,
+      zoom: zoomProxy,
     });
 
   return (
@@ -133,14 +140,15 @@ export default function HRDiagram({ queryPoints, referenceData, interactionMode 
         scaleYMin={0.5}
         scaleYMax={10}
       >
-        {(zoom) => (
+        {(zoom) => {
+          zoomRef.current = zoom;
+          return (
           <div className="relative">
             <svg
               ref={(node) => {
-                if (interactionMode === "pan" && node) {
-                  // Let visx/zoom handle ref in pan mode
-                  (zoom.containerRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
-                }
+                // Clear or set zoom ref based on mode -- prevents pan listeners firing in select mode
+                (zoom.containerRef as React.MutableRefObject<SVGSVGElement | null>).current =
+                  interactionMode === "pan" && node ? node : null;
                 (svgRef as React.MutableRefObject<SVGSVGElement | null>).current = node;
               }}
               width={WIDTH}
@@ -214,22 +222,6 @@ export default function HRDiagram({ queryPoints, referenceData, interactionMode 
                   );
                 })}
 
-                {/* Selection rectangle overlay */}
-                {selectionRect && (
-                  <rect
-                    x={selectionRect.x}
-                    y={selectionRect.y}
-                    width={selectionRect.width}
-                    height={selectionRect.height}
-                    fill="#ffd700"
-                    fillOpacity={0.1}
-                    stroke="#ffd700"
-                    strokeWidth={1.5}
-                    strokeDasharray="5,3"
-                    pointerEvents="none"
-                  />
-                )}
-
                 {/* Annotations */}
                 {annotations.map((a) => {
                   const x = xScale(a.bpRp);
@@ -250,6 +242,22 @@ export default function HRDiagram({ queryPoints, referenceData, interactionMode 
                   );
                 })}
               </Group>
+
+              {/* Selection rectangle overlay (outside zoom transform) */}
+              {selectionRect && (
+                <rect
+                  x={selectionRect.x + MARGIN.left}
+                  y={selectionRect.y + MARGIN.top}
+                  width={selectionRect.width}
+                  height={selectionRect.height}
+                  fill="#ffd700"
+                  fillOpacity={0.1}
+                  stroke="#ffd700"
+                  strokeWidth={1.5}
+                  strokeDasharray="5,3"
+                  pointerEvents="none"
+                />
+              )}
 
               {/* Axes (outside zoom transform) */}
               <Group left={MARGIN.left} top={MARGIN.top}>
@@ -282,7 +290,7 @@ export default function HRDiagram({ queryPoints, referenceData, interactionMode 
               </Button>
             </div>
           </div>
-        )}
+        ); }}
       </Zoom>
 
       {/* Tooltip */}
