@@ -6,6 +6,7 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 from backend.core.exceptions import ForbiddenError, NotFoundError, ValidationError
+from backend.core.models import UserRole
 from backend.shared.formula_engine import FormulaEngine, FormulaEvaluationError
 from backend.shared.formula_repository import FormulaRepository
 
@@ -70,7 +71,7 @@ class FormulaService:
         """Evaluate a formula and return (result, expression, variables)."""
         formula = await self._get_formula_or_raise(formula_key)
 
-        if expression_override and user_role != "admin":
+        if expression_override and user_role != UserRole.ADMIN:
             raise ForbiddenError("expression_override requires admin role")
 
         expression = expression_override or formula.expression

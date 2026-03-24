@@ -6,10 +6,10 @@ import {
   Card,
   CenteredSpinner,
   FormulaDisplay,
-  QueryErrorAlert,
 } from "@/shared/components";
 import { useAllFormulas, usePreviewFormula } from "@/features/formulas/hooks";
 import FormulaSelector from "@/features/formulas/components/FormulaSelector";
+import PreviewResultPanel from "./components/PreviewResultPanel";
 import type { FormulaResponse } from "@/api/types";
 
 export default function PreviewTab() {
@@ -173,69 +173,10 @@ export default function PreviewTab() {
       </div>
 
       {/* Right: result */}
-      <div>
-        <Card>
-          <span className="text-xs font-semibold uppercase tracking-wider text-frost">
-            {t("formulas.preview.result", "Result")}
-          </span>
-
-          {previewMutation.data ? (
-            <div className="mt-4 space-y-4">
-              {/* Result value */}
-              <div className="rounded bg-void p-4 text-center">
-                <span className="font-data text-3xl font-semibold text-stellar">
-                  {typeof previewMutation.data.result === "number"
-                    ? previewMutation.data.result.toFixed(6)
-                    : String(previewMutation.data.result)}
-                </span>
-              </div>
-
-              {/* Expression used */}
-              <div>
-                <span className="text-xs text-frost">
-                  {t("formulas.preview.expressionUsed", "Expression used")}
-                </span>
-                <p className="mt-1 rounded bg-void px-3 py-2 font-data text-xs text-text-primary">
-                  {previewMutation.data.expression}
-                </p>
-              </div>
-
-              {/* Variables used */}
-              <div>
-                <span className="text-xs text-frost">
-                  {t("formulas.preview.variablesUsed", "Variables")}
-                </span>
-                <div className="mt-1 flex flex-wrap gap-2">
-                  {Object.entries(
-                    previewMutation.data.variables as Record<string, number>,
-                  ).map(([k, v]) => (
-                    <span
-                      key={k}
-                      className="rounded bg-slate px-2 py-1 font-data text-xs text-text-secondary"
-                    >
-                      {k}={v}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : previewMutation.isError ? (
-            <QueryErrorAlert className="mt-4">
-              {t(
-                "formulas.preview.evalError",
-                "Evaluation failed. Check expression and variables.",
-              )}
-            </QueryErrorAlert>
-          ) : (
-            <p className="mt-4 text-center text-sm text-frost">
-              {t(
-                "formulas.preview.noResult",
-                "Select a formula and evaluate to see the result.",
-              )}
-            </p>
-          )}
-        </Card>
-      </div>
+      <PreviewResultPanel
+        data={previewMutation.data}
+        isError={previewMutation.isError}
+      />
     </div>
   );
 }
