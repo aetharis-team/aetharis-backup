@@ -2234,6 +2234,10 @@ export interface components {
             globe_3d: {
                 [key: string]: unknown;
             };
+            /** Formula Overrides */
+            formula_overrides: {
+                [key: string]: unknown;
+            }[];
             /** Exported At */
             exported_at: string;
         };
