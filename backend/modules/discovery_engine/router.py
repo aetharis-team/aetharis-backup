@@ -9,11 +9,6 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, Depends, Query
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import (
-    NotFoundError,
-    ServiceUnavailableError,
-    ValidationError,
-)
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.schemas import (
     BatchCreateResponse,
@@ -156,31 +151,21 @@ async def scan_region(
 ) -> ScanResponse:
     """Scan a sky region for Points of Interest."""
     svc = _build_discovery_service(db, cache)
-    try:
-        result = await svc.scan_region(
-            ra=body.ra,
-            dec=body.dec,
-            radius_deg=body.radius_deg,
-            target=body.target,
-            user_id=user.id,
-            match_external=body.match_external,
-        )
-        return ScanResponse(
-            success=True,
-            sources_scanned=result["sources_scanned"],
-            anomalies_found=result["anomalies_found"],
-            pois_found=result["pois_found"],
-            pois=result.get("pois", []),
-        )
-    except (NotFoundError, ServiceUnavailableError, ValidationError):
-        raise
-    except Exception as exc:
-        logger.error("Scan failed: %s", exc, exc_info=True)
-        detail = f"Scan failed: {type(exc).__name__}: {exc}"
-        # Cap length to avoid leaking excessive internals to the client
-        if len(detail) > 200:
-            detail = detail[:200] + "..."
-        raise ServiceUnavailableError(detail) from exc
+    result = await svc.scan_region(
+        ra=body.ra,
+        dec=body.dec,
+        radius_deg=body.radius_deg,
+        target=body.target,
+        user_id=user.id,
+        match_external=body.match_external,
+    )
+    return ScanResponse(
+        success=True,
+        sources_scanned=result["sources_scanned"],
+        anomalies_found=result["anomalies_found"],
+        pois_found=result["pois_found"],
+        pois=result.get("pois", []),
+    )
 
 
 # -- POIs --------------------------------------------------------------------

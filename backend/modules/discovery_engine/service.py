@@ -126,7 +126,40 @@ class DiscoveryService:
         user_id: uuid.UUID,
         match_external: bool = False,
     ) -> dict[str, Any]:
-        """Execute the full scan pipeline: resolve -> query -> anomalies -> rules -> persist."""
+        """Execute the full scan pipeline: resolve -> query -> anomalies -> rules -> persist.
+
+        Catches unexpected exceptions and wraps them in ServiceUnavailableError
+        with a capped message to avoid leaking internals to the client.
+        """
+        try:
+            return await self._scan_region_pipeline(
+                ra=ra,
+                dec=dec,
+                radius_deg=radius_deg,
+                target=target,
+                user_id=user_id,
+                match_external=match_external,
+            )
+        except (NotFoundError, ServiceUnavailableError, ValidationError):
+            raise
+        except Exception as exc:
+            logger.error("Scan failed: %s", exc, exc_info=True)
+            detail = f"Scan failed: {type(exc).__name__}: {exc}"
+            if len(detail) > 200:
+                detail = detail[:200] + "..."
+            raise ServiceUnavailableError(detail) from exc
+
+    async def _scan_region_pipeline(
+        self,
+        *,
+        ra: float | None,
+        dec: float | None,
+        radius_deg: float,
+        target: str | None,
+        user_id: uuid.UUID,
+        match_external: bool = False,
+    ) -> dict[str, Any]:
+        """Inner pipeline for scan_region -- no error wrapping."""
         import pandas as pd_mod
 
         ra, dec = await self._resolve_coordinates(ra, dec, target)
