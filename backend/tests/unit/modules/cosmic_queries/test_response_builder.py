@@ -1,0 +1,93 @@
+"""Tests for paginate_dataframe -- pure function, no mocks needed."""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from backend.modules.cosmic_queries.response_builder import paginate_dataframe
+
+
+class TestPaginateDataframe:
+    """Tests for the paginate_dataframe helper."""
+
+    def test_empty_dataframe(self) -> None:
+        df = pd.DataFrame()
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+
+        assert result == {
+            "success": True,
+            "count": 0,
+            "total_fetched": 0,
+            "is_truncated": False,
+            "data": [],
+        }
+
+    def test_single_record(self) -> None:
+        df = pd.DataFrame({"ra": [10.5], "dec": [20.3]})
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+
+        assert result["success"] is True
+        assert result["count"] == 1
+        assert result["total_fetched"] == 1
+        assert result["is_truncated"] is False
+        assert result["data"] == [{"ra": 10.5, "dec": 20.3}]
+
+    def test_pagination_offset_and_limit(self) -> None:
+        df = pd.DataFrame({"id": list(range(20))})
+        result = paginate_dataframe(df, offset=5, limit=3, max_fetch_limit=100)
+
+        assert result["count"] == 3
+        assert result["total_fetched"] == 20
+        assert result["data"] == [{"id": 5}, {"id": 6}, {"id": 7}]
+
+    def test_offset_beyond_data(self) -> None:
+        df = pd.DataFrame({"id": [1, 2, 3]})
+        result = paginate_dataframe(df, offset=10, limit=5, max_fetch_limit=100)
+
+        assert result["count"] == 0
+        assert result["total_fetched"] == 3
+        assert result["data"] == []
+
+    def test_is_truncated_when_at_limit(self) -> None:
+        df = pd.DataFrame({"id": list(range(100))})
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+
+        assert result["is_truncated"] is True
+
+    def test_not_truncated_below_limit(self) -> None:
+        df = pd.DataFrame({"id": list(range(99))})
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+
+        assert result["is_truncated"] is False
+
+    def test_fillna_replaces_nan(self) -> None:
+        df = pd.DataFrame({"a": [1.0, float("nan")], "b": ["x", None]})
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+
+        assert result["data"][0]["a"] == 1.0
+        assert result["data"][1]["a"] == ""
+        assert result["data"][1]["b"] == ""
+
+    def test_extra_fields_passed_through(self) -> None:
+        df = pd.DataFrame({"ra": [1.0]})
+        result = paginate_dataframe(
+            df, offset=0, limit=10, max_fetch_limit=100, catalog="gaia"
+        )
+
+        assert result["catalog"] == "gaia"
+
+    def test_extra_fields_on_empty_dataframe(self) -> None:
+        df = pd.DataFrame()
+        result = paginate_dataframe(
+            df, offset=0, limit=10, max_fetch_limit=100, catalog="gaia"
+        )
+
+        assert result["catalog"] == "gaia"
+        assert result["count"] == 0
+
+    def test_limit_clips_to_available(self) -> None:
+        df = pd.DataFrame({"id": [1, 2, 3]})
+        result = paginate_dataframe(df, offset=0, limit=100, max_fetch_limit=1000)
+
+        assert result["count"] == 3
+        assert result["total_fetched"] == 3

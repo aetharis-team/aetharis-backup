@@ -7,6 +7,8 @@ import re
 import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
+import pandas as pd
+
 from backend.core.config import get_settings
 from backend.core.exceptions import ConflictError, NotFoundError, ValidationError
 from backend.modules.cosmic_queries.history_repository import HistoryRepository
@@ -15,6 +17,7 @@ from backend.modules.cosmic_queries.label_builder import (
     build_multi_meta,
     build_single_meta,
 )
+from backend.modules.cosmic_queries.response_builder import paginate_dataframe
 from backend.modules.cosmic_queries.saved_query_repository import SavedQueryRepository
 from backend.modules.cosmic_queries.sed_calculator import compute_sed
 from backend.shared.anomaly_service import AnomalyService
@@ -111,30 +114,7 @@ class CatalogService:
             catalog_name.lower(), ra, dec, radius, MAX_FETCH_LIMIT
         )
 
-        if df.empty:
-            return {
-                "success": True,
-                "count": 0,
-                "total_fetched": 0,
-                "is_truncated": False,
-                "data": [],
-                "catalog": catalog_name,
-            }
-
-        total_fetched = len(df)
-        is_truncated = total_fetched >= MAX_FETCH_LIMIT
-        df = df.iloc[offset : offset + limit]
-        df = df.fillna("")
-        records = df.to_dict(orient="records")
-
-        return {
-            "success": True,
-            "count": len(records),
-            "total_fetched": total_fetched,
-            "is_truncated": is_truncated,
-            "data": records,
-            "catalog": catalog_name,
-        }
+        return paginate_dataframe(df, offset, limit, MAX_FETCH_LIMIT, catalog=catalog_name)
 
     async def query_multi(
         self,
@@ -156,22 +136,8 @@ class CatalogService:
             catalogs, ra, dec, radius, MAX_FETCH_LIMIT
         )
 
-        all_records: list[dict[str, Any]] = []
-        for _cat_name, df in results.items():
-            df = df.fillna("")
-            all_records.extend(df.to_dict(orient="records"))
-
-        total_fetched = len(all_records)
-        is_truncated = total_fetched >= MAX_FETCH_LIMIT
-        all_records = all_records[offset : offset + limit]
-
-        return {
-            "success": True,
-            "count": len(all_records),
-            "total_fetched": total_fetched,
-            "is_truncated": is_truncated,
-            "data": all_records,
-        }
+        combined = pd.concat(results.values(), ignore_index=True) if results else pd.DataFrame()
+        return paginate_dataframe(combined, offset, limit, MAX_FETCH_LIMIT)
 
     # -- Crossmatch ------------------------------------------------------------
 
@@ -194,13 +160,7 @@ class CatalogService:
     ) -> dict[str, Any]:
         base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, MAX_FETCH_LIMIT)
         if base_df.empty:
-            return {
-                "success": True,
-                "count": 0,
-                "total_fetched": 0,
-                "is_truncated": False,
-                "data": [],
-            }
+            return paginate_dataframe(base_df, offset, limit, MAX_FETCH_LIMIT)
 
         catalog_flags = {
             "2mass": include_2mass,
@@ -226,19 +186,7 @@ class CatalogService:
                         catalog_prefix=cat_name,
                     )
 
-        total_fetched = len(result_df)
-        is_truncated = total_fetched >= MAX_FETCH_LIMIT
-        result_df = result_df.iloc[offset : offset + limit]
-        result_df = result_df.fillna("")
-        records = result_df.to_dict(orient="records")
-
-        return {
-            "success": True,
-            "count": len(records),
-            "total_fetched": total_fetched,
-            "is_truncated": is_truncated,
-            "data": records,
-        }
+        return paginate_dataframe(result_df, offset, limit, MAX_FETCH_LIMIT)
 
     # -- Natural language interpretation ----------------------------------------
 
