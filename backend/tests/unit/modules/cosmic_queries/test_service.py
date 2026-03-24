@@ -47,23 +47,25 @@ def mock_llm():
 
 
 @pytest.fixture
-def service(mock_vizier, mock_cache, mock_llm):
+def service(mock_vizier, mock_cache, mock_llm, mock_anomaly_factory):
     """CatalogService with all mocked dependencies."""
     return CatalogService(
         vizier=mock_vizier,
         cache=mock_cache,
         db=AsyncMock(),
         llm=mock_llm,
+        anomaly_factory=mock_anomaly_factory,
     )
 
 
 @pytest.fixture
-def service_no_llm(mock_vizier, mock_cache):
+def service_no_llm(mock_vizier, mock_cache, mock_anomaly_factory):
     """CatalogService without LLM."""
     return CatalogService(
         vizier=mock_vizier,
         cache=mock_cache,
         db=AsyncMock(),
+        anomaly_factory=mock_anomaly_factory,
     )
 
 
@@ -443,72 +445,53 @@ class TestInterpretAnomaly:
 class TestDetectAnomalies:
     async def test_detect_anomalies_returns_result(self, service: CatalogService):
         expected = {"success": True, "anomalies": [], "statistics": {}}
-        with (
-            patch(
-                "backend.modules.cosmic_queries.service.FormulaProvider",
-            ) as mock_fp_cls,
-            patch(
-                "backend.modules.cosmic_queries.service.AnomalyService",
-            ) as mock_as_cls,
-        ):
-            mock_fp_cls.return_value.load = AsyncMock()
-            mock_as_cls.return_value.analyze_crossmatch_data.return_value = expected
+        service._anomaly_factory.mock_service.analyze_crossmatch_data.return_value = expected
 
-            result = await service.detect_anomalies(
-                [{"source_id": "s1", "phot_g_mean_mag": 12.0}],
-            )
-            assert result == expected
+        result = await service.detect_anomalies(
+            [{"source_id": "s1", "phot_g_mean_mag": 12.0}],
+        )
+        assert result == expected
 
     async def test_detect_anomalies_passes_parameters(self, service: CatalogService):
-        with (
-            patch(
-                "backend.modules.cosmic_queries.service.FormulaProvider",
-            ) as mock_fp_cls,
-            patch(
-                "backend.modules.cosmic_queries.service.AnomalyService",
-            ) as mock_as_cls,
-        ):
-            mock_fp_cls.return_value.load = AsyncMock()
-            mock_analyze = mock_as_cls.return_value.analyze_crossmatch_data
-            mock_analyze.return_value = {"success": True}
+        mock_analyze = service._anomaly_factory.mock_service.analyze_crossmatch_data
+        mock_analyze.return_value = {"success": True}
 
-            data = [{"source_id": "s1"}]
-            await service.detect_anomalies(
-                data,
-                sigma_threshold=5.0,
-                detect_photometric=False,
-                detect_astrometric=True,
-                detect_color=False,
-                detect_missing=True,
-            )
+        data = [{"source_id": "s1"}]
+        await service.detect_anomalies(
+            data,
+            sigma_threshold=5.0,
+            detect_photometric=False,
+            detect_astrometric=True,
+            detect_color=False,
+            detect_missing=True,
+        )
 
-            mock_analyze.assert_called_once_with(
-                data,
-                sigma_threshold=5.0,
-                detect_photometric=False,
-                detect_astrometric=True,
-                detect_color=False,
-                detect_missing=True,
-            )
+        mock_analyze.assert_called_once_with(
+            data,
+            sigma_threshold=5.0,
+            detect_photometric=False,
+            detect_astrometric=True,
+            detect_color=False,
+            detect_missing=True,
+        )
 
-    async def test_detect_anomalies_loads_formulas(self, service: CatalogService):
-        with (
-            patch(
-                "backend.modules.cosmic_queries.service.FormulaProvider",
-            ) as mock_fp_cls,
-            patch(
-                "backend.modules.cosmic_queries.service.AnomalyService",
-            ) as mock_as_cls,
-        ):
-            mock_provider = mock_fp_cls.return_value
-            mock_provider.load = AsyncMock()
-            mock_as_cls.return_value.analyze_crossmatch_data.return_value = {}
+    async def test_detect_anomalies_calls_factory(self, service: CatalogService):
+        service._anomaly_factory.mock_service.analyze_crossmatch_data.return_value = {}
 
-            await service.detect_anomalies([{"source_id": "s1"}])
+        await service.detect_anomalies([{"source_id": "s1"}])
 
-            mock_fp_cls.assert_called_once_with(db=service._db)
-            mock_provider.load.assert_awaited_once_with("cosmic_queries")
-            mock_as_cls.assert_called_once_with(formulas=mock_provider)
+        service._anomaly_factory.mock_service.analyze_crossmatch_data.assert_called_once()
+
+    async def test_detect_anomalies_without_factory_raises(
+        self, mock_vizier, mock_cache, mock_llm,
+    ):
+        from backend.core.exceptions import ServiceUnavailableError
+
+        svc = CatalogService(
+            vizier=mock_vizier, cache=mock_cache, db=AsyncMock(), llm=mock_llm,
+        )
+        with pytest.raises(ServiceUnavailableError, match="AnomalyService factory not configured"):
+            await svc.detect_anomalies([{"source_id": "s1"}])
 
 
 # -- Natural language interpretation -----------------------------------------

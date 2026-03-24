@@ -7,9 +7,10 @@ import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Path, Query
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import NotFoundError
+from backend.core.exceptions import ConflictError, NotFoundError
 from backend.core.middleware import RateLimitDep
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
@@ -31,7 +32,9 @@ from backend.modules.cosmic_queries.schemas import (
     SEDResponse,
 )
 from backend.modules.cosmic_queries.service import CatalogService
+from backend.shared.anomaly_service import AnomalyService
 from backend.shared.data_sources.vizier import VizierSource
+from backend.shared.formula_provider import FormulaProvider
 from backend.shared.llm.client import get_lms_client
 
 if TYPE_CHECKING:
@@ -61,10 +64,19 @@ def _build_service(
 
         settings = get_settings()
         llm = create_llm_client(settings, lms_client=lms_client)
-    except Exception as exc:
+    except (ImportError, OSError, ValueError, RuntimeError) as exc:
         logger.warning("LLM client init failed: %s", exc, exc_info=True)
         llm = None
-    return CatalogService(vizier=vizier, cache=cache, db=db, llm=llm)
+
+    async def _make_anomaly_service() -> AnomalyService:
+        provider = FormulaProvider(db=db)
+        await provider.load("cosmic_queries")
+        return AnomalyService(formulas=provider)
+
+    return CatalogService(
+        vizier=vizier, cache=cache, db=db, llm=llm,
+        anomaly_factory=_make_anomaly_service,
+    )
 
 
 # -- Catalogs ----------------------------------------------------------------
@@ -150,8 +162,11 @@ async def query_multi(
             },
             result_count=count,
         )
-    except Exception:
-        logger.warning("Failed to save query history", exc_info=True)
+    except (SQLAlchemyError, OSError, ConflictError) as exc:
+        logger.warning(
+            "Failed to save query history: user=%s catalogs=%s err=%s",
+            user.id, catalogs, exc, exc_info=True,
+        )
     return QueryResponse(**result)
 
 
@@ -181,8 +196,11 @@ async def query_catalog(
             query_params={"ra": ra, "dec": dec, "radius": radius, "limit": limit},
             result_count=count,
         )
-    except Exception:
-        logger.warning("Failed to save query history", exc_info=True)
+    except (SQLAlchemyError, OSError, ConflictError) as exc:
+        logger.warning(
+            "Failed to save query history: user=%s catalog=%s err=%s",
+            user.id, catalog_name, exc, exc_info=True,
+        )
     return QueryResponse(**result)
 
 
@@ -240,8 +258,11 @@ async def crossmatch(
             result_count=count,
             max_sep_arcsec=max_sep_arcsec,
         )
-    except Exception:
-        logger.warning("Failed to save query history", exc_info=True)
+    except (SQLAlchemyError, OSError, ConflictError) as exc:
+        logger.warning(
+            "Failed to save query history: user=%s ra=%.4f dec=%.4f err=%s",
+            user.id, ra, dec, exc, exc_info=True,
+        )
     return QueryResponse(**result)
 
 

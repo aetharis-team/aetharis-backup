@@ -55,3 +55,16 @@ def cq_fake_redis():
 def cq_cache(cq_fake_redis):
     """RedisCache for CQ module tests."""
     return RedisCache(redis=cq_fake_redis, prefix="test")
+
+
+@pytest.fixture
+def mock_anomaly_factory():
+    """Mock async factory that returns a pre-configured AnomalyService."""
+    mock_svc = MagicMock()
+    mock_svc.analyze_crossmatch_data.return_value = {"success": True, "anomalies": []}
+
+    async def factory():
+        return mock_svc
+
+    factory.mock_service = mock_svc  # expose for assertions
+    return factory

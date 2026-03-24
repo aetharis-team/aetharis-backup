@@ -5,12 +5,18 @@ from __future__ import annotations
 import logging
 import re
 import uuid  # noqa: TC003
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
 
 import pandas as pd
 
 from backend.core.config import get_settings
-from backend.core.exceptions import ConflictError, NotFoundError, ValidationError
+from backend.core.exceptions import (
+    ConflictError,
+    NotFoundError,
+    ServiceUnavailableError,
+    ValidationError,
+)
 from backend.modules.cosmic_queries.history_repository import HistoryRepository
 from backend.modules.cosmic_queries.label_builder import (
     build_crossmatch_meta,
@@ -20,14 +26,12 @@ from backend.modules.cosmic_queries.label_builder import (
 from backend.modules.cosmic_queries.response_builder import paginate_dataframe
 from backend.modules.cosmic_queries.saved_query_repository import SavedQueryRepository
 from backend.modules.cosmic_queries.sed_calculator import compute_sed
-from backend.shared.anomaly_service import AnomalyService
 from backend.shared.data_sources.vizier import crossmatch_catalogs
 from backend.shared.data_sources.vizier_catalogs import (
     CATALOGS,
     CatalogInfoSchema,
     get_available_catalogs,
 )
-from backend.shared.formula_provider import FormulaProvider
 from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly
 from backend.shared.llm.agents import parse_user_intent
 
@@ -35,9 +39,12 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
+    from backend.shared.anomaly_service import AnomalyService
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
     from backend.shared.llm.client import LLMClient
+
+AnomalyServiceFactory = Callable[[], Awaitable["AnomalyService"]]
 
 logger = logging.getLogger(__name__)
 
@@ -54,11 +61,13 @@ class CatalogService:
         cache: RedisCache,
         db: AsyncSession,
         llm: LLMClient | None = None,
+        anomaly_factory: AnomalyServiceFactory | None = None,
     ) -> None:
         self._vizier = vizier
         self._cache = cache
         self._db = db
         self._llm = llm
+        self._anomaly_factory = anomaly_factory
         self._history_repo = HistoryRepository(db)
         self._saved_repo = SavedQueryRepository(db)
 
@@ -227,7 +236,7 @@ class CatalogService:
                     result["dec"] = resolved["dec"]
                 else:
                     result["error"] = f"Could not resolve object: {result['object_name']}"
-            except Exception as e:
+            except (OSError, ValueError) as e:
                 logger.warning(
                     "Object resolution failed for %s: %s", result["object_name"], e, exc_info=True
                 )
@@ -256,7 +265,7 @@ class CatalogService:
             if not result or not result.strip():
                 return {"success": False, "error": "LLM returned empty interpretation"}
             return {"success": True, "interpretation": result}
-        except Exception as e:
+        except (OSError, ValueError, RuntimeError) as e:
             logger.error("LLM interpretation failed: %s", e, exc_info=True)
             return {"success": False, "error": "LLM interpretation failed"}
 
@@ -273,9 +282,9 @@ class CatalogService:
         detect_missing: bool = True,
     ) -> dict[str, Any]:
         """Delegate anomaly detection to AnomalyService."""
-        provider = FormulaProvider(db=self._db)
-        await provider.load("cosmic_queries")
-        svc = AnomalyService(formulas=provider)
+        if self._anomaly_factory is None:
+            raise ServiceUnavailableError("AnomalyService factory not configured")
+        svc = await self._anomaly_factory()
         return svc.analyze_crossmatch_data(
             data,
             sigma_threshold=sigma_threshold,
