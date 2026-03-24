@@ -231,7 +231,8 @@ class Globe3DService:
                 filtered.append(sat)
             except Exception:
                 logger.warning(
-                    "Altitude filter failed for satellite: %s", getattr(sat, "name", "?")
+                    "Altitude filter failed for satellite: %s", getattr(sat, "name", "?"),
+                    exc_info=True,
                 )
                 continue
         return filtered

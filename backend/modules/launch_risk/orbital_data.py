@@ -120,6 +120,7 @@ class OrbitalDataService:
                 orbit_details.get("name", "?"),
                 launch_dt,
                 exc,
+                exc_info=True,
             )
             data_warnings.append(f"Satellite data unavailable: {exc}")
             return [], data_warnings
@@ -142,7 +143,8 @@ class OrbitalDataService:
             catalog_entries = await self._repo.get_by_category("active", limit=limit)
         except (ServiceUnavailableError, KeyError, OSError) as exc:
             logger.error(
-                "Failed to fetch satellite data: alt=[%s,%s] error=%s", alt_min, alt_max, exc
+                "Failed to fetch satellite data: alt=[%s,%s] error=%s", alt_min, alt_max, exc,
+                exc_info=True,
             )
             return []
 
@@ -181,7 +183,7 @@ class OrbitalDataService:
         try:
             catalog_entries = await self._repo.get_by_category(category, limit=limit)
         except Exception as exc:  # Broad: SQLAlchemy errors are varied; convert all to 503
-            logger.error("Failed to fetch satellite data for %s: %s", category, exc)
+            logger.error("Failed to fetch satellite data for %s: %s", category, exc, exc_info=True)
             raise ServiceUnavailableError("Satellite data temporarily unavailable") from exc
         satellites = [entry.to_satellite() for entry in catalog_entries]
         return {
@@ -209,7 +211,7 @@ class OrbitalDataService:
             try:
                 objects = await client.fetch_all_objects(limit_per_type=limit)
             except Exception as exc:  # Broad: external API boundary, convert all to 503
-                logger.error("Failed to fetch SpaceTrack objects: %s", exc)
+                logger.error("Failed to fetch SpaceTrack objects: %s", exc, exc_info=True)
                 raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
             return {"count": len(objects), "objects": [o.to_dict() for o in objects]}
 
