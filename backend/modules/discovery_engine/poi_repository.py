@@ -270,29 +270,28 @@ class POIRepository:
 
     async def get_poi_stats(self, user_id: uuid_mod.UUID) -> dict[str, Any]:
         """Get POI statistics for a user."""
-        # Total
-        total_result = await self._session.execute(
-            select(func.count()).select_from(POI).where(POI.user_id == user_id)
+        # Query 1: scalar aggregations
+        agg_result = await self._session.execute(
+            select(
+                func.count(),
+                func.avg(POI.score),
+                func.count().filter(POI.score > 70),
+            )
+            .select_from(POI)
+            .where(POI.user_id == user_id)
         )
-        total = total_result.scalar() or 0
+        row = agg_result.one()
+        total = row[0] or 0
+        avg_score = row[1] or 0.0
+        high_priority = row[2] or 0
 
-        # By status
+        # Query 2: breakdown by status
         status_result = await self._session.execute(
-            select(POI.status, func.count()).where(POI.user_id == user_id).group_by(POI.status)
+            select(POI.status, func.count())
+            .where(POI.user_id == user_id)
+            .group_by(POI.status)
         )
-        by_status: dict[str, int] = {row[0]: row[1] for row in status_result.all()}
-
-        # Avg score
-        avg_result = await self._session.execute(
-            select(func.avg(POI.score)).where(POI.user_id == user_id)
-        )
-        avg_score = avg_result.scalar() or 0.0
-
-        # High-priority count (score > 70)
-        high_prio_result = await self._session.execute(
-            select(func.count()).select_from(POI).where(POI.user_id == user_id, POI.score > 70)
-        )
-        high_priority = high_prio_result.scalar() or 0
+        by_status: dict[str, int] = {r[0]: r[1] for r in status_result.all()}
 
         return {
             "total": total,

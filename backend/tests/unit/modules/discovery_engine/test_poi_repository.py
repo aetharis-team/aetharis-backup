@@ -319,6 +319,7 @@ class TestStats:
         stats = await repo.get_poi_stats(user_id)
         assert stats["total"] == 0
         assert stats["avg_score"] == 0.0
+        assert stats["high_priority"] == 0
 
     async def test_stats_with_data(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
@@ -350,6 +351,7 @@ class TestStats:
         assert stats["by_status"]["new"] == 1
         assert stats["by_status"]["reviewed"] == 1
         assert stats["avg_score"] == 70.0
+        assert stats["high_priority"] == 1
 
 
 # -- External POI + matching ------------------------------------------------
