@@ -45,6 +45,9 @@ export default defineConfig({
   server: {
     port: 5173,
     allowedHosts: ["cosmic"],
+    watch: {
+      ignored: ["**/src/test/**"],
+    },
     proxy: {
       "/api": {
         target: "http://localhost:8000",
