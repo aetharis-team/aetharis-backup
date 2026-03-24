@@ -46,6 +46,13 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
     restart: unless-stopped
 
   frontend:
