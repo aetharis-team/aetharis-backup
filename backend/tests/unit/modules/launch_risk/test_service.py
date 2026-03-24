@@ -1399,9 +1399,7 @@ class TestListOrbits:
 class TestListAssessmentsResponse:
     """#416: list_assessments returns AssessmentHistoryResponse directly."""
 
-    async def test_returns_typed_response(
-        self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    async def test_returns_typed_response(self, test_session: AsyncSession, user_id: uuid.UUID):
         from backend.modules.launch_risk.schemas import AssessmentHistoryResponse
 
         svc = RiskService(db=test_session, cache=AsyncMock())

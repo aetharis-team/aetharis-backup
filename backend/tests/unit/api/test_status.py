@@ -188,9 +188,7 @@ async def test_summary_llm_available_with_model(
         patch(
             "backend.api.v1.status.DataSourceHealthChecker.check_all", new_callable=AsyncMock
         ) as mock_sources,
-        patch(
-            "backend.api.v1.status.create_llm_client", return_value=mock_llm_client
-        ),
+        patch("backend.api.v1.status.create_llm_client", return_value=mock_llm_client),
     ):
         mock_health.return_value = {"status": "ok", "db": True, "redis": True}
         mock_sources.return_value = []
@@ -227,9 +225,7 @@ async def test_summary_llm_unavailable(
         patch(
             "backend.api.v1.status.DataSourceHealthChecker.check_all", new_callable=AsyncMock
         ) as mock_sources,
-        patch(
-            "backend.api.v1.status.create_llm_client", return_value=mock_llm_client
-        ),
+        patch("backend.api.v1.status.create_llm_client", return_value=mock_llm_client),
     ):
         mock_health.return_value = {"status": "ok", "db": True, "redis": True}
         mock_sources.return_value = []

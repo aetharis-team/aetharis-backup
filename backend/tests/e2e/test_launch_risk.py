@@ -226,10 +226,12 @@ class TestAssessments:
     async def test_list_assessments_empty(
         self, e2e_client: AsyncClient, premium_headers: dict[str, str]
     ) -> None:
+        from backend.modules.launch_risk.schemas import AssessmentHistoryResponse
+
         with patch(
             "backend.modules.launch_risk.service.RiskService.list_assessments",
             new_callable=AsyncMock,
-            return_value=([], 0),
+            return_value=AssessmentHistoryResponse(items=[], total=0),
         ):
             resp = await e2e_client.get(f"{LR}/assessments", headers=premium_headers)
         assert resp.status_code == 200
