@@ -59,9 +59,9 @@ class FormulaRepository:
         result = await self._db.execute(stmt)
         return list(result.scalars().all()), total
 
-    async def list_by_module(self, module: str) -> list[Formula]:
+    async def list_by_module(self, module: str, *, limit: int = 200) -> list[Formula]:
         result = await self._db.execute(
-            select(Formula).where(Formula.module == module).order_by(Formula.key)
+            select(Formula).where(Formula.module == module).order_by(Formula.key).limit(limit)
         )
         return list(result.scalars().all())
 
@@ -248,11 +248,14 @@ class FormulaRepository:
 
     # -- User overrides -------------------------------------------------------
 
-    async def get_user_overrides(self, user_id: uuid.UUID) -> list[UserFormulaOverride]:
+    async def get_user_overrides(
+        self, user_id: uuid.UUID, *, limit: int = 200
+    ) -> list[UserFormulaOverride]:
         result = await self._db.execute(
             select(UserFormulaOverride)
             .where(UserFormulaOverride.user_id == user_id)
             .order_by(UserFormulaOverride.formula_key)
+            .limit(limit)
         )
         return list(result.scalars().all())
 

@@ -284,7 +284,9 @@ async def pending_deletions(
     db: AsyncSession = Depends(get_db),
 ) -> PendingDeletionsResponse:
     """List users with pending deletion requests."""
-    result = await db.execute(select(User).where(User.deletion_requested_at.isnot(None)))
+    result = await db.execute(
+        select(User).where(User.deletion_requested_at.isnot(None)).limit(1000)
+    )
     users = result.scalars().all()
     return PendingDeletionsResponse(
         users=[UserResponse.model_validate(u, from_attributes=True) for u in users],

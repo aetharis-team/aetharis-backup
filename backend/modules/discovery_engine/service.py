@@ -16,6 +16,7 @@ from backend.core.exceptions import (
     ValidationError,
 )
 from backend.modules.discovery_engine.external_poi_repository import ExternalPOIRepository
+from backend.modules.discovery_engine.models import POI
 from backend.modules.discovery_engine.poi_repository import POIRepository
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.rules_service import RulesService, get_preset_rules
@@ -346,21 +347,31 @@ class DiscoveryService:
     async def _persist_pois(
         self, poi_results: list[Any], user_id: uuid.UUID, region: str | None
     ) -> list[Any]:
-        created: list[Any] = []
         rule_cache: dict[str, Any] = {}
+        resolved: list[tuple[Any, Any]] = []
         for pr in poi_results:
             try:
-                if pr.rule_name in rule_cache:
-                    db_rule = rule_cache[pr.rule_name]
-                else:
+                if pr.rule_name not in rule_cache:
                     db_rule = await self._ensure_rule_in_db(pr.rule_id, pr.rule_name, user_id)
                     rule_cache[pr.rule_name] = db_rule
+                resolved.append((pr, rule_cache[pr.rule_name]))
             except Exception as exc:
                 logger.error("Failed to ensure rule %s in DB: %s", pr.rule_id, exc, exc_info=True)
                 await self._db.rollback()
+
+        if not resolved:
+            return []
+
+        source_ids = [pr.source_id for pr, _ in resolved]
+        existing = await self._poi_repo.filter_existing_source_ids(source_ids, user_id)
+
+        new_pois: list[POI] = []
+        for pr, db_rule in resolved:
+            if pr.source_id in existing:
+                logger.debug("Skipping duplicate POI %s", pr.source_id)
                 continue
-            try:
-                poi = await self._poi_repo.create_poi(
+            new_pois.append(
+                POI(
                     user_id=user_id,
                     source_id=pr.source_id,
                     rule_id=db_rule.id,
@@ -369,17 +380,17 @@ class DiscoveryService:
                     ra=pr.ra,
                     dec=pr.dec,
                     source_data=pr.source_data,
-                    anomalies=pr.anomalies,
+                    anomalies=pr.anomalies or [],
                     region=region,
                 )
-                created.append(poi)
-            except IntegrityError:
-                await self._db.rollback()
-                logger.debug("Skipping duplicate POI %s", pr.source_id)
-            except Exception as exc:
-                await self._db.rollback()
-                logger.error("Failed to create POI %s: %s", pr.source_id, exc, exc_info=True)
-        return created
+            )
+
+        try:
+            return await self._poi_repo.bulk_create_pois(new_pois)
+        except Exception as exc:
+            await self._db.rollback()
+            logger.error("Failed to bulk create %d POIs: %s", len(new_pois), exc, exc_info=True)
+            return []
 
     async def batch_create_pois(
         self,
@@ -392,36 +403,60 @@ class DiscoveryService:
         Short rule_id strings are treated as preset identifiers and looked up
         via _ensure_rule_in_db.  Longer strings are parsed as UUIDs; if parsing
         fails the preset path is used as a fallback.
+
+        Uses rule caching and bulk insert to avoid N+1 queries.
         """
-        created = 0
-        failed = 0
+        rule_cache: dict[str, uuid.UUID] = {}
+        resolved: list[tuple[BatchPOIItem, uuid.UUID]] = []
         errors: list[str] = []
+        failed = 0
+
         for item in items:
             try:
-                rule_id = uuid.UUID(item.rule_id) if len(item.rule_id) > 10 else None
+                rule_id_parsed = uuid.UUID(item.rule_id) if len(item.rule_id) > 10 else None
             except (ValueError, AttributeError):
-                rule_id = None
+                rule_id_parsed = None
 
-            if rule_id is None:
-                db_rule = await self._ensure_rule_in_db(item.rule_id, item.rule_name, user_id)
-                rule_id = db_rule.id
+            if rule_id_parsed is None:
+                cache_key = f"preset:{item.rule_name}"
+                if cache_key not in rule_cache:
+                    db_rule = await self._ensure_rule_in_db(item.rule_id, item.rule_name, user_id)
+                    rule_cache[cache_key] = db_rule.id
+                resolved.append((item, rule_cache[cache_key]))
             else:
-                rule = await self._rule_repo.get_rule(rule_id)
-                if rule is None:
-                    msg = f"Rule {rule_id} not found for source {item.source_id}"
-                    logger.warning(msg)
-                    errors.append(msg)
-                    failed += 1
-                    continue
-                if rule.user_id is not None and rule.user_id != user_id:
-                    msg = f"Not allowed to use rule {rule_id} for source {item.source_id}"
-                    logger.warning(msg)
-                    errors.append(msg)
-                    failed += 1
-                    continue
+                uuid_key = str(rule_id_parsed)
+                if uuid_key not in rule_cache:
+                    rule = await self._rule_repo.get_rule(rule_id_parsed)
+                    if rule is None:
+                        msg = f"Rule {rule_id_parsed} not found for source {item.source_id}"
+                        logger.warning(msg)
+                        errors.append(msg)
+                        failed += 1
+                        continue
+                    if rule.user_id is not None and rule.user_id != user_id:
+                        msg = f"Not allowed to use rule {rule_id_parsed} for source {item.source_id}"
+                        logger.warning(msg)
+                        errors.append(msg)
+                        failed += 1
+                        continue
+                    rule_cache[uuid_key] = rule_id_parsed
+                resolved.append((item, rule_cache[uuid_key]))
 
-            try:
-                await self._poi_repo.create_poi(
+        if not resolved:
+            return {"success": True, "created": 0, "failed": failed, "errors": errors}
+
+        source_ids = [item.source_id for item, _ in resolved]
+        existing = await self._poi_repo.filter_existing_source_ids(source_ids, user_id)
+
+        new_pois: list[POI] = []
+        skipped = 0
+        for item, rule_id in resolved:
+            if item.source_id in existing:
+                logger.debug("Skipping duplicate POI %s", item.source_id)
+                skipped += 1
+                continue
+            new_pois.append(
+                POI(
                     user_id=user_id,
                     source_id=item.source_id,
                     rule_id=rule_id,
@@ -430,16 +465,28 @@ class DiscoveryService:
                     ra=item.ra,
                     dec=item.dec,
                     source_data=item.source_data,
-                    anomalies=item.anomalies,
+                    anomalies=item.anomalies or [],
                 )
-                created += 1
-            except Exception as exc:
-                await self._db.rollback()
-                logger.error("Failed to create POI %s: %s", item.source_id, exc, exc_info=True)
-                errors.append(f"Failed to create POI {item.source_id}")
-                failed += 1
+            )
 
-        return {"success": True, "created": created, "failed": failed, "errors": errors}
+        try:
+            created_pois = await self._poi_repo.bulk_create_pois(new_pois)
+        except Exception as exc:
+            await self._db.rollback()
+            logger.error("Failed to bulk create POIs: %s", exc, exc_info=True)
+            return {
+                "success": False,
+                "created": 0,
+                "failed": failed + skipped + len(new_pois),
+                "errors": [*errors, f"Bulk insert failed: {exc}"],
+            }
+
+        return {
+            "success": True,
+            "created": len(created_pois),
+            "failed": failed + skipped,
+            "errors": errors,
+        }
 
     async def _ensure_rule_in_db(self, preset_id: str, rule_name: str, _user_id: uuid.UUID) -> Any:
         existing = await self._rule_repo.find_preset_by_name(rule_name)

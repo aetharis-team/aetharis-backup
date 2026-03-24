@@ -102,6 +102,29 @@ class POIRepository:
             await self._session.commit()
         return created
 
+    async def filter_existing_source_ids(
+        self, source_ids: list[str], user_id: uuid_mod.UUID
+    ) -> set[str]:
+        """Return source_ids that already exist for this user (any rule)."""
+        if not source_ids:
+            return set()
+        result = await self._session.execute(
+            select(POI.source_id).where(
+                POI.source_id.in_(source_ids),
+                POI.user_id == user_id,
+            )
+        )
+        return set(result.scalars().all())
+
+    async def bulk_create_pois(self, pois: list[POI]) -> list[POI]:
+        """Bulk create POIs in a single flush+commit. Returns POIs with assigned IDs."""
+        if not pois:
+            return []
+        self._session.add_all(pois)
+        await self._session.flush()
+        await self._session.commit()
+        return pois
+
     async def get_poi(self, poi_id: uuid_mod.UUID) -> POI | None:
         """Get a POI by ID."""
         result = await self._session.execute(select(POI).where(POI.id == poi_id))

@@ -7,7 +7,7 @@ import pytest
 from sqlalchemy.exc import DataError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.modules.discovery_engine.models import DiscoveryRule
+from backend.modules.discovery_engine.models import POI, DiscoveryRule
 from backend.modules.discovery_engine.poi_repository import POIRepository
 
 
@@ -196,6 +196,86 @@ class TestBatchCreation:
             count = await repo.create_pois_batch([bad, good], user_id=user_id)
 
         assert count == 1
+
+
+# -- Bulk operations (pre-filter + bulk create) ------------------------------
+
+
+class TestBulkOperations:
+    """filter_existing_source_ids and bulk_create_pois (issue #449)."""
+
+    async def test_filter_existing_source_ids_returns_existing(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
+        await repo.create_poi(
+            user_id=user_id,
+            source_id="exists-1",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=1.0,
+            dec=1.0,
+            source_data={},
+        )
+        await repo.create_poi(
+            user_id=user_id,
+            source_id="exists-2",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=2.0,
+            dec=2.0,
+            source_data={},
+        )
+
+        result = await repo.filter_existing_source_ids(
+            ["exists-1", "exists-2", "new-1"], user_id
+        )
+        assert result == {"exists-1", "exists-2"}
+
+    async def test_filter_existing_source_ids_empty_input(
+        self, repo: POIRepository, user_id: uuid.UUID
+    ):
+        result = await repo.filter_existing_source_ids([], user_id)
+        assert result == set()
+
+    async def test_filter_existing_source_ids_different_user(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
+        await repo.create_poi(
+            user_id=user_id,
+            source_id="user-a-poi",
+            rule_id=db_rule.id,
+            rule_name="r",
+            ra=1.0,
+            dec=1.0,
+            source_data={},
+        )
+        other_user = uuid.uuid4()
+        result = await repo.filter_existing_source_ids(["user-a-poi"], other_user)
+        assert result == set()
+
+    async def test_bulk_create_pois_creates_multiple(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ):
+        pois = [
+            POI(
+                user_id=user_id,
+                source_id=f"bulk-{i}",
+                rule_id=db_rule.id,
+                rule_name="r",
+                ra=i * 10.0,
+                dec=i * 5.0,
+                source_data={},
+                anomalies=[],
+            )
+            for i in range(3)
+        ]
+        result = await repo.bulk_create_pois(pois)
+        assert len(result) == 3
+        assert all(p.id is not None for p in result)
+
+    async def test_bulk_create_pois_empty_list(self, repo: POIRepository):
+        result = await repo.bulk_create_pois([])
+        assert result == []
 
 
 # -- Listing and filtering --------------------------------------------------

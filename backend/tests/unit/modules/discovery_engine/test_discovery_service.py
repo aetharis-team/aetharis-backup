@@ -47,6 +47,13 @@ def _make_batch_item(**overrides) -> BatchPOIItem:
     return BatchPOIItem(**defaults)
 
 
+def _setup_persist_mocks(svc: DiscoveryService) -> None:
+    """Configure poi_repo mocks for bulk persist tests."""
+    svc._poi_repo = MagicMock()
+    svc._poi_repo.filter_existing_source_ids = AsyncMock(return_value=set())
+    svc._poi_repo.bulk_create_pois = AsyncMock(side_effect=lambda pois: pois)
+
+
 class TestPersistPoisCaching:
     """F-270: _persist_pois must cache rule lookups to avoid N+1 queries."""
 
@@ -60,17 +67,15 @@ class TestPersistPoisCaching:
 
         fake_rule = MagicMock(id="rule-uuid-1")
         svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
-        svc._poi_repo = MagicMock()
-        svc._poi_repo.create_poi = AsyncMock(return_value={"id": "poi-1"})
+        _setup_persist_mocks(svc)
 
         pois = [_make_poi_result(f"src-{i}", "rule-a", "high_pm_star") for i in range(5)]
-
-        import uuid
 
         await svc._persist_pois(pois, uuid.uuid4(), "test-region")
 
         assert svc._ensure_rule_in_db.await_count == 1
-        assert svc._poi_repo.create_poi.await_count == 5
+        svc._poi_repo.bulk_create_pois.assert_awaited_once()
+        assert len(svc._poi_repo.bulk_create_pois.await_args[0][0]) == 5
 
     @pytest.mark.asyncio
     async def test_regression_F270_distinct_rules_each_queried_once(self):
@@ -86,18 +91,49 @@ class TestPersistPoisCaching:
             "rule_c": MagicMock(id="r3"),
         }
         svc._ensure_rule_in_db = AsyncMock(side_effect=lambda _pid, name, _uid: rules[name])
-        svc._poi_repo = MagicMock()
-        svc._poi_repo.create_poi = AsyncMock(return_value={"id": "poi-1"})
+        _setup_persist_mocks(svc)
 
         rule_names = ["rule_a"] * 4 + ["rule_b"] * 3 + ["rule_c"] * 3
         pois = [_make_poi_result(f"src-{i}", f"id-{n}", n) for i, n in enumerate(rule_names)]
 
-        import uuid
-
         await svc._persist_pois(pois, uuid.uuid4(), "test-region")
 
         assert svc._ensure_rule_in_db.await_count == 3
-        assert svc._poi_repo.create_poi.await_count == 10
+        svc._poi_repo.bulk_create_pois.assert_awaited_once()
+        assert len(svc._poi_repo.bulk_create_pois.await_args[0][0]) == 10
+
+    @pytest.mark.asyncio
+    async def test_persist_pois_skips_existing_source_ids(self):
+        """Pre-filter removes duplicates: existing source_ids are not re-inserted."""
+        db = AsyncMock()
+        svc = DiscoveryService(db=db, cache=MagicMock(), vizier=MagicMock())
+        fake_rule = MagicMock(id="rule-uuid-1")
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+        _setup_persist_mocks(svc)
+        svc._poi_repo.filter_existing_source_ids = AsyncMock(return_value={"src-1", "src-3"})
+
+        pois = [_make_poi_result(f"src-{i}", "rule-a", "high_pm") for i in range(5)]
+        result = await svc._persist_pois(pois, uuid.uuid4(), "test-region")
+
+        assert len(result) == 3
+        svc._poi_repo.bulk_create_pois.assert_awaited_once()
+        assert len(svc._poi_repo.bulk_create_pois.await_args[0][0]) == 3
+
+    @pytest.mark.asyncio
+    async def test_persist_pois_bulk_failure_returns_empty(self):
+        """If bulk_create_pois raises, _persist_pois returns [] (graceful degradation)."""
+        db = AsyncMock()
+        svc = DiscoveryService(db=db, cache=MagicMock(), vizier=MagicMock())
+        fake_rule = MagicMock(id="rule-uuid-1")
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+        _setup_persist_mocks(svc)
+        svc._poi_repo.bulk_create_pois = AsyncMock(side_effect=RuntimeError("db boom"))
+
+        pois = [_make_poi_result("src-1", "rule-a", "high_pm")]
+        result = await svc._persist_pois(pois, uuid.uuid4(), "test-region")
+
+        assert result == []
+        db.rollback.assert_awaited_once()
 
 
 # -- Batch create POIs (F-327) -----------------------------------------------
@@ -110,7 +146,8 @@ def _build_svc() -> tuple[DiscoveryService, AsyncMock, MagicMock, MagicMock]:
     vizier = MagicMock()
     svc = DiscoveryService(db=db, cache=cache, vizier=vizier)
     poi_repo = MagicMock()
-    poi_repo.create_poi = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
+    poi_repo.filter_existing_source_ids = AsyncMock(return_value=set())
+    poi_repo.bulk_create_pois = AsyncMock(side_effect=lambda pois: pois)
     svc._poi_repo = poi_repo
     rule_repo = MagicMock()
     rule_repo.get_rule = AsyncMock(return_value=None)
@@ -124,7 +161,7 @@ class TestBatchCreatePois:
     @pytest.mark.asyncio
     async def test_batch_create_with_valid_uuid_rule_id(self):
         """UUID-format rule_id -> lookup via get_rule, ownership OK."""
-        svc, _db, _poi_repo, rule_repo = _build_svc()
+        svc, _db, poi_repo, rule_repo = _build_svc()
         rule_uuid = uuid.uuid4()
         user_id = uuid.uuid4()
         owned_rule = MagicMock(user_id=user_id)
@@ -136,7 +173,7 @@ class TestBatchCreatePois:
         assert result["created"] == 1
         assert result["failed"] == 0
         rule_repo.get_rule.assert_awaited_once_with(rule_uuid)
-        _poi_repo.create_poi.assert_awaited_once()
+        poi_repo.bulk_create_pois.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_batch_create_with_short_rule_id(self):
@@ -185,46 +222,53 @@ class TestBatchCreatePois:
         assert any("Not allowed" in e for e in result["errors"])
 
     @pytest.mark.asyncio
-    async def test_batch_create_failure_rollback(self):
-        """Exception in create_poi -> rollback + continue."""
+    async def test_batch_create_bulk_failure_rollback(self):
+        """Exception in bulk_create_pois -> rollback + failure reported."""
         svc, db, poi_repo, _rule_repo = _build_svc()
         user_id = uuid.uuid4()
         fake_rule = MagicMock(id=uuid.uuid4())
         svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
-        poi_repo.create_poi = AsyncMock(side_effect=RuntimeError("db boom"))
+        poi_repo.bulk_create_pois = AsyncMock(side_effect=RuntimeError("db boom"))
 
         item = _make_batch_item()
         result = await svc.batch_create_pois(items=[item], user_id=user_id)
 
         assert result["created"] == 0
         assert result["failed"] == 1
+        assert result["success"] is False
         db.rollback.assert_awaited_once()
 
     @pytest.mark.asyncio
-    async def test_batch_create_partial_success(self):
-        """3 items, 1 fails -> created=2, failed=1."""
-        svc, _db, poi_repo, _rule_repo = _build_svc()
+    async def test_batch_create_partial_success_via_rule_validation(self):
+        """3 items: 1 fails rule validation, 2 succeed in bulk insert."""
+        svc, _db, poi_repo, rule_repo = _build_svc()
         user_id = uuid.uuid4()
-        fake_rule = MagicMock(id=uuid.uuid4())
-        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
 
-        call_count = 0
+        valid_rule = MagicMock(user_id=user_id)
+        other_user = uuid.uuid4()
+        foreign_rule = MagicMock(user_id=other_user)
 
-        async def _create_poi_side_effect(**kwargs):
-            nonlocal call_count
-            call_count += 1
-            if call_count == 2:
-                raise RuntimeError("boom")
-            return MagicMock(id=uuid.uuid4())
+        valid_uuid = uuid.uuid4()
+        forbidden_uuid = uuid.uuid4()
 
-        poi_repo.create_poi = AsyncMock(side_effect=_create_poi_side_effect)
+        async def _get_rule_side_effect(rule_id):
+            if rule_id == forbidden_uuid:
+                return foreign_rule
+            return valid_rule
 
-        items = [_make_batch_item(source_id=f"src-{i}") for i in range(3)]
+        rule_repo.get_rule = AsyncMock(side_effect=_get_rule_side_effect)
+
+        items = [
+            _make_batch_item(source_id="src-0", rule_id=str(valid_uuid)),
+            _make_batch_item(source_id="src-1", rule_id=str(forbidden_uuid)),
+            _make_batch_item(source_id="src-2", rule_id=str(valid_uuid)),
+        ]
         result = await svc.batch_create_pois(items=items, user_id=user_id)
 
         assert result["created"] == 2
         assert result["failed"] == 1
-        assert poi_repo.create_poi.await_count == 3
+        poi_repo.bulk_create_pois.assert_awaited_once()
+        assert len(poi_repo.bulk_create_pois.await_args[0][0]) == 2
 
     @pytest.mark.asyncio
     async def test_batch_create_uuid_rule_not_found_returns_explicit_error(self):
@@ -232,7 +276,6 @@ class TestBatchCreatePois:
         svc, _db, poi_repo, rule_repo = _build_svc()
         user_id = uuid.uuid4()
         missing_rule_uuid = uuid.uuid4()
-        # get_rule returns None (rule does not exist)
         rule_repo.get_rule = AsyncMock(return_value=None)
 
         item = _make_batch_item(rule_id=str(missing_rule_uuid), source_id="Gaia DR3 42")
@@ -243,24 +286,57 @@ class TestBatchCreatePois:
         assert len(result["errors"]) == 1
         assert str(missing_rule_uuid) in result["errors"][0]
         assert "Gaia DR3 42" in result["errors"][0]
-        # create_poi must NOT be called when rule doesn't exist
-        poi_repo.create_poi.assert_not_awaited()
+        poi_repo.bulk_create_pois.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_batch_create_errors_returned_on_create_failure(self):
-        """Errors list includes message when create_poi raises."""
+    async def test_batch_create_errors_returned_on_bulk_failure(self):
+        """Errors list includes message when bulk_create_pois raises."""
         svc, _db, poi_repo, _rule_repo = _build_svc()
         user_id = uuid.uuid4()
         fake_rule = MagicMock(id=uuid.uuid4())
         svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
-        poi_repo.create_poi = AsyncMock(side_effect=RuntimeError("db boom"))
+        poi_repo.bulk_create_pois = AsyncMock(side_effect=RuntimeError("db boom"))
 
         item = _make_batch_item(source_id="src-err")
         result = await svc.batch_create_pois(items=[item], user_id=user_id)
 
         assert result["failed"] == 1
         assert len(result["errors"]) == 1
-        assert "src-err" in result["errors"][0]
+        assert "Bulk insert failed" in result["errors"][0]
+
+    @pytest.mark.asyncio
+    async def test_batch_create_rule_cache_prevents_n_plus_1(self):
+        """5 items with same preset rule -> _ensure_rule_in_db called once, not 5."""
+        svc, _db, _poi_repo, _rule_repo = _build_svc()
+        user_id = uuid.uuid4()
+        fake_rule = MagicMock(id=uuid.uuid4())
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+
+        items = [
+            _make_batch_item(source_id=f"src-{i}", rule_id="high_pm", rule_name="High PM")
+            for i in range(5)
+        ]
+        result = await svc.batch_create_pois(items=items, user_id=user_id)
+
+        assert result["created"] == 5
+        svc._ensure_rule_in_db.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_batch_create_skips_existing_source_ids(self):
+        """Pre-filter removes duplicates: existing source_ids are skipped."""
+        svc, _db, poi_repo, _rule_repo = _build_svc()
+        user_id = uuid.uuid4()
+        fake_rule = MagicMock(id=uuid.uuid4())
+        svc._ensure_rule_in_db = AsyncMock(return_value=fake_rule)
+        poi_repo.filter_existing_source_ids = AsyncMock(return_value={"src-1"})
+
+        items = [_make_batch_item(source_id=f"src-{i}") for i in range(3)]
+        result = await svc.batch_create_pois(items=items, user_id=user_id)
+
+        assert result["created"] == 2
+        assert result["failed"] == 1
+        poi_repo.bulk_create_pois.assert_awaited_once()
+        assert len(poi_repo.bulk_create_pois.await_args[0][0]) == 2
 
 
 # -- Resolve coordinates (F-231) ----------------------------------------------
@@ -362,7 +438,8 @@ def _build_svc_with_matcher() -> tuple[
     matcher = AsyncMock()
     svc = DiscoveryService(db=db, cache=cache, vizier=vizier, matcher=matcher)
     poi_repo = MagicMock()
-    poi_repo.create_poi = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
+    poi_repo.filter_existing_source_ids = AsyncMock(return_value=set())
+    poi_repo.bulk_create_pois = AsyncMock(side_effect=lambda pois: pois)
     svc._poi_repo = poi_repo
     ext_poi_repo = MagicMock()
     ext_poi_repo.get_or_create_external_poi = AsyncMock(
