@@ -363,9 +363,11 @@ def _build_svc_with_matcher() -> tuple[
     svc = DiscoveryService(db=db, cache=cache, vizier=vizier, matcher=matcher)
     poi_repo = MagicMock()
     poi_repo.create_poi = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
-    poi_repo.get_or_create_external_poi = AsyncMock(return_value=(MagicMock(id=uuid.uuid4()), True))
-    poi_repo.link_match = AsyncMock(return_value=MagicMock())
     svc._poi_repo = poi_repo
+    ext_poi_repo = MagicMock()
+    ext_poi_repo.get_or_create_external_poi = AsyncMock(return_value=(MagicMock(id=uuid.uuid4()), True))
+    ext_poi_repo.link_match = AsyncMock(return_value=MagicMock())
+    svc._ext_poi_repo = ext_poi_repo
     rule_repo = MagicMock()
     svc._rule_repo = rule_repo
     return svc, db, poi_repo, rule_repo, matcher
@@ -377,7 +379,7 @@ class TestExternalMatchingWiring:
     @pytest.mark.asyncio
     async def test_scan_with_match_external_true_calls_matcher(self):
         """When match_external=True, match_pois_batch is called after persist."""
-        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        svc, _, _poi_repo, _, matcher = _build_svc_with_matcher()
         user_id = uuid.uuid4()
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
@@ -388,8 +390,8 @@ class TestExternalMatchingWiring:
         await svc._run_external_matching(created_pois, user_id)
 
         matcher.match_pois_batch.assert_awaited_once_with(created_pois)
-        poi_repo.get_or_create_external_poi.assert_awaited_once()
-        poi_repo.link_match.assert_awaited_once()
+        svc._ext_poi_repo.get_or_create_external_poi.assert_awaited_once()
+        svc._ext_poi_repo.link_match.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_scan_with_match_external_false_skips_matcher(self):
@@ -470,7 +472,7 @@ class TestExternalMatchingWiring:
     @pytest.mark.asyncio
     async def test_matcher_failure_is_best_effort(self):
         """If matcher raises, scan continues normally without matches."""
-        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        svc, _, _poi_repo, _, matcher = _build_svc_with_matcher()
         user_id = uuid.uuid4()
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
@@ -482,13 +484,13 @@ class TestExternalMatchingWiring:
         await svc._run_external_matching(created_pois, user_id)
 
         matcher.match_pois_batch.assert_awaited_once()
-        poi_repo.get_or_create_external_poi.assert_not_awaited()
-        poi_repo.link_match.assert_not_awaited()
+        svc._ext_poi_repo.get_or_create_external_poi.assert_not_awaited()
+        svc._ext_poi_repo.link_match.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_multiple_matches_persisted(self):
         """Multiple matches for a POI all get persisted."""
-        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        svc, _, _poi_repo, _, matcher = _build_svc_with_matcher()
         user_id = uuid.uuid4()
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
@@ -502,19 +504,19 @@ class TestExternalMatchingWiring:
 
         await svc._run_external_matching([fake_poi], user_id)
 
-        assert poi_repo.get_or_create_external_poi.await_count == 2
-        assert poi_repo.link_match.await_count == 2
+        assert svc._ext_poi_repo.get_or_create_external_poi.await_count == 2
+        assert svc._ext_poi_repo.link_match.await_count == 2
 
     @pytest.mark.asyncio
     async def test_link_match_failure_is_best_effort(self):
         """If link_match raises, the whole matching is best-effort (no crash)."""
-        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        svc, _, _poi_repo, _, matcher = _build_svc_with_matcher()
         user_id = uuid.uuid4()
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
 
         matcher.match_pois_batch = AsyncMock(return_value={"src-1": [_make_external_match()]})
-        poi_repo.link_match = AsyncMock(side_effect=RuntimeError("DB error"))
+        svc._ext_poi_repo.link_match = AsyncMock(side_effect=RuntimeError("DB error"))
 
         # Should NOT raise
         await svc._run_external_matching([fake_poi], user_id)
@@ -522,19 +524,19 @@ class TestExternalMatchingWiring:
     @pytest.mark.asyncio
     async def test_upsert_reuses_existing_external_poi(self):
         """get_or_create_external_poi returns existing (created=False) -- link_match still called."""
-        svc, _, poi_repo, _, matcher = _build_svc_with_matcher()
+        svc, _, _poi_repo, _, matcher = _build_svc_with_matcher()
         user_id = uuid.uuid4()
 
         existing_ext_poi = MagicMock(id=uuid.uuid4())
-        poi_repo.get_or_create_external_poi = AsyncMock(return_value=(existing_ext_poi, False))
+        svc._ext_poi_repo.get_or_create_external_poi = AsyncMock(return_value=(existing_ext_poi, False))
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
         matcher.match_pois_batch = AsyncMock(return_value={"src-1": [_make_external_match()]})
 
         await svc._run_external_matching([fake_poi], user_id)
 
-        poi_repo.get_or_create_external_poi.assert_awaited_once()
-        poi_repo.link_match.assert_awaited_once_with(
+        svc._ext_poi_repo.get_or_create_external_poi.assert_awaited_once()
+        svc._ext_poi_repo.link_match.assert_awaited_once_with(
             poi_id=fake_poi.id,
             external_poi_id=existing_ext_poi.id,
             separation_arcsec=1.5,
@@ -564,9 +566,18 @@ class TestPOICRUDDelegation:
 
     @pytest.mark.asyncio
     async def test_list_pois_delegates_to_repo(self):
+        from datetime import UTC, datetime
+
         svc, poi_repo, _ = _build_crud_svc()
-        expected = MagicMock()
-        poi_repo.list_pois_response = AsyncMock(return_value=expected)
+        now = datetime.now(UTC)
+        fake_poi = MagicMock(
+            id=uuid.uuid4(), source_id="s1", rule_id=uuid.uuid4(), rule_name="r",
+            status="new", score=80.0, ra=0.0, dec=0.0, source_data={}, anomalies=[],
+            interpretation=None, notes=None, region=None, created_at=now, updated_at=now,
+            external_matches=[],
+        )
+        poi_repo.list_pois = AsyncMock(return_value=[fake_poi])
+        poi_repo.count_pois = AsyncMock(return_value=1)
         user_id = uuid.uuid4()
 
         result = await svc.list_pois(
@@ -579,8 +590,9 @@ class TestPOICRUDDelegation:
             offset=0,
         )
 
-        assert result is expected
-        poi_repo.list_pois_response.assert_awaited_once_with(
+        assert result.total == 1
+        assert len(result.pois) == 1
+        poi_repo.list_pois.assert_awaited_once_with(
             user_id=user_id,
             status="new",
             min_score=50.0,
@@ -589,19 +601,30 @@ class TestPOICRUDDelegation:
             limit=10,
             offset=0,
         )
+        poi_repo.count_pois.assert_awaited_once_with(
+            user_id=user_id, status="new", min_score=50.0,
+        )
 
     @pytest.mark.asyncio
     async def test_get_poi_delegates_to_repo(self):
+        from datetime import UTC, datetime
+
         svc, poi_repo, _ = _build_crud_svc()
-        expected = MagicMock()
-        poi_repo.get_poi_response = AsyncMock(return_value=expected)
+        now = datetime.now(UTC)
+        fake_poi = MagicMock(
+            id=uuid.uuid4(), source_id="s1", rule_id=uuid.uuid4(), rule_name="r",
+            status="new", score=80.0, ra=0.0, dec=0.0, source_data={}, anomalies=[],
+            interpretation=None, notes=None, region=None, created_at=now, updated_at=now,
+            user_id=None, external_matches=[],
+        )
         poi_id = uuid.uuid4()
-        user_id = uuid.uuid4()
+        user_id = fake_poi.user_id = uuid.uuid4()
+        poi_repo.get_poi = AsyncMock(return_value=fake_poi)
 
         result = await svc.get_poi(poi_id, user_id)
 
-        assert result is expected
-        poi_repo.get_poi_response.assert_awaited_once_with(poi_id, user_id=user_id)
+        assert result.source_id == "s1"
+        poi_repo.get_poi.assert_awaited_once_with(poi_id)
 
     @pytest.mark.asyncio
     async def test_update_poi_status_checks_ownership_then_updates(self):

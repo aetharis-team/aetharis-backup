@@ -15,9 +15,15 @@ from backend.core.exceptions import (
     ServiceUnavailableError,
     ValidationError,
 )
-from backend.modules.discovery_engine.poi_repository import POIRepository, poi_to_response
+from backend.modules.discovery_engine.external_poi_repository import ExternalPOIRepository
+from backend.modules.discovery_engine.poi_repository import POIRepository
 from backend.modules.discovery_engine.rule_repository import RuleRepository
 from backend.modules.discovery_engine.rules_service import RulesService, get_preset_rules
+from backend.modules.discovery_engine.schemas import (
+    ExternalMatchResponse,
+    POIListResponse,
+    POIResponse,
+)
 from backend.shared.anomaly_service import AnomalyService
 from backend.shared.data_sources.vizier import SimbadError
 from backend.shared.formula_provider import FormulaProvider
@@ -27,7 +33,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.modules.discovery_engine.matcher_integration import DiscoveryMatcher
-    from backend.modules.discovery_engine.schemas import BatchPOIItem, POIListResponse, POIResponse
+    from backend.modules.discovery_engine.schemas import BatchPOIItem
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
     from backend.shared.llm.client import LLMClient
@@ -55,7 +61,46 @@ class DiscoveryService:
         self._llm = llm
         self._matcher = matcher
         self._poi_repo = POIRepository(db)
+        self._ext_poi_repo = ExternalPOIRepository(db)
         self._rule_repo = RuleRepository(db)
+
+    # -- POI response helpers ---------------------------------------------------
+
+    @staticmethod
+    def _poi_to_response(poi: Any) -> POIResponse:
+        """Convert a POI ORM object to a response schema."""
+        ext_matches = []
+        if hasattr(poi, "external_matches") and poi.external_matches:
+            for m in poi.external_matches:
+                ep = m.external_poi
+                ext_matches.append(
+                    ExternalMatchResponse(
+                        external_id=ep.external_id,
+                        source=ep.source,
+                        name=ep.name,
+                        object_type=ep.object_type,
+                        separation_arcsec=m.separation_arcsec,
+                        confidence=m.confidence,
+                    )
+                )
+        return POIResponse(
+            id=poi.id,
+            source_id=poi.source_id,
+            rule_id=poi.rule_id,
+            rule_name=poi.rule_name,
+            status=poi.status,
+            score=poi.score,
+            ra=poi.ra,
+            dec=poi.dec,
+            source_data=poi.source_data,
+            anomalies=poi.anomalies,
+            interpretation=poi.interpretation,
+            notes=poi.notes,
+            region=poi.region,
+            created_at=poi.created_at,
+            updated_at=poi.updated_at,
+            external_matches=ext_matches,
+        )
 
     # -- POI CRUD (thin delegation to repository) -----------------------------
 
@@ -71,7 +116,7 @@ class DiscoveryService:
         offset: int = 0,
     ) -> POIListResponse:
         """List POIs with optional filtering and sorting."""
-        return await self._poi_repo.list_pois_response(
+        pois = await self._poi_repo.list_pois(
             user_id=user_id,
             status=status,
             min_score=min_score,
@@ -80,10 +125,16 @@ class DiscoveryService:
             limit=limit,
             offset=offset,
         )
+        total = await self._poi_repo.count_pois(user_id=user_id, status=status, min_score=min_score)
+        return POIListResponse(
+            total=total,
+            pois=[self._poi_to_response(p) for p in pois],
+        )
 
     async def get_poi(self, poi_id: uuid.UUID, user_id: uuid.UUID) -> POIResponse:
         """Get a specific POI with ownership check."""
-        return await self._poi_repo.get_poi_response(poi_id, user_id=user_id)
+        poi = await self._verify_ownership(poi_id, user_id)
+        return self._poi_to_response(poi)
 
     async def update_poi_status(
         self,
@@ -191,7 +242,7 @@ class DiscoveryService:
             "sources_scanned": len(data),
             "anomalies_found": anomaly_result.get("total_anomalies", 0),
             "pois_found": len(created_pois),
-            "pois": [poi_to_response(p) for p in created_pois],
+            "pois": [self._poi_to_response(p) for p in created_pois],
         }
 
     async def _run_external_matching(self, pois: list[Any], user_id: uuid.UUID) -> None:
@@ -208,7 +259,7 @@ class DiscoveryService:
                 if poi is None:
                     continue
                 for m in matches:
-                    ext_poi, _ = await self._poi_repo.get_or_create_external_poi(
+                    ext_poi, _ = await self._ext_poi_repo.get_or_create_external_poi(
                         user_id=user_id,
                         external_id=m.external_id,
                         source=m.source,
@@ -218,7 +269,7 @@ class DiscoveryService:
                         object_type=m.object_type,
                         magnitude=m.magnitude,
                     )
-                    await self._poi_repo.link_match(
+                    await self._ext_poi_repo.link_match(
                         poi_id=poi.id,
                         external_poi_id=ext_poi.id,
                         separation_arcsec=m.separation_arcsec,

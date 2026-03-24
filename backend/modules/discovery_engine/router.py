@@ -50,7 +50,6 @@ def _build_discovery_service(
 ) -> DiscoveryService:
     """Build a DiscoveryService with real dependencies."""
     from backend.modules.discovery_engine.matcher_integration import DiscoveryMatcher
-    from backend.modules.discovery_engine.poi_repository import POIRepository
     from backend.shared.external_catalogs.matcher import CatalogMatcher
     from backend.shared.external_catalogs.simbad import SimbadCatalogSource
     from backend.shared.external_catalogs.vsx import VSXCatalogSource
@@ -66,11 +65,10 @@ def _build_discovery_service(
         logger.warning("LLM client init failed: %s", exc, exc_info=True)
         llm = None
 
-    poi_repo = POIRepository(db)
     catalog_matcher = CatalogMatcher(
         sources=[SimbadCatalogSource(cache=cache), VSXCatalogSource(cache=cache)]
     )
-    matcher = DiscoveryMatcher(matcher=catalog_matcher, poi_repo=poi_repo)
+    matcher = DiscoveryMatcher(matcher=catalog_matcher)
 
     return DiscoveryService(db=db, cache=cache, vizier=vizier, llm=llm, matcher=matcher)
 

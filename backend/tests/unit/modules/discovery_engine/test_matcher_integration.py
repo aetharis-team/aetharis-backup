@@ -48,9 +48,7 @@ class TestMatchPOI:
                 _make_cross_result("V* AB Aur", "vsx", 3.0, 0.70),
             ]
         )
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         poi = _make_poi()
         results = await dm.match_poi(poi)
 
@@ -64,18 +62,14 @@ class TestMatchPOI:
     async def test_match_poi_no_results(self):
         matcher = AsyncMock()
         matcher.match_position = AsyncMock(return_value=[])
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         results = await dm.match_poi(_make_poi())
         assert results == []
 
     async def test_match_poi_error_returns_empty(self):
         matcher = AsyncMock()
         matcher.match_position = AsyncMock(side_effect=Exception("timeout"))
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         results = await dm.match_poi(_make_poi())
         assert results == []
 
@@ -86,9 +80,7 @@ class TestMatchPOI:
                 _make_cross_result("RR Lyr", "vsx", 2.0, 0.80),
             ]
         )
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         results = await dm.match_poi(_make_poi())
         assert results[0].external_id == "vsx:RR Lyr"
 
@@ -107,9 +99,7 @@ class TestMatchPOI:
                 CrossMatchResult(match=match, separation_arcsec=5.0, confidence=0.70),
             ]
         )
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         results = await dm.match_poi(_make_poi())
         assert results[0].ra == 180.5
         assert results[0].dec == 45.5
@@ -128,9 +118,7 @@ class TestBatchMatching:
             return []
 
         matcher.match_position = AsyncMock(side_effect=side_effect)
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         pois = [_make_poi("s1", 10.0, 20.0), _make_poi("s2", 50.0, 60.0)]
         results = await dm.match_pois_batch(pois)
 
@@ -140,18 +128,14 @@ class TestBatchMatching:
 
     async def test_batch_empty_list(self):
         matcher = AsyncMock()
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         results = await dm.match_pois_batch([])
         assert results == {}
 
     async def test_batch_all_fail_gracefully(self):
         matcher = AsyncMock()
         matcher.match_position = AsyncMock(side_effect=Exception("network"))
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         pois = [_make_poi("s1"), _make_poi("s2")]
         results = await dm.match_pois_batch(pois)
         assert results == {}
@@ -168,9 +152,7 @@ class TestBatchMatching:
             raise Exception("timeout")
 
         matcher.match_position = AsyncMock(side_effect=side_effect)
-        svc = MagicMock()
-
-        dm = DiscoveryMatcher(matcher, svc)
+        dm = DiscoveryMatcher(matcher)
         pois = [_make_poi("s1"), _make_poi("s2")]
         results = await dm.match_pois_batch(pois)
         assert len(results) == 1
