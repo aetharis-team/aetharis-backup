@@ -434,7 +434,9 @@ class DiscoveryService:
                         failed += 1
                         continue
                     if rule.user_id is not None and rule.user_id != user_id:
-                        msg = f"Not allowed to use rule {rule_id_parsed} for source {item.source_id}"
+                        msg = (
+                            f"Not allowed to use rule {rule_id_parsed} for source {item.source_id}"
+                        )
                         logger.warning(msg)
                         errors.append(msg)
                         failed += 1

@@ -226,9 +226,7 @@ class TestBulkOperations:
             source_data={},
         )
 
-        result = await repo.filter_existing_source_ids(
-            ["exists-1", "exists-2", "new-1"], user_id
-        )
+        result = await repo.filter_existing_source_ids(["exists-1", "exists-2", "new-1"], user_id)
         assert result == {"exists-1", "exists-2"}
 
     async def test_filter_existing_source_ids_empty_input(
