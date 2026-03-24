@@ -284,7 +284,7 @@ class TestPOIEndpoints:
 class TestScanEndpoint:
     async def test_scan_target_not_found(self, de_client: AsyncClient, de_auth_headers):
         with patch(
-            "backend.modules.discovery_engine.router.VizierSource",
+            "backend.modules.discovery_engine.factory.VizierSource",
         ) as MockVizier:
             instance = AsyncMock()
             instance.resolve_object_name = AsyncMock(return_value=None)
@@ -302,7 +302,7 @@ class TestScanEndpoint:
     ):
         """#231: unexpected exception during name resolution -> 503, not 500."""
         with patch(
-            "backend.modules.discovery_engine.router.VizierSource",
+            "backend.modules.discovery_engine.factory.VizierSource",
         ) as MockVizier:
             instance = AsyncMock()
             instance.resolve_object_name = AsyncMock(
@@ -319,7 +319,7 @@ class TestScanEndpoint:
 
     async def test_scan_empty_region(self, de_client: AsyncClient, de_auth_headers):
         with patch(
-            "backend.modules.discovery_engine.router.VizierSource",
+            "backend.modules.discovery_engine.factory.VizierSource",
         ) as MockVizier:
             instance = AsyncMock()
             instance.resolve_object_name = AsyncMock(return_value={"ra": 10.0, "dec": 41.0})
@@ -345,7 +345,7 @@ class TestScanEndpoint:
         import pandas as pd
 
         with (
-            patch("backend.modules.discovery_engine.router.VizierSource") as MockVizier,
+            patch("backend.modules.discovery_engine.factory.VizierSource") as MockVizier,
             patch(
                 "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
                 side_effect=ValueError("malformed data"),
@@ -375,7 +375,7 @@ class TestScanEndpoint:
         import pandas as pd
 
         with (
-            patch("backend.modules.discovery_engine.router.VizierSource") as MockVizier,
+            patch("backend.modules.discovery_engine.factory.VizierSource") as MockVizier,
             patch(
                 "backend.modules.discovery_engine.service.DiscoveryService._ensure_rule_in_db",
                 side_effect=RuntimeError("db connection lost"),
@@ -490,7 +490,7 @@ class TestRegressionF178PresetToggle:
         import pandas as pd
 
         with (
-            patch("backend.modules.discovery_engine.router.VizierSource") as MockVizier,
+            patch("backend.modules.discovery_engine.factory.VizierSource") as MockVizier,
             patch(
                 "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
                 return_value={"source_anomalies": {}, "total_anomalies": 0},
@@ -616,7 +616,7 @@ class TestRegressionF180ScanLeak:
         import pandas as pd
 
         with (
-            patch("backend.modules.discovery_engine.router.VizierSource") as MockVizier,
+            patch("backend.modules.discovery_engine.factory.VizierSource") as MockVizier,
             patch(
                 "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
                 side_effect=ValueError("column 'internal_flux_ratio' is required"),
@@ -647,7 +647,7 @@ class TestRegressionF310LLMInitLogging:
     """F-310: LLM client factory must log failure at debug level."""
 
     def test_regression_F310_discovery_llm_init_failure_logged(self) -> None:
-        from backend.modules.discovery_engine.router import _build_discovery_service
+        from backend.modules.discovery_engine.factory import build_discovery_service
 
         mock_db = MagicMock()
         mock_cache = MagicMock()
@@ -658,9 +658,9 @@ class TestRegressionF310LLMInitLogging:
                 side_effect=RuntimeError("bad config"),
             ),
             patch("backend.core.config.get_settings"),
-            patch("backend.modules.discovery_engine.router.VizierSource"),
-            patch("backend.modules.discovery_engine.router.logger") as mock_logger,
+            patch("backend.modules.discovery_engine.factory.VizierSource"),
+            patch("backend.modules.discovery_engine.factory.logger") as mock_logger,
         ):
-            _build_discovery_service(db=mock_db, cache=mock_cache)
+            build_discovery_service(db=mock_db, cache=mock_cache)
             mock_logger.warning.assert_called_once()
             assert "bad config" in str(mock_logger.warning.call_args)

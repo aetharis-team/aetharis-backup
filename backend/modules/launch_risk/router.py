@@ -8,11 +8,6 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, Depends, Query
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import NotFoundError
-from backend.modules.launch_risk.config import (
-    get_orbit_details,
-    get_site_details,
-)
 from backend.modules.launch_risk.schemas import (
     AssessmentDetailResponse,
     AssessmentHistoryResponse,
@@ -58,12 +53,12 @@ async def list_sites(
 async def get_site(
     name: str,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Get details for a specific launch site."""
-    details = get_site_details(name)
-    if details is None:
-        raise NotFoundError(f"Launch site '{name}' not found")
-    return details
+    svc = RiskService(db=db, cache=cache)
+    return svc.get_site(name)
 
 
 # -- Target orbits ------------------------------------------------------------
@@ -84,12 +79,12 @@ async def list_orbits(
 async def get_orbit(
     name: str,
     user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Get details for a specific target orbit."""
-    details = get_orbit_details(name)
-    if details is None:
-        raise NotFoundError(f"Target orbit '{name}' not found")
-    return details
+    svc = RiskService(db=db, cache=cache)
+    return svc.get_orbit(name)
 
 
 # -- TLE data -----------------------------------------------------------------

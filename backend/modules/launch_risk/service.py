@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
+from backend.core.exceptions import NotFoundError
 from backend.modules.launch_risk.assessment_repository import AssessmentRepository
 from backend.modules.launch_risk.orbital_data import OrbitalDataService
 from backend.modules.launch_risk.risk_calculator import (
@@ -115,6 +116,24 @@ class RiskService:
 
         orbits = [TargetOrbitSchema(name=name, **data) for name, data in TARGET_ORBITS.items()]
         return TargetOrbitsResponse(orbits=orbits, count=len(orbits))
+
+    def get_site(self, name: str) -> dict[str, Any]:
+        """Get details for a specific launch site."""
+        from backend.modules.launch_risk.config import get_site_details
+
+        details = get_site_details(name)
+        if details is None:
+            raise NotFoundError(f"Launch site '{name}' not found")
+        return details
+
+    def get_orbit(self, name: str) -> dict[str, Any]:
+        """Get details for a specific target orbit."""
+        from backend.modules.launch_risk.config import get_orbit_details
+
+        details = get_orbit_details(name)
+        if details is None:
+            raise NotFoundError(f"Target orbit '{name}' not found")
+        return details
 
     # -- Delegation: orbital data instance methods ----------------------------
 

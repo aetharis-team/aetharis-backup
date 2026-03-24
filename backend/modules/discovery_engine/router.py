@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import APIRouter, Depends, Query
 
 from backend.core.deps import get_cache, get_current_user, get_db
+from backend.modules.discovery_engine.factory import build_discovery_service
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.schemas import (
     BatchCreateResponse,
@@ -28,7 +29,6 @@ from backend.modules.discovery_engine.schemas import (
     ToggleResponse,
 )
 from backend.modules.discovery_engine.service import DiscoveryService
-from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.llm.client import get_lms_client
 
 if TYPE_CHECKING:
@@ -41,36 +41,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
-
-
-def _build_discovery_service(
-    db: AsyncSession,
-    cache: RedisCache,
-    lms_client: lms.AsyncClient | None = None,
-) -> DiscoveryService:
-    """Build a DiscoveryService with real dependencies."""
-    from backend.modules.discovery_engine.matcher_integration import DiscoveryMatcher
-    from backend.shared.external_catalogs.matcher import CatalogMatcher
-    from backend.shared.external_catalogs.simbad import SimbadCatalogSource
-    from backend.shared.external_catalogs.vsx import VSXCatalogSource
-
-    vizier = VizierSource(cache=cache)
-    try:
-        from backend.core.config import get_settings
-        from backend.shared.llm.client import create_llm_client
-
-        settings = get_settings()
-        llm = create_llm_client(settings, lms_client=lms_client)
-    except Exception as exc:
-        logger.warning("LLM client init failed: %s", exc, exc_info=True)
-        llm = None
-
-    catalog_matcher = CatalogMatcher(
-        sources=[SimbadCatalogSource(cache=cache), VSXCatalogSource(cache=cache)]
-    )
-    matcher = DiscoveryMatcher(matcher=catalog_matcher)
-
-    return DiscoveryService(db=db, cache=cache, vizier=vizier, llm=llm, matcher=matcher)
 
 
 # -- Rules -------------------------------------------------------------------
@@ -148,7 +118,7 @@ async def scan_region(
     cache: RedisCache = Depends(get_cache),
 ) -> ScanResponse:
     """Scan a sky region for Points of Interest."""
-    svc = _build_discovery_service(db, cache)
+    svc = build_discovery_service(db, cache)
     result = await svc.scan_region(
         ra=body.ra,
         dec=body.dec,
@@ -212,7 +182,7 @@ async def batch_create_pois(
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Batch create POIs from external source (e.g. Cosmic Queries)."""
-    svc = _build_discovery_service(db, cache)
+    svc = build_discovery_service(db, cache)
     return await svc.batch_create_pois(items=body.pois, user_id=user.id)
 
 
@@ -238,7 +208,7 @@ async def interpret_poi(
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
 ) -> InterpretResponse:
     """Generate LLM interpretation for a POI."""
-    svc = _build_discovery_service(db, cache, lms_client=lms_client)
+    svc = build_discovery_service(db, cache, lms_client=lms_client)
     result = await svc.interpret_poi(poi_id, user.id)
     return InterpretResponse(**result)
 

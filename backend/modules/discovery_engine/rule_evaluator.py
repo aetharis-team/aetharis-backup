@@ -2,6 +2,7 @@
 
 Stateless evaluator that checks astronomical sources against rule conditions.
 Extracted from RulesService to separate evaluation from CRUD/orchestration.
+All functions are stateless (no I/O, no DB, no cache).
 """
 
 from __future__ import annotations

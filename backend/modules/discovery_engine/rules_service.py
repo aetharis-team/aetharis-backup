@@ -1,10 +1,7 @@
-"""Rules evaluation service for the Discovery Engine.
+"""RulesService -- rules evaluation engine for the Discovery Engine.
 
-Stateless service that evaluates astronomical sources against configurable
-discovery rules to identify Points of Interest (POIs).
-
-Ported from App-RefactorV3/src/services/discovery/rules_engine.py with
-singleton removed (FastAPI Depends instead).
+Thin orchestration layer: loads preset rules, delegates evaluation
+to rule_evaluator (stateless logic).
 """
 
 from __future__ import annotations

@@ -12,6 +12,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import ConflictError, NotFoundError
 from backend.core.middleware import RateLimitDep
+from backend.modules.cosmic_queries.factory import build_catalog_service
 from backend.modules.cosmic_queries.schemas import (
     AnomalyRequest,
     AnomalyResponse,
@@ -31,10 +32,6 @@ from backend.modules.cosmic_queries.schemas import (
     SEDRequest,
     SEDResponse,
 )
-from backend.modules.cosmic_queries.service import CatalogService
-from backend.shared.anomaly_service import AnomalyService
-from backend.shared.data_sources.vizier import VizierSource
-from backend.shared.formula_provider import FormulaProvider
 from backend.shared.llm.client import get_lms_client
 
 if TYPE_CHECKING:
@@ -51,34 +48,6 @@ router = APIRouter()
 _llm_rate_limit = RateLimitDep("10/minute")
 
 
-def _build_service(
-    db: AsyncSession,
-    cache: RedisCache,
-    lms_client: lms.AsyncClient | None = None,
-) -> CatalogService:
-    """Build a CatalogService with real dependencies."""
-    vizier = VizierSource(cache=cache)
-    try:
-        from backend.core.config import get_settings
-        from backend.shared.llm.client import create_llm_client
-
-        settings = get_settings()
-        llm = create_llm_client(settings, lms_client=lms_client)
-    except (ImportError, OSError, ValueError, RuntimeError) as exc:
-        logger.warning("LLM client init failed: %s", exc, exc_info=True)
-        llm = None
-
-    async def _make_anomaly_service() -> AnomalyService:
-        provider = FormulaProvider(db=db)
-        await provider.load("cosmic_queries")
-        return AnomalyService(formulas=provider)
-
-    return CatalogService(
-        vizier=vizier, cache=cache, db=db, llm=llm,
-        anomaly_factory=_make_anomaly_service,
-    )
-
-
 # -- Catalogs ----------------------------------------------------------------
 
 
@@ -88,7 +57,7 @@ async def list_catalogs(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> CatalogsResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     catalogs = await svc.list_catalogs()
     return CatalogsResponse(catalogs=catalogs)
 
@@ -100,7 +69,7 @@ async def resolve_object(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> ObjectResolveResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     result = await svc.resolve_object(name)
     if result is None:
         raise NotFoundError(f"Object '{name}' not found")
@@ -122,7 +91,7 @@ async def interpret_query(
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
 ) -> InterpretQueryResponse:
-    svc = _build_service(db, cache, lms_client=lms_client)
+    svc = build_catalog_service(db, cache, lms_client=lms_client)
     result = await svc.interpret_query(req.query, req.context)
     return InterpretQueryResponse(**result)
 
@@ -142,7 +111,7 @@ async def query_multi(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> QueryResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     result = await svc.query_multi(
         catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
@@ -182,7 +151,7 @@ async def query_catalog(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> QueryResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     result = await svc.query_catalog(
         catalog_name, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
     )
@@ -226,7 +195,7 @@ async def crossmatch(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> QueryResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     result = await svc.crossmatch(
         ra=ra,
         dec=dec,
@@ -276,7 +245,7 @@ async def detect_anomalies(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> AnomalyResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     result = await svc.detect_anomalies(
         req.data,
         sigma_threshold=req.sigma_threshold,
@@ -300,7 +269,7 @@ async def interpret_anomaly(
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
 ) -> InterpretAnomalyResponse:
-    svc = _build_service(db, cache, lms_client=lms_client)
+    svc = build_catalog_service(db, cache, lms_client=lms_client)
     result = await svc.interpret_anomaly(req.anomaly)
     return InterpretAnomalyResponse(**result)
 
@@ -315,7 +284,7 @@ async def build_sed(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> SEDResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     magnitudes = [m.model_dump() for m in req.magnitudes]
     result = svc.build_sed(magnitudes, teff=req.teff)
     return SEDResponse(**result)
@@ -333,7 +302,7 @@ async def llm_status(
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
 ) -> LLMStatusResponse:
-    svc = _build_service(db, cache, lms_client=lms_client)
+    svc = build_catalog_service(db, cache, lms_client=lms_client)
     status = await svc.get_llm_status()
     return LLMStatusResponse(**status)
 
@@ -350,7 +319,7 @@ async def get_history(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> list[QueryHistoryResponse]:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     entries = await svc.list_history(user.id, limit=limit, offset=offset, search=search)
     return [QueryHistoryResponse.model_validate(e, from_attributes=True) for e in entries]
 
@@ -362,7 +331,7 @@ async def toggle_favorite(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     is_fav = await svc.toggle_favorite(entry_id, user.id)
     return {"is_favorite": is_fav}
 
@@ -374,7 +343,7 @@ async def delete_history_entry(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> None:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     await svc.archive_history(entry_id, user.id)
 
 
@@ -386,7 +355,7 @@ async def rename_history_entry(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> QueryHistoryResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     entry = await svc.rename_history(entry_id, user.id, body.display_label)
     return QueryHistoryResponse.model_validate(entry, from_attributes=True)
 
@@ -402,7 +371,7 @@ async def list_saved_queries(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> list[SavedQueryResponse]:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     queries = await svc.list_saved_queries(user.id, limit=limit, offset=offset)
     return [SavedQueryResponse.model_validate(q, from_attributes=True) for q in queries]
 
@@ -414,7 +383,7 @@ async def create_saved_query(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> SavedQueryResponse:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     sq = await svc.create_saved_query(
         user.id, name=body.name, description=body.description, query_params=body.query_params
     )
@@ -428,5 +397,5 @@ async def delete_saved_query(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> None:
-    svc = _build_service(db, cache)
+    svc = build_catalog_service(db, cache)
     await svc.delete_saved_query(query_id, user.id)
