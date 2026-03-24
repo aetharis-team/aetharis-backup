@@ -74,6 +74,9 @@ Thumbs.db
 backend/migrations/versions/__pycache__/
 .worktrees/
 
+# MkDocs
+site/
+
 # Plugins / Tools
 .superpowers/
 .claude/
