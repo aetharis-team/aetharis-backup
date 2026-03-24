@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useSystemStatus, deriveOverallHealth } from "./useSystemStatus";
-import type { SystemStatus } from "./useSystemStatus";
+import { useSystemStatus, deriveOverallHealth } from "./hooks";
+import type { SystemStatus } from "./api";
 
 const DOT_CLASS: Record<"ok" | "degraded" | "error" | "loading", string> = {
   ok: "bg-green-500",
