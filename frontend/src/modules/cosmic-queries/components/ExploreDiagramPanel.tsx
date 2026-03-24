@@ -2,7 +2,7 @@ import { useState, useMemo, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { LoadingSpinner } from "@/shared/components";
 import { useCosmicSelectionStore } from "../store/selectionStore";
-import { computeAbsoluteMag } from "../utils/astronomyUtils";
+import { extractHRPoints } from "../utils/dataTransformUtils";
 import hrReferenceRaw from "../data/hr-reference.json";
 import ColourColourDiagram from "./ColourColourDiagram";
 import HistogramChart from "./HistogramChart";
@@ -10,7 +10,6 @@ import SEDChart from "./SEDChart";
 import SourcePicker from "./SourcePicker";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
 import type {
-  HRDataPoint,
   HRReferenceData,
   DiagramType,
   InteractionMode,
@@ -47,49 +46,10 @@ export default function ExploreDiagramPanel({
   const queryResults = crossmatchResults ?? searchResults;
 
   // Extract HR data points from query results
-  const { points, totalSources, plottedCount } = useMemo(() => {
-    if (!queryResults?.data?.length) {
-      return { points: [] as HRDataPoint[], totalSources: 0, plottedCount: 0 };
-    }
-
-    const total = queryResults.data.length;
-    const anomalyMap = new Map<string, string>();
-    if (anomalyResult?.source_anomalies) {
-      for (const [sourceId, info] of Object.entries(anomalyResult.source_anomalies)) {
-        const severity = (info as Record<string, unknown>)?.severity;
-        if (typeof severity === "string") {
-          anomalyMap.set(sourceId, severity);
-        }
-      }
-    }
-
-    const hrPoints: HRDataPoint[] = [];
-    for (const row of queryResults.data) {
-      const mag = row.phot_g_mean_mag as number | undefined;
-      const parallax = row.parallax as number | undefined;
-      if (mag == null || parallax == null || parallax <= 0) continue;
-
-      let bpRp = row.bp_rp as number | undefined;
-      if (bpRp == null) {
-        const bpMag = row.phot_bp_mean_mag as number | undefined;
-        const rpMag = row.phot_rp_mean_mag as number | undefined;
-        if (bpMag != null && rpMag != null) {
-          bpRp = bpMag - rpMag;
-        }
-      }
-      if (bpRp == null) continue;
-
-      const sourceId = String(row.source_id ?? "");
-      hrPoints.push({
-        bp_rp: bpRp,
-        abs_mag: computeAbsoluteMag(mag, parallax),
-        source_id: sourceId || undefined,
-        anomaly_severity: anomalyMap.get(sourceId) as HRDataPoint["anomaly_severity"],
-      });
-    }
-
-    return { points: hrPoints, totalSources: total, plottedCount: hrPoints.length };
-  }, [queryResults, anomalyResult]);
+  const { points, totalSources, plottedCount } = useMemo(
+    () => extractHRPoints(queryResults?.data ?? [], anomalyResult),
+    [queryResults, anomalyResult],
+  );
 
   const handleRectangleSelect = (ids: string[]) => {
     if (ids.length > 0) selectSources(ids);

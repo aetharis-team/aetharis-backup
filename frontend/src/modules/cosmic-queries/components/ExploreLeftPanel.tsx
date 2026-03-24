@@ -7,83 +7,14 @@ import PDFExportButton from "./PDFExportButton";
 import SourceDetailDrawer from "./SourceDetailDrawer";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
-import type { AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
-import { findSourceId } from "../utils/sourceUtils";
+import { findSourceId, findField, RA_KEYS, DEC_KEYS, mapToAladinSources, buildAnomalyMap } from "../utils/sourceUtils";
+import { exportCSV } from "../utils/dataTransformUtils";
 
 interface ExploreLeftPanelProps {
   searchResults: QueryResponse | null;
   crossmatchResults: QueryResponse | null;
   anomalyResult: AnomalyResponse | null;
   onDetectAnomalies: (data: Record<string, unknown>[]) => void;
-}
-
-const RA_KEYS = ["ra", "RA", "_RAJ2000", "ra_ep2000", "RAJ2000"];
-const DEC_KEYS = ["dec", "Dec", "DEC", "_DEJ2000", "dec_ep2000", "DEJ2000"];
-function findField(row: Record<string, unknown>, keys: string[]): number | null {
-  for (const key of keys) {
-    const val = row[key];
-    if (val != null && typeof val === "number") return val;
-    if (val != null && typeof val === "string") {
-      const parsed = parseFloat(val);
-      if (!isNaN(parsed)) return parsed;
-    }
-  }
-  return null;
-}
-
-function mapToAladinSources(data: Record<string, unknown>[]): AladinSourceData[] {
-  const result: AladinSourceData[] = [];
-  for (const row of data) {
-    const ra = findField(row, RA_KEYS);
-    const dec = findField(row, DEC_KEYS);
-    const sourceId = findSourceId(row);
-    if (ra != null && dec != null && sourceId) {
-      result.push({ source_id: sourceId, ra, dec, ...row });
-    }
-  }
-  return result;
-}
-
-function buildAnomalyMap(anomalyResult: AnomalyResponse | null): Map<string, SourceAnomalyInfo> | null {
-  if (!anomalyResult?.source_anomalies) return null;
-  const map = new Map<string, SourceAnomalyInfo>();
-  const sourceAnomalies = anomalyResult.source_anomalies as Record<
-    string,
-    { score?: number; severity?: string; anomaly_count?: number }
-  >;
-  for (const [sourceId, info] of Object.entries(sourceAnomalies)) {
-    map.set(sourceId, {
-      score: info.score ?? 0,
-      severity: (info.severity as AnomalySeverity) ?? "low",
-      anomaly_count: info.anomaly_count ?? 0,
-    });
-  }
-  return map;
-}
-
-function exportCSV(data: Record<string, unknown>[]) {
-  if (data.length === 0) return;
-  const first = data[0];
-  if (!first) return;
-  const headers = Object.keys(first);
-  const rows = data.map((row) =>
-    headers.map((h) => {
-      const val = row[h];
-      const str = val != null ? String(val) : "";
-      if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    }).join(","),
-  );
-  const csv = [headers.join(","), ...rows].join("\n");
-  const blob = new Blob([csv], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "cosmic-queries-results.csv";
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 export default function ExploreLeftPanel({

@@ -6,68 +6,15 @@ import { Bar } from "@visx/shape";
 import { useTranslation } from "react-i18next";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
 import { gaussianKDE, silvermanBandwidth } from "../utils/astronomyUtils";
-import { SOURCE_ID_KEYS, findSourceId } from "../utils/sourceUtils";
+import { findSourceId } from "../utils/sourceUtils";
+import { getNumericColumns, computeBins, computeStats } from "../utils/dataTransformUtils";
+import { createChartDimensions } from "../utils/chartConstants";
 
 interface HistogramChartProps {
   data: Record<string, unknown>[];
 }
 
-const MARGIN = { top: 20, right: 20, bottom: 50, left: 60 };
-const WIDTH = 650;
-const HEIGHT = 400;
-const INNER_W = WIDTH - MARGIN.left - MARGIN.right;
-const INNER_H = HEIGHT - MARGIN.top - MARGIN.bottom;
-
-function getNumericColumns(data: Record<string, unknown>[]): string[] {
-  if (data.length === 0) return [];
-  const first = data[0];
-  if (!first) return [];
-  return Object.keys(first).filter((key) => {
-    if (SOURCE_ID_KEYS.includes(key)) return false;
-    const val = first[key];
-    return typeof val === "number" && isFinite(val);
-  });
-}
-
-interface BinData {
-  x0: number;
-  x1: number;
-  countAll: number;
-  countSelected: number;
-}
-
-function computeBins(values: number[], selectedValues: number[], nBins: number): BinData[] {
-  if (values.length === 0) return [];
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  if (min === max) return [{ x0: min - 0.5, x1: max + 0.5, countAll: values.length, countSelected: selectedValues.length }];
-
-  const binWidth = (max - min) / nBins;
-  const bins: BinData[] = [];
-  for (let i = 0; i < nBins; i++) {
-    bins.push({ x0: min + i * binWidth, x1: min + (i + 1) * binWidth, countAll: 0, countSelected: 0 });
-  }
-
-  for (const v of values) {
-    const idx = Math.min(Math.floor((v - min) / binWidth), nBins - 1);
-    bins[idx]!.countAll++;
-  }
-  for (const v of selectedValues) {
-    const idx = Math.min(Math.floor((v - min) / binWidth), nBins - 1);
-    bins[idx]!.countSelected++;
-  }
-
-  return bins;
-}
-
-function computeStats(values: number[]): { median: number; std: number; min: number; max: number } {
-  const sorted = [...values].sort((a, b) => a - b);
-  const n = sorted.length;
-  const median = n % 2 === 0 ? ((sorted[n / 2 - 1]! + sorted[n / 2]!) / 2) : sorted[Math.floor(n / 2)]!;
-  const mean = values.reduce((a, b) => a + b, 0) / n;
-  const variance = values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1);
-  return { median, std: Math.sqrt(variance), min: sorted[0]!, max: sorted[n - 1]! };
-}
+const { margin: MARGIN, width: WIDTH, height: HEIGHT, innerW: INNER_W, innerH: INNER_H } = createChartDimensions({ height: 400 });
 
 export default function HistogramChart({ data }: HistogramChartProps) {
   const { t } = useTranslation("modules");

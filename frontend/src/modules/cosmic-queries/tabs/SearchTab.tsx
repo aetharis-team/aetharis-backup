@@ -8,11 +8,8 @@ import CrossmatchOptions from "../components/CrossmatchOptions";
 import NameResolver from "../components/NameResolver";
 import NLQueryInput from "../components/NLQueryInput";
 import { useCatalogs, useQueryCatalog, useCrossmatch, useLLMStatus } from "../hooks";
-import { defaultCrossmatchOptions, crossmatchCatalogLabels } from "../types";
-import type { QueryResponse, InterpretQueryResponse } from "@/api/types";
-import type { CrossmatchParams } from "../types";
-
-type SearchMode = "search" | "crossmatch";
+import { useSearchForm } from "./hooks/useSearchForm";
+import type { QueryResponse } from "@/api/types";
 
 interface SearchTabProps {
   onSearchResults: (response: QueryResponse) => void;
@@ -23,96 +20,20 @@ interface SearchTabProps {
 
 export default function SearchTab({ onSearchResults, onCrossmatchResults, loadedParams, onParamsConsumed }: SearchTabProps) {
   const { t } = useTranslation("modules");
-  const [mode, setMode] = useState<SearchMode>("search");
-  const [coords, setCoords] = useState({ ra: 0, dec: 0, radius: 0.1 });
-  const [selectedCatalogs, setSelectedCatalogs] = useState<string[]>(["gaia"]);
-  const [crossmatchOpts, setCrossmatchOpts] = useState(defaultCrossmatchOptions);
-  const [limit, setLimit] = useState(500);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [coordsTouched, setCoordsTouched] = useState(false);
 
-  // Apply loaded query params from history/saved queries
-  useEffect(() => {
-    if (!loadedParams) return;
-    const p = loadedParams;
-    if (typeof p.ra === "number" && typeof p.dec === "number") {
-      setCoords({
-        ra: p.ra,
-        dec: p.dec,
-        radius: typeof p.radius === "number" ? p.radius : 0.1,
-      });
-      setCoordsTouched(true);
-    }
-    if (typeof p.limit === "number") setLimit(p.limit);
-    if (Array.isArray(p.catalogs) && p.catalogs.length > 0) {
-      setSelectedCatalogs(p.catalogs as string[]);
-    }
-    if (typeof p.max_sep_arcsec === "number") {
-      setMode("crossmatch");
-      setCrossmatchOpts((prev) => {
-        const next = { ...prev };
-        if (typeof p.max_sep_arcsec === "number") next.max_sep_arcsec = p.max_sep_arcsec;
-        for (const key of Object.keys(crossmatchCatalogLabels)) {
-          if (typeof p[key] === "boolean") {
-            (next as Record<string, unknown>)[key] = p[key];
-          }
-        }
-        return next as typeof prev;
-      });
-    }
-    onParamsConsumed?.();
-  }, [loadedParams, onParamsConsumed]);
+  const form = useSearchForm({ loadedParams, onParamsConsumed, t });
 
-  // Query triggers
+  const catalogsQuery = useCatalogs();
+  const llmStatus = useLLMStatus();
+
+  // Query triggers (kept here to avoid circular dependency with query hooks)
   const [searchEnabled, setSearchEnabled] = useState(false);
   const [crossmatchEnabled, setCrossmatchEnabled] = useState(false);
 
-  const [nlOpen, setNlOpen] = useState(false);
-  const llmStatus = useLLMStatus();
+  const catalogQuery = useQueryCatalog(form.queryParams, searchEnabled);
+  const crossmatchQuery = useCrossmatch(form.crossmatchParams, crossmatchEnabled);
 
-  const handleNLParamsParsed = useCallback(
-    (response: InterpretQueryResponse) => {
-      if (response.ra != null && response.dec != null) {
-        setCoords({
-          ra: response.ra,
-          dec: response.dec,
-          radius: response.radius_deg ?? 0.1,
-        });
-        setCoordsTouched(true);
-      }
-      if (response.catalogs && response.catalogs.length > 0) {
-        setSelectedCatalogs(response.catalogs);
-      }
-    },
-    [],
-  );
-
-  const catalogsQuery = useCatalogs();
-
-  const maxLimit = mode === "crossmatch" ? 5000 : 10000;
-
-  const queryParams = {
-    ra: coords.ra,
-    dec: coords.dec,
-    radius: coords.radius,
-    limit: Math.min(limit, maxLimit),
-    offset: 0,
-    catalogs: selectedCatalogs,
-  };
-
-  const crossmatchParams: CrossmatchParams = {
-    ra: coords.ra,
-    dec: coords.dec,
-    radius: coords.radius,
-    limit: Math.min(limit, 5000),
-    offset: 0,
-    ...crossmatchOpts,
-  };
-
-  const catalogQuery = useQueryCatalog(queryParams, searchEnabled);
-  const crossmatchQuery = useCrossmatch(crossmatchParams, crossmatchEnabled);
-
-  // Forward results to parent (separate callbacks per mode)
+  // Forward results to parent
   useEffect(() => {
     if (catalogQuery.data && searchEnabled) {
       onSearchResults(catalogQuery.data);
@@ -127,7 +48,7 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
     }
   }, [crossmatchQuery.data, crossmatchEnabled, onCrossmatchResults]);
 
-  // Show toast on query errors
+  // Toast on errors
   useEffect(() => {
     if (catalogQuery.isError && searchEnabled) {
       toast.error(t("cosmicQueries.search.searchError"));
@@ -142,48 +63,33 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
     }
   }, [crossmatchQuery.isError, crossmatchEnabled, t]);
 
-  const validate = useCallback(() => {
-    const errs: Record<string, string> = {};
-    if (coords.ra < 0 || coords.ra > 360) errs.ra = t("cosmicQueries.search.raError");
-    if (coords.dec < -90 || coords.dec > 90) errs.dec = t("cosmicQueries.search.decError");
-    if (coords.radius < 0.001 || coords.radius > 5) errs.radius = t("cosmicQueries.search.radiusError");
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  }, [coords, t]);
-
   const handleSearch = useCallback(() => {
-    if (!validate()) return;
-    if (mode === "search") {
+    if (!form.validate()) return;
+    if (form.mode === "search") {
       setSearchEnabled(true);
     } else {
       setCrossmatchEnabled(true);
     }
-  }, [mode, validate]);
+  }, [form]);
 
-  const handleNameResolved = useCallback((ra: number, dec: number) => {
-    setCoords((c) => ({ ...c, ra, dec }));
-    setCoordsTouched(true);
-  }, []);
-
-  const activeQuery = mode === "search" ? catalogQuery : crossmatchQuery;
+  const activeQuery = form.mode === "search" ? catalogQuery : crossmatchQuery;
   const isLoading = catalogQuery.isFetching || crossmatchQuery.isFetching;
-  const isDisabled = !coordsTouched;
 
   return (
     <div className="space-y-6">
       {/* Natural language input (collapsible) */}
       <div className="rounded border border-graphite/50 bg-void/50">
         <button
-          onClick={() => setNlOpen(!nlOpen)}
+          onClick={() => form.setNlOpen(!form.nlOpen)}
           className="flex w-full items-center justify-between px-3 py-2 text-sm text-text-secondary hover:text-text-primary"
         >
           <span>{t("cosmicQueries.search.naturalLanguage")}</span>
-          <span className="text-xs">{nlOpen ? "[-]" : "[+]"}</span>
+          <span className="text-xs">{form.nlOpen ? "[-]" : "[+]"}</span>
         </button>
-        {nlOpen && (
+        {form.nlOpen && (
           <div className="border-t border-graphite/50 px-3 py-3">
             <NLQueryInput
-              onParamsParsed={handleNLParamsParsed}
+              onParamsParsed={form.handleNLParamsParsed}
               isLLMAvailable={llmStatus.data?.available ?? false}
             />
           </div>
@@ -193,9 +99,9 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
       {/* Mode toggle */}
       <div className="flex gap-2">
         <button
-          onClick={() => setMode("search")}
+          onClick={() => form.setMode("search")}
           className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
-            mode === "search"
+            form.mode === "search"
               ? "bg-stellar/15 text-stellar"
               : "text-text-secondary hover:text-text-primary"
           }`}
@@ -203,9 +109,9 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
           {t("cosmicQueries.search.catalogSearch")}
         </button>
         <button
-          onClick={() => setMode("crossmatch")}
+          onClick={() => form.setMode("crossmatch")}
           className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
-            mode === "crossmatch"
+            form.mode === "crossmatch"
               ? "bg-stellar/15 text-stellar"
               : "text-text-secondary hover:text-text-primary"
           }`}
@@ -215,26 +121,26 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
       </div>
 
       {/* Name resolver */}
-      <NameResolver onResolved={handleNameResolved} />
+      <NameResolver onResolved={form.handleNameResolved} />
 
       {/* Coordinates */}
-      <CoordinateInput value={coords} onChange={(c) => { setCoords(c); setCoordsTouched(true); }} errors={errors} />
+      <CoordinateInput value={form.coords} onChange={(c) => { form.setCoords(c); form.setCoordsTouched(true); }} errors={form.errors} />
 
       {/* Catalog selector (search mode only) */}
-      {mode === "search" && catalogsQuery.data && (
+      {form.mode === "search" && catalogsQuery.data && (
         <div>
           <p className="mb-2 text-sm font-medium text-text-secondary">{t("cosmicQueries.search.catalogs")}</p>
           <CatalogSelector
             catalogs={catalogsQuery.data.catalogs}
-            selected={selectedCatalogs}
-            onSelectionChange={setSelectedCatalogs}
+            selected={form.selectedCatalogs}
+            onSelectionChange={form.setSelectedCatalogs}
           />
         </div>
       )}
 
       {/* Crossmatch options */}
-      {mode === "crossmatch" && (
-        <CrossmatchOptions opts={crossmatchOpts} onChange={setCrossmatchOpts} />
+      {form.mode === "crossmatch" && (
+        <CrossmatchOptions opts={form.crossmatchOpts} onChange={form.setCrossmatchOpts} />
       )}
 
       {/* Source limit */}
@@ -247,19 +153,19 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
             id="source-limit"
             type="range"
             min={10}
-            max={maxLimit}
+            max={form.maxLimit}
             step={10}
-            value={limit}
-            onChange={(e) => setLimit(Number(e.target.value))}
+            value={form.limit}
+            onChange={(e) => form.setLimit(Number(e.target.value))}
             className="w-48 accent-stellar"
           />
-          <span className="font-data text-sm text-text-primary">{limit.toLocaleString()}</span>
+          <span className="font-data text-sm text-text-primary">{form.limit.toLocaleString()}</span>
         </div>
       </div>
 
       {/* Search button */}
       <div className="flex items-center gap-4">
-        <Button onClick={handleSearch} disabled={isDisabled || isLoading} isLoading={isLoading}>
+        <Button onClick={handleSearch} disabled={form.isDisabled || isLoading} isLoading={isLoading}>
           {t("cosmicQueries.search.submit")}
         </Button>
         {isLoading && <LoadingSpinner size="sm" />}

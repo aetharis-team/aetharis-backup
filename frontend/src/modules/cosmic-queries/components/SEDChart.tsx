@@ -10,6 +10,8 @@ import { useCosmicSelectionStore } from "../store/selectionStore";
 import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { magToFlux, type SEDPoint } from "../utils/astronomyUtils";
 import { findSourceId } from "../utils/sourceUtils";
+import { extractSourceMagnitudes } from "../utils/dataTransformUtils";
+import { BAND_COLORS, createChartDimensions } from "../utils/chartConstants";
 import { useSED } from "../hooks";
 import type { SEDResponse } from "@/api/types";
 
@@ -17,37 +19,9 @@ interface SEDChartProps {
   data: Record<string, unknown>[];
 }
 
-const MARGIN = { top: 20, right: 20, bottom: 50, left: 70 };
-const WIDTH = 650;
-const HEIGHT = 450;
-const INNER_W = WIDTH - MARGIN.left - MARGIN.right;
-const INNER_H = HEIGHT - MARGIN.top - MARGIN.bottom;
+const { margin: MARGIN, width: WIDTH, height: HEIGHT, innerW: INNER_W, innerH: INNER_H } = createChartDimensions({ margin: { left: 70 }, height: 450 });
 
 const MAG_PATTERN = /^(phot_[a-z]+_mean_mag|[a-z]_mag|sdss_[a-z]|w[1-4]_mag|fuv_mag|nuv_mag|apass_[bv]|hip_vmag)$/;
-
-// Color by catalog family
-const BAND_COLORS: Record<string, string> = {
-  phot_g_mean_mag: "#4a9eff",
-  phot_bp_mean_mag: "#4a9eff",
-  phot_rp_mean_mag: "#4a9eff",
-  j_mag: "#3fb950",
-  h_mag: "#3fb950",
-  k_mag: "#3fb950",
-  sdss_u: "#f0883e",
-  sdss_g: "#f0883e",
-  sdss_r: "#f0883e",
-  sdss_i: "#f0883e",
-  sdss_z: "#f0883e",
-  w1_mag: "#f85149",
-  w2_mag: "#f85149",
-  w3_mag: "#f85149",
-  w4_mag: "#f85149",
-  fuv_mag: "#a371f7",
-  nuv_mag: "#a371f7",
-  apass_b: "#d2a8ff",
-  apass_v: "#d2a8ff",
-  hip_vmag: "#d2a8ff",
-};
 
 export default function SEDChart({ data }: SEDChartProps) {
   const { t } = useTranslation("modules");
@@ -65,17 +39,7 @@ export default function SEDChart({ data }: SEDChartProps) {
   // Extract magnitudes from focused source
   const sourceMagnitudes = useMemo(() => {
     if (!sourceRow) return [];
-    const mags: { band: string; value: number; error: number | null }[] = [];
-    for (const [key, val] of Object.entries(sourceRow)) {
-      if (!MAG_PATTERN.test(key)) continue;
-      if (typeof val !== "number" || !isFinite(val)) continue;
-      const errKey = key.replace(/_mag$/, "_mag_err").replace(/^phot_/, "phot_").replace(/_mean_mag/, "_mean_mag");
-      // Try common error key patterns
-      const errVal = sourceRow[`${key}_err`] ?? sourceRow[`e_${key}`] ?? sourceRow[errKey];
-      const errorNum = typeof errVal === "number" && isFinite(errVal) ? errVal : null;
-      mags.push({ band: key, value: val, error: errorNum });
-    }
-    return mags;
+    return extractSourceMagnitudes(sourceRow, MAG_PATTERN);
   }, [sourceRow]);
 
   // Client-side SED computation (fallback if no backend)

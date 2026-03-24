@@ -9,6 +9,7 @@ import { useTooltip, TooltipWithBounds } from "@visx/tooltip";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
+import { createChartDimensions, spectralColor, pointRadius } from "../utils/chartConstants";
 import type { HRDataPoint, HRReferenceData, InteractionMode } from "../types";
 
 interface HRDiagramProps {
@@ -19,27 +20,7 @@ interface HRDiagramProps {
   onRectangleSelect?: (ids: string[]) => void;
 }
 
-const MARGIN = { top: 20, right: 20, bottom: 50, left: 60 };
-const WIDTH = 700;
-const HEIGHT = 500;
-const INNER_W = WIDTH - MARGIN.left - MARGIN.right;
-const INNER_H = HEIGHT - MARGIN.top - MARGIN.bottom;
-
-// Spectral type color gradient (OBAFGKM: blue -> white -> yellow -> orange -> red)
-function spectralColor(bpRp: number): string {
-  if (bpRp < 0) return "#9bb0ff";       // O/B - blue
-  if (bpRp < 0.3) return "#aabfff";     // A - blue-white
-  if (bpRp < 0.6) return "#cad7ff";     // F - white
-  if (bpRp < 0.8) return "#f8f7ff";     // G - yellow-white
-  if (bpRp < 1.0) return "#fff4ea";     // K early - light yellow
-  if (bpRp < 1.4) return "#ffd2a1";     // K late - orange
-  return "#ffaa6f";                       // M - red-orange
-}
-
-// Point size scaled by magnitude (brighter = larger)
-function pointRadius(absMag: number): number {
-  return Math.max(2, Math.min(6, 8 - absMag * 0.4));
-}
+const { margin: MARGIN, width: WIDTH, height: HEIGHT, innerW: INNER_W, innerH: INNER_H } = createChartDimensions({ width: 700 });
 
 export default function HRDiagram({ queryPoints, referenceData, interactionMode = "pan", onPointClick, onRectangleSelect }: HRDiagramProps) {
   const { t } = useTranslation("modules");

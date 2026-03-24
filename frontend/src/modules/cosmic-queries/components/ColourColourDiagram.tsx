@@ -11,6 +11,7 @@ import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectio
 import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { colourIndex } from "../utils/astronomyUtils";
 import { findSourceId } from "../utils/sourceUtils";
+import { createChartDimensions } from "../utils/chartConstants";
 import type { InteractionMode, ScatterDataPoint } from "../types";
 
 interface ColourColourPreset {
@@ -36,11 +37,7 @@ interface ColourColourDiagramProps {
   onRectangleSelect?: (ids: string[]) => void;
 }
 
-const MARGIN = { top: 20, right: 20, bottom: 50, left: 60 };
-const WIDTH = 650;
-const HEIGHT = 500;
-const INNER_W = WIDTH - MARGIN.left - MARGIN.right;
-const INNER_H = HEIGHT - MARGIN.top - MARGIN.bottom;
+const { margin: MARGIN, width: WIDTH, height: HEIGHT, innerW: INNER_W, innerH: INNER_H } = createChartDimensions();
 
 export default function ColourColourDiagram({ data, interactionMode, onRectangleSelect }: ColourColourDiagramProps) {
   const { t } = useTranslation("modules");
