@@ -148,9 +148,13 @@ class LLMClient:
             return {"connected": False, "error": "No client configured"}
         try:
             loaded = await self._client.list_loaded_models(namespace="llm")
-            model_ids = [m.identifier for m in loaded] if loaded else []
+            model_ids = []
+            for handle in loaded:
+                info = await handle.get_info()
+                model_ids.append(info.identifier)
             return {"connected": True, "models": model_ids}
         except Exception:
+            logger.warning("LLM health check failed", exc_info=True)
             return {"connected": False, "error": "LLM service unavailable"}
 
     async def get_status(self) -> dict[str, Any]:

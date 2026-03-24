@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.health import HealthService
 from backend.shared.data_sources.health import DataSourceHealthChecker
+from backend.shared.llm.client import create_llm_client
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -56,19 +57,16 @@ async def get_status_summary(
     # DB + Redis
     readiness = await HealthService.readiness(db, settings.redis_url)
 
-    # LLM
-    lms_client: object | None = getattr(request.app.state, "lms_client", None)
-    llm_available = lms_client is not None
-    llm_model: str | None = None
+    # LLM -- delegate to LLMClient (no direct SDK calls in router)
+    lms_client = getattr(request.app.state, "lms_client", None)
     if lms_client is not None:
-        try:
-            loaded = await lms_client.llm.list_loaded()  # type: ignore[attr-defined]  # lmstudio SDK has no type stubs; attr-defined suppressed
-            if loaded:
-                llm_model = getattr(loaded[0], "identifier", None) or getattr(
-                    loaded[0], "model_key", None
-                )
-        except Exception:
-            llm_available = False
+        llm_client = create_llm_client(settings, lms_client=lms_client)
+        llm_status = await llm_client.get_status()
+        llm_available = llm_status.get("available", False)
+        llm_model: str | None = llm_status.get("model")
+    else:
+        llm_available = False
+        llm_model = None
 
     # Data sources (simplified -- no latency/errors exposed)
     checker = DataSourceHealthChecker(cache=cache)

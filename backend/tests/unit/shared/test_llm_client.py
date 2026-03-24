@@ -290,9 +290,11 @@ class TestSimplePrompt:
 class TestCheckHealth:
     async def test_healthy(self):
         mock_client = AsyncMock()
-        mock_model_info = MagicMock()
-        mock_model_info.identifier = "test-model"
-        mock_client.list_loaded_models.return_value = [mock_model_info]
+        mock_handle = AsyncMock()
+        mock_info = MagicMock()
+        mock_info.identifier = "test-model"
+        mock_handle.get_info.return_value = mock_info
+        mock_client.list_loaded_models.return_value = [mock_handle]
 
         llm = LLMClient(client=mock_client, model="test", timeout=60)
         result = await llm.check_health()
@@ -312,6 +314,20 @@ class TestCheckHealth:
         result = await llm.check_health()
         assert result["connected"] is False
 
+    async def test_regression_443_silent_swallow_logs_warning(self, caplog):
+        """check_health must log warning on failure, not swallow silently."""
+        import logging
+
+        mock_client = AsyncMock()
+        mock_client.list_loaded_models.side_effect = Exception("Connection refused")
+        llm = LLMClient(client=mock_client, model="test", timeout=60)
+
+        with caplog.at_level(logging.WARNING):
+            result = await llm.check_health()
+
+        assert result["connected"] is False
+        assert any("LLM health check failed" in r.message for r in caplog.records)
+
 
 # -- get_status ----------------------------------------------------------------
 
@@ -319,9 +335,11 @@ class TestCheckHealth:
 class TestGetStatus:
     async def test_lmstudio_provider_reachable(self):
         mock_client = AsyncMock()
-        mock_model_info = MagicMock()
-        mock_model_info.identifier = "local-model"
-        mock_client.list_loaded_models.return_value = [mock_model_info]
+        mock_handle = AsyncMock()
+        mock_info = MagicMock()
+        mock_info.identifier = "local-model"
+        mock_handle.get_info.return_value = mock_info
+        mock_client.list_loaded_models.return_value = [mock_handle]
 
         llm = LLMClient(client=mock_client, model="local-model", timeout=60)
         llm._provider = "lmstudio"

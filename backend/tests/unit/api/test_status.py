@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fakeredis.aioredis import FakeRedis
@@ -166,6 +166,83 @@ async def test_summary_includes_source_statuses(
         assert "error" not in s
     assert sources[0] == {"name": "spacetrack", "healthy": True}
     assert sources[1] == {"name": "celestrak", "healthy": False}
+
+
+async def test_summary_llm_available_with_model(
+    status_app: FastAPI, status_client: AsyncClient, regular_user: User
+) -> None:
+    """When LLM is healthy, llm.available=True and model is populated."""
+    status_app.state.lms_client = MagicMock()  # non-None triggers LLM probe
+
+    mock_llm_client = AsyncMock()
+    mock_llm_client.get_status.return_value = {
+        "available": True,
+        "provider": "lmstudio",
+        "model": "qwen2.5-coder-14b",
+    }
+
+    with (
+        patch(
+            "backend.api.v1.status.HealthService.readiness", new_callable=AsyncMock
+        ) as mock_health,
+        patch(
+            "backend.api.v1.status.DataSourceHealthChecker.check_all", new_callable=AsyncMock
+        ) as mock_sources,
+        patch(
+            "backend.api.v1.status.create_llm_client", return_value=mock_llm_client
+        ),
+    ):
+        mock_health.return_value = {"status": "ok", "db": True, "redis": True}
+        mock_sources.return_value = []
+
+        resp = await status_client.get(
+            f"{MODULE_PREFIX}/summary",
+            headers={"Authorization": f"Bearer {_token(regular_user)}"},
+        )
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["llm"]["available"] is True
+    assert data["llm"]["model"] == "qwen2.5-coder-14b"
+
+
+async def test_summary_llm_unavailable(
+    status_app: FastAPI, status_client: AsyncClient, regular_user: User
+) -> None:
+    """When LLM health check fails, llm.available=False."""
+    status_app.state.lms_client = MagicMock()
+
+    mock_llm_client = AsyncMock()
+    mock_llm_client.get_status.return_value = {
+        "available": False,
+        "provider": "lmstudio",
+        "model": "qwen2.5-coder-14b",
+        "error": "LLM server unreachable",
+    }
+
+    with (
+        patch(
+            "backend.api.v1.status.HealthService.readiness", new_callable=AsyncMock
+        ) as mock_health,
+        patch(
+            "backend.api.v1.status.DataSourceHealthChecker.check_all", new_callable=AsyncMock
+        ) as mock_sources,
+        patch(
+            "backend.api.v1.status.create_llm_client", return_value=mock_llm_client
+        ),
+    ):
+        mock_health.return_value = {"status": "ok", "db": True, "redis": True}
+        mock_sources.return_value = []
+
+        resp = await status_client.get(
+            f"{MODULE_PREFIX}/summary",
+            headers={"Authorization": f"Bearer {_token(regular_user)}"},
+        )
+
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["llm"]["available"] is False
+    assert data["llm"]["model"] == "qwen2.5-coder-14b"
 
 
 async def test_summary_degraded_db(status_client: AsyncClient, regular_user: User) -> None:
