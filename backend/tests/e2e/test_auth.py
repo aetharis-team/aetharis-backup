@@ -159,6 +159,37 @@ class TestLogout:
         resp = await e2e_client.post(f"{AUTH}/logout")
         assert resp.status_code == 401
 
+    async def test_access_token_revoked_after_logout(self, e2e_client: AsyncClient) -> None:
+        """GH-420: login -> /me 200 -> logout -> /me 401."""
+        # Register + login
+        await e2e_client.post(
+            f"{AUTH}/register",
+            json={
+                "email": "revoke@e2e-test.com",
+                "password": "securepass123!",
+                "consent": True,
+            },
+        )
+        login_resp = await e2e_client.post(
+            f"{AUTH}/login",
+            json={"email": "revoke@e2e-test.com", "password": "securepass123!"},
+        )
+        assert login_resp.status_code == 200
+        access_token = login_resp.json()["access_token"]
+        headers = {"Authorization": f"Bearer {access_token}"}
+
+        # /me must succeed before logout
+        me_resp = await e2e_client.get(f"{AUTH}/me", headers=headers)
+        assert me_resp.status_code == 200
+
+        # Logout
+        logout_resp = await e2e_client.post(f"{AUTH}/logout", headers=headers)
+        assert logout_resp.status_code == 204
+
+        # /me must fail after logout
+        me_resp2 = await e2e_client.get(f"{AUTH}/me", headers=headers)
+        assert me_resp2.status_code == 401
+
 
 # ---------------------------------------------------------------------------
 # Me

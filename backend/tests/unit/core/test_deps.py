@@ -14,6 +14,7 @@ from backend.core.security import (
     generate_api_key,
     hash_api_key,
 )
+from backend.shared.cache import RedisCache
 from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 SECRET = "test-secret-key-for-unit-tests-ok"
@@ -37,33 +38,49 @@ class TestGetCurrentUser:
     """get_current_user resolves JWT or API key to a User."""
 
     async def test_get_current_user_valid_jwt(
-        self, test_session: AsyncSession, test_user: User
+        self, test_session: AsyncSession, test_user: User, cache: RedisCache
     ) -> None:
         token = create_access_token(test_user.email, SECRET)
-        user = await get_current_user(token=token, api_key=None, db=test_session, secret_key=SECRET)
+        user = await get_current_user(
+            token=token, api_key=None, db=test_session, cache=cache, secret_key=SECRET
+        )
         assert user.email == test_user.email
 
     async def test_get_current_user_expired_jwt(
-        self, test_session: AsyncSession, test_user: User
+        self, test_session: AsyncSession, test_user: User, cache: RedisCache
     ) -> None:
         token = create_access_token(test_user.email, SECRET, expires_delta=timedelta(seconds=-1))
         with pytest.raises(AuthenticationError) as exc_info:
-            await get_current_user(token=token, api_key=None, db=test_session, secret_key=SECRET)
-        assert exc_info.value.status_code == 401
-
-    async def test_get_current_user_invalid_jwt(self, test_session: AsyncSession) -> None:
-        with pytest.raises(AuthenticationError) as exc_info:
             await get_current_user(
-                token="invalid.token.here", api_key=None, db=test_session, secret_key=SECRET
+                token=token, api_key=None, db=test_session, cache=cache, secret_key=SECRET
             )
         assert exc_info.value.status_code == 401
 
-    async def test_get_current_user_missing_token(self, test_session: AsyncSession) -> None:
+    async def test_get_current_user_invalid_jwt(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         with pytest.raises(AuthenticationError) as exc_info:
-            await get_current_user(token=None, api_key=None, db=test_session, secret_key=SECRET)
+            await get_current_user(
+                token="invalid.token.here",
+                api_key=None,
+                db=test_session,
+                cache=cache,
+                secret_key=SECRET,
+            )
         assert exc_info.value.status_code == 401
 
-    async def test_get_current_user_inactive_user(self, test_session: AsyncSession) -> None:
+    async def test_get_current_user_missing_token(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
+        with pytest.raises(AuthenticationError) as exc_info:
+            await get_current_user(
+                token=None, api_key=None, db=test_session, cache=cache, secret_key=SECRET
+            )
+        assert exc_info.value.status_code == 401
+
+    async def test_get_current_user_inactive_user(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         user = User(
             email="inactive@example.com",
             hashed_password=HASHED_TEST_PASSWORD,
@@ -73,7 +90,9 @@ class TestGetCurrentUser:
         await test_session.commit()
         token = create_access_token("inactive@example.com", SECRET)
         with pytest.raises(ForbiddenError) as exc_info:
-            await get_current_user(token=token, api_key=None, db=test_session, secret_key=SECRET)
+            await get_current_user(
+                token=token, api_key=None, db=test_session, cache=cache, secret_key=SECRET
+            )
         assert exc_info.value.status_code == 403
 
     async def test_get_current_user_api_key(self, test_session: AsyncSession) -> None:

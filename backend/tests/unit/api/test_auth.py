@@ -320,6 +320,68 @@ class TestLogout:
         resp2 = await test_client.post("/api/v1/auth/refresh")
         assert resp2.status_code == 401
 
+    async def test_logout_blacklists_access_token_jti(
+        self, test_client: AsyncClient, test_user: User, fake_redis: FakeRedis
+    ) -> None:
+        """GH-420: logout must blacklist the access token JTI in Redis."""
+        access = create_access_token(test_user.email, SECRET)
+        resp = await test_client.post(
+            "/api/v1/auth/logout",
+            headers={"Authorization": f"Bearer {access}"},
+        )
+        assert resp.status_code == 204
+        # Verify the access token JTI was blacklisted
+        payload = decode_token(access, SECRET)
+        jti = payload["jti"]
+        blacklisted = await fake_redis.get(f"jti:blacklist:{jti}")
+        assert blacklisted is not None
+
+    async def test_access_token_rejected_after_logout(
+        self, test_client: AsyncClient, test_user: User
+    ) -> None:
+        """GH-420: access token must be rejected by /me after logout."""
+        access = create_access_token(test_user.email, SECRET)
+        # Verify token works before logout
+        resp1 = await test_client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {access}"},
+        )
+        assert resp1.status_code == 200
+        # Logout
+        resp2 = await test_client.post(
+            "/api/v1/auth/logout",
+            headers={"Authorization": f"Bearer {access}"},
+        )
+        assert resp2.status_code == 204
+        # Token must now be rejected
+        resp3 = await test_client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {access}"},
+        )
+        assert resp3.status_code == 401
+        assert resp3.json()["detail"] == "Token revoked"
+
+    async def test_access_token_without_jti_still_works(
+        self, test_client: AsyncClient, test_user: User
+    ) -> None:
+        """GH-420 backward compat: pre-fix tokens without JTI must still be accepted."""
+        import jwt as pyjwt
+
+        from backend.core.security import ALGORITHM
+
+        # Manually craft a token without JTI (simulates pre-fix tokens)
+        payload = {
+            "sub": test_user.email,
+            "exp": datetime.now(UTC) + timedelta(minutes=15),
+            "type": "access",
+        }
+        token_no_jti = pyjwt.encode(payload, SECRET, algorithm=ALGORITHM)
+        resp = await test_client.get(
+            "/api/v1/auth/me",
+            headers={"Authorization": f"Bearer {token_no_jti}"},
+        )
+        assert resp.status_code == 200
+
 
 class TestMe:
     """GET /api/v1/auth/me"""

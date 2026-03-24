@@ -36,9 +36,14 @@ def create_access_token(
     role: str | None = None,
     user_id: str | None = None,
 ) -> str:
-    """Create a JWT access token."""
+    """Create a JWT access token with unique JTI for revocation."""
     expire = datetime.now(UTC) + (expires_delta or DEFAULT_ACCESS_EXPIRE)
-    payload: dict[str, object] = {"sub": subject, "exp": expire, "type": "access"}
+    payload: dict[str, object] = {
+        "sub": subject,
+        "exp": expire,
+        "type": "access",
+        "jti": str(uuid.uuid4()),
+    }
     if role is not None:
         payload["role"] = role
     if user_id is not None:

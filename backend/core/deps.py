@@ -71,6 +71,7 @@ async def get_current_user(
     token: str | None = Header(None, alias="Authorization"),
     api_key: str | None = Header(None, alias="X-API-Key"),
     db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
     secret_key: str | None = None,
 ) -> User:
     """Resolve the current user from JWT bearer token or API key."""
@@ -96,6 +97,15 @@ async def get_current_user(
 
     if payload.get("type") != "access":
         raise AuthenticationError("Invalid token type")
+
+    # GH-420: check access token JTI blacklist (backward compat: skip if no JTI)
+    jti = payload.get("jti")
+    if jti:
+        from backend.api.v1.auth_repository import TokenRepository
+
+        token_repo = TokenRepository(cache)
+        if await token_repo.is_jti_blacklisted(str(jti)):
+            raise AuthenticationError("Token revoked")
 
     email: str | None = payload.get("sub")
     if not email:

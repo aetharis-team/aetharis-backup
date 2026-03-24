@@ -2,7 +2,7 @@
 
 import logging
 
-from fastapi import APIRouter, Cookie, Depends, Response, status
+from fastapi import APIRouter, Cookie, Depends, Header, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.v1.auth_schemas import (
@@ -81,9 +81,13 @@ async def logout(
     _current_user: User = Depends(get_current_user),
     service: AuthService = Depends(_auth_service),
     aetharis_refresh: str | None = Cookie(None),
+    authorization: str | None = Header(None),
 ) -> None:
-    """Clear the refresh cookie and blacklist its JTI."""
-    await service.logout(aetharis_refresh)
+    """Clear the refresh cookie and blacklist both refresh and access JTIs."""
+    raw_access_token = None
+    if authorization and authorization.startswith("Bearer "):
+        raw_access_token = authorization[7:]
+    await service.logout(aetharis_refresh, access_token=raw_access_token)
     clear_refresh_cookie(response)
 
 

@@ -128,19 +128,31 @@ class AuthService:
         )
         return access_token, new_refresh
 
-    async def logout(self, refresh_token: str | None) -> None:
-        """Blacklist refresh token JTI if present. Best-effort: logs failures."""
-        if not refresh_token:
-            return
+    async def logout(self, refresh_token: str | None, *, access_token: str | None = None) -> None:
+        """Blacklist refresh and access token JTIs. Best-effort: logs failures."""
         settings = get_settings()
-        try:
-            payload = decode_token(refresh_token, settings.secret_key)
-            jti = payload.get("jti")
-            if jti:
-                jti_ttl = settings.refresh_token_expire_days * 24 * 3600
-                await self._token_repo.blacklist_jti(str(jti), jti_ttl)
-        except PyJWTError:
-            logger.warning("AUDIT: action=logout_jti_blacklist_failed", exc_info=True)
+
+        # Blacklist refresh token JTI
+        if refresh_token:
+            try:
+                payload = decode_token(refresh_token, settings.secret_key)
+                jti = payload.get("jti")
+                if jti:
+                    jti_ttl = settings.refresh_token_expire_days * 24 * 3600
+                    await self._token_repo.blacklist_jti(str(jti), jti_ttl)
+            except PyJWTError:
+                logger.warning("AUDIT: action=logout_refresh_jti_blacklist_failed", exc_info=True)
+
+        # Blacklist access token JTI (GH-420)
+        if access_token:
+            try:
+                payload = decode_token(access_token, settings.secret_key)
+                jti = payload.get("jti")
+                if jti:
+                    access_ttl = 900  # 15 min (access token max lifetime)
+                    await self._token_repo.blacklist_jti(str(jti), access_ttl)
+            except PyJWTError:
+                logger.warning("AUDIT: action=logout_access_jti_blacklist_failed", exc_info=True)
 
     async def update_profile(self, user: User, body: ProfileUpdateRequest) -> User:
         """Update user profile fields."""
