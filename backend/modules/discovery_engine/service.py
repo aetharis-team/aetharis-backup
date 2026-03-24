@@ -195,10 +195,7 @@ class DiscoveryService:
             raise
         except Exception as exc:
             logger.error("Scan failed: %s", exc, exc_info=True)
-            detail = f"Scan failed: {type(exc).__name__}: {exc}"
-            if len(detail) > 200:
-                detail = detail[:200] + "..."
-            raise ServiceUnavailableError(detail) from exc
+            raise ServiceUnavailableError("Scan region temporarily unavailable") from exc
 
     async def _scan_region_pipeline(
         self,
