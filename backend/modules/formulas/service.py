@@ -77,13 +77,18 @@ class FormulaService:
         expression = expression_override or formula.expression
         engine = FormulaEngine()
 
+        defaults = {
+            k: v["default"] for k, v in (formula.parameters or {}).items() if "default" in v
+        }
+        resolved = {**defaults, **variables}
+
         try:
-            result = engine.evaluate(expression, variables)
+            result = engine.evaluate(expression, resolved)
         except FormulaEvaluationError as exc:
             logger.warning("formula_preview_error key=%s err=%s", formula_key, exc)
             raise ValidationError("Formula evaluation failed") from exc
 
-        return result, expression, variables
+        return result, expression, resolved
 
     # -- Revert ---------------------------------------------------------------
 
