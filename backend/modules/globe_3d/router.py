@@ -114,7 +114,7 @@ async def get_orbital_info(
 
 @router.get("/views", response_model=list[SavedViewResponse])
 async def list_views(
-    limit: int = Query(default=100, le=500),
+    limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -152,7 +152,7 @@ async def get_view(
     return SavedViewResponse.model_validate(view, from_attributes=True)
 
 
-@router.put("/views/{view_id}", response_model=SavedViewResponse)
+@router.patch("/views/{view_id}", response_model=SavedViewResponse)
 async def update_view(
     view_id: uuid.UUID,
     body: SavedViewUpdate,
@@ -183,7 +183,7 @@ async def delete_view(
 
 @router.get("/tracked", response_model=list[TrackedObjectResponse])
 async def list_tracked(
-    limit: int = Query(default=100, le=500),
+    limit: int = Query(default=100, ge=1, le=500),
     offset: int = Query(default=0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -208,7 +208,7 @@ async def track_object(
     return TrackedObjectResponse.model_validate(obj, from_attributes=True)
 
 
-@router.put("/tracked/{tracked_id}", response_model=TrackedObjectResponse)
+@router.patch("/tracked/{tracked_id}", response_model=TrackedObjectResponse)
 async def update_tracked(
     tracked_id: uuid.UUID,
     body: TrackedObjectUpdate,

@@ -110,13 +110,14 @@ async def tle_categories(
 async def tle_by_category(
     category: str,
     limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> dict[str, Any]:
     """Fetch TLE satellite data for a category."""
     svc = RiskService(db=db, cache=cache)
-    return await svc.get_tle_by_category(category=category, limit=limit)
+    return await svc.get_tle_by_category(category=category, limit=limit, offset=offset)
 
 
 # -- SpaceTrack ---------------------------------------------------------------
@@ -221,7 +222,7 @@ async def delete_assessment(
 # -- Risk assessment ----------------------------------------------------------
 
 
-@router.post("/assess", response_model=RiskAssessmentResponse)
+@router.post("/assess", response_model=RiskAssessmentResponse, status_code=201)
 async def assess_risk(
     body: RiskAssessmentRequest,
     user: User = Depends(get_current_user),

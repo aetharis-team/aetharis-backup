@@ -193,6 +193,6 @@ class TestGetTleByCategory:
 
         result = await svc.get_tle_by_category("stations", limit=100)
 
-        svc._repo.get_by_category.assert_awaited_once_with("stations", limit=100)
+        svc._repo.get_by_category.assert_awaited_once_with("stations", limit=100, offset=0)
         assert result["category"] == "stations"
         assert result["count"] == 1

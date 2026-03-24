@@ -337,7 +337,7 @@ class TestAssessEndpoint:
             json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
             headers=lr_premium_headers,
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
         data = resp.json()
         assert "overall_score" in data
         assert "risk_level" in data
@@ -352,7 +352,7 @@ class TestAssessEndpoint:
             json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
             headers=lr_admin_headers,
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
 
     async def test_unknown_site_404(self, lr_client: AsyncClient, lr_premium_headers):
         resp = await lr_client.post(
@@ -385,7 +385,7 @@ class TestAssessEndpoint:
             },
             headers=lr_premium_headers,
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
 
     @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_assess_saves_to_db(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
@@ -396,7 +396,7 @@ class TestAssessEndpoint:
             json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
             headers=lr_premium_headers,
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
         data = resp.json()
         assert data["success_probability"] >= 50
         assert data["success_probability"] <= 99.5
@@ -426,7 +426,7 @@ class TestAssessEndpoint:
             json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
             headers=lr_premium_headers,
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
         data = resp.json()
         # If ISS is in the altitude band, lat/lon should NOT match launch site
         for obj in data["high_risk_objects"]:
@@ -462,7 +462,7 @@ class TestAssessEndpoint:
             json={"launch_site": "Vandenberg", "target_orbit": "SSO (600km)"},
             headers=lr_premium_headers,
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
         data = resp.json()
         # Risk factors present
         rf = data["risk_factors"]
@@ -494,7 +494,7 @@ class TestAssessEndpoint:
             },
             headers=lr_premium_headers,
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
         data = resp.json()
         assert data["risk_level"] in ("Low", "Medium", "High", "Critical")
 
@@ -557,7 +557,7 @@ class TestAssessEndpoint:
             json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
             headers=lr_premium_headers,
         )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
         data = resp.json()
         # Verify high_risk_objects items have "name" (not "object_name")
         for obj in data["high_risk_objects"]:

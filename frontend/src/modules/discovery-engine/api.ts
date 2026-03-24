@@ -52,7 +52,7 @@ export async function updateRule(
   ruleId: string,
   body: RuleUpdate,
 ): Promise<RuleResponse> {
-  const { data } = await apiClient.put<RuleResponse>(
+  const { data } = await apiClient.patch<RuleResponse>(
     `${BASE}/rules/${ruleId}`,
     body,
   );

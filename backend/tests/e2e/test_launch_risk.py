@@ -313,7 +313,7 @@ class TestAssess:
                     "target_orbit": "LEO (400km)",
                 },
             )
-        assert resp.status_code == 200
+        assert resp.status_code == 201
         data = resp.json()
         assert "overall_score" in data
         assert "risk_level" in data

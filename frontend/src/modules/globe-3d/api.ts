@@ -77,7 +77,7 @@ export async function updateTracked(
   id: string,
   body: TrackedObjectUpdate,
 ): Promise<TrackedObjectResponse> {
-  const { data } = await apiClient.put<TrackedObjectResponse>(
+  const { data } = await apiClient.patch<TrackedObjectResponse>(
     `${BASE}/tracked/${id}`,
     body,
   );
@@ -102,7 +102,7 @@ export async function updateView(
   id: string,
   body: SavedViewUpdate,
 ): Promise<SavedViewResponse> {
-  const { data } = await apiClient.put<SavedViewResponse>(
+  const { data } = await apiClient.patch<SavedViewResponse>(
     `${BASE}/views/${id}`,
     body,
   );

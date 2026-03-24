@@ -96,7 +96,7 @@ class TestRules:
         rule_id = resp.json()["id"]
 
         # Update
-        resp = await e2e_client.put(
+        resp = await e2e_client.patch(
             f"{DE}/rules/{rule_id}",
             headers=user_headers,
             json={

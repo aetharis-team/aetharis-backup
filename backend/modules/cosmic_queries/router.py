@@ -396,12 +396,14 @@ async def rename_history_entry(
 
 @router.get("/saved-queries", response_model=list[SavedQueryResponse])
 async def list_saved_queries(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0, le=10000),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
 ) -> list[SavedQueryResponse]:
     svc = _build_service(db, cache)
-    queries = await svc.list_saved_queries(user.id)
+    queries = await svc.list_saved_queries(user.id, limit=limit, offset=offset)
     return [SavedQueryResponse.model_validate(q, from_attributes=True) for q in queries]
 
 

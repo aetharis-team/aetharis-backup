@@ -276,14 +276,16 @@ class RiskService:
 
         return {"categories": SATELLITE_CATEGORIES}
 
-    async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
+    async def get_tle_by_category(
+        self, category: str, limit: int, offset: int = 0
+    ) -> dict[str, Any]:
         """Fetch TLE data for a category, with warning if source is down."""
         from backend.core.exceptions import NotFoundError
         from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
 
         if category not in SATELLITE_CATEGORIES:
             raise NotFoundError(f"TLE category '{category}' not found")
-        result = await self._orbital.get_tle_by_category(category, limit)
+        result = await self._orbital.get_tle_by_category(category, limit, offset=offset)
         if result["count"] == 0:
             health = await self._orbital.get_data_sources_status()
             celestrak_info = health.get("celestrak")

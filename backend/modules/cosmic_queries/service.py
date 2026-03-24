@@ -408,8 +408,10 @@ class CatalogService:
 
     # -- Saved queries passthrough ---------------------------------------------
 
-    async def list_saved_queries(self, user_id: uuid.UUID) -> list[SavedQuery]:
-        return await self._saved_repo.list(user_id)
+    async def list_saved_queries(
+        self, user_id: uuid.UUID, *, limit: int = 100, offset: int = 0
+    ) -> list[SavedQuery]:
+        return await self._saved_repo.list(user_id, limit=limit, offset=offset)
 
     async def create_saved_query(
         self,

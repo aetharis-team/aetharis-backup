@@ -24,12 +24,16 @@ class SavedQueryRepository:
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
 
-    async def list(self, user_id: uuid.UUID) -> list[SavedQuery]:
-        """List all saved queries for a user, ordered by creation date."""
+    async def list(
+        self, user_id: uuid.UUID, *, limit: int = 100, offset: int = 0
+    ) -> list[SavedQuery]:
+        """List saved queries for a user, ordered by creation date."""
         result = await self._db.execute(
             select(SavedQuery)
             .where(SavedQuery.user_id == user_id)
             .order_by(SavedQuery.created_at.desc())
+            .limit(limit)
+            .offset(offset)
         )
         return list(result.scalars().all())
 

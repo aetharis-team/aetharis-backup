@@ -178,10 +178,14 @@ class OrbitalDataService:
 
     # -- TLE categories -------------------------------------------------------
 
-    async def get_tle_by_category(self, category: str, limit: int) -> dict[str, Any]:
+    async def get_tle_by_category(
+        self, category: str, limit: int, *, offset: int = 0
+    ) -> dict[str, Any]:
         """Fetch satellite data for a category from the local catalog."""
         try:
-            catalog_entries = await self._repo.get_by_category(category, limit=limit)
+            catalog_entries = await self._repo.get_by_category(
+                category, limit=limit, offset=offset
+            )
         except Exception as exc:  # Broad: SQLAlchemy errors are varied; convert all to 503
             logger.error("Failed to fetch satellite data for %s: %s", category, exc, exc_info=True)
             raise ServiceUnavailableError("Satellite data temporarily unavailable") from exc

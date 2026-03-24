@@ -86,7 +86,7 @@ export async function updateFormula(
   key: string,
   body: FormulaUpdateRequest,
 ): Promise<FormulaResponse> {
-  const { data } = await apiClient.put<FormulaResponse>(
+  const { data } = await apiClient.patch<FormulaResponse>(
     `/formulas/by-key/${encodeURIComponent(key)}`,
     body,
   );

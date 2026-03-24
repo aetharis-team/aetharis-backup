@@ -103,7 +103,7 @@ async def revert_formula(
     return FormulaResponse.model_validate(formula)
 
 
-@router.put("/by-key/{formula_key}", response_model=FormulaResponse)
+@router.patch("/by-key/{formula_key}", response_model=FormulaResponse)
 async def update_formula(
     formula_key: Annotated[str, Path(max_length=150)],
     body: FormulaUpdateRequest,

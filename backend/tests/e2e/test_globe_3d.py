@@ -199,7 +199,7 @@ class TestSavedViews:
         assert resp.json()["name"] == "ISS View"
 
         # Update
-        resp = await e2e_client.put(
+        resp = await e2e_client.patch(
             f"{G3D}/views/{view_id}",
             headers=premium_headers,
             json={"name": "Renamed View"},
@@ -249,7 +249,7 @@ class TestTrackedObjects:
         assert data["custom_label"] == "ISS"
 
         # Update
-        resp = await e2e_client.put(
+        resp = await e2e_client.patch(
             f"{G3D}/tracked/{tracked_id}",
             headers=premium_headers,
             json={"custom_label": "ISS Renamed"},

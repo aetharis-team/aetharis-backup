@@ -200,7 +200,7 @@ class TestUpdateFormula:
         admin_headers: dict,
         seeded_formula: Formula,
     ) -> None:
-        resp = await formulas_client.put(
+        resp = await formulas_client.patch(
             "/api/v1/formulas/by-key/test.api_formula",
             json={"name": "Renamed Formula", "change_summary": "Renamed"},
             headers=admin_headers,
@@ -216,7 +216,7 @@ class TestUpdateFormula:
         user_headers: dict,
         seeded_formula: Formula,
     ) -> None:
-        resp = await formulas_client.put(
+        resp = await formulas_client.patch(
             "/api/v1/formulas/by-key/test.api_formula",
             json={"name": "Hacked"},
             headers=user_headers,
@@ -229,7 +229,7 @@ class TestUpdateFormula:
         admin_headers: dict,
         seeded_formula: Formula,
     ) -> None:
-        resp = await formulas_client.put(
+        resp = await formulas_client.patch(
             "/api/v1/formulas/by-key/test.api_formula",
             json={"expression": "import os"},
             headers=admin_headers,
@@ -242,7 +242,7 @@ class TestUpdateFormula:
         admin_headers: dict,
         seeded_formula: Formula,
     ) -> None:
-        await formulas_client.put(
+        await formulas_client.patch(
             "/api/v1/formulas/by-key/test.api_formula",
             json={"name": "Version Test"},
             headers=admin_headers,
@@ -391,7 +391,7 @@ class TestListVersions:
         admin_headers: dict,
         seeded_formula: Formula,
     ) -> None:
-        await formulas_client.put(
+        await formulas_client.patch(
             "/api/v1/formulas/by-key/test.api_formula",
             json={"name": "Updated"},
             headers=admin_headers,
@@ -420,7 +420,7 @@ class TestRevertFormula:
         seeded_formula: Formula,
     ) -> None:
         # Update first
-        await formulas_client.put(
+        await formulas_client.patch(
             "/api/v1/formulas/by-key/test.api_formula",
             json={"name": "Changed"},
             headers=admin_headers,

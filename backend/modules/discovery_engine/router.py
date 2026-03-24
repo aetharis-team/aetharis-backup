@@ -113,7 +113,7 @@ async def toggle_rule(
     return await svc.toggle_rule(rule_id, user)
 
 
-@router.put("/rules/{rule_id}", response_model=DiscoveryRuleResponse)
+@router.patch("/rules/{rule_id}", response_model=DiscoveryRuleResponse)
 async def update_rule(
     rule_id: uuid.UUID,
     body: DiscoveryRuleUpdate,
