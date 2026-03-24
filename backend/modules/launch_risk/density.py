@@ -61,7 +61,7 @@ def calculate_orbital_density(
 
     debris_count, rocket_count, payload_count = _count_object_types(objects)
 
-    eff_min = alt_min - margin_km
+    eff_min = max(alt_min - margin_km, 0)
     eff_max = alt_max + margin_km
     r_inner = 6371 + eff_min
     r_outer = 6371 + eff_max

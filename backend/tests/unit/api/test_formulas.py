@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
+from fakeredis.aioredis import FakeRedis
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
@@ -30,10 +31,13 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture
-def formulas_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
+def formulas_app(
+    test_engine: AsyncEngine, fake_redis: FakeRedis, _truncate_tables: None
+) -> FastAPI:
     """App with formulas router + auth."""
-    from backend.core.deps import get_db
+    from backend.core.deps import get_cache, get_db
     from backend.main import create_app
+    from backend.shared.cache import RedisCache
 
     app = create_app()
 
@@ -42,7 +46,13 @@ def formulas_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
         async with maker() as session:
             yield session
 
+    test_cache = RedisCache(redis=fake_redis, prefix="aetharis")
+
+    async def override_get_cache() -> RedisCache:
+        return test_cache
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_cache] = override_get_cache
     return app
 
 
