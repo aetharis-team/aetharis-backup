@@ -148,7 +148,7 @@ class TestAnomalyServiceIntegration:
 
     async def test_seed_matches_hardcoded(self) -> None:
         """With seed defaults, results should be identical to no-provider."""
-        from backend.shared.anomaly_service import AnomalyService
+        from backend.shared.anomaly import AnomalyService
 
         svc_default = AnomalyService()
         svc_with_formulas = AnomalyService()
@@ -170,7 +170,7 @@ class TestAnomalyServiceIntegration:
 
     async def test_modified_coefficients_change_results(self) -> None:
         """With modified coefficients, results should differ."""
-        from backend.shared.anomaly_service import AnomalyService
+        from backend.shared.anomaly import AnomalyService
 
         provider = FormulaProvider(db=None)
         await provider.load("cosmic_queries")

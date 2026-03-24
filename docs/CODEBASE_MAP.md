@@ -203,7 +203,7 @@ Astronomical catalog queries, crossmatch, anomaly detection, SED builder, LLM-as
 | `sed_calculator.py` | Logic | Pure stateless mag-to-flux SED computation (17-band zero points) + Planck blackbody curve. "Stateless (no I/O, no DB, no cache)." |
 | `history_repository.py` | Repository | CRUD for `QueryHistory`: FIFO archival with `FOR UPDATE` row lock, 50-entry cap, search (ILIKE with wildcard escaping), favorite toggle, rename, active count + oldest-non-favorite queries for capacity management |
 | `saved_query_repository.py` | Repository | CRUD for `SavedQuery`: list, create, delete |
-| `anomaly_service.py` | (shim) | Re-export stub pointing to `backend.shared.anomaly_service` |
+| `anomaly_service.py` | (shim) | Re-export stub pointing to `backend.shared.anomaly` |
 | `models.py` | -- | `QueryHistory` (cq_query_history), `SavedQuery` (cq_saved_queries) |
 | `schemas.py` | -- | Request/response Pydantic models. Added: `InterpretQueryRequest/Response`, `InterpretAnomalyRequest/Response`, `LLMStatusResponse`, `HistoryLabelUpdate`, `FavoriteResponse`, `SavedQueryUpdate`, `SEDMagnitude/Request/Response`, `CrossmatchParams` |
 

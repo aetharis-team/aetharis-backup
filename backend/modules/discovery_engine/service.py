@@ -24,7 +24,7 @@ from backend.modules.discovery_engine.schemas import (
     POIListResponse,
     POIResponse,
 )
-from backend.shared.anomaly_service import AnomalyService
+from backend.shared.anomaly import AnomalyService
 from backend.shared.data_sources.vizier import SimbadError
 from backend.shared.formula_provider import FormulaProvider
 

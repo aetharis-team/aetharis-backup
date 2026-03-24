@@ -1,6 +1,6 @@
-"""Backward-compat re-export -- canonical location is backend.shared.anomaly_service."""
+"""Backward-compat re-export -- canonical location is backend.shared.anomaly."""
 
-from backend.shared.anomaly_service import (  # noqa: F401
+from backend.shared.anomaly import (  # noqa: F401
     Anomaly,
     AnomalyService,
     AnomalyType,

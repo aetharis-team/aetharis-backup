@@ -205,7 +205,7 @@ class TestAnomalies:
         self, e2e_client: AsyncClient, user_headers: dict[str, str]
     ) -> None:
         with patch(
-            "backend.shared.anomaly_service.AnomalyService.analyze_crossmatch_data",
+            "backend.shared.anomaly.pipeline.AnomalyService.analyze_crossmatch_data",
             return_value={
                 "success": True,
                 "total_sources": 1,

@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
-    from backend.shared.anomaly_service import AnomalyService
+    from backend.shared.anomaly import AnomalyService
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
     from backend.shared.llm.client import LLMClient

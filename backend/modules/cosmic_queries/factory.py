@@ -11,7 +11,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from backend.modules.cosmic_queries.service import CatalogService
-from backend.shared.anomaly_service import AnomalyService
+from backend.shared.anomaly import AnomalyService
 from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.formula_provider import FormulaProvider
 

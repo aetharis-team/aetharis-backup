@@ -3,7 +3,7 @@
 import pandas as pd
 import pytest
 
-from backend.shared.anomaly_service import (
+from backend.shared.anomaly import (
     Anomaly,
     AnomalyService,
     AnomalyType,
