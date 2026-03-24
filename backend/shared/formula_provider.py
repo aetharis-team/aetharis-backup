@@ -42,7 +42,9 @@ class FormulaProvider:
                     self._loaded = True
                     return
             except Exception:
-                logger.warning("Failed to load formulas from DB, falling back to seed", exc_info=True)
+                logger.warning(
+                    "Failed to load formulas from DB, falling back to seed", exc_info=True
+                )
 
         # Fallback to seed data
         from backend.shared.formula_seed import SEED_FORMULAS
@@ -84,7 +86,9 @@ class FormulaProvider:
                 if override is not None and param in override.parameters:
                     return override.parameters[param]
             except Exception:
-                logger.warning("Failed to load user override for %s/%s", user_id, key, exc_info=True)
+                logger.warning(
+                    "Failed to load user override for %s/%s", user_id, key, exc_info=True
+                )
 
         # 2-3-4. Fall through to existing get_coefficient (DB/seed/default)
         return self.get_coefficient(key, param, default)

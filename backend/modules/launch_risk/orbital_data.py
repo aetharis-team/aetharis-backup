@@ -143,7 +143,10 @@ class OrbitalDataService:
             catalog_entries = await self._repo.get_by_category("active", limit=limit)
         except (ServiceUnavailableError, KeyError, OSError) as exc:
             logger.error(
-                "Failed to fetch satellite data: alt=[%s,%s] error=%s", alt_min, alt_max, exc,
+                "Failed to fetch satellite data: alt=[%s,%s] error=%s",
+                alt_min,
+                alt_max,
+                exc,
                 exc_info=True,
             )
             return []
@@ -183,9 +186,7 @@ class OrbitalDataService:
     ) -> dict[str, Any]:
         """Fetch satellite data for a category from the local catalog."""
         try:
-            catalog_entries = await self._repo.get_by_category(
-                category, limit=limit, offset=offset
-            )
+            catalog_entries = await self._repo.get_by_category(category, limit=limit, offset=offset)
         except Exception as exc:  # Broad: SQLAlchemy errors are varied; convert all to 503
             logger.error("Failed to fetch satellite data for %s: %s", category, exc, exc_info=True)
             raise ServiceUnavailableError("Satellite data temporarily unavailable") from exc

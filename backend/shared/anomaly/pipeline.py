@@ -41,17 +41,23 @@ class AnomalyService:
     # -- Detector delegates (preserve public API) ------------------------------
 
     def detect_photometric_anomalies(
-        self, df: pd.DataFrame, sigma_threshold: float = 3.0,
+        self,
+        df: pd.DataFrame,
+        sigma_threshold: float = 3.0,
     ) -> list[Anomaly]:
         return detect_photometric_anomalies(df, sigma_threshold, self._coeff)
 
     def detect_astrometric_anomalies(
-        self, df: pd.DataFrame, sigma_threshold: float = 3.0,
+        self,
+        df: pd.DataFrame,
+        sigma_threshold: float = 3.0,
     ) -> list[Anomaly]:
         return detect_astrometric_anomalies(df, sigma_threshold)
 
     def detect_color_anomalies(
-        self, df: pd.DataFrame, sigma_threshold: float = 3.0,
+        self,
+        df: pd.DataFrame,
+        sigma_threshold: float = 3.0,
     ) -> list[Anomaly]:
         return detect_color_anomalies(df, sigma_threshold, self._coeff)
 
@@ -100,7 +106,9 @@ class AnomalyService:
 
         detectors: list[tuple[str, Any]] = []
         if detect_photometric:
-            detectors.append(("photometric", lambda d, s: detect_photometric_anomalies(d, s, self._coeff)))
+            detectors.append(
+                ("photometric", lambda d, s: detect_photometric_anomalies(d, s, self._coeff))
+            )
         if detect_astrometric:
             detectors.append(("astrometric", lambda d, s: detect_astrometric_anomalies(d, s)))
         if detect_color:

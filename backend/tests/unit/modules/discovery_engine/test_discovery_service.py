@@ -365,7 +365,9 @@ def _build_svc_with_matcher() -> tuple[
     poi_repo.create_poi = AsyncMock(return_value=MagicMock(id=uuid.uuid4()))
     svc._poi_repo = poi_repo
     ext_poi_repo = MagicMock()
-    ext_poi_repo.get_or_create_external_poi = AsyncMock(return_value=(MagicMock(id=uuid.uuid4()), True))
+    ext_poi_repo.get_or_create_external_poi = AsyncMock(
+        return_value=(MagicMock(id=uuid.uuid4()), True)
+    )
     ext_poi_repo.link_match = AsyncMock(return_value=MagicMock())
     svc._ext_poi_repo = ext_poi_repo
     rule_repo = MagicMock()
@@ -528,7 +530,9 @@ class TestExternalMatchingWiring:
         user_id = uuid.uuid4()
 
         existing_ext_poi = MagicMock(id=uuid.uuid4())
-        svc._ext_poi_repo.get_or_create_external_poi = AsyncMock(return_value=(existing_ext_poi, False))
+        svc._ext_poi_repo.get_or_create_external_poi = AsyncMock(
+            return_value=(existing_ext_poi, False)
+        )
 
         fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
         matcher.match_pois_batch = AsyncMock(return_value={"src-1": [_make_external_match()]})
@@ -571,9 +575,21 @@ class TestPOICRUDDelegation:
         svc, poi_repo, _ = _build_crud_svc()
         now = datetime.now(UTC)
         fake_poi = MagicMock(
-            id=uuid.uuid4(), source_id="s1", rule_id=uuid.uuid4(), rule_name="r",
-            status="new", score=80.0, ra=0.0, dec=0.0, source_data={}, anomalies=[],
-            interpretation=None, notes=None, region=None, created_at=now, updated_at=now,
+            id=uuid.uuid4(),
+            source_id="s1",
+            rule_id=uuid.uuid4(),
+            rule_name="r",
+            status="new",
+            score=80.0,
+            ra=0.0,
+            dec=0.0,
+            source_data={},
+            anomalies=[],
+            interpretation=None,
+            notes=None,
+            region=None,
+            created_at=now,
+            updated_at=now,
             external_matches=[],
         )
         poi_repo.list_pois = AsyncMock(return_value=[fake_poi])
@@ -602,7 +618,9 @@ class TestPOICRUDDelegation:
             offset=0,
         )
         poi_repo.count_pois.assert_awaited_once_with(
-            user_id=user_id, status="new", min_score=50.0,
+            user_id=user_id,
+            status="new",
+            min_score=50.0,
         )
 
     @pytest.mark.asyncio
@@ -612,10 +630,23 @@ class TestPOICRUDDelegation:
         svc, poi_repo, _ = _build_crud_svc()
         now = datetime.now(UTC)
         fake_poi = MagicMock(
-            id=uuid.uuid4(), source_id="s1", rule_id=uuid.uuid4(), rule_name="r",
-            status="new", score=80.0, ra=0.0, dec=0.0, source_data={}, anomalies=[],
-            interpretation=None, notes=None, region=None, created_at=now, updated_at=now,
-            user_id=None, external_matches=[],
+            id=uuid.uuid4(),
+            source_id="s1",
+            rule_id=uuid.uuid4(),
+            rule_name="r",
+            status="new",
+            score=80.0,
+            ra=0.0,
+            dec=0.0,
+            source_data={},
+            anomalies=[],
+            interpretation=None,
+            notes=None,
+            region=None,
+            created_at=now,
+            updated_at=now,
+            user_id=None,
+            external_matches=[],
         )
         poi_id = uuid.uuid4()
         user_id = fake_poi.user_id = uuid.uuid4()

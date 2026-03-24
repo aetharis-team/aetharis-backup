@@ -57,7 +57,11 @@ def detect_photometric_anomalies(
 
 
 def _check_gaia_sdss(
-    sid: str, gaia_g: float, bp_rp: float, sdss_g: float, sigma_threshold: float,
+    sid: str,
+    gaia_g: float,
+    bp_rp: float,
+    sdss_g: float,
+    sigma_threshold: float,
     coeff_fn: CoeffFn,
 ) -> Anomaly | None:
     """Gaia G vs SDSS g using corrected EDR3 polynomial (Table 5.6)."""
@@ -85,7 +89,11 @@ def _check_gaia_sdss(
 
 
 def _check_gaia_2mass(
-    sid: str, gaia_g: float, bp_rp: float, k_mag: float, sigma_threshold: float,
+    sid: str,
+    gaia_g: float,
+    bp_rp: float,
+    k_mag: float,
+    sigma_threshold: float,
     coeff_fn: CoeffFn,
 ) -> Anomaly | None:
     """Gaia G-Ks vs BP-RP using corrected EDR3 polynomial (Table 5.7)."""
@@ -116,7 +124,8 @@ def _check_gaia_2mass(
 
 
 def detect_astrometric_anomalies(
-    df: pd.DataFrame, sigma_threshold: float,
+    df: pd.DataFrame,
+    sigma_threshold: float,
 ) -> list[Anomaly]:
     anomalies: list[Anomaly] = []
 
@@ -151,7 +160,9 @@ def detect_astrometric_anomalies(
 
 
 def detect_color_anomalies(
-    df: pd.DataFrame, sigma_threshold: float, coeff_fn: CoeffFn,
+    df: pd.DataFrame,
+    sigma_threshold: float,
+    coeff_fn: CoeffFn,
 ) -> list[Anomaly]:
     anomalies: list[Anomaly] = []
 

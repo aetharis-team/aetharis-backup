@@ -218,7 +218,8 @@ class OrbitalService:
                 filtered.append(sat)
             except (ValueError, KeyError, AttributeError):
                 logger.warning(
-                    "Altitude filter failed for satellite: %s", getattr(sat, "name", "?"),
+                    "Altitude filter failed for satellite: %s",
+                    getattr(sat, "name", "?"),
                     exc_info=True,
                 )
                 continue

@@ -77,7 +77,11 @@ class TestExternalPOI:
         assert nearby[0].external_id == "NEAR"
 
     async def test_link_match(
-        self, repo: POIRepository, ext_repo: ExternalPOIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self,
+        repo: POIRepository,
+        ext_repo: ExternalPOIRepository,
+        db_rule: DiscoveryRule,
+        user_id: uuid.UUID,
     ):
         poi = await repo.create_poi(
             user_id=user_id,
@@ -105,7 +109,11 @@ class TestExternalPOI:
         assert match.separation_arcsec == 1.5
 
     async def test_get_matches_for_poi(
-        self, repo: POIRepository, ext_repo: ExternalPOIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+        self,
+        repo: POIRepository,
+        ext_repo: ExternalPOIRepository,
+        db_rule: DiscoveryRule,
+        user_id: uuid.UUID,
     ):
         poi = await repo.create_poi(
             user_id=user_id,

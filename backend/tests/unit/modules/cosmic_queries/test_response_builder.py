@@ -70,17 +70,13 @@ class TestPaginateDataframe:
 
     def test_extra_fields_passed_through(self) -> None:
         df = pd.DataFrame({"ra": [1.0]})
-        result = paginate_dataframe(
-            df, offset=0, limit=10, max_fetch_limit=100, catalog="gaia"
-        )
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100, catalog="gaia")
 
         assert result["catalog"] == "gaia"
 
     def test_extra_fields_on_empty_dataframe(self) -> None:
         df = pd.DataFrame()
-        result = paginate_dataframe(
-            df, offset=0, limit=10, max_fetch_limit=100, catalog="gaia"
-        )
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100, catalog="gaia")
 
         assert result["catalog"] == "gaia"
         assert result["count"] == 0

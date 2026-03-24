@@ -483,12 +483,18 @@ class TestDetectAnomalies:
         service._anomaly_factory.mock_service.analyze_crossmatch_data.assert_called_once()
 
     async def test_detect_anomalies_without_factory_raises(
-        self, mock_vizier, mock_cache, mock_llm,
+        self,
+        mock_vizier,
+        mock_cache,
+        mock_llm,
     ):
         from backend.core.exceptions import ServiceUnavailableError
 
         svc = CatalogService(
-            vizier=mock_vizier, cache=mock_cache, db=AsyncMock(), llm=mock_llm,
+            vizier=mock_vizier,
+            cache=mock_cache,
+            db=AsyncMock(),
+            llm=mock_llm,
         )
         with pytest.raises(ServiceUnavailableError, match="AnomalyService factory not configured"):
             await svc.detect_anomalies([{"source_id": "s1"}])

@@ -47,6 +47,9 @@ def build_catalog_service(
         return AnomalyService(formulas=provider)
 
     return CatalogService(
-        vizier=vizier, cache=cache, db=db, llm=llm,
+        vizier=vizier,
+        cache=cache,
+        db=db,
+        llm=llm,
         anomaly_factory=_make_anomaly_service,
     )

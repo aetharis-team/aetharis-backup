@@ -96,7 +96,8 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
             return None
         except Exception as exc:
             logger.error(
-                "Unexpected error decoding token in TierEnforcement: %s", exc,
+                "Unexpected error decoding token in TierEnforcement: %s",
+                exc,
                 exc_info=True,
             )
             return self._json_response(500, {"detail": "Internal server error"})

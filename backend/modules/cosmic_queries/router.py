@@ -134,7 +134,10 @@ async def query_multi(
     except (SQLAlchemyError, OSError, ConflictError) as exc:
         logger.warning(
             "Failed to save query history: user=%s catalogs=%s err=%s",
-            user.id, catalogs, exc, exc_info=True,
+            user.id,
+            catalogs,
+            exc,
+            exc_info=True,
         )
     return QueryResponse(**result)
 
@@ -168,7 +171,10 @@ async def query_catalog(
     except (SQLAlchemyError, OSError, ConflictError) as exc:
         logger.warning(
             "Failed to save query history: user=%s catalog=%s err=%s",
-            user.id, catalog_name, exc, exc_info=True,
+            user.id,
+            catalog_name,
+            exc,
+            exc_info=True,
         )
     return QueryResponse(**result)
 
@@ -230,7 +236,11 @@ async def crossmatch(
     except (SQLAlchemyError, OSError, ConflictError) as exc:
         logger.warning(
             "Failed to save query history: user=%s ra=%.4f dec=%.4f err=%s",
-            user.id, ra, dec, exc, exc_info=True,
+            user.id,
+            ra,
+            dec,
+            exc,
+            exc_info=True,
         )
     return QueryResponse(**result)
 
