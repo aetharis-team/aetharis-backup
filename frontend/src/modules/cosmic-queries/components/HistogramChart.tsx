@@ -85,13 +85,13 @@ export default function HistogramChart({ data }: HistogramChartProps) {
     [maxKDE],
   );
 
-  if (numericCols.length === 0) {
-    return <p className="py-8 text-center text-sm text-text-tertiary">{t("cosmicQueries.diagram.insufficientData")}</p>;
-  }
-
   const handleColumnChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
     setSelectedColumn(e.target.value);
   }, []);
+
+  if (numericCols.length === 0) {
+    return <p className="py-8 text-center text-sm text-text-tertiary">{t("cosmicQueries.diagram.insufficientData")}</p>;
+  }
 
   return (
     <div>

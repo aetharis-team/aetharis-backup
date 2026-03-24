@@ -75,8 +75,8 @@ export default function CesiumGlobe({
 
   // Capture initial camera position once -- camera is a Cesium constructor-only option.
   // Passing it as a dynamic React prop causes "Cannot set property camera of Viewer".
-  const initialCameraRef = useRef(
-    cameraPosition
+  const [initialCamera] = useState(
+    () => cameraPosition
       ? { position: Cartesian3.fromDegrees(cameraPosition.longitude, cameraPosition.latitude, cameraPosition.height) }
       : undefined,
   );
@@ -244,7 +244,7 @@ export default function CesiumGlobe({
         navigationHelpButton={false}
         sceneModePicker={false}
         geocoder={false}
-        {...(initialCameraRef.current ? { camera: initialCameraRef.current } : {})}
+        {...(initialCamera ? { camera: initialCamera } : {})}
       >
         {czmlData && czmlData.length > 0 && (
           <CzmlDataSource data={czmlData} />

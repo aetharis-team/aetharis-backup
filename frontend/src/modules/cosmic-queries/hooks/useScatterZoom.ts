@@ -17,13 +17,16 @@ export const DEFAULT_ZOOM_CONFIG: Omit<ScatterZoomConfig, "width" | "height"> = 
 };
 
 export function useScatterZoomConfig(overrides: Partial<ScatterZoomConfig> = {}): ScatterZoomConfig {
+  const { width, height, scaleXMin, scaleXMax, scaleYMin, scaleYMax } = overrides;
   return useMemo(
     () => ({
-      width: overrides.width ?? 700,
-      height: overrides.height ?? 500,
-      ...DEFAULT_ZOOM_CONFIG,
-      ...overrides,
+      width: width ?? 700,
+      height: height ?? 500,
+      scaleXMin: scaleXMin ?? DEFAULT_ZOOM_CONFIG.scaleXMin,
+      scaleXMax: scaleXMax ?? DEFAULT_ZOOM_CONFIG.scaleXMax,
+      scaleYMin: scaleYMin ?? DEFAULT_ZOOM_CONFIG.scaleYMin,
+      scaleYMax: scaleYMax ?? DEFAULT_ZOOM_CONFIG.scaleYMax,
     }),
-    [overrides.width, overrides.height, overrides.scaleXMin, overrides.scaleXMax, overrides.scaleYMin, overrides.scaleYMax],
+    [width, height, scaleXMin, scaleXMax, scaleYMin, scaleYMax],
   );
 }

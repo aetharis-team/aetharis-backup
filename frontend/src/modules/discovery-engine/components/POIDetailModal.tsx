@@ -22,9 +22,10 @@ export default function POIDetailModal({ poiId, onClose, onInterpret, onDelete, 
   const [localNotes, setLocalNotes] = useState("");
   const updateStatus = useUpdatePOIStatus();
 
+  const poiNotes = poi?.notes;
   useEffect(() => {
-    if (poi) setLocalNotes(poi.notes ?? "");
-  }, [poi?.id, poi?.notes]);
+    if (poiNotes !== undefined) setLocalNotes(poiNotes ?? "");
+  }, [poi?.id, poiNotes]);
 
   const handleSaveNotes = () => {
     if (!poi) return;

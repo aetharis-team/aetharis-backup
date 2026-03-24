@@ -42,8 +42,7 @@ export function useHorizontalResize({
   minLeftPx = 360,
   minRightPx = 360,
 }: UseHorizontalResizeOptions): UseHorizontalResizeResult {
-  const initial = useRef(loadStored(storageKey, defaultLeftPercent));
-  const [leftPercent, setLeftPercent] = useState(initial.current.leftPercent);
+  const [leftPercent, setLeftPercent] = useState(() => loadStored(storageKey, defaultLeftPercent).leftPercent);
   const containerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
