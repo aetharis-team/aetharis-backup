@@ -1,39 +1,23 @@
-"""CatalogService -- orchestrates VizieR queries, crossmatch, LLM, and history."""
+"""CatalogService -- thin facade that delegates to sub-services."""
 
 from __future__ import annotations
 
-import logging
-import re
 import uuid  # noqa: TC003
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
 
-import pandas as pd
+from backend.modules.cosmic_queries.catalog_intelligence_service import (
+    CatalogIntelligenceService,
+)
+from backend.modules.cosmic_queries.catalog_query_service import (
+    MAX_FETCH_LIMIT,  # noqa: F401  -- re-exported for backward compat
+    CatalogQueryService,
+)
+from backend.modules.cosmic_queries.history_service import CatalogHistoryService
 
-from backend.core.config import get_settings
-from backend.core.exceptions import (
-    ConflictError,
-    NotFoundError,
-    ServiceUnavailableError,
-    ValidationError,
-)
-from backend.modules.cosmic_queries.history_repository import HistoryRepository
-from backend.modules.cosmic_queries.label_builder import (
-    build_crossmatch_meta,
-    build_multi_meta,
-    build_single_meta,
-)
-from backend.modules.cosmic_queries.response_builder import paginate_dataframe
-from backend.modules.cosmic_queries.saved_query_repository import SavedQueryRepository
-from backend.modules.cosmic_queries.sed_calculator import compute_sed
-from backend.shared.data_sources.vizier import crossmatch_catalogs
-from backend.shared.data_sources.vizier_catalogs import (
-    CATALOGS,
-    CatalogInfoSchema,
-    get_available_catalogs,
-)
-from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly
-from backend.shared.llm.agents import parse_user_intent
+# Re-export so existing test patches (targeting this module) keep working.
+from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly  # noqa: F401
+from backend.shared.llm.agents import parse_user_intent  # noqa: F401
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,18 +26,14 @@ if TYPE_CHECKING:
     from backend.shared.anomaly import AnomalyService
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
+    from backend.shared.data_sources.vizier_catalogs import CatalogInfoSchema
     from backend.shared.llm.client import LLMClient
 
 AnomalyServiceFactory = Callable[[], Awaitable["AnomalyService"]]
 
-logger = logging.getLogger(__name__)
-
-VALID_CATALOGS = set(CATALOGS.keys())
-MAX_FETCH_LIMIT = 50_000
-
 
 class CatalogService:
-    """Service layer for astronomical catalog queries."""
+    """Facade -- delegates to CatalogQueryService, CatalogIntelligenceService, CatalogHistoryService."""
 
     def __init__(
         self,
@@ -63,48 +43,31 @@ class CatalogService:
         llm: LLMClient | None = None,
         anomaly_factory: AnomalyServiceFactory | None = None,
     ) -> None:
-        self._vizier = vizier
-        self._cache = cache
-        self._db = db
-        self._llm = llm
-        self._anomaly_factory = anomaly_factory
-        self._history_repo = HistoryRepository(db)
-        self._saved_repo = SavedQueryRepository(db)
+        self._query = CatalogQueryService(vizier, cache)
+        self._intelligence = CatalogIntelligenceService(llm, anomaly_factory, vizier)
+        self._history = CatalogHistoryService(db)
 
-    # -- Helpers ---------------------------------------------------------------
+        # Expose internal state so tests that access _anomaly_factory directly keep working.
+        self._anomaly_factory = anomaly_factory
+
+    # -- CatalogQueryService delegates -----------------------------------------
 
     @staticmethod
     def _sanitize_object_name(name: str) -> str:
-        """Remove control chars, normalize whitespace, truncate."""
-        name = re.sub(r"[\x00-\x1f]", "", name)
-        name = " ".join(name.split())
-        return name[:200]
-
-    # -- SED (Spectral Energy Distribution) ------------------------------------
+        return CatalogQueryService._sanitize_object_name(name)
 
     def build_sed(
         self,
         magnitudes: list[dict[str, Any]],
         teff: float | None = None,
     ) -> dict[str, Any]:
-        """Build a spectral energy distribution from magnitudes.
-
-        Wrapper around the pure sed_calculator.compute_sed function.
-        """
-        return compute_sed(magnitudes, teff=teff)
-
-    # -- Catalog listing -------------------------------------------------------
+        return self._query.build_sed(magnitudes, teff=teff)
 
     async def list_catalogs(self) -> dict[str, CatalogInfoSchema]:
-        return get_available_catalogs()
-
-    # -- Object resolution -----------------------------------------------------
+        return await self._query.list_catalogs()
 
     async def resolve_object(self, name: str) -> dict[str, Any] | None:
-        clean_name = self._sanitize_object_name(name)
-        return await self._vizier.resolve_object_name(clean_name)
-
-    # -- Catalog queries -------------------------------------------------------
+        return await self._query.resolve_object(name)
 
     async def query_catalog(
         self,
@@ -116,14 +79,9 @@ class CatalogService:
         limit: int = 500,
         offset: int = 0,
     ) -> dict[str, Any]:
-        if catalog_name.lower() not in VALID_CATALOGS:
-            raise NotFoundError(f"Unknown catalog: {catalog_name}")
-
-        df = await self._vizier.query_catalog(
-            catalog_name.lower(), ra, dec, radius, MAX_FETCH_LIMIT
+        return await self._query.query_catalog(
+            catalog_name, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
         )
-
-        return paginate_dataframe(df, offset, limit, MAX_FETCH_LIMIT, catalog=catalog_name)
 
     async def query_multi(
         self,
@@ -135,20 +93,9 @@ class CatalogService:
         limit: int = 500,
         offset: int = 0,
     ) -> dict[str, Any]:
-        if len(catalogs) > 10:
-            raise ValidationError("Maximum 10 catalogs allowed")
-        for cat in catalogs:
-            if cat.lower() not in VALID_CATALOGS:
-                raise NotFoundError(f"Unknown catalog: {cat}")
-
-        results = await self._vizier.query_multiple_catalogs(
-            catalogs, ra, dec, radius, MAX_FETCH_LIMIT
+        return await self._query.query_multi(
+            catalogs=catalogs, ra=ra, dec=dec, radius=radius, limit=limit, offset=offset
         )
-
-        combined = pd.concat(results.values(), ignore_index=True) if results else pd.DataFrame()
-        return paginate_dataframe(combined, offset, limit, MAX_FETCH_LIMIT)
-
-    # -- Crossmatch ------------------------------------------------------------
 
     async def crossmatch(
         self,
@@ -167,109 +114,36 @@ class CatalogService:
         include_apass: bool = False,
         include_hipparcos: bool = False,
     ) -> dict[str, Any]:
-        base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, MAX_FETCH_LIMIT)
-        if base_df.empty:
-            return paginate_dataframe(base_df, offset, limit, MAX_FETCH_LIMIT)
+        return await self._query.crossmatch(
+            ra=ra,
+            dec=dec,
+            radius=radius,
+            limit=limit,
+            offset=offset,
+            max_sep_arcsec=max_sep_arcsec,
+            include_2mass=include_2mass,
+            include_sdss=include_sdss,
+            include_allwise=include_allwise,
+            include_panstarrs=include_panstarrs,
+            include_galex=include_galex,
+            include_apass=include_apass,
+            include_hipparcos=include_hipparcos,
+        )
 
-        catalog_flags = {
-            "2mass": include_2mass,
-            "sdss": include_sdss,
-            "allwise": include_allwise,
-            "panstarrs": include_panstarrs,
-            "galex": include_galex,
-            "apass": include_apass,
-            "hipparcos": include_hipparcos,
-        }
-
-        result_df = base_df
-        for cat_name, should_include in catalog_flags.items():
-            if should_include:
-                cat_df = await self._vizier.query_catalog(
-                    cat_name, ra, dec, radius, MAX_FETCH_LIMIT
-                )
-                if not cat_df.empty:
-                    result_df = crossmatch_catalogs(
-                        result_df,
-                        cat_df,
-                        max_sep_arcsec=max_sep_arcsec,
-                        catalog_prefix=cat_name,
-                    )
-
-        return paginate_dataframe(result_df, offset, limit, MAX_FETCH_LIMIT)
-
-    # -- Natural language interpretation ----------------------------------------
+    # -- CatalogIntelligenceService delegates -----------------------------------
 
     async def interpret_query(
         self, query: str, _context: dict[str, Any] | None = None
     ) -> dict[str, Any]:
-        """Parse a natural-language query into structured search parameters."""
-        if self._llm is None:
-            from backend.shared.llm.agents import basic_intent_parsing
-
-            intent_data = basic_intent_parsing(query)
-        else:
-            intent_data = await parse_user_intent(self._llm, query)
-
-        result: dict[str, Any] = {
-            "success": True,
-            "intent": intent_data.get("intent"),
-            "object_name": intent_data.get("object_name"),
-            "ra": intent_data.get("ra"),
-            "dec": intent_data.get("dec"),
-            "radius_deg": intent_data.get("radius_deg"),
-            "catalogs": intent_data.get("catalogs"),
-            "resolved_coords": None,
-            "adql": intent_data.get("adql"),
-            "error": None,
-        }
-
-        # If an object was identified, resolve its coordinates via SIMBAD
-        if result["intent"] == "search_object" and result["object_name"]:
-            try:
-                resolved = await self.resolve_object(result["object_name"])
-                if resolved:
-                    result["resolved_coords"] = {
-                        "ra": resolved["ra"],
-                        "dec": resolved["dec"],
-                    }
-                    result["ra"] = resolved["ra"]
-                    result["dec"] = resolved["dec"]
-                else:
-                    result["error"] = f"Could not resolve object: {result['object_name']}"
-            except (OSError, ValueError) as e:
-                logger.warning(
-                    "Object resolution failed for %s: %s", result["object_name"], e, exc_info=True
-                )
-                result["error"] = f"Resolution failed: {e}"
-
-        return result
-
-    # -- LLM -------------------------------------------------------------------
+        return await self._intelligence.interpret_query(
+            query, _context, resolve_object=self.resolve_object
+        )
 
     async def get_llm_status(self) -> dict[str, Any]:
-        if self._llm is None:
-            return {
-                "available": False,
-                "error": "No LLM configured.",
-            }
-        return await self._llm.get_status()
+        return await self._intelligence.get_llm_status()
 
     async def interpret_anomaly(self, anomaly: dict[str, Any]) -> dict[str, Any]:
-        if self._llm is None or not self._llm.is_available:
-            return {
-                "success": False,
-                "error": "LLM not available",
-            }
-        try:
-            result = await llm_interpret_anomaly(self._llm, anomaly)
-            if not result or not result.strip():
-                return {"success": False, "error": "LLM returned empty interpretation"}
-            return {"success": True, "interpretation": result}
-        except (OSError, ValueError, RuntimeError) as e:
-            logger.error("LLM interpretation failed: %s", e, exc_info=True)
-            return {"success": False, "error": "LLM interpretation failed"}
-
-    # -- Anomaly detection -----------------------------------------------------
+        return await self._intelligence.interpret_anomaly(anomaly)
 
     async def detect_anomalies(
         self,
@@ -281,11 +155,7 @@ class CatalogService:
         detect_color: bool = True,
         detect_missing: bool = True,
     ) -> dict[str, Any]:
-        """Delegate anomaly detection to AnomalyService."""
-        if self._anomaly_factory is None:
-            raise ServiceUnavailableError("AnomalyService factory not configured")
-        svc = await self._anomaly_factory()
-        return svc.analyze_crossmatch_data(
+        return await self._intelligence.detect_anomalies(
             data,
             sigma_threshold=sigma_threshold,
             detect_photometric=detect_photometric,
@@ -294,22 +164,10 @@ class CatalogService:
             detect_missing=detect_missing,
         )
 
-    # -- History (typed save methods) ------------------------------------------
+    # -- CatalogHistoryService delegates ----------------------------------------
 
     async def _ensure_history_capacity(self, user_id: uuid.UUID) -> None:
-        """Ensure there is room for a new history entry (FIFO archival)."""
-        settings = get_settings()
-        max_active = settings.history_max_active_entries
-
-        count = await self._history_repo.get_active_count(user_id)
-        if count >= max_active:
-            oldest = await self._history_repo.get_oldest_non_favorite(user_id)
-            if oldest is None:
-                raise ConflictError(
-                    "All active history entries are favorites. "
-                    "Remove a favorite before adding new queries."
-                )
-            await self._history_repo.archive_by_id(oldest.id)
+        await self._history._ensure_history_capacity(user_id)
 
     async def save_single_query_history(
         self,
@@ -321,18 +179,13 @@ class CatalogService:
         query_params: dict[str, Any],
         result_count: int,
     ) -> QueryHistory:
-        """Save history for a single-catalog query."""
-        meta = build_single_meta(catalog_name, ra, dec, result_count)
-
-        await self._ensure_history_capacity(user_id)
-        return await self._history_repo.create(
+        return await self._history.save_single_query_history(
             user_id=user_id,
-            catalog_type="single",
             catalog_name=catalog_name,
+            ra=ra,
+            dec=dec,
             query_params=query_params,
             result_count=result_count,
-            display_label=meta.display_label,
-            result_summary=meta.result_summary,
         )
 
     async def save_multi_query_history(
@@ -345,18 +198,13 @@ class CatalogService:
         query_params: dict[str, Any],
         result_count: int,
     ) -> QueryHistory:
-        """Save history for a multi-catalog query."""
-        meta = build_multi_meta(catalogs, ra, dec, result_count)
-
-        await self._ensure_history_capacity(user_id)
-        return await self._history_repo.create(
+        return await self._history.save_multi_query_history(
             user_id=user_id,
-            catalog_type="multi",
-            catalog_name=",".join(catalogs),
+            catalogs=catalogs,
+            ra=ra,
+            dec=dec,
             query_params=query_params,
             result_count=result_count,
-            display_label=meta.display_label,
-            result_summary=meta.result_summary,
         )
 
     async def save_crossmatch_history(
@@ -369,21 +217,14 @@ class CatalogService:
         result_count: int,
         max_sep_arcsec: float,
     ) -> QueryHistory:
-        """Save history for a crossmatch query."""
-        meta = build_crossmatch_meta(ra, dec, result_count, max_sep_arcsec)
-
-        await self._ensure_history_capacity(user_id)
-        return await self._history_repo.create(
+        return await self._history.save_crossmatch_history(
             user_id=user_id,
-            catalog_type="crossmatch",
-            catalog_name="gaia+crossmatch",
+            ra=ra,
+            dec=dec,
             query_params=query_params,
             result_count=result_count,
-            display_label=meta.display_label,
-            result_summary=meta.result_summary,
+            max_sep_arcsec=max_sep_arcsec,
         )
-
-    # -- History passthrough ---------------------------------------------------
 
     async def list_history(
         self,
@@ -393,25 +234,23 @@ class CatalogService:
         offset: int = 0,
         search: str | None = None,
     ) -> list[QueryHistory]:
-        return await self._history_repo.list(user_id, limit=limit, offset=offset, search=search)
+        return await self._history.list_history(user_id, limit=limit, offset=offset, search=search)
 
     async def toggle_favorite(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> bool:
-        return await self._history_repo.toggle_favorite(entry_id, user_id)
+        return await self._history.toggle_favorite(entry_id, user_id)
 
     async def archive_history(self, entry_id: uuid.UUID, user_id: uuid.UUID) -> None:
-        await self._history_repo.archive(entry_id, user_id)
+        await self._history.archive_history(entry_id, user_id)
 
     async def rename_history(
         self, entry_id: uuid.UUID, user_id: uuid.UUID, label: str
     ) -> QueryHistory:
-        return await self._history_repo.rename(entry_id, user_id, label)
-
-    # -- Saved queries passthrough ---------------------------------------------
+        return await self._history.rename_history(entry_id, user_id, label)
 
     async def list_saved_queries(
         self, user_id: uuid.UUID, *, limit: int = 100, offset: int = 0
     ) -> list[SavedQuery]:
-        return await self._saved_repo.list(user_id, limit=limit, offset=offset)
+        return await self._history.list_saved_queries(user_id, limit=limit, offset=offset)
 
     async def create_saved_query(
         self,
@@ -421,7 +260,7 @@ class CatalogService:
         description: str | None,
         query_params: dict[str, Any],
     ) -> SavedQuery:
-        return await self._saved_repo.create(
+        return await self._history.create_saved_query(
             user_id=user_id,
             name=name,
             description=description,
@@ -429,4 +268,4 @@ class CatalogService:
         )
 
     async def delete_saved_query(self, query_id: uuid.UUID, user_id: uuid.UUID) -> None:
-        await self._saved_repo.delete(query_id, user_id)
+        await self._history.delete_saved_query(query_id, user_id)

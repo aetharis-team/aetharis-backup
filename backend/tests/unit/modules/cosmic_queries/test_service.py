@@ -402,7 +402,7 @@ class TestInterpretAnomaly:
     async def test_interpret_calls_llm(self, service: CatalogService, mock_llm):
         anomaly = {"type": "photometric", "sigma": 5.0, "source_id": "123"}
         with patch(
-            "backend.modules.cosmic_queries.service.llm_interpret_anomaly",
+            "backend.modules.cosmic_queries.catalog_intelligence_service.llm_interpret_anomaly",
             new_callable=AsyncMock,
             return_value="Possible variable star",
         ):
@@ -418,7 +418,7 @@ class TestInterpretAnomaly:
         """#227: Empty LLM result must return success=False."""
         anomaly = {"type": "photometric", "sigma": 5.0}
         with patch(
-            "backend.modules.cosmic_queries.service.llm_interpret_anomaly",
+            "backend.modules.cosmic_queries.catalog_intelligence_service.llm_interpret_anomaly",
             new_callable=AsyncMock,
             return_value="",
         ):
@@ -430,7 +430,7 @@ class TestInterpretAnomaly:
         """#227: Whitespace-only LLM result must return success=False."""
         anomaly = {"type": "photometric", "sigma": 5.0}
         with patch(
-            "backend.modules.cosmic_queries.service.llm_interpret_anomaly",
+            "backend.modules.cosmic_queries.catalog_intelligence_service.llm_interpret_anomaly",
             new_callable=AsyncMock,
             return_value="   \n  ",
         ):
@@ -506,7 +506,7 @@ class TestInterpretQuery:
             "dec": 41.2687,
         }
         with patch(
-            "backend.modules.cosmic_queries.service.parse_user_intent",
+            "backend.modules.cosmic_queries.catalog_intelligence_service.parse_user_intent",
             new_callable=AsyncMock,
             return_value={
                 "intent": "search_object",
@@ -528,7 +528,7 @@ class TestInterpretQuery:
     async def test_interpret_coords_query(self, service: CatalogService):
         """LLM parses a coordinate-based query."""
         with patch(
-            "backend.modules.cosmic_queries.service.parse_user_intent",
+            "backend.modules.cosmic_queries.catalog_intelligence_service.parse_user_intent",
             new_callable=AsyncMock,
             return_value={
                 "intent": "search_region",
@@ -558,7 +558,7 @@ class TestInterpretQuery:
         """SIMBAD returns None for unknown objects."""
         mock_vizier.resolve_object_name.return_value = None
         with patch(
-            "backend.modules.cosmic_queries.service.parse_user_intent",
+            "backend.modules.cosmic_queries.catalog_intelligence_service.parse_user_intent",
             new_callable=AsyncMock,
             return_value={
                 "intent": "search_object",
