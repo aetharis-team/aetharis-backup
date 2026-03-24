@@ -31,6 +31,7 @@ export type StatsResponse = components["schemas"]["POIStatsResponse"];
 export type InterpretResponse = components["schemas"]["InterpretResponse"];
 export type BatchPOIItem = components["schemas"]["BatchPOIItem"];
 export type BatchCreateResponse = components["schemas"]["BatchCreateResponse"];
+export type BatchPOICreate = components["schemas"]["BatchPOICreate"];
 
 // ---------------------------------------------------------------------------
 // Launch Risk

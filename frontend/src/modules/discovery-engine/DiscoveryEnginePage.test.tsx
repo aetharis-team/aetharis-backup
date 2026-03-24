@@ -21,6 +21,7 @@ vi.mock("./hooks", () => ({
   useInterpretPOI: () => ({ mutate: vi.fn(), isPending: false }),
   useDeletePOI: () => ({ mutate: vi.fn(), isPending: false }),
   useStats: () => ({ data: undefined, isLoading: false }),
+  useBatchCreatePOIs: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("react-katex", () => ({

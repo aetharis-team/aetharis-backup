@@ -10,6 +10,8 @@ import type {
   ScanResponse,
   StatsResponse,
   InterpretResponse,
+  BatchPOICreate,
+  BatchCreateResponse,
 } from "@/api/types";
 
 const BASE = "/modules/discovery-engine";
@@ -92,6 +94,16 @@ export async function interpretPOI(
 ): Promise<InterpretResponse> {
   const { data } = await apiClient.post<InterpretResponse>(
     `${BASE}/pois/${poiId}/interpret`,
+  );
+  return data;
+}
+
+export async function batchCreatePOIs(
+  body: BatchPOICreate,
+): Promise<BatchCreateResponse> {
+  const { data } = await apiClient.post<BatchCreateResponse>(
+    `${BASE}/pois/batch`,
+    body,
   );
   return data;
 }

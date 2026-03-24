@@ -12,6 +12,7 @@ import {
   deletePOI,
   updatePOIStatus,
   interpretPOI,
+  batchCreatePOIs,
 } from "./api";
 import { discoveryKeys } from "./keys";
 import type {
@@ -19,6 +20,7 @@ import type {
   ScanRequest,
   StatusUpdateRequest,
   RuleCreate,
+  BatchPOICreate,
 } from "@/api/types";
 
 export function useRules() {
@@ -132,6 +134,18 @@ export function useInterpretPOI() {
     onSuccess: (_data, poiId) => {
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
       void queryClient.invalidateQueries({ queryKey: discoveryKeys.poi(poiId) });
+    },
+    meta: { handlesError: true },
+  });
+}
+
+export function useBatchCreatePOIs() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BatchPOICreate) => batchCreatePOIs(body),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.pois() });
+      void queryClient.invalidateQueries({ queryKey: discoveryKeys.stats() });
     },
     meta: { handlesError: true },
   });

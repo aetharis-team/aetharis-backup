@@ -14,6 +14,7 @@ import {
   useDeleteRule,
   useDeletePOI,
   useInterpretPOI,
+  useBatchCreatePOIs,
 } from "./hooks";
 
 vi.mock("@/api/client", () => ({
@@ -176,6 +177,46 @@ describe("useInterpretPOI", () => {
     result.current.mutate("poi-789");
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.post).toHaveBeenCalledWith("/modules/discovery-engine/pois/poi-789/interpret");
+    expect(result.current.data).toEqual(mockResponse);
+  });
+});
+
+describe("useBatchCreatePOIs", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("POSTs to /discovery-engine/pois/batch", async () => {
+    const mockResponse = { success: true, created: 2, failed: 0, errors: [] };
+    vi.mocked(apiClient.post).mockResolvedValue({ data: mockResponse });
+
+    const { result } = renderHook(() => useBatchCreatePOIs(), {
+      wrapper: createWrapper(),
+    });
+    const body = {
+      pois: [
+        {
+          source_id: "src-1",
+          ra: 83.63,
+          dec: 22.01,
+          rule_id: "rule-1",
+          rule_name: "High PM",
+          score: 85,
+        },
+        {
+          source_id: "src-2",
+          ra: 10.68,
+          dec: 41.27,
+          rule_id: "rule-1",
+          rule_name: "High PM",
+          score: 72,
+        },
+      ],
+    };
+    result.current.mutate(body);
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiClient.post).toHaveBeenCalledWith(
+      "/modules/discovery-engine/pois/batch",
+      body,
+    );
     expect(result.current.data).toEqual(mockResponse);
   });
 });
