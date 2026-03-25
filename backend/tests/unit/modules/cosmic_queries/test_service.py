@@ -284,7 +284,7 @@ class TestQueryCatalog:
         df = pd.DataFrame({"ra": [10.0], "dec": [float("nan")], "catalog": ["gaia"]})
         mock_vizier.query_catalog.return_value = df
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0)
-        assert result["data"][0]["dec"] == ""
+        assert result["data"][0]["dec"] is None
 
     async def test_is_truncated_when_at_max_fetch_limit(self, service: CatalogService, mock_vizier):
         """#376: is_truncated=True when VizieR returns exactly MAX_FETCH_LIMIT rows."""

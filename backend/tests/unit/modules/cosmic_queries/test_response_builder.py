@@ -65,8 +65,28 @@ class TestPaginateDataframe:
         result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
 
         assert result["data"][0]["a"] == 1.0
-        assert result["data"][1]["a"] == ""
+        assert result["data"][1]["a"] is None
         assert result["data"][1]["b"] == ""
+
+    def test_numeric_null_preserved(self) -> None:
+        """GH-475: numeric NaN must become None (JSON null), not empty string."""
+        df = pd.DataFrame(
+            {
+                "name": ["Sirius", None, "Vega"],
+                "parallax": [379.21, float("nan"), 130.23],
+                "magnitude": [float("nan"), 5.37, 0.03],
+                "spectral_type": ["A1V", "K0III", None],
+            }
+        )
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+        data = result["data"]
+
+        assert data[0]["parallax"] == 379.21
+        assert data[1]["parallax"] is None
+        assert data[0]["magnitude"] is None
+        assert data[1]["magnitude"] == 5.37
+        assert data[1]["name"] == ""
+        assert data[2]["spectral_type"] == ""
 
     def test_extra_fields_passed_through(self) -> None:
         df = pd.DataFrame({"ra": [1.0]})
