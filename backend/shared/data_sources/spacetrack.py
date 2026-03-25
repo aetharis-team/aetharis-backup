@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from backend.core.config import get_settings
+from backend.shared.data_sources.celestrak import _OMM_REQUIRED_FIELDS
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -383,6 +384,14 @@ class SpaceTrackClient:
             try:
                 norad_id_raw = item.get("NORAD_CAT_ID")
                 if norad_id_raw is None or int(norad_id_raw) <= 0:
+                    continue
+
+                missing = _OMM_REQUIRED_FIELDS - item.keys()
+                if missing:
+                    logger.warning(
+                        "GP entry NORAD %s missing OMM fields: %s", norad_id_raw, missing
+                    )
+                    skipped += 1
                     continue
 
                 epoch_str = item.get("EPOCH", "")

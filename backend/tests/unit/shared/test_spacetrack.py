@@ -527,16 +527,43 @@ class TestParseGpResponse:
         assert len(result) == 1
         assert result[0].epoch is None
 
-    def test_defaults_for_missing_fields(self, client):
-        minimal = {
-            "NORAD_CAT_ID": "12345",
-            "EPOCH": "2024-01-01T12:00:00Z",
-        }
-        result = client._parse_gp_response([minimal])
+    def test_defaults_for_optional_fields(self, client):
+        entry = dict(_ISS_OMM)
+        del entry["OBJECT_NAME"]
+        del entry["OBJECT_TYPE"]
+        del entry["COUNTRY_CODE"]
+        del entry["LAUNCH_DATE"]
+        del entry["RCS_SIZE"]
+        result = client._parse_gp_response([entry])
         assert len(result) == 1
         assert result[0].name == "UNKNOWN"
         assert result[0].object_type == "UNKNOWN"
         assert result[0].country == ""
+
+    def test_missing_mean_motion_rejected(self, client):
+        entry = dict(_ISS_OMM)
+        del entry["MEAN_MOTION"]
+        assert client._parse_gp_response([entry]) == []
+
+    def test_missing_eccentricity_rejected(self, client):
+        entry = dict(_ISS_OMM)
+        del entry["ECCENTRICITY"]
+        assert client._parse_gp_response([entry]) == []
+
+    def test_missing_multiple_omm_fields_rejected(self, client):
+        minimal = {
+            "NORAD_CAT_ID": "12345",
+            "EPOCH": "2024-01-01T12:00:00Z",
+        }
+        assert client._parse_gp_response([minimal]) == []
+
+    def test_mixed_valid_and_invalid(self, client):
+        valid = dict(_ISS_OMM)
+        invalid = dict(_ISS_OMM)
+        del invalid["MEAN_MOTION"]
+        result = client._parse_gp_response([valid, invalid])
+        assert len(result) == 1
+        assert result[0].norad_id == 25544
 
 
 # ---------------------------------------------------------------------------
