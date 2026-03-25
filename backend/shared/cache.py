@@ -3,13 +3,23 @@
 from __future__ import annotations
 
 import json
+import logging
 import time
 from typing import TYPE_CHECKING, Any
+
+from redis.exceptions import ConnectionError as RedisConnectionError
+from redis.exceptions import ResponseError as RedisResponseError
+from redis.exceptions import TimeoutError as RedisTimeoutError
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from redis.asyncio import Redis
+
+logger = logging.getLogger(__name__)
+
+# Exceptions that indicate Redis is unavailable (transient infrastructure failure).
+_REDIS_UNAVAILABLE = (RedisConnectionError, RedisTimeoutError, RedisResponseError)
 
 
 _MISSING = object()
@@ -34,6 +44,18 @@ class RedisCache:
     def _make_key(self, source: str, key: str) -> str:
         return f"{self._prefix}:{source}:{key}"
 
+    async def _safe_redis_call(self, coro: Any, *, default: Any = None) -> Any:
+        """Await a Redis coroutine, returning *default* if Redis is unavailable.
+
+        Catches transient Redis errors (connection refused, timeout, server error)
+        so that callers degrade gracefully instead of crashing.
+        """
+        try:
+            return await coro
+        except _REDIS_UNAVAILABLE as exc:
+            logger.warning("Redis unavailable (degraded mode): %s", exc)
+            return default
+
     async def get(
         self, source: str, key: str, *, allow_stale: bool = False, _sentinel: bool = False
     ) -> Any:
@@ -47,7 +69,7 @@ class RedisCache:
         distinguish a cached ``None`` from a miss.
         """
         miss = _MISSING if _sentinel else None
-        raw = await self._redis.get(self._make_key(source, key))
+        raw = await self._safe_redis_call(self._redis.get(self._make_key(source, key)))
         if raw is None:
             self._misses += 1
             return miss
@@ -73,33 +95,42 @@ class RedisCache:
             "_expires_at": time.time() + ttl,
         }
         redis_ttl = ttl * 2
-        await self._redis.set(
-            self._make_key(source, key),
-            json.dumps(payload),
-            ex=redis_ttl,
+        result = await self._safe_redis_call(
+            self._redis.set(self._make_key(source, key), json.dumps(payload), ex=redis_ttl)
         )
-        self._sets += 1
+        if result is not None:
+            self._sets += 1
 
     async def raw_get(self, key: str) -> bytes | None:
-        """Get raw value by full key (no prefix, no envelope)."""
+        """Get raw value by full key (no prefix, no envelope).
+
+        NOT wrapped by _safe_redis_call -- callers (auth, rate limiting) must
+        handle Redis failures themselves with appropriate fail-closed/open logic.
+        """
         return await self._redis.get(key)
 
     async def raw_setex(self, key: str, ttl: int, value: str) -> None:
-        """Set raw value with TTL (no prefix, no envelope)."""
+        """Set raw value with TTL (no prefix, no envelope).
+
+        NOT wrapped by _safe_redis_call -- see raw_get docstring.
+        """
         await self._redis.setex(key, ttl, value)
 
     async def delete(self, source: str, key: str) -> None:
         """Remove a single key."""
-        await self._redis.delete(self._make_key(source, key))
+        await self._safe_redis_call(self._redis.delete(self._make_key(source, key)))
 
     async def delete_pattern(self, source: str, pattern: str) -> None:
         """Remove all keys matching ``<prefix>:<source>:<pattern>``."""
         full_pattern = f"{self._prefix}:{source}:{pattern}"
-        keys: list[bytes] = []
-        async for k in self._redis.scan_iter(match=full_pattern):
-            keys.append(k)
-        if keys:
-            await self._redis.delete(*keys)
+        try:
+            keys: list[bytes] = []
+            async for k in self._redis.scan_iter(match=full_pattern):
+                keys.append(k)
+            if keys:
+                await self._redis.delete(*keys)
+        except _REDIS_UNAVAILABLE as exc:
+            logger.warning("Redis unavailable (degraded mode): %s", exc)
 
     async def get_or_set(
         self,
