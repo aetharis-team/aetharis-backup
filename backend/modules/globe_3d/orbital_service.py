@@ -119,7 +119,7 @@ class OrbitalService:
             satellites = [
                 s
                 for s in satellites
-                if (getattr(s, "object_type", None) or detect_object_type(s.name)).upper()
+                if (s.omm.get("OBJECT_TYPE") or detect_object_type(s.name)).upper()
                 == object_type.upper()
             ]
 

@@ -377,8 +377,8 @@ class TestApplyFilters:
 
     def test_filters_by_object_type(self):
         sats = [_make_satellite(1, "SAT-1"), _make_satellite(2, "SAT-2")]
-        sats[0].object_type = "PAYLOAD"
-        sats[1].object_type = "DEBRIS"
+        sats[0].omm["OBJECT_TYPE"] = "PAYLOAD"
+        sats[1].omm["OBJECT_TYPE"] = "DEBRIS"
 
         result = Globe3DService._apply_filters(
             sats, object_type="DEBRIS", altitude_min=None, altitude_max=None, max_objects=500
@@ -408,13 +408,27 @@ class TestApplyFilters:
     def test_combined_type_and_max(self):
         sats = [_make_satellite(i, f"SAT-{i}") for i in range(10)]
         for s in sats:
-            s.object_type = "PAYLOAD"
+            s.omm["OBJECT_TYPE"] = "PAYLOAD"
 
         result = Globe3DService._apply_filters(
             sats, object_type="PAYLOAD", altitude_min=None, altitude_max=None, max_objects=3
         )
 
         assert len(result) == 3
+
+    def test_gh473_debris_with_nonstandard_name_uses_omm_type(self):
+        """GH-473: debris satellite with non-standard name must use omm OBJECT_TYPE, not heuristic."""
+        sat = _make_satellite(99999, "SL-16")  # no " DEB" in name
+        sat.omm["OBJECT_TYPE"] = "DEBRIS"
+
+        result = Globe3DService._apply_filters(
+            [sat], object_type="DEBRIS", altitude_min=None, altitude_max=None, max_objects=500
+        )
+
+        # Before fix: heuristic detect_object_type("SL-16") returns "PAYLOAD" -> filtered out
+        # After fix: omm["OBJECT_TYPE"] = "DEBRIS" -> kept
+        assert len(result) == 1
+        assert result[0].norad_id == 99999
 
 
 class TestFetchSatellitesFromDB:

@@ -89,6 +89,7 @@ class Satellite:
             "intl_designator": self.intl_designator,
             "omm": self.omm,
             "epoch": self.epoch.isoformat() if self.epoch else None,
+            "object_type": self.omm.get("OBJECT_TYPE"),
         }
 
 

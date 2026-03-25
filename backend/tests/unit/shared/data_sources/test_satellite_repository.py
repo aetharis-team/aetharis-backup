@@ -321,3 +321,67 @@ class TestFromSatellite:
         found = await satellite_repo.get_by_norad_ids([25544])
         assert len(found) == 1
         assert found[0].object_type == "PAYLOAD"
+
+    async def test_to_satellite_preserves_object_type_in_omm(self) -> None:
+        """GH-473: to_satellite() must reinject object_type into omm OBJECT_TYPE."""
+        # Simulate: omm_fields stored WITHOUT OBJECT_TYPE (stripped by older ingestion)
+        omm_without_type = dict(_ISS_OMM)
+        del omm_without_type["OBJECT_TYPE"]
+        catalog_entry = _make_catalog(
+            25544,
+            "ISS (ZARYA)",
+            "1998-067A",
+            omm_without_type,
+            object_type="PAYLOAD",
+        )
+
+        sat = catalog_entry.to_satellite()
+        assert sat.omm.get("OBJECT_TYPE") == "PAYLOAD"
+
+    async def test_to_satellite_does_not_overwrite_existing_omm_object_type(self) -> None:
+        """GH-473: to_satellite() must not overwrite OBJECT_TYPE if already in omm."""
+        catalog_entry = _make_catalog(
+            25544,
+            "ISS (ZARYA)",
+            "1998-067A",
+            _ISS_OMM,
+            object_type="PAYLOAD",
+        )
+
+        sat = catalog_entry.to_satellite()
+        assert sat.omm.get("OBJECT_TYPE") == "PAYLOAD"
+
+    async def test_to_satellite_does_not_mutate_omm_fields(self) -> None:
+        """GH-473: to_satellite() must copy omm dict, not mutate the original."""
+        omm_without_type = dict(_ISS_OMM)
+        del omm_without_type["OBJECT_TYPE"]
+        catalog_entry = _make_catalog(
+            25544,
+            "ISS (ZARYA)",
+            "1998-067A",
+            omm_without_type,
+            object_type="PAYLOAD",
+        )
+
+        sat = catalog_entry.to_satellite()
+        # The original omm_fields on the catalog entry must NOT be mutated
+        assert "OBJECT_TYPE" not in catalog_entry.omm_fields
+        # But the satellite omm must have it
+        assert sat.omm.get("OBJECT_TYPE") == "PAYLOAD"
+
+    async def test_to_satellite_debris_object_type_roundtrip(self) -> None:
+        """GH-473: DEBRIS type survives from_satellite -> DB -> to_satellite roundtrip."""
+        sat_in = Satellite(
+            name="SL-16 DEB",
+            norad_id=22675,
+            intl_designator="1993-036A",
+            omm=_DEBRIS_OMM,
+            epoch=_EPOCH,
+        )
+        catalog_entry = SatelliteCatalog.from_satellite(
+            sat_in, source="celestrak", categories=["debris"]
+        )
+        assert catalog_entry.object_type == "DEBRIS"
+
+        sat_out = catalog_entry.to_satellite()
+        assert sat_out.omm.get("OBJECT_TYPE") == "DEBRIS"

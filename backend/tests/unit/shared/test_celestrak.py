@@ -105,6 +105,26 @@ class TestSatellite:
         assert "omm" in d
         assert d["omm"]["MEAN_MOTION"] == 15.4958164
 
+    def test_to_dict_exposes_object_type_from_omm(self):
+        """GH-473: to_dict() must expose object_type at top level from omm OBJECT_TYPE."""
+        sat = _make_sat()
+        d = sat.to_dict()
+        assert d["object_type"] == "PAYLOAD"
+
+    def test_to_dict_object_type_none_when_omm_missing_key(self):
+        """GH-473: object_type is None when omm has no OBJECT_TYPE."""
+        omm = dict(_ISS_OMM)
+        del omm["OBJECT_TYPE"]
+        sat = Satellite(
+            name="UNKNOWN",
+            norad_id=99999,
+            intl_designator="",
+            omm=omm,
+            epoch=None,
+        )
+        d = sat.to_dict()
+        assert d["object_type"] is None
+
     def test_epoch_none_handling(self):
         sat = Satellite(
             name="X",

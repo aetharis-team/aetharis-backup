@@ -56,10 +56,13 @@ class SatelliteCatalog(Base):
 
     def to_satellite(self) -> Satellite:
         """Convert back to a Satellite dataclass for downstream propagation code."""
+        omm = self.omm_fields
+        if self.object_type and "OBJECT_TYPE" not in omm:
+            omm = {**omm, "OBJECT_TYPE": self.object_type}
         return Satellite(
             name=self.object_name,
             norad_id=self.norad_id,
             intl_designator=self.object_id,
-            omm=self.omm_fields,
+            omm=omm,
             epoch=self.epoch,
         )
