@@ -38,7 +38,7 @@ DEFAULT_ROW_LIMIT = 1000
 DEFAULT_CACHE_TTL = 86400  # 24h in seconds
 
 
-class SimbadError(Exception):
+class SimbadError(ServiceUnavailableError):
     """SIMBAD API error (network, timeout, etc.)."""
 
 

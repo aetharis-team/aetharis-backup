@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fakeredis.aioredis import FakeRedis
+from redis.exceptions import ConnectionError as RedisConnectionError
 
 from backend.shared.cache import RedisCache
 
@@ -209,3 +210,75 @@ class TestStats:
         assert stats["hits"] == 1
         assert stats["misses"] == 1
         assert stats["sets"] == 1
+
+
+class TestRedisFailure:
+    """INFRA-1: RedisCache must degrade gracefully when Redis is down.
+
+    Wrapped methods (get, set, delete, delete_pattern, get_or_set) should
+    return safe defaults instead of propagating Redis exceptions.
+    Raw methods (raw_get, raw_setex) must propagate -- callers handle their own errors.
+    """
+
+    @pytest.fixture
+    def broken_cache(self) -> RedisCache:
+        """RedisCache whose underlying Redis raises ConnectionError on every call."""
+        broken_redis = AsyncMock()
+        err = RedisConnectionError("Connection refused")
+        broken_redis.get = AsyncMock(side_effect=err)
+        broken_redis.set = AsyncMock(side_effect=err)
+        broken_redis.delete = AsyncMock(side_effect=err)
+        broken_redis.setex = AsyncMock(side_effect=err)
+
+        # scan_iter is an async iterator, so we mock __aiter__ to raise
+        async def _broken_scan_iter(**kwargs):
+            raise err
+            yield  # makes this an async generator that raises immediately
+
+        broken_redis.scan_iter = _broken_scan_iter
+        return RedisCache(redis=broken_redis, prefix="aetharis")
+
+    async def test_get_returns_none_on_redis_failure(self, broken_cache: RedisCache) -> None:
+        result = await broken_cache.get("vizier", "star_42")
+        assert result is None
+
+    async def test_get_stale_returns_none_on_redis_failure(self, broken_cache: RedisCache) -> None:
+        result = await broken_cache.get("vizier", "star_42", allow_stale=True)
+        assert result is None
+
+    async def test_set_is_noop_on_redis_failure(self, broken_cache: RedisCache) -> None:
+        # Must not raise
+        await broken_cache.set("vizier", "star_42", {"mag": 12.5}, ttl=60)
+
+    async def test_delete_is_noop_on_redis_failure(self, broken_cache: RedisCache) -> None:
+        await broken_cache.delete("vizier", "star_42")
+
+    async def test_delete_pattern_is_noop_on_redis_failure(self, broken_cache: RedisCache) -> None:
+        await broken_cache.delete_pattern("vizier", "*")
+
+    async def test_get_or_set_calls_factory_on_redis_failure(
+        self, broken_cache: RedisCache
+    ) -> None:
+        """When Redis is down, get_or_set should still call factory and return its result."""
+        factory = AsyncMock(return_value={"mag": 12.5})
+        result = await broken_cache.get_or_set("vizier", "star_42", factory, ttl=60)
+        assert result == {"mag": 12.5}
+        factory.assert_called_once()
+
+    async def test_get_or_set_factory_fails_no_stale_on_redis_failure(
+        self, broken_cache: RedisCache
+    ) -> None:
+        """When Redis is down AND factory fails, the factory exception propagates."""
+        factory = AsyncMock(side_effect=ValueError("network down"))
+        with pytest.raises(ValueError, match="network down"):
+            await broken_cache.get_or_set("vizier", "star_42", factory, ttl=60, allow_stale=True)
+
+    async def test_raw_get_propagates_redis_failure(self, broken_cache: RedisCache) -> None:
+        """raw_get must NOT be wrapped -- callers need the error for fail-closed logic."""
+        with pytest.raises(RedisConnectionError):
+            await broken_cache.raw_get("jti:blacklist:abc123")
+
+    async def test_raw_setex_propagates_redis_failure(self, broken_cache: RedisCache) -> None:
+        """raw_setex must NOT be wrapped -- callers need the error for fail-closed logic."""
+        with pytest.raises(RedisConnectionError):
+            await broken_cache.raw_setex("jti:blacklist:abc123", 300, "1")
