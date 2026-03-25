@@ -29,10 +29,7 @@ python3 -m mypy backend/                                 # Types
 ## Conventions
 
 - TDD strict : tests AVANT code
-- Conventional commits avec scope obligatoire : `type(scope): message`
 - Python 3.12+, mypy strict, ruff
-- Pas d'emojis (utiliser [OK], [WARN], [TODO])
-- Repondre en francais quand l'utilisateur ecrit en francais
 - Frontend API pattern : `api.ts` (fonctions fetch brutes) + `keys.ts` (query key factory) + `hooks.ts` (React Query hooks). Ne jamais mixer hooks et fetch dans le meme fichier.
 
 ## Scopes
@@ -221,9 +218,9 @@ refactorings.
 
 ## Source de reference
 
-`~/Documents/Partage-Projets-SyncThing/Projets_Pro/[ACTIF]Act_In_Space/App-RefactorV3/` -- lecture seule, code a migrer
+`~/archives/act-in-space/App-RefactorV3/` -- lecture seule, code a migrer
 
 ## Documentation
 
-- `~/Documents/Partage-Projets-SyncThing/Projets_Pro/[ACTIF]Act_In_Space/Aetharis-Vault/` -- Vault Obsidian, ADRs + guide + diagrammes D2
-- `~/Documents/Partage-Projets-SyncThing/Projets_Pro/[ACTIF]Act_In_Space/Aetharis-Vault/Guide/07-debugging.md` -- Guide complet de debugging
+- `~/vaults/aetharis/` -- Vault Obsidian, ADRs + guide + diagrammes D2
+- `~/vaults/aetharis/guide/07-debugging.md` -- Guide complet de debugging
