@@ -8,7 +8,7 @@ import pytest
 from fakeredis.aioredis import FakeRedis
 
 from backend.shared.cache import RedisCache
-from backend.shared.external_catalogs.base import ExternalMatch
+from backend.shared.external_catalogs.base import CatalogError, ExternalMatch
 from backend.shared.external_catalogs.vsx import VSXCatalogSource
 
 pytestmark = pytest.mark.unit
@@ -158,8 +158,17 @@ class TestSearchByName:
 
 class TestVSXErrors:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_error_returns_empty_list(self, mock_vizier_cls, vsx: VSXCatalogSource):
-        mock_vizier_cls.return_value.query_region.side_effect = Exception("network")
+    async def test_network_error_raises_catalog_error(self, mock_vizier_cls, vsx: VSXCatalogSource):
+        mock_vizier_cls.return_value.query_region.side_effect = ConnectionError(
+            "connection refused"
+        )
 
-        results = await vsx.query_region(180.0, 45.0)
-        assert results == []
+        with pytest.raises(CatalogError, match="VSX service unavailable"):
+            await vsx.query_region(180.0, 45.0)
+
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_non_network_error_propagates(self, mock_vizier_cls, vsx: VSXCatalogSource):
+        mock_vizier_cls.return_value.query_region.side_effect = TypeError("unexpected type")
+
+        with pytest.raises(TypeError, match="unexpected type"):
+            await vsx.query_region(180.0, 45.0)

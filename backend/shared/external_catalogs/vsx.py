@@ -10,7 +10,12 @@ import astropy.units as u
 from astropy.coordinates import SkyCoord
 from astroquery.vizier import Vizier
 
-from backend.shared.external_catalogs.base import ExternalCatalogSource, ExternalMatch
+from backend.shared.external_catalogs.base import (
+    CatalogError,
+    ExternalCatalogSource,
+    ExternalMatch,
+    _is_network_error,
+)
 
 if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
@@ -63,12 +68,27 @@ class VSXCatalogSource(ExternalCatalogSource):
             return matches
 
         except Exception as e:
-            logger.error("VSX query_region failed: %s", e)
-            stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
-            if stale is not None:
-                logger.warning("VSX: using stale cache")
-                return [ExternalMatch(**m) for m in stale]
-            return []
+            if isinstance(e, (ConnectionError, TimeoutError)) or _is_network_error(e):
+                return await self._serve_stale_or_raise(key, e)
+            raise
+
+    async def _serve_stale_or_raise(self, key: str, exc: Exception) -> list[ExternalMatch]:
+        """Return stale cache if available, otherwise raise CatalogError."""
+        stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
+        if stale is not None:
+            logger.warning("VSX: using stale cache for region query")
+            return [ExternalMatch(**m) for m in stale]
+        raise CatalogError(f"VSX service unavailable: {exc}") from exc
+
+    async def _serve_stale_name_or_raise(
+        self, key: str, name: str, exc: Exception
+    ) -> ExternalMatch | None:
+        """Return stale cache for name lookup if available, otherwise raise CatalogError."""
+        stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
+        if stale is not None:
+            logger.warning("VSX: using stale cache for name lookup '%s'", name)
+            return ExternalMatch(**stale)
+        raise CatalogError(f"VSX service unavailable for '{name}': {exc}") from exc
 
     async def _do_query_region(
         self,
@@ -109,8 +129,9 @@ class VSXCatalogSource(ExternalCatalogSource):
             return match
 
         except Exception as e:
-            logger.error("VSX search_by_name failed for '%s': %s", name, e)
-            return None
+            if isinstance(e, (ConnectionError, TimeoutError)) or _is_network_error(e):
+                return await self._serve_stale_name_or_raise(key, name, e)
+            raise
 
     async def _do_search_by_name(self, name: str) -> ExternalMatch | None:
         def _sync() -> ExternalMatch | None:

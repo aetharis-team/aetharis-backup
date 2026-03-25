@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from backend.shared.data_sources.vizier import VizierSource
-from backend.shared.external_catalogs.base import ExternalMatch
+from backend.shared.external_catalogs.base import CatalogError, ExternalMatch
 from backend.shared.external_catalogs.vsx import VSXCatalogSource
 
 if TYPE_CHECKING:
@@ -160,23 +160,23 @@ class TestVSXSilentSwallow:
     VX-4: All exceptions in query_region are caught and return [].
     """
 
-    async def test_query_region_type_error_returns_empty(
+    async def test_query_region_type_error_propagates(
         self,
         pipeline_cache: RedisCache,
     ) -> None:
-        """VX-4: Non-network exceptions in query_region silently return []."""
+        """VX-4 fix: Non-network exceptions in query_region propagate instead of being swallowed."""
         source = VSXCatalogSource(pipeline_cache)
 
-        with patch.object(
-            source,
-            "_do_query_region",
-            new_callable=AsyncMock,
-            side_effect=TypeError("unexpected type error"),
+        with (
+            patch.object(
+                source,
+                "_do_query_region",
+                new_callable=AsyncMock,
+                side_effect=TypeError("unexpected type error"),
+            ),
+            pytest.raises(TypeError, match="unexpected type error"),
         ):
-            result = await source.query_region(83.63, 22.01)
-
-        # VX-4: All exceptions in query_region return []
-        assert result == []
+            await source.query_region(83.63, 22.01)
 
     async def test_query_region_error_with_stale_returns_stale(
         self,
@@ -210,9 +210,45 @@ class TestVSXSilentSwallow:
             source,
             "_do_query_region",
             new_callable=AsyncMock,
-            side_effect=Exception("VSX down"),
+            side_effect=ConnectionError("VSX connection refused"),
         ):
             result = await source.query_region(83.63, 22.01)
 
         assert len(result) == 1
         assert result[0].name == "STALE-VAR"
+
+    async def test_query_region_network_error_no_stale_raises_catalog_error(
+        self,
+        pipeline_cache: RedisCache,
+    ) -> None:
+        """VX-4 fix: Network error without stale cache raises CatalogError."""
+        source = VSXCatalogSource(pipeline_cache)
+
+        with (
+            patch.object(
+                source,
+                "_do_query_region",
+                new_callable=AsyncMock,
+                side_effect=ConnectionError("VSX connection refused"),
+            ),
+            pytest.raises(CatalogError, match="VSX service unavailable"),
+        ):
+            await source.query_region(83.63, 22.01)
+
+    async def test_search_by_name_type_error_propagates(
+        self,
+        pipeline_cache: RedisCache,
+    ) -> None:
+        """VX-4 fix: Non-network exceptions in search_by_name propagate."""
+        source = VSXCatalogSource(pipeline_cache)
+
+        with (
+            patch.object(
+                source,
+                "_do_search_by_name",
+                new_callable=AsyncMock,
+                side_effect=AttributeError("bad attribute"),
+            ),
+            pytest.raises(AttributeError, match="bad attribute"),
+        ):
+            await source.search_by_name("R And")

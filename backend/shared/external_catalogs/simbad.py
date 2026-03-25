@@ -10,7 +10,12 @@ import astropy.units as u
 from astropy.coordinates import SkyCoord
 from astroquery.simbad import Simbad as SimbadQuery
 
-from backend.shared.external_catalogs.base import CatalogError, ExternalCatalogSource, ExternalMatch
+from backend.shared.external_catalogs.base import (
+    CatalogError,
+    ExternalCatalogSource,
+    ExternalMatch,
+    _is_network_error,
+)
 
 if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
@@ -19,12 +24,6 @@ logger = logging.getLogger(__name__)
 
 CACHE_SOURCE = "simbad"
 DEFAULT_CACHE_TTL = 86400  # 24h
-
-
-def _is_network_error(exc: Exception) -> bool:
-    """Check if an exception looks like a network error based on message heuristics."""
-    error_msg = str(exc).lower()
-    return "connection" in error_msg or "timeout" in error_msg or "refused" in error_msg
 
 
 def _get_coord(row: object, columns: object, primary: str, fallback: str) -> float | None:
