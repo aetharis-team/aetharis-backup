@@ -91,8 +91,7 @@ class SimbadCatalogSource(ExternalCatalogSource):
         except Exception as e:
             if isinstance(e, (ConnectionError, TimeoutError)) or _is_network_error(e):
                 return await self._serve_stale_or_raise(key, e)
-            logger.error("SIMBAD query_region failed: %s", e)
-            return []
+            raise
 
     async def _serve_stale_or_raise(self, key: str, exc: Exception) -> list[ExternalMatch]:
         """Return stale cache if available, otherwise raise CatalogError."""
@@ -100,6 +99,14 @@ class SimbadCatalogSource(ExternalCatalogSource):
         if stale is not None:
             logger.warning("SIMBAD: using stale cache for region query")
             return [ExternalMatch(**m) for m in stale]
+        raise CatalogError(f"SIMBAD service unavailable: {exc}") from exc
+
+    async def _serve_stale_name_or_raise(self, key: str, exc: Exception) -> ExternalMatch | None:
+        """Return stale cache for name lookup if available, otherwise raise CatalogError."""
+        stale = await self._cache.get(CACHE_SOURCE, key, allow_stale=True)
+        if stale is not None:
+            logger.warning("SIMBAD: using stale cache for name lookup")
+            return ExternalMatch(**stale)
         raise CatalogError(f"SIMBAD service unavailable: {exc}") from exc
 
     async def _do_query_region(
@@ -147,8 +154,9 @@ class SimbadCatalogSource(ExternalCatalogSource):
             return match
 
         except Exception as e:
-            logger.error("SIMBAD search_by_name failed for '%s': %s", name, e)
-            return None
+            if isinstance(e, (ConnectionError, TimeoutError)) or _is_network_error(e):
+                return await self._serve_stale_name_or_raise(key, e)
+            raise
 
     async def _do_search_by_name(self, name: str) -> ExternalMatch | None:
         def _sync() -> ExternalMatch | None:

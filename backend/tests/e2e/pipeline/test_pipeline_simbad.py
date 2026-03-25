@@ -161,41 +161,41 @@ class TestSimbadSilentSwallow:
     SM-5: search_by_name catches ALL exceptions and returns None
     """
 
-    async def test_search_by_name_attribute_error_returns_none(
+    async def test_search_by_name_attribute_error_propagates(
         self,
         pipeline_cache: RedisCache,
     ) -> None:
-        """SM-5: Non-network exceptions in search_by_name silently return None."""
+        """SM-5 fix: Non-network exceptions in search_by_name now propagate."""
         source = SimbadCatalogSource(pipeline_cache)
 
-        with patch.object(
-            source,
-            "_do_search_by_name",
-            new_callable=AsyncMock,
-            side_effect=AttributeError("unexpected attribute error"),
+        with (
+            patch.object(
+                source,
+                "_do_search_by_name",
+                new_callable=AsyncMock,
+                side_effect=AttributeError("unexpected attribute error"),
+            ),
+            pytest.raises(AttributeError, match="unexpected attribute error"),
         ):
-            result = await source.search_by_name("Test Object")
+            await source.search_by_name("Test Object")
 
-        # SM-5: search_by_name catches ALL exceptions and returns None
-        assert result is None
-
-    async def test_query_region_attribute_error_returns_empty(
+    async def test_query_region_attribute_error_propagates(
         self,
         pipeline_cache: RedisCache,
     ) -> None:
-        """SM-4: Non-network exceptions in query_region silently return []."""
+        """SM-4 fix: Non-network exceptions in query_region now propagate."""
         source = SimbadCatalogSource(pipeline_cache)
 
-        with patch.object(
-            source,
-            "_do_query_region",
-            new_callable=AsyncMock,
-            side_effect=AttributeError("unexpected attribute error"),
+        with (
+            patch.object(
+                source,
+                "_do_query_region",
+                new_callable=AsyncMock,
+                side_effect=AttributeError("unexpected attribute error"),
+            ),
+            pytest.raises(AttributeError, match="unexpected attribute error"),
         ):
-            result = await source.query_region(83.63, 22.01)
-
-        # SM-4: non-network exceptions are caught and return []
-        assert result == []
+            await source.query_region(83.63, 22.01)
 
     async def test_query_region_network_error_no_stale_raises(
         self,

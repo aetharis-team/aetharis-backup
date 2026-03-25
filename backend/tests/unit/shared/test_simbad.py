@@ -248,12 +248,56 @@ class TestSimbadErrors:
             await simbad.query_region(180.0, 45.0)
 
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_search_by_name_error_returns_none(
-        self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    async def test_non_network_error_propagates(self, mock_simbad_cls, simbad: SimbadCatalogSource):
+        """Non-network exceptions propagate instead of returning None (SM-5 fix)."""
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_object.side_effect = ValueError("bad input")
 
-        result = await simbad.search_by_name("bad")
-        assert result is None
+        with pytest.raises(ValueError, match="bad input"):
+            await simbad.search_by_name("bad")
+
+    @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
+    async def test_network_error_no_stale_raises_catalog_error(
+        self, mock_simbad_cls, simbad: SimbadCatalogSource
+    ):
+        """Network error with no stale cache raises CatalogError (SM-5 fix)."""
+        mock_instance = MagicMock()
+        mock_simbad_cls.return_value = mock_instance
+        mock_instance.query_object.side_effect = ConnectionError("refused")
+
+        with pytest.raises(CatalogError, match="refused"):
+            await simbad.search_by_name("M42")
+
+    async def test_network_error_stale_cache_fallback(self, simbad: SimbadCatalogSource):
+        """Network error with stale cache returns stale result (SM-5 fix)."""
+        await simbad._cache.set(
+            CACHE_SOURCE,
+            "name:M42",
+            {
+                "name": "M42",
+                "ra": 83.822,
+                "dec": -5.391,
+                "magnitude": None,
+                "object_type": "HII",
+                "source": "simbad",
+                "extra_data": None,
+            },
+            ttl=1,
+        )
+        raw_key = "aetharis:simbad:name:M42"
+        raw = await simbad._cache._redis.get(raw_key)
+        payload = json.loads(raw)
+        payload["_expires_at"] = 0
+        await simbad._cache._redis.set(raw_key, json.dumps(payload))
+
+        with patch("backend.shared.external_catalogs.simbad.SimbadQuery") as mock_cls:
+            mock_instance = MagicMock()
+            mock_cls.return_value = mock_instance
+            mock_instance.query_object.side_effect = ConnectionError("timeout")
+
+            result = await simbad.search_by_name("M42")
+
+        assert result is not None
+        assert result.name == "M42"
+        assert result.ra == 83.822
