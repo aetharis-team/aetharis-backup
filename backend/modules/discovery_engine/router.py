@@ -133,6 +133,7 @@ async def scan_region(
         anomalies_found=result["anomalies_found"],
         pois_found=result["pois_found"],
         pois=result.get("pois", []),
+        provenance=result.get("provenance"),
     )
 
 

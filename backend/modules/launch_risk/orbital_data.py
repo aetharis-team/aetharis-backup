@@ -212,6 +212,8 @@ class OrbitalDataService:
 
     async def get_spacetrack_objects(self, *, limit: int = 200) -> dict[str, Any]:
         """Fetch tracked objects from SpaceTrack."""
+        from backend.shared.schemas import DataProvenance
+
         async with SpaceTrackClient(cache=self._cache) as client:
             if not client.is_configured():
                 raise ServiceUnavailableError("SpaceTrack API not configured")
@@ -220,7 +222,17 @@ class OrbitalDataService:
             except Exception as exc:  # Broad: external API boundary, convert all to 503
                 logger.error("Failed to fetch SpaceTrack objects: %s", exc, exc_info=True)
                 raise ServiceUnavailableError("SpaceTrack service unavailable") from exc
-            return {"count": len(objects), "objects": [o.to_dict() for o in objects]}
+            provenance = DataProvenance(
+                source="spacetrack",
+                fetched_at=None,
+                cache_age_seconds=None,
+                is_stale=False,
+            )
+            return {
+                "count": len(objects),
+                "objects": [o.to_dict() for o in objects],
+                "provenance": provenance.model_dump(mode="json"),
+            }
 
     # -- Data sources status --------------------------------------------------
 

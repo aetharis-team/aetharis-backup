@@ -9,6 +9,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from backend.shared.schemas import DataProvenance  # noqa: TC001
+
 # -- Component schemas --------------------------------------------------------
 
 
@@ -307,6 +309,10 @@ class CZMLResponse(BaseModel):
     warnings: list[str] = Field(
         [],
         description="Non-fatal warnings encountered during CZML generation (e.g. stale TLE data)",
+    )
+    provenance: DataProvenance | None = Field(
+        None,
+        description="Data provenance metadata describing origin, freshness, and cache status",
     )
 
 

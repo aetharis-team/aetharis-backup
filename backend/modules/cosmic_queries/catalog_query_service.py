@@ -12,6 +12,8 @@ from backend.core.exceptions import (
 )
 from backend.modules.cosmic_queries.response_builder import paginate_dataframe
 from backend.modules.cosmic_queries.sed_calculator import compute_sed
+from backend.shared.data_sources.vizier import CACHE_SOURCE as VIZIER_CACHE_SOURCE
+from backend.shared.data_sources.vizier import DEFAULT_CACHE_TTL as VIZIER_CACHE_TTL
 from backend.shared.data_sources.vizier import crossmatch_catalogs
 from backend.shared.data_sources.vizier_catalogs import (
     CATALOG_CONFIGS,
@@ -23,6 +25,7 @@ from backend.shared.data_sources.vizier_catalogs import (
 if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
+    from backend.shared.schemas import DataProvenance
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +48,32 @@ class CatalogQueryService:
         name = re.sub(r"[\x00-\x1f]", "", name)
         name = " ".join(name.split())
         return name[:200]
+
+    async def _get_vizier_provenance(
+        self,
+        catalog_name: str,
+        ra: float,
+        dec: float,
+        radius: float,
+        limit: int,
+    ) -> DataProvenance | None:
+        """Inspect the cache to build provenance for a VizieR query result."""
+        from backend.shared.cache import CacheResult
+        from backend.shared.schemas import DataProvenance
+
+        try:
+            key = self._vizier._cache_key(catalog_name, ra, dec, radius, limit)
+            result = await self._cache.get_with_provenance(
+                VIZIER_CACHE_SOURCE, key, allow_stale=True, ttl=VIZIER_CACHE_TTL
+            )
+            if isinstance(result, CacheResult) and isinstance(result.provenance, DataProvenance):
+                return result.provenance.model_copy(
+                    update={"source": f"vizier:{CATALOGS.get(catalog_name, catalog_name)}"}
+                )
+        except (AttributeError, TypeError):
+            # Graceful degradation: provenance is best-effort
+            pass
+        return None
 
     # -- SED (Spectral Energy Distribution) ------------------------------------
 
@@ -85,11 +114,14 @@ class CatalogQueryService:
         if catalog_name.lower() not in VALID_CATALOGS:
             raise NotFoundError(f"Unknown catalog: {catalog_name}")
 
-        df = await self._vizier.query_catalog(
-            catalog_name.lower(), ra, dec, radius, MAX_FETCH_LIMIT
-        )
+        key = catalog_name.lower()
+        df = await self._vizier.query_catalog(key, ra, dec, radius, MAX_FETCH_LIMIT)
 
-        return paginate_dataframe(df, offset, limit, MAX_FETCH_LIMIT, catalog=catalog_name)
+        result = paginate_dataframe(df, offset, limit, MAX_FETCH_LIMIT, catalog=catalog_name)
+        provenance = await self._get_vizier_provenance(key, ra, dec, radius, MAX_FETCH_LIMIT)
+        if provenance is not None:
+            result["provenance"] = provenance.model_dump(mode="json")
+        return result
 
     async def query_multi(
         self,
@@ -101,6 +133,8 @@ class CatalogQueryService:
         limit: int = 500,
         offset: int = 0,
     ) -> dict[str, Any]:
+        from backend.shared.schemas import merge_provenance
+
         if len(catalogs) > 10:
             raise DomainValidationError("Maximum 10 catalogs allowed")
         for cat in catalogs:
@@ -125,7 +159,13 @@ class CatalogQueryService:
         has_more = (offset + limit) < total_fetched
         page = all_records[offset : offset + limit]
 
-        return {
+        provenances: list[DataProvenance] = []
+        for cat in catalogs:
+            prov = await self._get_vizier_provenance(cat.lower(), ra, dec, radius, MAX_FETCH_LIMIT)
+            if prov is not None:
+                provenances.append(prov)
+
+        result: dict[str, Any] = {
             "success": True,
             "count": len(page),
             "total_fetched": total_fetched,
@@ -133,6 +173,10 @@ class CatalogQueryService:
             "has_more": has_more,
             "data": page,
         }
+        if provenances:
+            merged = merge_provenance(provenances) if len(provenances) > 1 else provenances[0]
+            result["provenance"] = merged.model_dump(mode="json")
+        return result
 
     # -- Crossmatch ------------------------------------------------------------
 
@@ -154,6 +198,8 @@ class CatalogQueryService:
         include_hipparcos: bool = False,
         include_all_columns: bool = False,
     ) -> dict[str, Any]:
+        from backend.shared.schemas import merge_provenance
+
         base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, MAX_FETCH_LIMIT)
         if base_df.empty:
             return paginate_dataframe(base_df, offset, limit, MAX_FETCH_LIMIT)
@@ -168,6 +214,7 @@ class CatalogQueryService:
             "hipparcos": include_hipparcos,
         }
 
+        queried_catalogs = ["gaia"]
         result_df = base_df
         for cat_name, should_include in catalog_flags.items():
             if should_include:
@@ -175,6 +222,7 @@ class CatalogQueryService:
                     cat_name, ra, dec, radius, MAX_FETCH_LIMIT
                 )
                 if not cat_df.empty:
+                    queried_catalogs.append(cat_name)
                     keep = (
                         None
                         if include_all_columns
@@ -188,4 +236,14 @@ class CatalogQueryService:
                         keep_columns=keep,
                     )
 
-        return paginate_dataframe(result_df, offset, limit, MAX_FETCH_LIMIT)
+        result = paginate_dataframe(result_df, offset, limit, MAX_FETCH_LIMIT)
+
+        provenances: list[DataProvenance] = []
+        for cat in queried_catalogs:
+            prov = await self._get_vizier_provenance(cat, ra, dec, radius, MAX_FETCH_LIMIT)
+            if prov is not None:
+                provenances.append(prov)
+        if provenances:
+            merged = merge_provenance(provenances) if len(provenances) > 1 else provenances[0]
+            result["provenance"] = merged.model_dump(mode="json")
+        return result

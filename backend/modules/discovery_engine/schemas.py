@@ -9,6 +9,8 @@ from typing import Any, Self
 
 from pydantic import BaseModel, Field, model_validator
 
+from backend.shared.schemas import DataProvenance  # noqa: TC001
+
 # -- Enums -------------------------------------------------------------------
 
 
@@ -291,6 +293,10 @@ class ScanResponse(BaseModel):
     pois_found: int = Field(description="Number of new POIs created or updated by the scan")
     pois: list[POIResponse] = Field(
         default_factory=list, description="POI records created or updated by the scan"
+    )
+    provenance: DataProvenance | None = Field(
+        None,
+        description="Data provenance metadata describing origin, freshness, and cache status",
     )
 
 

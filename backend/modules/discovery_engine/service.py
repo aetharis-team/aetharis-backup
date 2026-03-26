@@ -243,11 +243,14 @@ class DiscoveryService:
         if match_external and self._matcher and created_pois:
             await self._run_external_matching(created_pois, user_id)
 
+        provenance = await self._get_scan_provenance(ra, dec, radius_deg)
+
         return {
             "sources_scanned": len(data),
             "anomalies_found": anomaly_result.get("total_anomalies", 0),
             "pois_found": len(created_pois),
             "pois": [self._poi_to_response(p) for p in created_pois],
+            "provenance": provenance,
         }
 
     async def _run_external_matching(self, pois: list[Any], user_id: uuid.UUID) -> None:
@@ -293,6 +296,38 @@ class DiscoveryService:
                 exc,
                 exc_info=True,
             )
+
+    async def _get_scan_provenance(
+        self, ra: float, dec: float, radius_deg: float
+    ) -> dict[str, Any] | None:
+        """Build provenance metadata for a scan by inspecting the VizieR cache."""
+        if self._cache is None or self._vizier is None:
+            return None
+
+        try:
+            from backend.shared.cache import CacheResult
+            from backend.shared.data_sources.vizier import (
+                CACHE_SOURCE as VIZIER_CACHE_SOURCE,
+            )
+            from backend.shared.data_sources.vizier import (
+                DEFAULT_CACHE_TTL as VIZIER_CACHE_TTL,
+            )
+            from backend.shared.data_sources.vizier_catalogs import CATALOGS
+            from backend.shared.schemas import DataProvenance
+
+            key = self._vizier._cache_key("gaia", ra, dec, radius_deg, 500)
+            result = await self._cache.get_with_provenance(
+                VIZIER_CACHE_SOURCE, key, allow_stale=True, ttl=VIZIER_CACHE_TTL
+            )
+            if isinstance(result, CacheResult) and isinstance(result.provenance, DataProvenance):
+                prov = result.provenance.model_copy(
+                    update={"source": f"vizier:{CATALOGS.get('gaia', 'gaia')}"}
+                )
+                return prov.model_dump(mode="json")
+        except (AttributeError, TypeError):
+            # Graceful degradation: provenance is best-effort
+            pass
+        return None
 
     async def _resolve_coordinates(
         self, ra: float | None, dec: float | None, target: str | None

@@ -96,14 +96,21 @@ class OrbitalService:
         ):
             return None
 
-        cached = await self._cache.get(CZMLPrecomputer.CACHE_SOURCE, category)
-        if cached is None:
+        # Default CZML precompute TTL: 90 min * 60 = 5400s
+        czml_ttl = 5400
+        result = await self._cache.get_with_provenance(
+            CZMLPrecomputer.CACHE_SOURCE, category, allow_stale=False, ttl=czml_ttl
+        )
+        if result.value is None:
             return None
 
-        czml = cached["czml"]
-        count = cached["object_count"]
+        czml = result.value["czml"]
+        count = result.value["object_count"]
         if count <= max_objects:
-            return CZMLResponse(czml=czml, object_count=count)
+            provenance = None
+            if result.provenance is not None:
+                provenance = result.provenance.model_copy(update={"source": "celestrak"})
+            return CZMLResponse(czml=czml, object_count=count, provenance=provenance)
         return None
 
     @staticmethod
@@ -149,6 +156,8 @@ class OrbitalService:
         For category requests, checks the pre-computed CZML cache first (instant).
         Falls back to PostgreSQL + on-demand propagation if cache misses.
         """
+        from backend.shared.schemas import DataProvenance
+
         cached = await self._try_serve_from_cache(
             category, norad_ids, object_type, altitude_min, altitude_max, max_objects
         )
@@ -158,6 +167,14 @@ class OrbitalService:
         satellites = await self._fetch_satellites(norad_ids, category)
         satellites = self._apply_filters(
             satellites, object_type, altitude_min, altitude_max, max_objects
+        )
+
+        # Provenance for DB-sourced data: computed from local catalog
+        computed_provenance = DataProvenance(
+            source="celestrak",
+            fetched_at=None,
+            cache_age_seconds=None,
+            is_stale=False,
         )
 
         if not satellites:
@@ -170,6 +187,7 @@ class OrbitalService:
                     }
                 ],
                 object_count=0,
+                provenance=computed_provenance,
             )
 
         hours_ahead = propagation_minutes / 60.0
@@ -186,6 +204,7 @@ class OrbitalService:
                 czml=[{"id": "document", "name": "Satellites", "version": "1.0"}],
                 object_count=0,
                 warnings=[f"{len(satellites)}/{len(satellites)} satellites failed propagation"],
+                provenance=computed_provenance,
             )
 
         warnings: list[str] = []
@@ -195,7 +214,12 @@ class OrbitalService:
             )
 
         czml_packets = generate_czml(sat_dicts, hours_ahead=hours_ahead_ceil)
-        return CZMLResponse(czml=czml_packets, object_count=len(sat_dicts), warnings=warnings)
+        return CZMLResponse(
+            czml=czml_packets,
+            object_count=len(sat_dicts),
+            warnings=warnings,
+            provenance=computed_provenance,
+        )
 
     @staticmethod
     def _apply_altitude_filter(

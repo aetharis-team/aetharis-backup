@@ -167,6 +167,7 @@ class RiskService:
         """Resolve altitude range, filter orbital objects, and aggregate by type."""
         from backend.core.exceptions import DomainValidationError
         from backend.modules.launch_risk.config import get_orbit_details
+        from backend.shared.schemas import DataProvenance
 
         if orbit_name:
             details = get_orbit_details(orbit_name)
@@ -181,8 +182,21 @@ class RiskService:
 
         filtered = await self.filter_orbital_objects(alt_min=min_alt, alt_max=max_alt, limit=limit)
 
+        provenance = DataProvenance(
+            source="celestrak",
+            fetched_at=None,
+            cache_age_seconds=None,
+            is_stale=False,
+        )
+
         if not filtered:
-            return {"success": False, "objects": [], "filtered_count": 0, "by_type": {}}
+            return {
+                "success": False,
+                "objects": [],
+                "filtered_count": 0,
+                "by_type": {},
+                "provenance": provenance.model_dump(mode="json"),
+            }
 
         by_type: dict[str, int] = {}
         for obj in filtered:
@@ -194,6 +208,7 @@ class RiskService:
             "objects": filtered,
             "filtered_count": len(filtered),
             "by_type": by_type,
+            "provenance": provenance.model_dump(mode="json"),
         }
 
     async def run_assessment(
@@ -271,7 +286,15 @@ class RiskService:
                 exc_info=True,
             )
 
+        from backend.shared.schemas import DataProvenance
+
         rf = result["risk_factors"]
+        provenance = DataProvenance(
+            source="computed",
+            fetched_at=None,
+            cache_age_seconds=None,
+            is_stale=False,
+        )
         return {
             "overall_score": result["overall_risk_score"],
             "risk_level": result["risk_level"],
@@ -284,6 +307,7 @@ class RiskService:
             "optimal_windows": result["optimal_windows"],
             "density_analysis": result["density_analysis"],
             "data_warnings": data_warnings,
+            "provenance": provenance.model_dump(mode="json"),
         }
 
     async def list_tle_categories(self) -> dict[str, Any]:
@@ -298,6 +322,7 @@ class RiskService:
         """Fetch TLE data for a category, with warning if source is down."""
         from backend.core.exceptions import NotFoundError
         from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES
+        from backend.shared.schemas import DataProvenance
 
         if category not in SATELLITE_CATEGORIES:
             raise NotFoundError(f"TLE category '{category}' not found")
@@ -307,6 +332,14 @@ class RiskService:
             celestrak_info = health.get("celestrak")
             if celestrak_info and not getattr(celestrak_info, "available", True):
                 result["warning"] = "Data source (Celestrak) is currently unavailable"
+        # TLE data is sourced from the local DB (originally fetched from Celestrak)
+        provenance = DataProvenance(
+            source="celestrak",
+            fetched_at=None,
+            cache_age_seconds=None,
+            is_stale=False,
+        )
+        result["provenance"] = provenance.model_dump(mode="json")
         return result
 
     def get_spacetrack_status(self) -> dict[str, Any]:

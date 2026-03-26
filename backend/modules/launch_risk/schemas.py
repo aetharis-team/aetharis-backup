@@ -6,6 +6,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from backend.shared.schemas import DataProvenance  # noqa: TC001
+
 # -- Request schemas ----------------------------------------------------------
 
 
@@ -278,6 +280,10 @@ class RiskAssessmentResponse(BaseModel):
         default_factory=list,
         description="Non-fatal data quality warnings encountered during assessment",
     )
+    provenance: DataProvenance | None = Field(
+        None,
+        description="Data provenance metadata describing origin, freshness, and cache status",
+    )
 
 
 class LaunchSitesResponse(BaseModel):
@@ -308,6 +314,10 @@ class OrbitalDataResponse(BaseModel):
     filtered_count: int = Field(description="Number of objects after applying requested filters")
     by_type: dict[str, int] = Field(
         description="Object count grouped by type key (e.g. {'DEBRIS': 120, 'PAYLOAD': 45})"
+    )
+    provenance: DataProvenance | None = Field(
+        None,
+        description="Data provenance metadata describing origin, freshness, and cache status",
     )
 
 
@@ -342,6 +352,10 @@ class TLEDataResponse(BaseModel):
         None,
         description="Optional warning message if data is stale, partial, or from a fallback source",
     )
+    provenance: DataProvenance | None = Field(
+        None,
+        description="Data provenance metadata describing origin, freshness, and cache status",
+    )
 
 
 class SpaceTrackStatusResponse(BaseModel):
@@ -358,6 +372,10 @@ class SpaceTrackObjectsResponse(BaseModel):
     count: int = Field(description="Total number of space objects returned from Space-Track.org")
     objects: list[dict[str, Any]] = Field(
         description="List of space object records from Space-Track.org as key-value dicts"
+    )
+    provenance: DataProvenance | None = Field(
+        None,
+        description="Data provenance metadata describing origin, freshness, and cache status",
     )
 
 

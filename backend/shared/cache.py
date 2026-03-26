@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import logging
 import time
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from redis.exceptions import ConnectionError as RedisConnectionError
@@ -16,6 +18,8 @@ if TYPE_CHECKING:
 
     from redis.asyncio import Redis
 
+    from backend.shared.schemas import DataProvenance
+
 logger = logging.getLogger(__name__)
 
 # Exceptions that indicate Redis is unavailable (transient infrastructure failure).
@@ -23,6 +27,14 @@ _REDIS_UNAVAILABLE = (RedisConnectionError, RedisTimeoutError, RedisResponseErro
 
 
 _MISSING = object()
+
+
+@dataclass(frozen=True, slots=True)
+class CacheResult:
+    """A cache lookup result bundled with provenance metadata."""
+
+    value: Any
+    provenance: DataProvenance | None
 
 
 class RedisCache:
@@ -162,6 +174,92 @@ class RedisCache:
 
         await self.set(source, key, value, ttl=ttl)
         return value
+
+    async def get_with_provenance(
+        self, source: str, key: str, *, allow_stale: bool = False, ttl: int
+    ) -> CacheResult:
+        """Return cached value with provenance metadata.
+
+        Like :meth:`get` but returns a :class:`CacheResult` with a
+        :class:`DataProvenance` describing the cache entry's origin and freshness.
+
+        *ttl* is the logical TTL used when the entry was stored; it is
+        needed to back-compute ``fetched_at`` from the stored ``_expires_at``.
+
+        Returns ``CacheResult(value=None, provenance=None)`` on a cache miss.
+        """
+        from backend.shared.schemas import DataProvenance
+
+        raw = await self._safe_redis_call(self._redis.get(self._make_key(source, key)))
+        if raw is None:
+            self._misses += 1
+            return CacheResult(value=None, provenance=None)
+
+        payload = json.loads(raw)
+        value = payload.get("_value")
+        expires_at = payload.get("_expires_at", 0)
+        now = time.time()
+
+        is_expired = now > expires_at
+        if not allow_stale and is_expired:
+            self._misses += 1
+            return CacheResult(value=None, provenance=None)
+
+        self._hits += 1
+
+        fetched_at_ts = expires_at - ttl
+        fetched_at = datetime.fromtimestamp(fetched_at_ts, tz=UTC)
+        cache_age_seconds = max(0, int(now - fetched_at_ts))
+
+        provenance = DataProvenance(
+            source=source,
+            fetched_at=fetched_at,
+            cache_age_seconds=cache_age_seconds,
+            is_stale=is_expired,
+        )
+        return CacheResult(value=value, provenance=provenance)
+
+    async def get_or_set_with_provenance(
+        self,
+        source: str,
+        key: str,
+        factory: Callable[[], Awaitable[Any]],
+        *,
+        ttl: int,
+        allow_stale: bool = False,
+    ) -> CacheResult:
+        """Cache-aside returning a :class:`CacheResult` with provenance.
+
+        Like :meth:`get_or_set` but bundles a :class:`DataProvenance`
+        describing whether the value came from cache or a fresh fetch.
+        """
+        from backend.shared.schemas import DataProvenance
+
+        result = await self.get_with_provenance(source, key, allow_stale=False, ttl=ttl)
+        if result.value is not None:
+            return result
+
+        try:
+            value = await factory()
+        except Exception:
+            if allow_stale:
+                stale_result = await self.get_with_provenance(
+                    source, key, allow_stale=True, ttl=ttl
+                )
+                if stale_result.value is not None:
+                    self._misses -= 1  # undo initial miss: stale fallback is a hit
+                    return stale_result
+            raise
+
+        await self.set(source, key, value, ttl=ttl)
+
+        provenance = DataProvenance(
+            source=source,
+            fetched_at=datetime.now(UTC),
+            cache_age_seconds=0,
+            is_stale=False,
+        )
+        return CacheResult(value=value, provenance=provenance)
 
     def stats(self) -> dict[str, int]:
         """Return cache hit/miss/set counters."""

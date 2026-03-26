@@ -9,6 +9,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from backend.shared.data_sources.vizier_catalogs import CatalogInfoSchema  # noqa: TC001
+from backend.shared.schemas import DataProvenance  # noqa: TC001
 
 
 class QueryParams(BaseModel):
@@ -194,6 +195,10 @@ class QueryResponse(BaseModel):
     )
     catalog: str | None = Field(
         None, description="Catalog key that was queried (e.g. 'gaia', '2mass')"
+    )
+    provenance: DataProvenance | None = Field(
+        None,
+        description="Data provenance metadata describing origin, freshness, and cache status",
     )
 
 
