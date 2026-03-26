@@ -227,6 +227,77 @@ class TestQueryRegion:
         assert results[0].extra_data["magnitude_min"] == 9.5
         assert results[0].extra_data["period_days"] == 1.2
 
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_absent_period_column_not_in_extra_data(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ):
+        """#495: When Period column is absent from VizieR result, period_days must not appear."""
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
+            [
+                {
+                    "OID": 99,
+                    "RAJ2000": 100.0,
+                    "DEJ2000": 30.0,
+                    "Name": "V* NoPeriodCol",
+                    "Type": "EA",
+                    "max": 10.0,
+                    "min": 11.0,
+                },
+            ],
+            columns=["OID", "RAJ2000", "DEJ2000", "Name", "Type", "max", "min"],
+        )
+
+        results = await vsx.query_region(100.0, 30.0)
+        assert "period_days" not in results[0].extra_data
+        assert results[0].extra_data["magnitude_max"] == 10.0
+        assert results[0].extra_data["magnitude_min"] == 11.0
+
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_absent_mag_columns_not_in_extra_data(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ):
+        """#495: When max/min columns are absent from VizieR result, magnitudes must not appear."""
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
+            [
+                {
+                    "OID": 99,
+                    "RAJ2000": 100.0,
+                    "DEJ2000": 30.0,
+                    "Name": "V* NoMagCols",
+                    "Type": "EA",
+                    "Period": 1.5,
+                },
+            ],
+            columns=["OID", "RAJ2000", "DEJ2000", "Name", "Type", "Period"],
+        )
+
+        results = await vsx.query_region(100.0, 30.0)
+        assert "magnitude_max" not in results[0].extra_data
+        assert "magnitude_min" not in results[0].extra_data
+        assert results[0].extra_data["period_days"] == 1.5
+
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_all_optional_columns_absent(self, mock_vizier_cls, vsx: VSXCatalogSource):
+        """#495: When Period, max, min are all absent, only variability_type and external_id remain."""
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
+            [
+                {
+                    "OID": 99,
+                    "RAJ2000": 100.0,
+                    "DEJ2000": 30.0,
+                    "Name": "V* Bare",
+                    "Type": "M",
+                },
+            ],
+            columns=["OID", "RAJ2000", "DEJ2000", "Name", "Type"],
+        )
+
+        results = await vsx.query_region(100.0, 30.0)
+        assert results[0].extra_data == {
+            "variability_type": "M",
+            "external_id": "VSX:99",
+        }
+
 
 # -- search_by_name ------------------------------------------------------------
 
