@@ -296,6 +296,8 @@ class TestQueryHipparcos:
         assert "hip_id" in result.columns
         assert abs(result.iloc[0]["ra"] - 180.0) < 0.01
         assert result.iloc[0]["catalog"] == "hipparcos"
+        assert "RArad" not in result.columns
+        assert "DErad" not in result.columns
 
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_hipparcos_without_rarad(

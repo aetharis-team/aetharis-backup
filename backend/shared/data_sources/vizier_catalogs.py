@@ -126,6 +126,7 @@ def post_process_hipparcos(df: pd.DataFrame) -> pd.DataFrame:
     if "RArad" in df.columns and "DErad" in df.columns:
         df["ra"] = np.degrees(df["RArad"])
         df["dec"] = np.degrees(df["DErad"])
+        df = df.drop(columns=["RArad", "DErad"])
     elif "RAhms" in df.columns and "DEdms" in df.columns:
         import astropy.units as u
         from astropy.coordinates import SkyCoord
