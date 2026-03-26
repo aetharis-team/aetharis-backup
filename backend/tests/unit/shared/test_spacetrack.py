@@ -1,6 +1,7 @@
 """Tests for backend.shared.data_sources.spacetrack -- Space-Track API client."""
 
 import json
+import time
 from datetime import UTC, datetime
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -701,6 +702,155 @@ class TestCircuitBreaker:
         await client._request("https://example.com")
         state = await client._cache.get("health", "spacetrack_failures")
         assert state is not None and state["count"] == 0
+
+
+# ---------------------------------------------------------------------------
+# Rate limiting (GH-470)
+# ---------------------------------------------------------------------------
+
+
+class TestRateLimiting:
+    """GH-470: rate limiting for Space-Track API requests."""
+
+    async def test_daily_counter_incremented(self, client):
+        """Each request increments the daily counter in Redis."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get.return_value = _mock_response(200, json_data=[])
+        client._client = mock_httpx
+
+        with patch("asyncio.sleep", new_callable=AsyncMock):
+            await client._request("https://example.com")
+            await client._request("https://example.com")
+
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        daily_key = f"spacetrack:rate:daily:{today}"
+        count = await client._cache._redis.get(daily_key)
+        assert int(count) == 2
+
+    async def test_daily_limit_reached_raises(self, client):
+        """Requests are rejected when the daily limit is reached."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get.return_value = _mock_response(200, json_data=[])
+        client._client = mock_httpx
+
+        # Set counter to the limit
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        daily_key = f"spacetrack:rate:daily:{today}"
+        await client._cache._redis.set(daily_key, str(client._DAILY_REQUEST_LIMIT), ex=86400)
+
+        with pytest.raises(RuntimeError, match="daily request limit reached"):
+            await client._request("https://example.com")
+
+    async def test_daily_warning_at_threshold(self, client, caplog):
+        """A warning is logged when daily usage reaches 90%."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get.return_value = _mock_response(200, json_data=[])
+        client._client = mock_httpx
+
+        # Set counter just below the warning threshold
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        daily_key = f"spacetrack:rate:daily:{today}"
+        await client._cache._redis.set(
+            daily_key, str(client._DAILY_WARNING_THRESHOLD - 1), ex=86400
+        )
+
+        import logging
+
+        with caplog.at_level(logging.WARNING, logger="backend.shared.data_sources.spacetrack"):
+            await client._request("https://example.com")
+
+        assert any("daily quota approaching" in msg for msg in caplog.messages)
+
+    async def test_min_interval_waits(self, client):
+        """The rate limiter waits when the minimum interval has not elapsed."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get.return_value = _mock_response(200, json_data=[])
+        client._client = mock_httpx
+
+        # Set last_request timestamp to "just now"
+        last_key = "spacetrack:rate:last_request"
+        await client._cache._redis.set(last_key, str(time.monotonic()), ex=600)
+
+        with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+            await client._request("https://example.com")
+            # asyncio.sleep is also called by _check_rate_limit
+            # Find the rate-limiter sleep call (duration > 100s)
+            rate_limit_calls = [c for c in mock_sleep.call_args_list if c[0][0] > 100]
+            assert len(rate_limit_calls) == 1
+            sleep_duration = rate_limit_calls[0][0][0]
+            assert sleep_duration > 200  # at least ~200s remaining
+
+    async def test_min_interval_no_wait_if_elapsed(self, client):
+        """No wait when the minimum interval has already elapsed."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get.return_value = _mock_response(200, json_data=[])
+        client._client = mock_httpx
+
+        # Set last_request timestamp to well in the past (> 5 min ago)
+        last_key = "spacetrack:rate:last_request"
+        await client._cache._redis.set(last_key, str(time.monotonic() - 400), ex=600)
+
+        with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+            await client._request("https://example.com")
+            # No rate-limiter sleep should occur (only allow retry sleeps < 10s)
+            rate_limit_calls = [c for c in mock_sleep.call_args_list if c[0][0] > 10]
+            assert len(rate_limit_calls) == 0
+
+    async def test_fetch_all_objects_sequential(self, client, mock_gp_response):
+        """fetch_all_objects calls fetch_tle_by_type sequentially, not concurrently."""
+        client._authenticated = True
+        call_order: list[str] = []
+
+        original_fetch = client.fetch_tle_by_type
+
+        async def tracking_fetch(obj_type: str, limit: int = 500, epoch_days: int = 30):
+            call_order.append(obj_type)
+            # Simulate that each call completes before the next starts
+            mock_resp = _mock_response(200, json_data=mock_gp_response)
+            client._request = AsyncMock(return_value=mock_resp)
+            return await original_fetch(obj_type, limit, epoch_days)
+
+        client.fetch_tle_by_type = tracking_fetch
+        result = await client.fetch_all_objects(limit_per_type=10)
+
+        # Verify sequential order
+        assert call_order == ["PAYLOAD", "ROCKET BODY", "DEBRIS"]
+        assert len(result) == 3  # 1 object per type
+
+    async def test_rate_limit_redis_down_blocks(self, client):
+        """If Redis is down, rate limiter blocks the request (fail-closed)."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get.return_value = _mock_response(200, json_data=[])
+        client._client = mock_httpx
+
+        # Make Redis incr raise an error
+        from redis.exceptions import ConnectionError as RedisConnectionError
+
+        original_incr = client._cache._redis.incr
+        client._cache._redis.incr = AsyncMock(
+            side_effect=RedisConnectionError("Connection refused")
+        )
+
+        with pytest.raises(RuntimeError, match="Redis unavailable"):
+            await client._request("https://example.com")
+
+        # HTTP request was never made
+        mock_httpx.get.assert_not_awaited()
+
+        # Restore
+        client._cache._redis.incr = original_incr
 
 
 class TestObjectsToDataframe:

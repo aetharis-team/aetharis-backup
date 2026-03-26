@@ -40,6 +40,16 @@ def _no_bootstrap():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _no_rate_limit_sleep():
+    """Prevent SpaceTrack rate limiter from blocking tests with 5-min sleeps (GH-470)."""
+    with patch(
+        "backend.shared.data_sources.spacetrack.asyncio.sleep",
+        new_callable=AsyncMock,
+    ):
+        yield
+
+
 # ---------------------------------------------------------------------------
 # Override _apply_cache_override: same pattern as parent but exposes the
 # FakeRedis and RedisCache instances on e2e_app.state so tests can

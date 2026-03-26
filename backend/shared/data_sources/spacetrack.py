@@ -10,6 +10,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -68,6 +69,12 @@ class SpaceTrackClient:
     _MAX_IDS_PER_REQUEST = 200
     _CIRCUIT_BREAKER_THRESHOLD = 3
     _CIRCUIT_BREAKER_COOLDOWN = 60  # seconds
+
+    # Rate limiting (Space-Track.org enforces ~30 req/min, ~300 req/hr;
+    # we use conservative limits to avoid account suspension).
+    _DAILY_REQUEST_LIMIT = 200
+    _DAILY_WARNING_THRESHOLD = 180  # 90% -- log warning when approaching limit
+    _MIN_REQUEST_INTERVAL = 300.0  # 5 minutes between requests
 
     def __init__(
         self,
@@ -170,9 +177,77 @@ class SpaceTrackClient:
             ttl=self._CIRCUIT_BREAKER_COOLDOWN * 2,
         )
 
+    async def _check_rate_limit(self) -> None:
+        """Enforce daily request quota and minimum interval between requests.
+
+        Uses raw Redis operations (fail-closed: if Redis is down, requests are
+        blocked to avoid accidentally exceeding Space-Track limits).
+        """
+        today = datetime.now(UTC).strftime("%Y-%m-%d")
+        daily_key = f"spacetrack:rate:daily:{today}"
+        last_key = "spacetrack:rate:last_request"
+
+        # --- Daily counter ---
+        try:
+            count = await self._cache._redis.incr(daily_key)
+            if count == 1:
+                # First request of the day: set TTL to 86400s (24h)
+                await self._cache._redis.expire(daily_key, 86400)
+        except Exception as exc:
+            raise RuntimeError(
+                f"SpaceTrack rate limiter: Redis unavailable ({exc}), "
+                "blocking request (fail-closed)"
+            ) from exc
+
+        if count > self._DAILY_REQUEST_LIMIT:
+            # Decrement back since we won't actually make the request
+            await self._cache._redis.decr(daily_key)
+            raise RuntimeError(
+                f"SpaceTrack daily request limit reached ({self._DAILY_REQUEST_LIMIT} requests). "
+                f"Current count: {count}. Try again tomorrow."
+            )
+
+        if count >= self._DAILY_WARNING_THRESHOLD:
+            logger.warning(
+                "SpaceTrack daily quota approaching: %d/%d requests used",
+                count,
+                self._DAILY_REQUEST_LIMIT,
+            )
+
+        # --- Minimum interval between requests ---
+        try:
+            raw_ts = await self._cache._redis.get(last_key)
+        except Exception as exc:
+            raise RuntimeError(
+                f"SpaceTrack rate limiter: Redis unavailable ({exc}), "
+                "blocking request (fail-closed)"
+            ) from exc
+
+        if raw_ts is not None:
+            last_ts = float(raw_ts)
+            elapsed = time.monotonic() - last_ts
+            remaining = self._MIN_REQUEST_INTERVAL - elapsed
+            if remaining > 0:
+                logger.info(
+                    "SpaceTrack rate limiter: waiting %.1fs before next request",
+                    remaining,
+                )
+                await asyncio.sleep(remaining)
+
+    async def _update_last_request_timestamp(self) -> None:
+        """Record the timestamp of the last successful request."""
+        last_key = "spacetrack:rate:last_request"
+        try:
+            await self._cache._redis.set(
+                last_key, str(time.monotonic()), ex=int(self._MIN_REQUEST_INTERVAL * 2)
+            )
+        except Exception:
+            logger.warning("SpaceTrack rate limiter: failed to update last request timestamp")
+
     async def _request(self, url: str, timeout: float = 60.0) -> httpx.Response:
         """Authenticated GET with re-auth on 401/403 and retry on transient errors."""
         await self._check_circuit_breaker()
+        await self._check_rate_limit()
         await self._ensure_auth()
         client = await self._get_client()
 
@@ -200,6 +275,7 @@ class SpaceTrackClient:
 
                 resp.raise_for_status()
                 await self._record_success()
+                await self._update_last_request_timestamp()
                 return resp
 
             except (httpx.ConnectError, httpx.TimeoutException) as e:
@@ -293,29 +369,25 @@ class SpaceTrackClient:
     async def fetch_all_objects(
         self, limit_per_type: int = 300, total_timeout: float = 120.0
     ) -> list[SpaceObject]:
-        async def _fetch(obj_type: str) -> list[SpaceObject]:
-            return await self.fetch_tle_by_type(obj_type, limit_per_type)
+        # Sequential fetching to respect Space-Track rate limits (GH-470).
+        # Each call goes through _request() which enforces the minimum interval.
+        object_types = ["PAYLOAD", "ROCKET BODY", "DEBRIS"]
+        all_objects: list[SpaceObject] = []
 
         try:
-            results = await asyncio.wait_for(
-                asyncio.gather(
-                    _fetch("PAYLOAD"),
-                    _fetch("ROCKET BODY"),
-                    _fetch("DEBRIS"),
-                    return_exceptions=True,
-                ),
-                timeout=total_timeout,
-            )
+            async with asyncio.timeout(total_timeout):
+                for i, obj_type in enumerate(object_types):
+                    try:
+                        objects = await self.fetch_tle_by_type(obj_type, limit_per_type)
+                        all_objects.extend(objects)
+                    except Exception as exc:
+                        logger.warning(
+                            "fetch_all_objects: type %d (%s) failed: %s", i, obj_type, exc
+                        )
         except TimeoutError:
             logger.warning("fetch_all_objects timed out after %.0fs", total_timeout)
             return []
 
-        all_objects: list[SpaceObject] = []
-        for i, result in enumerate(results):
-            if isinstance(result, BaseException):
-                logger.warning("fetch_all_objects: type %d failed: %s", i, result)
-            else:
-                all_objects.extend(result)
         return all_objects
 
     async def _get_cached_catalog(
