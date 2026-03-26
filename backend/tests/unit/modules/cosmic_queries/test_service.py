@@ -361,6 +361,46 @@ class TestQueryMulti:
         assert result["is_truncated"] is False
         assert result["has_more"] is False
 
+    async def test_multi_no_parasitic_columns(self, service: CatalogService, mock_vizier):
+        """#488: each record must only contain columns from its own catalog."""
+        mock_vizier.query_multiple_catalogs.return_value = {
+            "gaia": _make_gaia_df(2),
+            "2mass": _make_2mass_df(2),
+        }
+        result = await service.query_multi(catalogs=["gaia", "2mass"], ra=10.0, dec=41.0)
+
+        gaia_keys = {"source_id", "ra", "dec", "phot_g_mean_mag", "bp_rp", "catalog"}
+        tmass_keys = {"tmass_id", "ra", "dec", "j_mag", "k_mag", "catalog"}
+
+        for row in result["data"]:
+            keys = set(row.keys())
+            if row.get("catalog") == "gaia":
+                assert keys == gaia_keys
+            elif row.get("catalog") == "2mass":
+                assert keys == tmass_keys
+
+    async def test_multi_no_nan_or_null_from_other_catalogs(
+        self, service: CatalogService, mock_vizier
+    ):
+        """#488: records must not contain NaN/None values leaked from concat."""
+        mock_vizier.query_multiple_catalogs.return_value = {
+            "gaia": _make_gaia_df(3),
+            "2mass": _make_2mass_df(2),
+        }
+        result = await service.query_multi(catalogs=["gaia", "2mass"], ra=10.0, dec=41.0)
+
+        for row in result["data"]:
+            for key, val in row.items():
+                if isinstance(val, float):
+                    assert val == val, f"NaN found in key={key}"
+
+    async def test_multi_nan_in_own_catalog_replaced(self, service: CatalogService, mock_vizier):
+        """#488: NaN values within a catalog's own data are replaced with None."""
+        df = pd.DataFrame({"ra": [10.0], "dec": [float("nan")], "catalog": ["gaia"]})
+        mock_vizier.query_multiple_catalogs.return_value = {"gaia": df}
+        result = await service.query_multi(catalogs=["gaia"], ra=10.0, dec=41.0)
+        assert result["data"][0]["dec"] is None
+
 
 # -- Crossmatch --------------------------------------------------------------
 

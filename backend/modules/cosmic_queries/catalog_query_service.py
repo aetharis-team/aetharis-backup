@@ -6,8 +6,6 @@ import logging
 import re
 from typing import TYPE_CHECKING, Any
 
-import pandas as pd
-
 from backend.core.exceptions import (
     NotFoundError,
     ValidationError,
@@ -112,8 +110,28 @@ class CatalogQueryService:
             catalogs, ra, dec, radius, MAX_FETCH_LIMIT
         )
 
-        combined = pd.concat(results.values(), ignore_index=True) if results else pd.DataFrame()
-        return paginate_dataframe(combined, offset, limit, MAX_FETCH_LIMIT)
+        all_records: list[dict[str, Any]] = []
+        for df in results.values():
+            string_cols = set(df.select_dtypes(include=["object", "string"]).columns)
+            records = df.fillna(dict.fromkeys(string_cols, "")).to_dict(orient="records")
+            all_records.extend(
+                {k: None if isinstance(v, float) and v != v else v for k, v in row.items()}
+                for row in records
+            )
+
+        total_fetched = len(all_records)
+        is_truncated = total_fetched >= MAX_FETCH_LIMIT
+        has_more = (offset + limit) < total_fetched
+        page = all_records[offset : offset + limit]
+
+        return {
+            "success": True,
+            "count": len(page),
+            "total_fetched": total_fetched,
+            "is_truncated": is_truncated,
+            "has_more": has_more,
+            "data": page,
+        }
 
     # -- Crossmatch ------------------------------------------------------------
 
