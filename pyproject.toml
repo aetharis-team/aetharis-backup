@@ -196,6 +196,7 @@ exclude_lines = [
 [tool.importlinter]
 root_packages = ["backend"]
 include_external_packages = true
+exclude_type_checking_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Module independence"
@@ -223,7 +224,4 @@ forbidden_modules = [
     "sqlalchemy",
     "backend.core.database",
 ]
-# Known violation: risk_calculator -> formula_provider -> sqlalchemy (transitive)
-ignore_imports = [
-    "backend.modules.launch_risk.risk_calculator -> backend.shared.formula_provider",
-]
+ignore_imports = []
