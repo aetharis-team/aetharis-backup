@@ -14,6 +14,7 @@ from backend.shared.data_sources.vizier import (
     _CATALOG_CONFIG_HASHES,
     SimbadError,
     VizierSource,
+    _generate_mock_data,
     crossmatch_catalogs,
 )
 from backend.shared.data_sources.vizier_catalogs import (
@@ -1133,6 +1134,87 @@ class TestMockFallback:
         assert isinstance(result, pd.DataFrame)
         # VizieR should NOT have been called
         mock_vizier_cls.return_value.query_region.assert_not_called()
+
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_mock_mode_gaia_has_full_schema(self, mock_vizier_cls, cache: RedisCache) -> None:
+        vizier = VizierSource(cache=cache, use_mock_data=True)
+        result = await vizier.query_catalog("gaia", 180.0, 45.0)
+        expected = set(CATALOG_INFO["gaia"].columns.keys()) | {"catalog"}
+        assert set(result.columns) == expected
+
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_mock_mode_2mass_has_full_schema(self, mock_vizier_cls, cache: RedisCache) -> None:
+        vizier = VizierSource(cache=cache, use_mock_data=True)
+        result = await vizier.query_catalog("2mass", 180.0, 45.0)
+        expected = set(CATALOG_INFO["2mass"].columns.keys()) | {"catalog"}
+        assert set(result.columns) == expected
+
+    @patch("backend.shared.data_sources.vizier.Vizier")
+    async def test_mock_mode_sdss_has_full_schema(self, mock_vizier_cls, cache: RedisCache) -> None:
+        vizier = VizierSource(cache=cache, use_mock_data=True)
+        result = await vizier.query_catalog("sdss", 180.0, 45.0)
+        expected = set(CATALOG_INFO["sdss"].columns.keys()) | {"catalog"}
+        assert set(result.columns) == expected
+
+
+class TestMockDataSchema:
+    """GH-489: _generate_mock_data produces full catalog schemas."""
+
+    @pytest.mark.parametrize("catalog_key", list(CATALOG_INFO.keys()))
+    def test_all_catalogs_produce_correct_columns(self, catalog_key: str) -> None:
+        df = _generate_mock_data(catalog_key, 180.0, 45.0, 10)
+        expected = set(CATALOG_INFO[catalog_key].columns.keys()) | {"catalog"}
+        assert set(df.columns) == expected, (
+            f"{catalog_key}: expected {expected}, got {set(df.columns)}"
+        )
+
+    @pytest.mark.parametrize("catalog_key", list(CATALOG_INFO.keys()))
+    def test_all_catalogs_row_count(self, catalog_key: str) -> None:
+        df = _generate_mock_data(catalog_key, 180.0, 45.0, 10)
+        assert len(df) == 10
+
+    @pytest.mark.parametrize("catalog_key", list(CATALOG_INFO.keys()))
+    def test_all_catalogs_catalog_column(self, catalog_key: str) -> None:
+        df = _generate_mock_data(catalog_key, 180.0, 45.0, 5)
+        assert (df["catalog"] == catalog_key).all()
+
+    @pytest.mark.parametrize("catalog_key", list(CATALOG_INFO.keys()))
+    def test_str_columns_are_strings(self, catalog_key: str) -> None:
+        info = CATALOG_INFO[catalog_key]
+        df = _generate_mock_data(catalog_key, 180.0, 45.0, 5)
+        for col_name, meta in info.columns.items():
+            if meta.dtype == "str":
+                assert pd.api.types.is_string_dtype(df[col_name]), (
+                    f"{catalog_key}.{col_name} should be str"
+                )
+
+    @pytest.mark.parametrize("catalog_key", list(CATALOG_INFO.keys()))
+    def test_float_columns_are_numeric(self, catalog_key: str) -> None:
+        info = CATALOG_INFO[catalog_key]
+        df = _generate_mock_data(catalog_key, 180.0, 45.0, 5)
+        for col_name, meta in info.columns.items():
+            if meta.dtype == "float":
+                assert pd.api.types.is_float_dtype(df[col_name]), (
+                    f"{catalog_key}.{col_name} should be float"
+                )
+
+    def test_ra_dec_near_input_coords(self) -> None:
+        df = _generate_mock_data("gaia", 180.0, 45.0, 10)
+        assert abs(df["ra"].mean() - 180.0) < 0.1
+        assert abs(df["dec"].mean() - 45.0) < 0.1
+
+    def test_unknown_catalog_fallback(self) -> None:
+        df = _generate_mock_data("nonexistent", 180.0, 45.0, 10)
+        assert set(df.columns) == {"ra", "dec", "catalog"}
+        assert (df["catalog"] == "nonexistent").all()
+
+    def test_limit_respected(self) -> None:
+        df = _generate_mock_data("gaia", 180.0, 45.0, 3)
+        assert len(df) == 3
+
+    def test_limit_capped_at_10(self) -> None:
+        df = _generate_mock_data("gaia", 180.0, 45.0, 100)
+        assert len(df) == 10
 
 
 class TestRegressionF286SharedHelper:

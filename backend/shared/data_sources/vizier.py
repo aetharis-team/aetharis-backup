@@ -23,6 +23,7 @@ from astroquery.vizier import Vizier
 from backend.core.exceptions import ServiceUnavailableError
 from backend.shared.data_sources.vizier_catalogs import (
     CATALOG_CONFIGS,
+    CATALOG_INFO,
     CATALOGS,
 )
 
@@ -343,13 +344,34 @@ def crossmatch_catalogs(
 
 
 def _generate_mock_data(catalog: str, ra: float, dec: float, limit: int) -> pd.DataFrame:
-    """Generate minimal mock data when VizieR is unavailable."""
+    """Generate mock data matching the real catalog schema.
+
+    Uses CATALOG_INFO column metadata to produce a DataFrame with the correct
+    columns and dtypes for each known catalog.  Falls back to minimal
+    ``ra``/``dec``/``catalog`` for unknown catalogs.
+    """
     rng = np.random.default_rng(seed=42)
     n = min(limit, 10)
-    return pd.DataFrame(
-        {
-            "ra": ra + rng.normal(0, 0.01, n),
-            "dec": dec + rng.normal(0, 0.01, n),
-            "catalog": catalog,
-        }
-    )
+
+    info = CATALOG_INFO.get(catalog)
+    if info is None or not info.columns:
+        return pd.DataFrame(
+            {
+                "ra": ra + rng.normal(0, 0.01, n),
+                "dec": dec + rng.normal(0, 0.01, n),
+                "catalog": catalog,
+            }
+        )
+
+    data: dict[str, Any] = {}
+    for col_name, meta in info.columns.items():
+        if col_name == "ra":
+            data[col_name] = ra + rng.normal(0, 0.01, n)
+        elif col_name == "dec":
+            data[col_name] = dec + rng.normal(0, 0.01, n)
+        elif meta.dtype == "str":
+            data[col_name] = [f"{catalog}_{col_name}_{i}" for i in range(n)]
+        else:
+            data[col_name] = rng.uniform(0.1, 20.0, n)
+    data["catalog"] = catalog
+    return pd.DataFrame(data)
