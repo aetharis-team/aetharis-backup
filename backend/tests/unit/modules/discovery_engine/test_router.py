@@ -347,7 +347,7 @@ class TestScanEndpoint:
         with (
             patch("backend.modules.discovery_engine.factory.VizierSource") as MockVizier,
             patch(
-                "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
+                "backend.modules.discovery_engine.service.AnomalyService.analyze_crossmatch_data",
                 side_effect=ValueError("malformed data"),
             ),
         ):
@@ -381,7 +381,7 @@ class TestScanEndpoint:
                 side_effect=RuntimeError("db connection lost"),
             ),
             patch(
-                "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
+                "backend.modules.discovery_engine.service.AnomalyService.analyze_crossmatch_data",
                 return_value={
                     "source_anomalies": {},
                     "total_anomalies": 0,
@@ -492,7 +492,7 @@ class TestRegressionF178PresetToggle:
         with (
             patch("backend.modules.discovery_engine.factory.VizierSource") as MockVizier,
             patch(
-                "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
+                "backend.modules.discovery_engine.service.AnomalyService.analyze_crossmatch_data",
                 return_value={"source_anomalies": {}, "total_anomalies": 0},
             ),
             patch(
@@ -618,7 +618,7 @@ class TestRegressionF180ScanLeak:
         with (
             patch("backend.modules.discovery_engine.factory.VizierSource") as MockVizier,
             patch(
-                "backend.modules.cosmic_queries.anomaly_service.AnomalyService.analyze_crossmatch_data",
+                "backend.modules.discovery_engine.service.AnomalyService.analyze_crossmatch_data",
                 side_effect=ValueError("column 'internal_flux_ratio' is required"),
             ),
         ):

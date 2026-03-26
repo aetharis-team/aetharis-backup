@@ -15,10 +15,6 @@ from backend.modules.cosmic_queries.catalog_query_service import (
 )
 from backend.modules.cosmic_queries.history_service import CatalogHistoryService
 
-# Re-export so existing test patches (targeting this module) keep working.
-from backend.shared.llm.agents import interpret_anomaly as llm_interpret_anomaly  # noqa: F401
-from backend.shared.llm.agents import parse_user_intent  # noqa: F401
-
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 

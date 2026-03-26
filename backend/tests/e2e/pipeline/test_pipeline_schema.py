@@ -123,9 +123,15 @@ class TestCelestrakSchemas:
         assert result.norad_id == norad_id
         # All optional fields should be present (not necessarily non-None)
         for field_name in (
-            "inclination_deg", "eccentricity", "period_minutes",
-            "altitude_km_approx", "orbit_type", "raan_deg",
-            "arg_perigee_deg", "mean_motion_rev_day", "error",
+            "inclination_deg",
+            "eccentricity",
+            "period_minutes",
+            "altitude_km_approx",
+            "orbit_type",
+            "raan_deg",
+            "arg_perigee_deg",
+            "mean_motion_rev_day",
+            "error",
         ):
             assert hasattr(result, field_name)
 
@@ -436,8 +442,16 @@ class TestLaunchRiskSchemas:
         assert isinstance(result.categories, dict)
         assert len(result.categories) == 10
         expected = {
-            "stations", "active", "starlink", "oneweb", "visual",
-            "weather", "noaa", "gps-ops", "galileo", "debris",
+            "stations",
+            "active",
+            "starlink",
+            "oneweb",
+            "visual",
+            "weather",
+            "noaa",
+            "gps-ops",
+            "galileo",
+            "debris",
         }
         assert set(result.categories.keys()) == expected
 

@@ -247,13 +247,15 @@ class TestRedisFailure:
         assert result is None
 
     async def test_set_is_noop_on_redis_failure(self, broken_cache: RedisCache) -> None:
-        # Must not raise
+        """Should not raise when Redis is down."""
         await broken_cache.set("vizier", "star_42", {"mag": 12.5}, ttl=60)
 
     async def test_delete_is_noop_on_redis_failure(self, broken_cache: RedisCache) -> None:
+        """Should not raise when Redis is down."""
         await broken_cache.delete("vizier", "star_42")
 
     async def test_delete_pattern_is_noop_on_redis_failure(self, broken_cache: RedisCache) -> None:
+        """Should not raise when Redis is down."""
         await broken_cache.delete_pattern("vizier", "*")
 
     async def test_get_or_set_calls_factory_on_redis_failure(

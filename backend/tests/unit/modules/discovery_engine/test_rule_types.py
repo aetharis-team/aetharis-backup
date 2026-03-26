@@ -26,12 +26,12 @@ class TestDecoupling:
         assert hasattr(mod, "POIResult")
 
     def test_import_evaluator_then_service(self):
-        """Importing rule_evaluator before rules_service raises no ImportError."""
+        """Should not raise: importing rule_evaluator before rules_service."""
         importlib.import_module("backend.modules.discovery_engine.rule_evaluator")
         importlib.import_module("backend.modules.discovery_engine.rules_service")
 
     def test_import_service_then_evaluator(self):
-        """Importing rules_service before rule_evaluator raises no ImportError."""
+        """Should not raise: importing rules_service before rule_evaluator."""
         importlib.import_module("backend.modules.discovery_engine.rules_service")
         importlib.import_module("backend.modules.discovery_engine.rule_evaluator")
 

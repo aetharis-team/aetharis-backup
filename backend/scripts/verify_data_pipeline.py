@@ -269,7 +269,7 @@ async def check_redis_cache(report: Report) -> None:
                     report.add(2, f"health:{source}", "FAIL", f"bad envelope: {exc}")
 
     finally:
-        await r.aclose()
+        await r.close()
 
 
 # ---------------------------------------------------------------------------
@@ -442,7 +442,8 @@ async def _try_get_token(base_url: str) -> str | None:
             )
             if resp.status_code == 200:
                 data = resp.json()
-                return data.get("access_token")
+                token: str | None = data.get("access_token")
+                return token
     except Exception:
         pass
     return None

@@ -1143,7 +1143,9 @@ class TestMockFallback:
         assert set(result.columns) == expected
 
     @patch("backend.shared.data_sources.vizier.Vizier")
-    async def test_mock_mode_2mass_has_full_schema(self, mock_vizier_cls, cache: RedisCache) -> None:
+    async def test_mock_mode_2mass_has_full_schema(
+        self, mock_vizier_cls, cache: RedisCache
+    ) -> None:
         vizier = VizierSource(cache=cache, use_mock_data=True)
         result = await vizier.query_catalog("2mass", 180.0, 45.0)
         expected = set(CATALOG_INFO["2mass"].columns.keys()) | {"catalog"}

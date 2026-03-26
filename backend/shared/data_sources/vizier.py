@@ -230,13 +230,14 @@ class VizierSource:
                     raise SimbadError(f"SIMBAD service unavailable: {e}") from e
                 return None
 
-        return await self._cache.get_or_set(
+        result: dict[str, Any] | None = await self._cache.get_or_set(
             CACHE_SOURCE_SIMBAD,
             cache_key,
             _fetch,
             ttl=DEFAULT_CACHE_TTL,
             allow_stale=True,
         )
+        return result
 
 
 # -- Crossmatch (sync, CPU-bound) --------------------------------------------

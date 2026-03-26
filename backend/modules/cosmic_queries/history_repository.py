@@ -34,7 +34,7 @@ class HistoryRepository:
             select(QueryHistory.id)
             .where(
                 QueryHistory.user_id == user_id,
-                QueryHistory.is_archived == False,  # noqa: E712
+                QueryHistory.is_archived.is_(False),
             )
             .with_for_update()
             .subquery()
@@ -48,8 +48,8 @@ class HistoryRepository:
             select(QueryHistory)
             .where(
                 QueryHistory.user_id == user_id,
-                QueryHistory.is_archived == False,  # noqa: E712
-                QueryHistory.is_favorite == False,  # noqa: E712
+                QueryHistory.is_archived.is_(False),
+                QueryHistory.is_favorite.is_(False),
             )
             .order_by(QueryHistory.created_at.asc())
             .limit(1)
@@ -88,7 +88,7 @@ class HistoryRepository:
         result = await self._db.execute(
             select(QueryHistory).where(
                 QueryHistory.id == entry_id,
-                QueryHistory.is_archived == False,  # noqa: E712
+                QueryHistory.is_archived.is_(False),
             )
         )
         entry = result.scalar_one_or_none()
@@ -103,7 +103,7 @@ class HistoryRepository:
             select(QueryHistory).where(
                 QueryHistory.id == entry_id,
                 QueryHistory.user_id == user_id,
-                QueryHistory.is_archived == False,  # noqa: E712
+                QueryHistory.is_archived.is_(False),
             )
         )
         entry = result.scalar_one_or_none()
@@ -125,7 +125,7 @@ class HistoryRepository:
             select(QueryHistory)
             .where(
                 QueryHistory.user_id == user_id,
-                QueryHistory.is_archived == False,  # noqa: E712
+                QueryHistory.is_archived.is_(False),
             )
             .order_by(QueryHistory.created_at.desc())
             .limit(limit)
@@ -143,7 +143,7 @@ class HistoryRepository:
             select(QueryHistory).where(
                 QueryHistory.id == entry_id,
                 QueryHistory.user_id == user_id,
-                QueryHistory.is_archived == False,  # noqa: E712
+                QueryHistory.is_archived.is_(False),
             )
         )
         entry = result.scalar_one_or_none()
@@ -159,7 +159,7 @@ class HistoryRepository:
             select(QueryHistory).where(
                 QueryHistory.id == entry_id,
                 QueryHistory.user_id == user_id,
-                QueryHistory.is_archived == False,  # noqa: E712
+                QueryHistory.is_archived.is_(False),
             )
         )
         entry = result.scalar_one_or_none()

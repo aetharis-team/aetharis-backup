@@ -109,6 +109,7 @@ class TestQueryMulti:
                 "count": 0,
                 "total_fetched": 0,
                 "is_truncated": False,
+                "has_more": False,
                 "data": [],
             },
         ):
@@ -151,6 +152,7 @@ class TestQueryCatalog:
                 "count": 1,
                 "total_fetched": 1,
                 "is_truncated": False,
+                "has_more": False,
                 "data": [{"source_id": "1"}],
                 "catalog": "gaia",
             },
@@ -182,6 +184,7 @@ class TestCrossmatch:
                 "count": 0,
                 "total_fetched": 0,
                 "is_truncated": False,
+                "has_more": False,
                 "data": [],
             },
         ):

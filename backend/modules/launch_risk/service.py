@@ -13,9 +13,6 @@ from backend.core.exceptions import NotFoundError
 from backend.modules.launch_risk.assessment_repository import AssessmentRepository
 from backend.modules.launch_risk.orbital_data import OrbitalDataService
 from backend.modules.launch_risk.risk_calculator import (
-    RiskFactors as _RiskFactors,  # noqa: F401  # re-exported for test_service.py
-)
-from backend.modules.launch_risk.risk_calculator import (
     assess_launch_risk,
     calculate_collision_probability,
     calculate_orbital_density,

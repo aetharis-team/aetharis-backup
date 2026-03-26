@@ -426,7 +426,7 @@ class TestGenerateRecommendations:
     """Safety recommendations."""
 
     def _make_factors(self, **kw):
-        from backend.modules.launch_risk.service import _RiskFactors
+        from backend.modules.launch_risk.risk_calculator import RiskFactors as _RiskFactors
 
         return _RiskFactors(**kw)
 

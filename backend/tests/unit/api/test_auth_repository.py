@@ -50,14 +50,13 @@ class TestTokenRepositoryFailClosed:
     async def test_record_failed_login_is_noop_on_redis_failure(
         self, broken_token_repo: TokenRepository
     ) -> None:
-        """Best-effort: if we can't record the failure, log and continue."""
-        # Must not raise
+        """Should not raise: best-effort, if Redis is down log and continue."""
         await broken_token_repo.record_failed_login("user@example.com")
 
     async def test_clear_login_failures_is_noop_on_redis_failure(
         self, broken_token_repo: TokenRepository
     ) -> None:
-        """Best-effort: if we can't clear failures, log and continue."""
+        """Should not raise: best-effort, if Redis is down log and continue."""
         await broken_token_repo.clear_login_failures("user@example.com")
 
     async def test_blacklist_jti_logs_critical_on_redis_failure(

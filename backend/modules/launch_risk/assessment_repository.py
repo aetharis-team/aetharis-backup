@@ -13,6 +13,8 @@ from backend.core.exceptions import NotFoundError
 from backend.modules.launch_risk.models import RiskAssessment
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -83,7 +85,7 @@ class AssessmentRepository:
         launch_site: str,
         target_orbit: str,
         launch_datetime: str | None = None,
-        data_warnings: list[str] | None = None,
+        data_warnings: Sequence[str] | None = None,
     ) -> RiskAssessment:
         """Persist a risk assessment result to DB."""
         ra = RiskAssessment(

@@ -107,9 +107,7 @@ class TestCelestrakIntegrity:
         for sat in result.satellites:
             omm = sat.get("omm", {})
             missing = _REQUIRED_OMM_KEYS - set(omm.keys())
-            assert not missing, (
-                f"Satellite {sat.get('name')} missing OMM keys: {missing}"
-            )
+            assert not missing, f"Satellite {sat.get('name')} missing OMM keys: {missing}"
 
     async def test_object_type_present_in_tle_response(
         self,
@@ -130,12 +128,9 @@ class TestCelestrakIntegrity:
             # or from detect_object_type() as fallback
             omm = sat.get("omm", {})
             has_object_type = (
-                sat.get("object_type") is not None
-                or omm.get("OBJECT_TYPE") is not None
+                sat.get("object_type") is not None or omm.get("OBJECT_TYPE") is not None
             )
-            assert has_object_type, (
-                f"Satellite {sat.get('name')} has no object_type"
-            )
+            assert has_object_type, f"Satellite {sat.get('name')} has no object_type"
 
     async def test_epoch_not_null_in_tle_response(
         self,
@@ -153,9 +148,7 @@ class TestCelestrakIntegrity:
 
         for sat in result.satellites:
             omm = sat.get("omm", {})
-            assert omm.get("EPOCH") is not None, (
-                f"Satellite {sat.get('name')} has null EPOCH"
-            )
+            assert omm.get("EPOCH") is not None, f"Satellite {sat.get('name')} has null EPOCH"
 
     async def test_spacetrack_extra_fields_in_response(
         self,
@@ -284,9 +277,7 @@ class TestVizierIntegrity:
                 "catalog": ["gaia", "gaia", "gaia"],
             }
         )
-        with patch.object(
-            VizierSource, "query_catalog", new_callable=AsyncMock, return_value=df
-        ):
+        with patch.object(VizierSource, "query_catalog", new_callable=AsyncMock, return_value=df):
             resp = await e2e_client.get(
                 f"{CQ_PREFIX}/query/gaia",
                 params={"ra": 83.63, "dec": 22.01, "radius": 0.1},
@@ -321,8 +312,15 @@ class TestVizierIntegrity:
         result = validate_schema(resp, CatalogsResponse)
 
         expected_catalogs = {
-            "gaia", "2mass", "sdss", "allwise", "panstarrs",
-            "hipparcos", "apass", "galex", "rosat",
+            "gaia",
+            "2mass",
+            "sdss",
+            "allwise",
+            "panstarrs",
+            "hipparcos",
+            "apass",
+            "galex",
+            "rosat",
         }
         assert expected_catalogs.issubset(set(result.catalogs.keys())), (
             f"Missing catalogs: {expected_catalogs - set(result.catalogs.keys())}"
@@ -441,9 +439,7 @@ class TestExternalMatchIntegrity:
             for match in poi.external_matches:
                 if match.source == "simbad":
                     simbad_found = True
-                    assert match.magnitude_band is not None, (
-                        "SIMBAD match missing magnitude_band"
-                    )
+                    assert match.magnitude_band is not None, "SIMBAD match missing magnitude_band"
         if result.pois:
             assert simbad_found, "No SIMBAD external match found in response"
 
@@ -510,6 +506,4 @@ class TestExternalMatchIntegrity:
                 assert match.separation_arcsec >= 0, (
                     f"Negative separation: {match.separation_arcsec}"
                 )
-                assert 0 <= match.confidence <= 1, (
-                    f"Confidence out of range: {match.confidence}"
-                )
+                assert 0 <= match.confidence <= 1, f"Confidence out of range: {match.confidence}"
