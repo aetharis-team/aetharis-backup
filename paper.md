@@ -28,8 +28,8 @@ Built on a Python/FastAPI backend and a React/TypeScript frontend,
 Aetharis provides both a graphical interface and a REST API for
 researchers, engineers, and students working with orbital data.
 
-The platform aggregates data from public sources including CelesTrak
-and Space-Track.org, and processes it through five specialized modules:
+The platform aggregates data from public sources including CelesTrak [@celestrak]
+and Space-Track.org [@spacetrack], and processes it through five specialized modules:
 Cosmic Queries for natural language orbital database queries,
 Discovery Engine for rule-based anomaly detection,
 Launch Risk for collision probability assessment,
@@ -101,10 +101,11 @@ scoring thresholds.
 ## Data Sources
 
 Aetharis integrates with public orbital data providers:
-CelesTrak for Two-Line Element sets and General Perturbations data,
-and Space-Track.org for conjunction data messages. A caching layer
-with configurable TTL minimizes external API load while maintaining
-data freshness.
+CelesTrak [@celestrak] for Two-Line Element sets and General Perturbations data,
+Space-Track.org [@spacetrack] for conjunction data messages,
+and the CDS/VizieR [@vizier2000] astronomical catalogue service for cross-matching
+orbital objects with observational data. A caching layer with configurable TTL
+minimizes external API load while maintaining data freshness.
 
 ## Quality Assurance
 
@@ -133,6 +134,9 @@ project's automated test suite and manual review process.
 
 Aetharis relies on several open-source projects, notably
 Astropy [@astropy2022], SGP4 [@vallado2006sgp4], FastAPI [@fastapi],
-and CesiumJS [@cesium_ion].
+and CesiumJS [@cesium_ion]. The authors acknowledge the data providers
+whose services make this platform possible: T.S. Kelso and CelesTrak [@celestrak],
+the 18th Space Defense Squadron via Space-Track.org [@spacetrack],
+and the CDS/VizieR team at Strasbourg Astronomical Data Centre [@vizier2000].
 
 # References

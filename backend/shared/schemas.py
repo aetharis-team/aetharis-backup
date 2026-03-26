@@ -6,6 +6,28 @@ from datetime import datetime  # noqa: TC003
 
 from pydantic import BaseModel, Field
 
+# ---------------------------------------------------------------------------
+# Source attribution registry
+# ---------------------------------------------------------------------------
+
+SOURCE_ATTRIBUTIONS: dict[str, str] = {
+    "celestrak": "T.S. Kelso, CelesTrak (celestrak.org)",
+    "vizier": "CDS/VizieR, Strasbourg Astronomical Data Centre (Ochsenbein et al. 2000)",
+    "spacetrack": "18th Space Defense Squadron, US Space Force, Space-Track.org",
+}
+
+
+def resolve_attribution(source: str) -> str | None:
+    """Return the attribution text for a data *source* identifier.
+
+    Matches by prefix: ``"vizier:I/355/gaiadr3"`` resolves to the
+    ``"vizier"`` entry.  Returns ``None`` for internal/unknown sources.
+    """
+    for prefix, attribution in SOURCE_ATTRIBUTIONS.items():
+        if source.startswith(prefix):
+            return attribution
+    return None
+
 
 class DataProvenance(BaseModel):
     """Data provenance metadata for FAIR4RS R1.2 compliance.
@@ -27,6 +49,10 @@ class DataProvenance(BaseModel):
     )
     is_stale: bool = Field(
         description="True if the data was served from an expired (stale) cache entry"
+    )
+    attribution: str | None = Field(
+        None,
+        description="Human-readable attribution for the upstream data source",
     )
 
 
@@ -56,9 +82,14 @@ def merge_provenance(provenances: list[DataProvenance]) -> DataProvenance:
 
     is_stale = any(p.is_stale for p in provenances)
 
+    raw_attributions = [p.attribution for p in provenances if p.attribution is not None]
+    unique_attributions = sorted(set(raw_attributions))
+    attribution = "; ".join(unique_attributions) if unique_attributions else None
+
     return DataProvenance(
         source=source,
         fetched_at=fetched_at,
         cache_age_seconds=cache_age_seconds,
         is_stale=is_stale,
+        attribution=attribution,
     )

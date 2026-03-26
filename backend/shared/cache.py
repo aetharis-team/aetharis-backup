@@ -211,11 +211,14 @@ class RedisCache:
         fetched_at = datetime.fromtimestamp(fetched_at_ts, tz=UTC)
         cache_age_seconds = max(0, int(now - fetched_at_ts))
 
+        from backend.shared.schemas import resolve_attribution
+
         provenance = DataProvenance(
             source=source,
             fetched_at=fetched_at,
             cache_age_seconds=cache_age_seconds,
             is_stale=is_expired,
+            attribution=resolve_attribution(source),
         )
         return CacheResult(value=value, provenance=provenance)
 
@@ -253,11 +256,14 @@ class RedisCache:
 
         await self.set(source, key, value, ttl=ttl)
 
+        from backend.shared.schemas import resolve_attribution
+
         provenance = DataProvenance(
             source=source,
             fetched_at=datetime.now(UTC),
             cache_age_seconds=0,
             is_stale=False,
+            attribution=resolve_attribution(source),
         )
         return CacheResult(value=value, provenance=provenance)
 
