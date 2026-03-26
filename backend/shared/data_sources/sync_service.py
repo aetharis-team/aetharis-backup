@@ -115,10 +115,25 @@ class SatelliteSyncService:
         return result
 
     async def sync_celestrak(self) -> SyncResult:
-        """Fetch all CelesTrak categories and upsert to DB."""
+        """Fetch all CelesTrak categories, upsert, then purge stale tags.
+
+        Three-phase flow (Collect + Upsert + Purge):
+        1. **Collect** -- fetch each category; accumulate per-satellite
+           categories and keep the satellite with the most recent epoch.
+        2. **Upsert** -- single ``upsert_batch`` with merged categories.
+        3. **Purge** -- for every successfully fetched category, remove
+           the tag from satellites that no longer belong to it.
+
+        A single ``commit`` covers both upsert and all purges so the
+        operation is atomic (full rollback on unexpected error).
+        """
         result = SyncResult(source="celestrak")
         errors: list[str] = []
-        total = 0
+
+        # -- Phase 1: Collect ------------------------------------------------
+        category_map: dict[int, set[str]] = {}  # norad_id -> {categories}
+        satellite_map: dict[int, Satellite] = {}  # norad_id -> best Satellite
+        fetched_categories: set[str] = set()
 
         for category in SATELLITE_CATEGORIES:
             try:
@@ -127,26 +142,56 @@ class SatelliteSyncService:
                 )
 
                 if not satellites:
+                    fetched_categories.add(category)
                     continue
 
-                models = [
-                    SatelliteCatalog.from_satellite(
-                        sat,
-                        source="celestrak",
-                        categories=[category],
-                    )
-                    for sat in satellites
-                ]
+                for sat in satellites:
+                    category_map.setdefault(sat.norad_id, set()).add(category)
 
-                count = await self._repo.upsert_batch(models)
-                await self._db.commit()
-                total += count
-                logger.info("CelesTrak sync [%s]: %d records upserted", category, count)
+                    existing = satellite_map.get(sat.norad_id)
+                    if existing is None:
+                        satellite_map[sat.norad_id] = sat
+                    else:
+                        # Keep satellite with most recent epoch (None < any datetime)
+                        if existing.epoch is None or (
+                            sat.epoch is not None and sat.epoch > existing.epoch
+                        ):
+                            satellite_map[sat.norad_id] = sat
+
+                fetched_categories.add(category)
 
             except Exception as exc:
                 error_msg = f"CelesTrak sync [{category}] failed: {exc}"
                 logger.warning(error_msg)
                 errors.append(error_msg)
+
+        # -- Phase 2: Upsert -------------------------------------------------
+        total = 0
+        if satellite_map:
+            models = [
+                SatelliteCatalog.from_satellite(
+                    sat,
+                    source="celestrak",
+                    categories=sorted(category_map[norad_id]),
+                )
+                for norad_id, sat in satellite_map.items()
+            ]
+            total = await self._repo.upsert_batch(models)
+            logger.info("CelesTrak sync: %d records upserted", total)
+
+        # -- Phase 3: Purge --------------------------------------------------
+        for category in fetched_categories:
+            active_ids = [nid for nid, cats in category_map.items() if category in cats]
+            purged = await self._repo.purge_category(category, active_ids)
+            if purged:
+                logger.info(
+                    "CelesTrak purge [%s]: %d stale tags removed",
+                    category,
+                    purged,
+                )
+
+        # -- Single commit for upsert + purges --------------------------------
+        await self._db.commit()
 
         result.records_synced = total
         if errors:

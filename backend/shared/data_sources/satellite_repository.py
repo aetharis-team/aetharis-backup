@@ -78,6 +78,43 @@ class SatelliteRepository:
 
         return total
 
+    async def purge_category(self, category: str, active_norad_ids: list[int]) -> int:
+        """Remove *category* from satellites not in *active_norad_ids*.
+
+        Uses ``array_remove`` so a satellite that no longer appears in a
+        CelesTrak category loses that tag, while satellites still present
+        (or tagged from another source like SpaceTrack) are untouched.
+
+        Returns the number of rows actually modified.
+        """
+        if not active_norad_ids:
+            stmt = text(
+                "UPDATE shared_satellite_catalog "
+                "SET categories = array_remove(categories, :category), "
+                "    updated_at = now() "
+                "WHERE :category = ANY(categories)"
+            )
+            result = cast(
+                "CursorResult[Any]",
+                await self._db.execute(stmt, {"category": category}),
+            )
+        else:
+            stmt = text(
+                "UPDATE shared_satellite_catalog "
+                "SET categories = array_remove(categories, :category), "
+                "    updated_at = now() "
+                "WHERE :category = ANY(categories) "
+                "AND norad_id != ALL(:active_ids)"
+            )
+            result = cast(
+                "CursorResult[Any]",
+                await self._db.execute(
+                    stmt,
+                    {"category": category, "active_ids": active_norad_ids},
+                ),
+            )
+        return result.rowcount
+
     async def get_by_category(
         self, category: str, *, limit: int = 100, offset: int = 0
     ) -> list[SatelliteCatalog]:

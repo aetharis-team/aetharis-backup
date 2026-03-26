@@ -169,6 +169,88 @@ class TestUpsertBatch:
         assert found[0].updated_at is not None
 
 
+class TestPurgeCategory:
+    async def test_purge_removes_category(self, satellite_repo: SatelliteRepository) -> None:
+        """Satellite with ["active", "stations"] loses "active" when not in active_norad_ids."""
+        sat = _make_catalog(
+            25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["active", "stations"]
+        )
+        await satellite_repo.upsert_batch([sat])
+
+        count = await satellite_repo.purge_category("active", active_norad_ids=[])
+        assert count == 1
+
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert found[0].categories == ["stations"]
+
+    async def test_purge_keeps_active_norad_ids(self, satellite_repo: SatelliteRepository) -> None:
+        """Satellite A keeps "active" (in active list), B loses it."""
+        sat_a = _make_catalog(
+            25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["active", "stations"]
+        )
+        sat_b = _make_catalog(
+            44713, "STARLINK-1234", "2020-001A", _STARLINK_OMM, categories=["active", "starlink"]
+        )
+        await satellite_repo.upsert_batch([sat_a, sat_b])
+
+        count = await satellite_repo.purge_category("active", active_norad_ids=[25544])
+        assert count == 1
+
+        a = await satellite_repo.get_by_norad_ids([25544])
+        assert "active" in a[0].categories
+
+        b = await satellite_repo.get_by_norad_ids([44713])
+        assert "active" not in b[0].categories
+        assert "starlink" in b[0].categories
+
+    async def test_purge_preserves_other_categories(
+        self, satellite_repo: SatelliteRepository
+    ) -> None:
+        """Purging "active" must not touch "spacetrack" on the same satellite."""
+        sat = _make_catalog(
+            25544,
+            "ISS (ZARYA)",
+            "1998-067A",
+            _ISS_OMM,
+            categories=["active", "spacetrack"],
+        )
+        await satellite_repo.upsert_batch([sat])
+
+        await satellite_repo.purge_category("active", active_norad_ids=[])
+
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert found[0].categories == ["spacetrack"]
+
+    async def test_purge_noop_if_category_absent(self, satellite_repo: SatelliteRepository) -> None:
+        """Satellite without the target category is not affected (rowcount = 0)."""
+        sat = _make_catalog(25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["stations"])
+        await satellite_repo.upsert_batch([sat])
+
+        count = await satellite_repo.purge_category("active", active_norad_ids=[])
+        assert count == 0
+
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert found[0].categories == ["stations"]
+
+    async def test_purge_returns_affected_count(self, satellite_repo: SatelliteRepository) -> None:
+        """purge_category returns the exact number of modified rows."""
+        sats = [
+            _make_catalog(
+                25544, "ISS (ZARYA)", "1998-067A", _ISS_OMM, categories=["active", "stations"]
+            ),
+            _make_catalog(
+                44713, "STARLINK-1234", "2020-001A", _STARLINK_OMM, categories=["active"]
+            ),
+            _make_catalog(
+                22675, "COSMOS 2251 DEB", "1993-036A", _DEBRIS_OMM, categories=["debris"]
+            ),
+        ]
+        await satellite_repo.upsert_batch(sats)
+
+        count = await satellite_repo.purge_category("active", active_norad_ids=[])
+        assert count == 2
+
+
 class TestGetByCategory:
     async def test_get_by_category(self, satellite_repo: SatelliteRepository) -> None:
         """Insert sats with different categories, query by one."""

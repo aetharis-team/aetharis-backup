@@ -145,6 +145,159 @@ class TestSyncCelesTrak:
                 f"large constellations (Starlink ~6000+), got {call.kwargs['limit']}"
             )
 
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    async def test_satellite_in_two_categories_gets_both(
+        self,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        satellite_repo: SatelliteRepository,
+        test_session: AsyncSession,
+    ) -> None:
+        """#478: ISS appears in 'stations' and 'active' -> categories = both."""
+        iss = SatelliteFactory(norad_id=25544, name="ISS (ZARYA)")
+
+        async def _fetch(cache, category, **kwargs):
+            if category in ("stations", "active"):
+                return [iss]
+            return []
+
+        mock_fetch.side_effect = _fetch
+
+        result = await sync_service.sync_celestrak()
+
+        assert result.errors is None
+        # Expire identity map so ORM re-reads from DB after raw SQL purge
+        test_session.expire_all()
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert len(found) == 1
+        assert sorted(found[0].categories) == ["active", "stations"]
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    async def test_satellite_leaving_category_loses_tag(
+        self,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        satellite_repo: SatelliteRepository,
+        test_session: AsyncSession,
+    ) -> None:
+        """#478 principal acceptance criterion: satellite that leaves a category loses its tag."""
+        iss = SatelliteFactory(norad_id=25544, name="ISS (ZARYA)")
+
+        # First sync: ISS is in stations + active
+        async def _fetch_round1(cache, category, **kwargs):
+            if category in ("stations", "active"):
+                return [iss]
+            return []
+
+        mock_fetch.side_effect = _fetch_round1
+        await sync_service.sync_celestrak()
+
+        test_session.expire_all()
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert sorted(found[0].categories) == ["active", "stations"]
+
+        # Second sync: ISS only in stations (removed from active)
+        async def _fetch_round2(cache, category, **kwargs):
+            if category == "stations":
+                return [iss]
+            return []
+
+        mock_fetch.side_effect = _fetch_round2
+        await sync_service.sync_celestrak()
+
+        test_session.expire_all()
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert found[0].categories == ["stations"]
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    async def test_failed_category_not_purged(
+        self,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        satellite_repo: SatelliteRepository,
+        test_session: AsyncSession,
+    ) -> None:
+        """#478: when a category fetch fails, its tags must NOT be purged."""
+        iss = SatelliteFactory(norad_id=25544, name="ISS (ZARYA)")
+
+        # First sync: ISS in stations + active
+        async def _fetch_round1(cache, category, **kwargs):
+            if category in ("stations", "active"):
+                return [iss]
+            return []
+
+        mock_fetch.side_effect = _fetch_round1
+        await sync_service.sync_celestrak()
+
+        # Second sync: "active" fetch fails -> ISS must keep "active"
+        async def _fetch_round2(cache, category, **kwargs):
+            if category == "active":
+                raise Exception("CelesTrak timeout")
+            if category == "stations":
+                return [iss]
+            return []
+
+        mock_fetch.side_effect = _fetch_round2
+        result = await sync_service.sync_celestrak()
+
+        assert result.errors is not None
+        assert any("active" in e for e in result.errors)
+
+        test_session.expire_all()
+        found = await satellite_repo.get_by_norad_ids([25544])
+        assert sorted(found[0].categories) == ["active", "stations"]
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    async def test_spacetrack_tag_preserved_after_celestrak_purge(
+        self,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        satellite_repo: SatelliteRepository,
+        test_session: AsyncSession,
+    ) -> None:
+        """#478: 'spacetrack' category is never purged by CelesTrak sync."""
+        from backend.shared.data_sources.models import SatelliteCatalog
+
+        # Pre-seed ISS with spacetrack + active via direct upsert
+        iss_model = SatelliteCatalog(
+            norad_id=25544,
+            object_name="ISS (ZARYA)",
+            object_id="1998-067A",
+            epoch=datetime(2026, 3, 20, 12, 0, 0, tzinfo=UTC),
+            omm_fields={"OBJECT_NAME": "ISS", "OBJECT_TYPE": "PAYLOAD"},
+            source="spacetrack",
+            categories=["spacetrack", "active"],
+            object_type="PAYLOAD",
+        )
+        await satellite_repo.upsert_batch([iss_model])
+        await test_session.commit()
+
+        # CelesTrak sync: ISS only in stations (not active)
+        # Use a newer epoch so the upsert ON CONFLICT WHERE clause accepts the update
+        iss_sat = SatelliteFactory(
+            norad_id=25544,
+            name="ISS (ZARYA)",
+            epoch=datetime(2026, 3, 21, 12, 0, 0, tzinfo=UTC),
+        )
+
+        async def _fetch(cache, category, **kwargs):
+            if category == "stations":
+                return [iss_sat]
+            return []
+
+        mock_fetch.side_effect = _fetch
+        await sync_service.sync_celestrak()
+
+        test_session.expire_all()
+        found = await satellite_repo.get_by_norad_ids([25544])
+        cats = sorted(found[0].categories)
+        # "spacetrack" was never fetched by CelesTrak -> never purged
+        assert "spacetrack" in cats
+        # "stations" was upserted via UNION DISTINCT
+        assert "stations" in cats
+        # "active" was purged because CelesTrak fetched it successfully (empty) and ISS wasn't in it
+        assert "active" not in cats
+
 
 class TestSyncAll:
     @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
