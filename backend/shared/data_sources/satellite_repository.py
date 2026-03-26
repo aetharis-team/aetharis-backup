@@ -6,7 +6,9 @@ import uuid
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, cast
 
-from sqlalchemy import func, literal, or_, select, text
+from sqlalchemy import Text, func, or_, select, text
+from sqlalchemy import cast as sql_cast
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from backend.shared.data_sources.models import SatelliteCatalog
@@ -82,7 +84,7 @@ class SatelliteRepository:
         """Get satellites that have `category` in their categories array."""
         stmt = (
             select(SatelliteCatalog)
-            .where(literal(category).op("=")(func.any(SatelliteCatalog.categories)))
+            .where(SatelliteCatalog.categories.op("@>")(sql_cast([category], ARRAY(Text))))
             .offset(offset)
             .limit(limit)
         )
