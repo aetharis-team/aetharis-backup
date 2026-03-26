@@ -575,7 +575,10 @@
       "delete": "Supprimer",
       "unfavorite": "Retirer favori",
       "addFavorite": "Favori",
-      "fav": "Fav"
+      "fav": "Fav",
+      "trackError": "Echec du suivi de l'objet",
+      "updateError": "Echec de la mise a jour de l'objet suivi",
+      "untrackError": "Echec de la suppression du suivi"
     },
     "views": {
       "saveCurrent": "Sauvegarder la vue actuelle",

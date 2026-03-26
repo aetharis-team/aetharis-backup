@@ -76,6 +76,7 @@ class TestCheckSpaceTrack:
     async def test_healthy(self, checker: DataSourceHealthChecker) -> None:
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
+        mock_resp.text = ""
 
         with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
             mock_settings.return_value.spacetrack_user = "user@example.com"
@@ -137,10 +138,32 @@ class TestCheckSpaceTrack:
         assert result.healthy is False
         assert result.error == "non_configure"
 
+    async def test_invalid_credentials(self, checker: DataSourceHealthChecker) -> None:
+        mock_resp = AsyncMock()
+        mock_resp.status_code = 200
+        mock_resp.text = '{"Login":"Failed"}'
+
+        with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
+            mock_settings.return_value.spacetrack_user = "user@example.com"
+            mock_settings.return_value.spacetrack_password = "wrong"
+            with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+                mock_client = AsyncMock()
+                mock_client.post.return_value = mock_resp
+                mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+                mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+                result = await checker.check_spacetrack()
+
+        assert result.source == "spacetrack"
+        assert result.healthy is False
+        assert result.error == "invalid_credentials"
+        assert result.latency_ms is not None
+
     async def test_cache_hit(self, checker: DataSourceHealthChecker) -> None:
         # First call: populates cache
         mock_resp = AsyncMock()
         mock_resp.status_code = 200
+        mock_resp.text = ""
 
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             mock_client = AsyncMock()
@@ -283,14 +306,18 @@ class TestCheckVizier:
 
 class TestCheckAll:
     async def test_returns_three_sources(self, checker: DataSourceHealthChecker) -> None:
-        mock_resp = AsyncMock()
-        mock_resp.status_code = 200
-        mock_resp.text = '[{"NORAD_CAT_ID": 25544, "OBJECT_NAME": "ISS"}]'
+        mock_post_resp = AsyncMock()
+        mock_post_resp.status_code = 200
+        mock_post_resp.text = ""
+
+        mock_get_resp = AsyncMock()
+        mock_get_resp.status_code = 200
+        mock_get_resp.text = '[{"NORAD_CAT_ID": 25544, "OBJECT_NAME": "ISS"}]'
 
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             mock_client = AsyncMock()
-            mock_client.post.return_value = mock_resp
-            mock_client.get.return_value = mock_resp
+            mock_client.post.return_value = mock_post_resp
+            mock_client.get.return_value = mock_get_resp
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
             mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 
@@ -301,17 +328,21 @@ class TestCheckAll:
         assert sources == {"spacetrack", "celestrak", "vizier"}
 
     async def test_cache_miss_then_hit(self, checker: DataSourceHealthChecker) -> None:
-        mock_resp = AsyncMock()
-        mock_resp.status_code = 200
-        mock_resp.text = '[{"NORAD_CAT_ID": 25544, "OBJECT_NAME": "ISS"}]'
+        mock_post_resp = AsyncMock()
+        mock_post_resp.status_code = 200
+        mock_post_resp.text = ""
+
+        mock_get_resp = AsyncMock()
+        mock_get_resp.status_code = 200
+        mock_get_resp.text = '[{"NORAD_CAT_ID": 25544, "OBJECT_NAME": "ISS"}]'
 
         with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
             mock_settings.return_value.spacetrack_user = "user@example.com"
             mock_settings.return_value.spacetrack_password = "secret"
             with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
                 mock_client = AsyncMock()
-                mock_client.post.return_value = mock_resp
-                mock_client.get.return_value = mock_resp
+                mock_client.post.return_value = mock_post_resp
+                mock_client.get.return_value = mock_get_resp
                 mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
                 mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
 

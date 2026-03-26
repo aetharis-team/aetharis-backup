@@ -60,7 +60,6 @@ class Settings(BaseSettings):
     # Scheduler
     scheduler_enabled: bool = True
     satellite_sync_interval_hours: int = 2
-    vizier_refresh_interval_hours: int = 168  # 7 days
 
     # CZML Precomputation
     czml_precompute_categories_str: str = (

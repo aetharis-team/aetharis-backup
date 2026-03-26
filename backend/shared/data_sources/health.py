@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from dataclasses import dataclass
@@ -93,9 +94,16 @@ class DataSourceHealthChecker:
                     },
                 )
                 latency = (time.monotonic() - start) * 1000
-                # 200 = auth OK or auth fail (still reachable)
-                healthy = resp.status_code == 200
-                error = None if healthy else f"HTTP {resp.status_code}"
+                if resp.status_code == 200:
+                    if "Failed" in resp.text or "Invalid" in resp.text:
+                        healthy = False
+                        error = "invalid_credentials"
+                    else:
+                        healthy = True
+                        error = None
+                else:
+                    healthy = False
+                    error = f"HTTP {resp.status_code}"
         except Exception as exc:
             latency = (time.monotonic() - start) * 1000
             healthy = False
@@ -183,12 +191,14 @@ class DataSourceHealthChecker:
         return result
 
     async def check_all(self) -> list[HealthStatus]:
-        """Check all three sources and return results."""
-        return [
-            await self.check_spacetrack(),
-            await self.check_celestrak(),
-            await self.check_vizier(),
-        ]
+        """Check all three sources concurrently."""
+        return list(
+            await asyncio.gather(
+                self.check_spacetrack(),
+                self.check_celestrak(),
+                self.check_vizier(),
+            )
+        )
 
     # -- Cache helpers ---------------------------------------------------------
 

@@ -24,10 +24,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 JOB_REFRESH_SATELLITES = "refresh_satellites"
-JOB_REFRESH_VIZIER = "refresh_vizier"
 JOB_PURGE_DELETED_USERS = "purge_deleted_users"
 
-VALID_JOBS = {JOB_REFRESH_SATELLITES, JOB_REFRESH_VIZIER, JOB_PURGE_DELETED_USERS}
+VALID_JOBS = {JOB_REFRESH_SATELLITES, JOB_PURGE_DELETED_USERS}
 
 
 PURGE_GRACE_HOURS = 48
@@ -94,14 +93,9 @@ class PipelineScheduler:
             id=JOB_REFRESH_SATELLITES,
             name="Sync satellite data (SpaceTrack + Celestrak -> DB)",
             replace_existing=True,
-        )
-        self._scheduler.add_job(
-            self.refresh_vizier,
-            "interval",
-            hours=self._settings.vizier_refresh_interval_hours,
-            id=JOB_REFRESH_VIZIER,
-            name="Refresh VizieR catalog cache",
-            replace_existing=True,
+            misfire_grace_time=600,
+            coalesce=True,
+            max_instances=1,
         )
         self._scheduler.add_job(
             self._purge_deleted_users,
@@ -110,6 +104,9 @@ class PipelineScheduler:
             id=JOB_PURGE_DELETED_USERS,
             name="Purge expired deleted user accounts (GDPR)",
             replace_existing=True,
+            misfire_grace_time=3600,
+            coalesce=True,
+            max_instances=1,
         )
 
         self._scheduler.start()
@@ -168,40 +165,6 @@ class PipelineScheduler:
 
         return run
 
-    async def refresh_vizier(self, triggered_by: str = "scheduler") -> PipelineRun:
-        """Refresh VizieR popular catalog cache."""
-        run = PipelineRun(
-            source="vizier",
-            status=PipelineStatus.RUNNING,
-            triggered_by=triggered_by,
-        )
-        async with self._db_session_factory() as session:
-            try:
-                session.add(run)
-                await session.commit()
-
-                # F-362: VizieR cache warming removed -- querying a fixed
-                # ra=0.0 dec=0.0 point cached data no user would ever request.
-                # Meaningful warming requires per-user POI coordinates.
-                logger.info("VizieR refresh: skipped (per-user cache warming not implemented)")
-
-                run.status = PipelineStatus.SUCCESS
-                run.records_fetched = 0
-                run.finished_at = datetime.now(UTC)
-                await session.commit()
-                logger.info("VizieR refresh completed (no-op)")
-            except Exception as exc:
-                logger.error("VizieR refresh failed: %s", exc)
-                run.status = PipelineStatus.FAILED
-                run.error_message = str(exc)
-                run.finished_at = datetime.now(UTC)
-                try:
-                    await session.commit()
-                except Exception:
-                    logger.warning("Failed to record VizieR error status in DB")
-
-        return run
-
     async def _purge_deleted_users(self) -> None:
         """Scheduled job: purge expired deleted user accounts."""
         async with self._db_session_factory() as session:
@@ -224,8 +187,6 @@ class PipelineScheduler:
 
         if job_id == JOB_REFRESH_SATELLITES:
             return await self.refresh_satellites(triggered_by=triggered_by)
-        if job_id == JOB_REFRESH_VIZIER:
-            return await self.refresh_vizier(triggered_by=triggered_by)
         # purge_deleted_users doesn't return a PipelineRun
         await self._purge_deleted_users()
         return PipelineRun(

@@ -21,7 +21,6 @@ vi.mock("../hooks", () => ({
   usePipelineStatus: () => ({
     data: [
       { job_id: "refresh_tle", name: "Refresh TLE", next_run_time: "2026-02-15T12:00:00Z" },
-      { job_id: "refresh_vizier", name: "Refresh VizieR", next_run_time: null },
     ],
   }),
   usePipelineHistory: () => ({
@@ -82,13 +81,12 @@ describe("PipelineTab", () => {
   it("renders scheduled jobs", () => {
     renderTab();
     expect(screen.getByText("Refresh TLE")).toBeInTheDocument();
-    expect(screen.getByText("Refresh VizieR")).toBeInTheDocument();
   });
 
   it("renders trigger buttons", () => {
     renderTab();
     const triggerButtons = screen.getAllByText("Trigger");
-    expect(triggerButtons.length).toBe(2);
+    expect(triggerButtons.length).toBe(1);
   });
 
   it("calls trigger on button click", async () => {

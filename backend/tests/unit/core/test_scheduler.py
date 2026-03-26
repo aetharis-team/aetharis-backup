@@ -12,7 +12,6 @@ from backend.core.config import Settings
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.core.scheduler import (
     JOB_REFRESH_SATELLITES,
-    JOB_REFRESH_VIZIER,
     VALID_JOBS,
     PipelineScheduler,
 )
@@ -41,7 +40,6 @@ def settings() -> Settings:
     return Settings(
         scheduler_enabled=True,
         satellite_sync_interval_hours=2,
-        vizier_refresh_interval_hours=168,
     )
 
 
@@ -59,11 +57,10 @@ class TestSchedulerInit:
         s = Settings()
         assert s.scheduler_enabled is True
         assert s.satellite_sync_interval_hours == 2
-        assert s.vizier_refresh_interval_hours == 168
 
     def test_valid_jobs(self) -> None:
         assert JOB_REFRESH_SATELLITES in VALID_JOBS
-        assert JOB_REFRESH_VIZIER in VALID_JOBS
+        assert "refresh_vizier" not in VALID_JOBS
 
     def test_scheduler_disabled(self) -> None:
         s = Settings(scheduler_enabled=False)
@@ -77,7 +74,7 @@ class TestSchedulerLifecycle:
         jobs = scheduler._scheduler.get_jobs()
         job_ids = {j.id for j in jobs}
         assert JOB_REFRESH_SATELLITES in job_ids
-        assert JOB_REFRESH_VIZIER in job_ids
+        assert "refresh_vizier" not in job_ids
         scheduler.stop()
 
     def test_stop_without_start(self, scheduler: PipelineScheduler) -> None:
@@ -87,14 +84,29 @@ class TestSchedulerLifecycle:
     async def test_get_jobs_info(self, scheduler: PipelineScheduler) -> None:
         scheduler.start()
         info = scheduler.get_jobs_info()
-        assert len(info) == 3
+        assert len(info) == 2
         job_ids = {j["job_id"] for j in info}
         assert JOB_REFRESH_SATELLITES in job_ids
-        assert JOB_REFRESH_VIZIER in job_ids
         scheduler.stop()
 
     def test_get_jobs_info_no_scheduler(self, scheduler: PipelineScheduler) -> None:
         assert scheduler.get_jobs_info() == []
+
+    async def test_refresh_satellites_job_config(self, scheduler: PipelineScheduler) -> None:
+        scheduler.start()
+        job = scheduler._scheduler.get_job(JOB_REFRESH_SATELLITES)
+        assert job.misfire_grace_time == 600
+        assert job.coalesce is True
+        assert job.max_instances == 1
+        scheduler.stop()
+
+    async def test_purge_job_config(self, scheduler: PipelineScheduler) -> None:
+        scheduler.start()
+        job = scheduler._scheduler.get_job("purge_deleted_users")
+        assert job.misfire_grace_time == 3600
+        assert job.coalesce is True
+        assert job.max_instances == 1
+        scheduler.stop()
 
 
 class TestRefreshSatellites:
@@ -150,18 +162,14 @@ class TestRefreshSatellites:
         assert run.triggered_by == "admin:admin@test.com"
 
 
-class TestRefreshVizier:
-    async def test_success(self, scheduler: PipelineScheduler) -> None:
-        """VizieR refresh is a no-op (F-362: warming removed)."""
-        run = await scheduler.refresh_vizier()
-        assert run.status == PipelineStatus.SUCCESS
-        assert run.records_fetched == 0
-
-
 class TestRunJobNow:
     async def test_invalid_job_id(self, scheduler: PipelineScheduler) -> None:
         with pytest.raises(ValueError, match="Unknown job"):
             await scheduler.run_job_now("nonexistent", triggered_by="admin:test")
+
+    async def test_vizier_job_rejected(self, scheduler: PipelineScheduler) -> None:
+        with pytest.raises(ValueError, match="Unknown job"):
+            await scheduler.run_job_now("refresh_vizier", triggered_by="admin:y")
 
     @patch("backend.core.scheduler.SatelliteSyncService")
     async def test_satellite_job(self, mock_sync_cls, scheduler: PipelineScheduler) -> None:
@@ -172,11 +180,6 @@ class TestRunJobNow:
         run = await scheduler.run_job_now(JOB_REFRESH_SATELLITES, triggered_by="admin:x")
         assert isinstance(run, PipelineRun)
         assert run.triggered_by == "admin:x"
-
-    async def test_vizier_job(self, scheduler: PipelineScheduler) -> None:
-        run = await scheduler.run_job_now(JOB_REFRESH_VIZIER, triggered_by="admin:y")
-        assert isinstance(run, PipelineRun)
-        assert run.source == "vizier"
 
 
 class TestRegressionF146:

@@ -575,7 +575,10 @@
       "delete": "Delete",
       "unfavorite": "Unfavorite",
       "addFavorite": "Favorite",
-      "fav": "Fav"
+      "fav": "Fav",
+      "trackError": "Failed to track object",
+      "updateError": "Failed to update tracked object",
+      "untrackError": "Failed to untrack object"
     },
     "views": {
       "saveCurrent": "Save Current View",

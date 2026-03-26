@@ -1,4 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import {
   fetchViews,
   fetchView,
@@ -77,32 +79,47 @@ export function useTrackedCZML() {
 
 export function useTrackObject() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation("modules");
   return useMutation({
     mutationFn: (req: TrackedObjectCreate) => trackObject(req),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: globe3dKeys.tracked() });
     },
+    onError: () => {
+      toast.error(t("globe3d.tracked.trackError"));
+    },
+    meta: { handlesError: true },
   });
 }
 
 export function useUpdateTracked() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation("modules");
   return useMutation({
     mutationFn: ({ id, ...body }: TrackedObjectUpdate & { id: string }) =>
       updateTracked(id, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: globe3dKeys.tracked() });
     },
+    onError: () => {
+      toast.error(t("globe3d.tracked.updateError"));
+    },
+    meta: { handlesError: true },
   });
 }
 
 export function useUntrackObject() {
   const queryClient = useQueryClient();
+  const { t } = useTranslation("modules");
   return useMutation({
     mutationFn: (id: string) => untrackObject(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: globe3dKeys.tracked() });
     },
+    onError: () => {
+      toast.error(t("globe3d.tracked.untrackError"));
+    },
+    meta: { handlesError: true },
   });
 }
 
