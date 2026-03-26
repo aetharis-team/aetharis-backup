@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-import numpy as np
 from pydantic import BaseModel
 
 if TYPE_CHECKING:
@@ -717,14 +716,14 @@ def get_available_catalogs() -> dict[str, CatalogInfoSchema]:
 def post_process_hipparcos(df: pd.DataFrame) -> pd.DataFrame:
     """Derive ra/dec (degrees) from Hipparcos coordinate columns.
 
-    VizieR may return RArad/DErad (radians) or only RAhms/DEdms
+    VizieR returns RAICRS/DEICRS (degrees) or RAhms/DEdms
     (sexagesimal strings).  We handle both cases so the downstream
     crossmatch always finds ``ra`` and ``dec`` columns.
     """
-    if "RArad" in df.columns and "DErad" in df.columns:
-        df["ra"] = np.degrees(df["RArad"])
-        df["dec"] = np.degrees(df["DErad"])
-        df = df.drop(columns=["RArad", "DErad"])
+    if "RAICRS" in df.columns and "DEICRS" in df.columns:
+        df["ra"] = df["RAICRS"]
+        df["dec"] = df["DEICRS"]
+        df = df.drop(columns=["RAICRS", "DEICRS"])
     elif "RAhms" in df.columns and "DEdms" in df.columns:
         import astropy.units as u
         from astropy.coordinates import SkyCoord
@@ -952,9 +951,9 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
         ],
     },
     "galex": {
-        "columns": ["objID", "RAJ2000", "DEJ2000", "FUVmag", "e_FUVmag", "NUVmag", "e_NUVmag"],
+        "columns": ["objid", "RAJ2000", "DEJ2000", "FUVmag", "e_FUVmag", "NUVmag", "e_NUVmag"],
         "rename": {
-            "objID": "galex_id",
+            "objid": "galex_id",
             "RAJ2000": "ra",
             "DEJ2000": "dec",
             "FUVmag": "fuv_mag",
@@ -972,7 +971,6 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
     },
     "apass": {
         "columns": [
-            "recno",
             "RAJ2000",
             "DEJ2000",
             "Bmag",
@@ -987,7 +985,6 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "e_i'mag",
         ],
         "rename": {
-            "recno": "apass_id",
             "RAJ2000": "ra",
             "DEJ2000": "dec",
             "Bmag": "apass_b",
@@ -1002,7 +999,6 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "e_i'mag": "apass_i_err",
         },
         "crossmatch_columns": [
-            "apass_id",
             "apass_b",
             "apass_b_err",
             "apass_v",
@@ -1020,8 +1016,8 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "HIP",
             "RAhms",
             "DEdms",
-            "RArad",
-            "DErad",
+            "RAICRS",
+            "DEICRS",
             "Vmag",
             "Plx",
             "e_Plx",

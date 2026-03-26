@@ -286,7 +286,7 @@ class TestQueryGalex:
     async def test_query_galex_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
             {
-                "objID": [67890],
+                "objid": [67890],
                 "RAJ2000": [180.0],
                 "DEJ2000": [45.0],
                 "FUVmag": [20.0],
@@ -305,7 +305,6 @@ class TestQueryApass:
     async def test_query_apass_impl(self, mock_vizier_cls, vizier: VizierSource) -> None:
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
             {
-                "recno": [1],
                 "RAJ2000": [180.0],
                 "DEJ2000": [45.0],
                 "Bmag": [15.0],
@@ -333,8 +332,8 @@ class TestQueryHipparcos:
                 "HIP": [12345],
                 "RAhms": ["12 00 00.0"],
                 "DEdms": ["+45 00 00"],
-                "RArad": [np.radians(180.0)],
-                "DErad": [np.radians(45.0)],
+                "RAICRS": [180.0],
+                "DEICRS": [45.0],
                 "Vmag": [7.5],
                 "Plx": [10.0],
                 "e_Plx": [0.5],
@@ -348,14 +347,14 @@ class TestQueryHipparcos:
         assert "hip_id" in result.columns
         assert abs(result.iloc[0]["ra"] - 180.0) < 0.01
         assert result.iloc[0]["catalog"] == "hipparcos"
-        assert "RArad" not in result.columns
-        assert "DErad" not in result.columns
+        assert "RAICRS" not in result.columns
+        assert "DEICRS" not in result.columns
 
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_query_hipparcos_without_rarad(
         self, mock_vizier_cls, vizier: VizierSource
     ) -> None:
-        """#249: VizieR may omit RArad/DErad; ra/dec must be derived from RAhms/DEdms."""
+        """#249: VizieR may omit RAICRS/DEICRS; ra/dec must be derived from RAhms/DEdms."""
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_result(
             {
                 "HIP": [2958],
