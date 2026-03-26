@@ -87,6 +87,7 @@ class QueryResponse(BaseModel):
     count: int
     total_fetched: int
     is_truncated: bool
+    has_more: bool
     data: list[dict[str, Any]]
     message: str | None = None
     catalog: str | None = None

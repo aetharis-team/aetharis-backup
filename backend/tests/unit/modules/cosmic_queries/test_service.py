@@ -201,6 +201,7 @@ class TestQueryCatalog:
         assert result["count"] == 5
         assert result["total_fetched"] == 5
         assert result["is_truncated"] is False
+        assert result["has_more"] is False
         assert result["catalog"] == "gaia"
 
     async def test_query_2mass(self, service: CatalogService, mock_vizier):
@@ -209,6 +210,7 @@ class TestQueryCatalog:
         assert result["success"] is True
         assert result["count"] == 3
         assert result["is_truncated"] is False
+        assert result["has_more"] is False
 
     async def test_query_sdss(self, service: CatalogService, mock_vizier):
         mock_vizier.query_catalog.return_value = pd.DataFrame(
@@ -266,6 +268,7 @@ class TestQueryCatalog:
         assert result["count"] == 0
         assert result["total_fetched"] == 0
         assert result["is_truncated"] is False
+        assert result["has_more"] is False
 
     async def test_query_invalid_catalog(self, service: CatalogService):
         with pytest.raises(NotFoundError, match="Unknown catalog"):
@@ -278,6 +281,7 @@ class TestQueryCatalog:
         assert result["count"] == 5  # records in data[] after offset
         assert result["total_fetched"] == 10  # total fetched from VizieR
         assert result["is_truncated"] is False
+        assert result["has_more"] is False
         assert len(result["data"]) == 5
 
     async def test_nan_replaced_in_response(self, service: CatalogService, mock_vizier):
@@ -295,6 +299,7 @@ class TestQueryCatalog:
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0)
         assert result["is_truncated"] is True
         assert result["total_fetched"] == MAX_FETCH_LIMIT
+        assert result["has_more"] is True
 
     async def test_not_truncated_below_max_fetch_limit(self, service: CatalogService, mock_vizier):
         """#376: is_truncated=False when VizieR returns fewer than MAX_FETCH_LIMIT rows."""
@@ -318,6 +323,7 @@ class TestQueryMulti:
         assert result["count"] == 5
         assert result["total_fetched"] == 5
         assert result["is_truncated"] is False
+        assert result["has_more"] is False
 
     async def test_multi_with_offset_returns_correct_total(
         self, service: CatalogService, mock_vizier
@@ -333,6 +339,7 @@ class TestQueryMulti:
         assert result["count"] == 5  # records in data[]
         assert result["total_fetched"] == 12  # true total across both catalogs
         assert result["is_truncated"] is False
+        assert result["has_more"] is True
         assert len(result["data"]) == 5
 
     async def test_multi_fetches_with_max_limit(self, service: CatalogService, mock_vizier):
@@ -352,6 +359,7 @@ class TestQueryMulti:
         assert result["count"] == 0
         assert result["total_fetched"] == 0
         assert result["is_truncated"] is False
+        assert result["has_more"] is False
 
 
 # -- Crossmatch --------------------------------------------------------------
@@ -369,6 +377,7 @@ class TestCrossmatch:
         assert result["count"] == 0
         assert result["total_fetched"] == 0
         assert result["is_truncated"] is False
+        assert result["has_more"] is False
 
     async def test_crossmatch_hipparcos(self, service: CatalogService, mock_vizier):
         """#249: Crossmatch with Hipparcos must not crash."""

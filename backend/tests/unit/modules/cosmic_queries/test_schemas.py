@@ -178,12 +178,14 @@ class TestResponseSchemas:
             count=10,
             total_fetched=50,
             is_truncated=False,
+            has_more=True,
             data=[{"ra": 1}],
             catalog="gaia",
         )
         assert qr.count == 10
         assert qr.total_fetched == 50
         assert qr.is_truncated is False
+        assert qr.has_more is True
         assert qr.message is None
 
     def test_catalogs_response(self):

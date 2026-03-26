@@ -2739,6 +2739,8 @@ export interface components {
             total_fetched: number;
             /** Is Truncated */
             is_truncated: boolean;
+            /** Has More */
+            has_more: boolean;
             /** Data */
             data: {
                 [key: string]: unknown;

@@ -44,7 +44,8 @@
       "exportPdfError": "Echec de l'export PDF",
       "exportPdfSuccess": "PDF exporte",
       "detectAnomalies": "Detecter les anomalies",
-      "truncated": "Resultats tronques ({{total}} recuperes, plus disponibles)"
+      "truncated": "Resultats tronques ({{total}} recuperes, plus disponibles)",
+      "hasMore": "Plus de resultats disponibles ({{total}} au total)"
     },
     "anomalies": {
       "empty": "Lancez une recherche et obtenez des resultats pour detecter les anomalies.",

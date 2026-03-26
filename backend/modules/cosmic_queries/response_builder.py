@@ -25,12 +25,14 @@ def paginate_dataframe(
             "count": 0,
             "total_fetched": 0,
             "is_truncated": False,
+            "has_more": False,
             "data": [],
             **extra_fields,
         }
 
     total_fetched = len(df)
     is_truncated = total_fetched >= max_fetch_limit
+    has_more = (offset + limit) < total_fetched
     df = df.iloc[offset : offset + limit]
     string_cols = df.select_dtypes(include=["object", "string"]).columns
     df = df.fillna(dict.fromkeys(string_cols, ""))
@@ -45,6 +47,7 @@ def paginate_dataframe(
         "count": len(records),
         "total_fetched": total_fetched,
         "is_truncated": is_truncated,
+        "has_more": has_more,
         "data": records,
         **extra_fields,
     }

@@ -86,6 +86,11 @@ export default function ExploreLeftPanel({
               {t("cosmicQueries.results.truncated", { total: queryResults.total_fetched })}
             </span>
           )}
+          {queryResults.has_more && !queryResults.is_truncated && (
+            <span className="ml-2 text-signal">
+              {t("cosmicQueries.results.hasMore", { total: queryResults.total_fetched })}
+            </span>
+          )}
         </p>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={handleExport} disabled={data.length === 0}>

@@ -19,6 +19,7 @@ class TestPaginateDataframe:
             "count": 0,
             "total_fetched": 0,
             "is_truncated": False,
+            "has_more": False,
             "data": [],
         }
 
@@ -30,6 +31,7 @@ class TestPaginateDataframe:
         assert result["count"] == 1
         assert result["total_fetched"] == 1
         assert result["is_truncated"] is False
+        assert result["has_more"] is False
         assert result["data"] == [{"ra": 10.5, "dec": 20.3}]
 
     def test_pagination_offset_and_limit(self) -> None:
@@ -38,6 +40,7 @@ class TestPaginateDataframe:
 
         assert result["count"] == 3
         assert result["total_fetched"] == 20
+        assert result["has_more"] is True
         assert result["data"] == [{"id": 5}, {"id": 6}, {"id": 7}]
 
     def test_offset_beyond_data(self) -> None:
@@ -46,6 +49,7 @@ class TestPaginateDataframe:
 
         assert result["count"] == 0
         assert result["total_fetched"] == 3
+        assert result["has_more"] is False
         assert result["data"] == []
 
     def test_is_truncated_when_at_limit(self) -> None:
@@ -107,3 +111,38 @@ class TestPaginateDataframe:
 
         assert result["count"] == 3
         assert result["total_fetched"] == 3
+        assert result["has_more"] is False
+
+    # -- #483: has_more + is_truncated combinations ----------------------------
+
+    def test_no_truncation_no_more_pages(self) -> None:
+        """Few results, all on one page: is_truncated=False, has_more=False."""
+        df = pd.DataFrame({"id": list(range(5))})
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+
+        assert result["is_truncated"] is False
+        assert result["has_more"] is False
+
+    def test_no_truncation_has_more_pages(self) -> None:
+        """Pagination without VizieR truncation: is_truncated=False, has_more=True."""
+        df = pd.DataFrame({"id": list(range(50))})
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+
+        assert result["is_truncated"] is False
+        assert result["has_more"] is True
+
+    def test_truncated_has_more_pages(self) -> None:
+        """VizieR caps + pagination: is_truncated=True, has_more=True."""
+        df = pd.DataFrame({"id": list(range(100))})
+        result = paginate_dataframe(df, offset=0, limit=10, max_fetch_limit=100)
+
+        assert result["is_truncated"] is True
+        assert result["has_more"] is True
+
+    def test_truncated_last_page(self) -> None:
+        """VizieR caps but last page: is_truncated=True, has_more=False."""
+        df = pd.DataFrame({"id": list(range(100))})
+        result = paginate_dataframe(df, offset=90, limit=10, max_fetch_limit=100)
+
+        assert result["is_truncated"] is True
+        assert result["has_more"] is False

@@ -11447,6 +11447,10 @@
                         "type": "boolean",
                         "title": "Is Truncated"
                     },
+                    "has_more": {
+                        "type": "boolean",
+                        "title": "Has More"
+                    },
                     "data": {
                         "items": {
                             "additionalProperties": true,
@@ -11484,6 +11488,7 @@
                     "count",
                     "total_fetched",
                     "is_truncated",
+                    "has_more",
                     "data"
                 ],
                 "title": "QueryResponse",
