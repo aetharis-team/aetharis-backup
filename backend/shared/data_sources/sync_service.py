@@ -123,7 +123,7 @@ class SatelliteSyncService:
         for category in SATELLITE_CATEGORIES:
             try:
                 satellites: list[Satellite] = await fetch_celestrak(
-                    self._cache, category, limit=200, force_refresh=True
+                    self._cache, category, limit=10_000, force_refresh=True
                 )
 
                 if not satellites:

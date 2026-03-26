@@ -128,6 +128,23 @@ class TestSyncCelesTrak:
         assert len(result.errors) == 1
         assert "starlink" in result.errors[0]
 
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    async def test_limit_matches_bootstrap(
+        self,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+    ) -> None:
+        """Regression #474: sync must use limit=10_000, not 200."""
+        mock_fetch.return_value = []
+
+        await sync_service.sync_celestrak()
+
+        for call in mock_fetch.call_args_list:
+            assert call.kwargs["limit"] == 10_000, (
+                f"sync_celestrak must use limit=10_000 to avoid truncating "
+                f"large constellations (Starlink ~6000+), got {call.kwargs['limit']}"
+            )
+
 
 class TestSyncAll:
     @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
