@@ -100,7 +100,7 @@ class TrackedObjectCreate(BaseModel):
     norad_id: int = Field(
         ...,
         gt=0,
-        description="NORAD catalog number of the satellite to track (meta.id;meta.number); must be positive",
+        description="NORAD catalog number of the satellite to track (meta.id;meta.main); must be positive",
     )
     custom_label: str | None = Field(
         None,
@@ -281,7 +281,7 @@ class TrackedObjectResponse(BaseModel):
         description="UUID of the user who added this tracked object; None for anonymous tracking",
     )
     norad_id: int = Field(
-        description="NORAD catalog number of the tracked satellite (meta.id;meta.number)"
+        description="NORAD catalog number of the tracked satellite (meta.id;meta.main)"
     )
     custom_label: str | None = Field(
         None, description="User-defined display label for this object; None if not set"
@@ -337,7 +337,7 @@ class GroundTrackResponse(BaseModel):
     """Response for a satellite ground track."""
 
     norad_id: int = Field(
-        description="NORAD catalog number of the satellite whose ground track is returned (meta.id;meta.number)"
+        description="NORAD catalog number of the satellite whose ground track is returned (meta.id;meta.main)"
     )
     points: list[GroundTrackPoint] = Field(
         description="Ordered list of ground track sample points over the requested duration"
@@ -351,16 +351,16 @@ class VisibilityResponse(BaseModel):
     """Response for a visibility check."""
 
     norad_id: int = Field(
-        description="NORAD catalog number of the checked satellite (meta.id;meta.number)"
+        description="NORAD catalog number of the checked satellite (meta.id;meta.main)"
     )
     altitude_deg: float = Field(
-        description="Satellite elevation angle above the observer's horizon in degrees (pos.angDistance)"
+        description="Satellite elevation angle above the observer's horizon in degrees (pos.az.alt)"
     )
     azimuth_deg: float = Field(
-        description="Satellite azimuth angle measured clockwise from north in degrees (pos.azimuth)"
+        description="Satellite azimuth angle measured clockwise from north in degrees (pos.az.azi)"
     )
     distance_km: float = Field(
-        description="Slant range distance from observer to satellite in km (phys.distance)"
+        description="Slant range distance from observer to satellite in km (pos.distance)"
     )
     is_visible: bool = Field(
         description="True if the satellite is above the horizon (altitude_deg > 0) from the observer's location"
@@ -371,11 +371,11 @@ class OrbitalInfoResponse(BaseModel):
     """Response for orbital parameters."""
 
     norad_id: int = Field(
-        description="NORAD catalog number of the queried satellite (meta.id;meta.number)"
+        description="NORAD catalog number of the queried satellite (meta.id;meta.main)"
     )
     inclination_deg: float | None = Field(
         None,
-        description="Orbital inclination in degrees relative to the equatorial plane (pos.angDistance); None if unavailable",
+        description="Orbital inclination in degrees relative to the equatorial plane (src.orbital.inclination); None if unavailable",
     )
     eccentricity: float | None = Field(
         None,
@@ -383,11 +383,11 @@ class OrbitalInfoResponse(BaseModel):
     )
     period_minutes: float | None = Field(
         None,
-        description="Orbital period in minutes for one complete revolution (time.period); None if unavailable",
+        description="Orbital period in minutes for one complete revolution (time.period.revolution); None if unavailable",
     )
     altitude_km_approx: float | None = Field(
         None,
-        description="Approximate mean orbital altitude in km above Earth surface (pos.earth.altitude); None if unavailable",
+        description="Approximate mean orbital altitude in km above Earth surface (pos.distance;pos.earth); None if unavailable",
     )
     orbit_type: str | None = Field(
         None,
@@ -395,10 +395,11 @@ class OrbitalInfoResponse(BaseModel):
     )
     raan_deg: float | None = Field(
         None,
-        description="Right Ascension of the Ascending Node in degrees (pos.earth.lon.asc, UCD: pos.angDistance); None if unavailable",
+        description="Right Ascension of the Ascending Node in degrees (src.orbital.node); None if unavailable",
     )
     arg_perigee_deg: float | None = Field(
-        None, description="Argument of perigee in degrees (pos.angDistance); None if unavailable"
+        None,
+        description="Argument of perigee in degrees (src.orbital.periastron); None if unavailable",
     )
     mean_motion_rev_day: float | None = Field(
         None,

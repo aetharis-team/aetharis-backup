@@ -30,13 +30,13 @@ class RiskAssessmentRequest(BaseModel):
         None,
         ge=200,
         le=36000,
-        description="Custom orbital altitude override in km (pos.earth.distance, UCD: phys.distance); range 200-36000 km",
+        description="Custom orbital altitude override in km (pos.distance;pos.earth); range 200-36000 km",
     )
     custom_inclination_deg: float | None = Field(
         None,
         ge=0,
         le=180,
-        description="Custom orbital inclination override in degrees (pos.earth.incl, UCD: pos.angDistance); range 0-180 deg",
+        description="Custom orbital inclination override in degrees (src.orbital.inclination); range 0-180 deg",
     )
     source: Literal["celestrak", "spacetrack", "combined"] = Field(
         "celestrak",
@@ -93,11 +93,11 @@ class HighRiskObjectSchema(BaseModel):
     """A close-approach space object."""
 
     norad_id: int = Field(
-        description="NORAD catalog number uniquely identifying the space object (meta.id;meta.number)"
+        description="NORAD catalog number uniquely identifying the space object (meta.id;meta.main)"
     )
     name: str = Field(description="Official catalog name of the space object")
     distance_km: float = Field(
-        description="Minimum approach distance to the planned trajectory in km (phys.distance)"
+        description="Minimum approach distance to the planned trajectory in km (pos.distance)"
     )
     risk_level: str = Field(
         description="Risk classification for this object: 'low', 'moderate', 'high', or 'critical'"
@@ -146,7 +146,7 @@ class TargetOrbitSchema(BaseModel):
         description="Maximum altitude boundary of this orbit regime in km (pos.earth.altitude)"
     )
     typical_inc: float = Field(
-        description="Typical orbital inclination for this regime in degrees (pos.angDistance)"
+        description="Typical orbital inclination for this regime in degrees (src.orbital.inclination)"
     )
     description: str = Field(
         description="Human-readable description of the orbit regime and its characteristics"
@@ -210,10 +210,10 @@ class DensityAnalysisSchema(BaseModel):
         None, description="Human-readable altitude band label for this shell (e.g. '400-600 km')"
     )
     shell_volume_km3: float | None = Field(
-        None, description="Volume of the analyzed orbital shell in km^3 (phys.volume)"
+        None, description="Volume of the analyzed orbital shell in km^3 (phys.size.volume)"
     )
     density_per_1000km3: float = Field(
-        description="Object density per 1000 km^3 within the shell (stat.density)"
+        description="Object density per 1000 km^3 within the shell (phys.density)"
     )
     risk_level: str = Field(
         description="Density-derived risk classification: 'low', 'moderate', 'high', or 'critical'"
