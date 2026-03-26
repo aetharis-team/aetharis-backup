@@ -210,6 +210,13 @@ class TestSpaceTrackAuditGaps:
                 result = await client.fetch_tle_by_type("DEBRIS", limit=10)
                 assert result == []
 
-            # 4th call should hit circuit breaker
-            with pytest.raises(RuntimeError, match="circuit breaker"):
-                await client.fetch_tle_by_type("DEBRIS", limit=10)
+            # 4th call: circuit breaker open in Redis, returns [] without HTTP
+            mock_client.get.reset_mock()
+            result = await client.fetch_tle_by_type("DEBRIS", limit=10)
+            assert result == []
+            mock_client.get.assert_not_awaited()
+
+            # Verify circuit state persisted in Redis
+            health = await pipeline_cache.get("health", "spacetrack")
+            assert health is not None
+            assert health["healthy"] is False

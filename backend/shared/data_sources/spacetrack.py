@@ -18,6 +18,7 @@ import httpx
 
 from backend.core.config import get_settings
 from backend.shared.data_sources.celestrak import _OMM_REQUIRED_FIELDS
+from backend.shared.data_sources.health import HEALTH_CACHE_SOURCE
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -82,8 +83,6 @@ class SpaceTrackClient:
         self.LOGIN_URL = f"{self.BASE_URL}/ajaxauth/login"
         self._client: httpx.AsyncClient | None = None
         self._authenticated = False
-        self._consecutive_failures = 0
-        self._circuit_open_until: datetime | None = None
 
     async def __aenter__(self) -> SpaceTrackClient:
         return self
@@ -126,35 +125,54 @@ class SpaceTrackClient:
             return await self.login()
         return True
 
-    def _check_circuit_breaker(self) -> None:
-        """Raise RuntimeError if circuit breaker is open (service recently failed)."""
-        if self._circuit_open_until is not None and datetime.now(UTC) < self._circuit_open_until:
-            raise RuntimeError(
-                "SpaceTrack circuit breaker is open; "
-                f"retry after {self._circuit_open_until.isoformat()}"
-            )
+    async def _check_circuit_breaker(self) -> None:
+        """Raise RuntimeError if SpaceTrack is known-unhealthy (Redis health key)."""
+        health_data = await self._cache.get(HEALTH_CACHE_SOURCE, "spacetrack")
+        if health_data is not None and health_data.get("healthy") is False:
+            error = health_data.get("error", "unknown")
+            raise RuntimeError(f"SpaceTrack circuit breaker is open ({error})")
 
-    def _record_failure(self) -> None:
-        """Track consecutive failures and open circuit breaker if threshold reached."""
-        self._consecutive_failures += 1
-        if self._consecutive_failures >= self._CIRCUIT_BREAKER_THRESHOLD:
-            self._circuit_open_until = datetime.now(UTC) + timedelta(
-                seconds=self._CIRCUIT_BREAKER_COOLDOWN
+    async def _record_failure(self) -> None:
+        """Track consecutive failures in Redis and open circuit if threshold reached."""
+        state = await self._cache.get(HEALTH_CACHE_SOURCE, "spacetrack_failures") or {"count": 0}
+        count = state["count"] + 1
+        await self._cache.set(
+            HEALTH_CACHE_SOURCE,
+            "spacetrack_failures",
+            {"count": count},
+            ttl=self._CIRCUIT_BREAKER_COOLDOWN * 2,
+        )
+        if count >= self._CIRCUIT_BREAKER_THRESHOLD:
+            await self._cache.set(
+                HEALTH_CACHE_SOURCE,
+                "spacetrack",
+                {
+                    "source": "spacetrack",
+                    "healthy": False,
+                    "latency_ms": None,
+                    "last_checked": datetime.now(UTC).isoformat(),
+                    "error": f"circuit_breaker ({count} consecutive failures)",
+                },
+                ttl=self._CIRCUIT_BREAKER_COOLDOWN,
             )
             logger.warning(
                 "SpaceTrack circuit breaker OPEN after %d consecutive failures, cooldown %ds",
-                self._consecutive_failures,
+                count,
                 self._CIRCUIT_BREAKER_COOLDOWN,
             )
 
-    def _record_success(self) -> None:
-        """Reset failure counter and close circuit breaker on success."""
-        self._consecutive_failures = 0
-        self._circuit_open_until = None
+    async def _record_success(self) -> None:
+        """Reset failure counter in Redis on successful request."""
+        await self._cache.set(
+            HEALTH_CACHE_SOURCE,
+            "spacetrack_failures",
+            {"count": 0},
+            ttl=self._CIRCUIT_BREAKER_COOLDOWN * 2,
+        )
 
     async def _request(self, url: str, timeout: float = 60.0) -> httpx.Response:
         """Authenticated GET with re-auth on 401/403 and retry on transient errors."""
-        self._check_circuit_breaker()
+        await self._check_circuit_breaker()
         await self._ensure_auth()
         client = await self._get_client()
 
@@ -181,12 +199,12 @@ class SpaceTrackClient:
                     continue
 
                 resp.raise_for_status()
-                self._record_success()
+                await self._record_success()
                 return resp
 
             except (httpx.ConnectError, httpx.TimeoutException) as e:
                 if attempt == self._MAX_RETRIES:
-                    self._record_failure()
+                    await self._record_failure()
                     raise
                 delay = self._RETRY_DELAY * 2**attempt
                 logger.warning(
@@ -221,7 +239,7 @@ class SpaceTrackClient:
         try:
             resp = await self._request(query_url)
             return self._parse_gp_response(resp.json())
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, RuntimeError) as e:
             logger.error(f"Space-Track API request failed for type {object_type}: {e}")
             return []
         except (json.JSONDecodeError, KeyError) as e:
@@ -256,7 +274,7 @@ class SpaceTrackClient:
         try:
             resp = await self._request(query_url)
             return self._parse_gp_response(resp.json())
-        except httpx.HTTPError as e:
+        except (httpx.HTTPError, RuntimeError) as e:
             logger.error(f"Space-Track name pattern query failed for '{name_pattern}': {e}")
             return []
         except (json.JSONDecodeError, KeyError) as e:
@@ -347,7 +365,7 @@ class SpaceTrackClient:
             objects = self._parse_gp_response(resp.json())
             await self._write_catalog_cache(objects, cache_key)
             return objects
-        except (httpx.HTTPError, json.JSONDecodeError, KeyError) as e:
+        except (httpx.HTTPError, json.JSONDecodeError, KeyError, RuntimeError) as e:
             logger.warning("Space-Track fetch_all failed: %s", e)
             return await self._get_cached_catalog(cache_key, allow_stale=True) or []
 
@@ -370,7 +388,7 @@ class SpaceTrackClient:
             try:
                 resp = await self._request(query_url, timeout=30.0)
                 all_objects.extend(self._parse_gp_response(resp.json()))
-            except httpx.HTTPError as e:
+            except (httpx.HTTPError, RuntimeError) as e:
                 logger.error(f"Space-Track fetch by NORAD IDs failed (batch {i}): {e}")
             except (json.JSONDecodeError, KeyError) as e:
                 logger.error(f"Failed to parse NORAD IDs response: {e}")

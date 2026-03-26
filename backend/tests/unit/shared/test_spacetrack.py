@@ -606,9 +606,9 @@ class TestReconstructObjects:
 
 
 class TestCircuitBreaker:
-    """F-391: circuit breaker prevents repeated full-penalty retries when service is down."""
+    """GH-469: circuit breaker state persisted in Redis (not instance-local)."""
 
-    async def test_regression_F391_circuit_opens_after_consecutive_failures(self, client):
+    async def test_circuit_opens_after_consecutive_failures(self, client):
         """After CIRCUIT_BREAKER_THRESHOLD consecutive failures, requests should be short-circuited."""
         client._authenticated = True
         mock_httpx = AsyncMock(spec=httpx.AsyncClient)
@@ -628,8 +628,36 @@ class TestCircuitBreaker:
             await client._request("https://example.com")
         mock_httpx.get.assert_not_awaited()
 
-    async def test_regression_F391_circuit_closes_after_cooldown(self, client):
-        """After cooldown period, circuit should close and allow requests again."""
+    async def test_circuit_state_persists_across_instances(self, client, cache):
+        """Circuit breaker state in Redis survives client re-creation (GH-469 root cause)."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(side_effect=httpx.ConnectError("refused"))
+        client._client = mock_httpx
+
+        for _ in range(client._CIRCUIT_BREAKER_THRESHOLD):
+            with (
+                pytest.raises((httpx.ConnectError, RuntimeError)),
+                patch("asyncio.sleep", new_callable=AsyncMock),
+            ):
+                await client._request("https://example.com")
+
+        with patch("backend.shared.data_sources.spacetrack.get_settings") as ms:
+            ms.return_value.spacetrack_user = "testuser"
+            ms.return_value.spacetrack_password = "testpass"
+            fresh_client = SpaceTrackClient(cache=cache)
+        fresh_client._authenticated = True
+        fresh_mock = AsyncMock(spec=httpx.AsyncClient)
+        fresh_mock.is_closed = False
+        fresh_client._client = fresh_mock
+
+        with pytest.raises(RuntimeError, match="circuit breaker"):
+            await fresh_client._request("https://example.com")
+        fresh_mock.get.assert_not_awaited()
+
+    async def test_circuit_closes_after_cooldown(self, client):
+        """After cooldown (Redis TTL expiry), circuit should close and allow requests."""
         client._authenticated = True
         mock_httpx = AsyncMock(spec=httpx.AsyncClient)
         mock_httpx.is_closed = False
@@ -643,15 +671,18 @@ class TestCircuitBreaker:
             ):
                 await client._request("https://example.com")
 
-        client._circuit_open_until = datetime(2020, 1, 1, tzinfo=UTC)
+        raw_key = client._cache._make_key("health", "spacetrack")
+        await client._cache._redis.delete(raw_key)
 
         mock_httpx.get = AsyncMock(return_value=_mock_response(200, json_data=[]))
         resp = await client._request("https://example.com")
         assert resp.status_code == 200
-        assert client._consecutive_failures == 0
 
-    async def test_regression_F391_success_resets_failure_counter(self, client):
-        """A successful request must reset the consecutive failure counter."""
+        state = await client._cache.get("health", "spacetrack_failures")
+        assert state is not None and state["count"] == 0
+
+    async def test_success_resets_failure_counter(self, client):
+        """A successful request must reset the consecutive failure counter in Redis."""
         client._authenticated = True
         mock_httpx = AsyncMock(spec=httpx.AsyncClient)
         mock_httpx.is_closed = False
@@ -663,11 +694,13 @@ class TestCircuitBreaker:
             patch("asyncio.sleep", new_callable=AsyncMock),
         ):
             await client._request("https://example.com")
-        assert client._consecutive_failures > 0
+        state = await client._cache.get("health", "spacetrack_failures")
+        assert state is not None and state["count"] > 0
 
         mock_httpx.get = AsyncMock(return_value=_mock_response(200, json_data=[]))
         await client._request("https://example.com")
-        assert client._consecutive_failures == 0
+        state = await client._cache.get("health", "spacetrack_failures")
+        assert state is not None and state["count"] == 0
 
 
 class TestObjectsToDataframe:
