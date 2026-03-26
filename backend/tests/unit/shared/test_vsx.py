@@ -99,6 +99,19 @@ class TestQueryRegion:
         assert results == []
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_query_region_empty_is_cached(
+        self, mock_vizier_cls, vsx: VSXCatalogSource, cache: RedisCache
+    ):
+        mock_vizier_cls.return_value.query_region.return_value = None
+
+        results = await vsx.query_region(180.0, 45.0, 0.05, 100)
+        assert results == []
+
+        key = vsx._cache_key("region", 180.0, 45.0, 0.05, 100)
+        cached = await cache.get("vsx", key)
+        assert cached == []
+
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
     async def test_query_region_magnitude_from_min(self, mock_vizier_cls, vsx: VSXCatalogSource):
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [

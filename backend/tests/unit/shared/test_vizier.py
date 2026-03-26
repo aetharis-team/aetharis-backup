@@ -11,6 +11,7 @@ from fakeredis.aioredis import FakeRedis
 
 from backend.shared.cache import RedisCache
 from backend.shared.data_sources.vizier import (
+    _CATALOG_CONFIG_HASHES,
     SimbadError,
     VizierSource,
     crossmatch_catalogs,
@@ -76,7 +77,8 @@ class TestCatalogConfig:
 class TestCacheHitMiss:
     async def test_cache_hit_returns_cached_data(self, vizier: VizierSource) -> None:
         cached = [{"source_id": "12345", "ra": 180.0, "dec": 45.0, "phot_g_mean_mag": 15.0}]
-        await vizier._cache.set("vizier", "gaia:180.0:45.0:0.1:1000", cached, ttl=3600)
+        gaia_hash = _CATALOG_CONFIG_HASHES["gaia"]
+        await vizier._cache.set("vizier", f"gaia:180.0:45.0:0.1:1000:{gaia_hash}", cached, ttl=3600)
 
         with patch.object(vizier, "_query_vizier") as mock_q:
             result = await vizier.query_catalog("gaia", 180.0, 45.0, 0.1, 1000)
@@ -348,17 +350,19 @@ class TestQueryRosat:
 class TestStaleCacheFallback:
     @patch("backend.shared.data_sources.vizier.Vizier")
     async def test_vizier_error_returns_stale(self, mock_vizier_cls, vizier: VizierSource) -> None:
-        # Pre-populate cache
+        # Pre-populate cache with config-versioned key
+        gaia_hash = _CATALOG_CONFIG_HASHES["gaia"]
+        cache_key = f"gaia:180.0:45.0:0.1:1000:{gaia_hash}"
         await vizier._cache.set(
             "vizier",
-            "gaia:180.0:45.0:0.1:1000",
+            cache_key,
             [{"ra": 180.0, "dec": 45.0, "source_id": "stale"}],
             ttl=1,
         )
         # Expire it logically
         import json
 
-        raw_key = "aetharis:vizier:gaia:180.0:45.0:0.1:1000"
+        raw_key = f"aetharis:vizier:{cache_key}"
         raw = await vizier._cache._redis.get(raw_key)
         payload = json.loads(raw)
         payload["_expires_at"] = 0

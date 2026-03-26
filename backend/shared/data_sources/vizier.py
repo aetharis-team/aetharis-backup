@@ -7,6 +7,8 @@ Key changes: async, RedisCache injection, no threading locks.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import logging
 from functools import partial
 from typing import TYPE_CHECKING, Any
@@ -39,6 +41,16 @@ DEFAULT_ROW_LIMIT = 1000
 DEFAULT_CACHE_TTL = 86400  # 24h in seconds
 
 
+def _catalog_config_hash(catalog: str) -> str:
+    """Short hash of a catalog's config for cache key versioning."""
+    config = CATALOG_CONFIGS.get(catalog, {})
+    raw = json.dumps(config, sort_keys=True, default=str).encode()
+    return hashlib.md5(raw).hexdigest()[:8]
+
+
+_CATALOG_CONFIG_HASHES: dict[str, str] = {k: _catalog_config_hash(k) for k in CATALOG_CONFIGS}
+
+
 class SimbadError(ServiceUnavailableError):
     """SIMBAD API error (network, timeout, etc.)."""
 
@@ -55,7 +67,8 @@ class VizierSource:
         self._use_mock_data = use_mock_data
 
     def _cache_key(self, catalog: str, ra: float, dec: float, radius: float, limit: int) -> str:
-        return f"{catalog}:{ra}:{dec}:{radius}:{limit}"
+        ver = _CATALOG_CONFIG_HASHES.get(catalog, "")
+        return f"{catalog}:{ra}:{dec}:{radius}:{limit}:{ver}"
 
     # -- Caching ---------------------------------------------------------------
 

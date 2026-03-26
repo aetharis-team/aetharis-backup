@@ -57,13 +57,12 @@ class VSXCatalogSource(ExternalCatalogSource):
         try:
             matches = await self._do_query_region(ra, dec, radius_deg, limit)
 
-            if matches:
-                await self._cache.set(
-                    CACHE_SOURCE,
-                    key,
-                    [m.to_dict() for m in matches],
-                    ttl=DEFAULT_CACHE_TTL,
-                )
+            await self._cache.set(
+                CACHE_SOURCE,
+                key,
+                [m.to_dict() for m in matches],
+                ttl=DEFAULT_CACHE_TTL,
+            )
 
             return matches
 
