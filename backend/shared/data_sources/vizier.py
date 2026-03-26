@@ -33,6 +33,7 @@ Vizier.TIMEOUT = 60
 Simbad.TIMEOUT = 60
 
 CACHE_SOURCE = "vizier"
+CACHE_SOURCE_SIMBAD = "simbad"
 DEFAULT_RADIUS_DEG = 0.1
 DEFAULT_ROW_LIMIT = 1000
 DEFAULT_CACHE_TTL = 86400  # 24h in seconds
@@ -191,22 +192,37 @@ class VizierSource:
     # -- SIMBAD ----------------------------------------------------------------
 
     async def resolve_object_name(self, name: str) -> dict[str, Any] | None:
-        """Resolve an object name to RA/Dec via SIMBAD."""
-        loop = asyncio.get_running_loop()
-        try:
-            result = await loop.run_in_executor(None, Simbad.query_object, name)
-            if result is not None and len(result) > 0:
-                if "ra" not in result.columns or "dec" not in result.columns:
-                    return None
-                return {"ra": float(result["ra"][0]), "dec": float(result["dec"][0]), "name": name}
-            return None
-        except (ConnectionError, TimeoutError) as e:
-            raise SimbadError(f"SIMBAD service unavailable: {e}") from e
-        except Exception as e:
-            error_msg = str(e).lower()
-            if "connection" in error_msg or "timeout" in error_msg or "refused" in error_msg:
+        """Resolve an object name to RA/Dec via SIMBAD (cached, TTL 24h)."""
+        cache_key = f"resolve:{name.strip().lower()}"
+
+        async def _fetch() -> dict[str, Any] | None:
+            loop = asyncio.get_running_loop()
+            try:
+                result = await loop.run_in_executor(None, Simbad.query_object, name)
+                if result is not None and len(result) > 0:
+                    if "ra" not in result.columns or "dec" not in result.columns:
+                        return None
+                    return {
+                        "ra": float(result["ra"][0]),
+                        "dec": float(result["dec"][0]),
+                        "name": name,
+                    }
+                return None
+            except (ConnectionError, TimeoutError) as e:
                 raise SimbadError(f"SIMBAD service unavailable: {e}") from e
-            return None
+            except Exception as e:
+                error_msg = str(e).lower()
+                if "connection" in error_msg or "timeout" in error_msg or "refused" in error_msg:
+                    raise SimbadError(f"SIMBAD service unavailable: {e}") from e
+                return None
+
+        return await self._cache.get_or_set(
+            CACHE_SOURCE_SIMBAD,
+            cache_key,
+            _fetch,
+            ttl=DEFAULT_CACHE_TTL,
+            allow_stale=True,
+        )
 
 
 # -- Crossmatch (sync, CPU-bound) --------------------------------------------

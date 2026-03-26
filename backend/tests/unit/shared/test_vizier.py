@@ -835,6 +835,70 @@ class TestResolveObjectName:
             await vizier.resolve_object_name("M42")
 
 
+# -- SIMBAD cache (GH-476) ----------------------------------------------------
+
+
+class TestResolveObjectNameCache:
+    """GH-476: resolve_object_name must cache via Redis."""
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_cache_hit_skips_simbad(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        cached = {"ra": 83.82208, "dec": -5.39111, "name": "M42"}
+        await vizier._cache.set("simbad", "resolve:m42", cached, ttl=3600)
+
+        result = await vizier.resolve_object_name("M42")
+        assert result == cached
+        mock_simbad_cls.query_object.assert_not_called()
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_miss_calls_simbad_and_caches(
+        self, mock_simbad_cls, vizier: VizierSource
+    ) -> None:
+        mock_result = MagicMock()
+        mock_result.__len__ = lambda _self: 1
+        mock_result.columns = ["ra", "dec"]
+        mock_result.__getitem__ = lambda _self, key: {"ra": [83.82208], "dec": [-5.39111]}[key]
+        mock_simbad_cls.query_object.return_value = mock_result
+
+        result = await vizier.resolve_object_name("M42")
+        assert result is not None
+        assert result["ra"] == 83.82208
+
+        mock_simbad_cls.query_object.reset_mock()
+        result2 = await vizier.resolve_object_name("M42")
+        assert result2 == result
+        mock_simbad_cls.query_object.assert_not_called()
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_network_error_returns_stale(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        import json
+        import time
+
+        stale = {"ra": 83.82208, "dec": -5.39111, "name": "M42"}
+        payload = {"_value": stale, "_expires_at": time.time() - 100}
+        await vizier._cache._redis.set(
+            "aetharis:simbad:resolve:m42",
+            json.dumps(payload),
+            ex=86400,
+        )
+
+        mock_simbad_cls.query_object.side_effect = ConnectionError("refused")
+        result = await vizier.resolve_object_name("M42")
+        assert result == stale
+
+    @patch("backend.shared.data_sources.vizier.Simbad")
+    async def test_negative_result_cached(self, mock_simbad_cls, vizier: VizierSource) -> None:
+        mock_simbad_cls.query_object.return_value = None
+
+        result = await vizier.resolve_object_name("FAKE_XYZ")
+        assert result is None
+
+        mock_simbad_cls.query_object.reset_mock()
+        result2 = await vizier.resolve_object_name("FAKE_XYZ")
+        assert result2 is None
+        mock_simbad_cls.query_object.assert_not_called()
+
+
 # -- Mock fallback -----------------------------------------------------------
 
 
