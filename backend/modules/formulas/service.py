@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from backend.core.exceptions import ForbiddenError, NotFoundError, ValidationError
+from backend.core.exceptions import DomainValidationError, ForbiddenError, NotFoundError
 from backend.core.models import UserRole
 from backend.shared.formula_engine import FormulaEngine, FormulaEvaluationError
 from backend.shared.formula_repository import FormulaRepository
@@ -86,7 +86,7 @@ class FormulaService:
             result = engine.evaluate(expression, resolved)
         except FormulaEvaluationError as exc:
             logger.warning("formula_preview_error key=%s err=%s", formula_key, exc)
-            raise ValidationError("Formula evaluation failed") from exc
+            raise DomainValidationError("Formula evaluation failed") from exc
 
         return result, expression, resolved
 
@@ -120,7 +120,7 @@ class FormulaService:
             engine = FormulaEngine()
             errors = engine.validate_expression(body.expression)
             if errors:
-                raise ValidationError(f"Invalid expression: {'; '.join(errors)}")
+                raise DomainValidationError(f"Invalid expression: {'; '.join(errors)}")
 
         update_kwargs: dict[str, Any] = {}
         for field_name in (

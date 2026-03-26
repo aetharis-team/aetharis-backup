@@ -7,8 +7,8 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from backend.core.exceptions import (
+    DomainValidationError,
     NotFoundError,
-    ValidationError,
 )
 from backend.modules.cosmic_queries.response_builder import paginate_dataframe
 from backend.modules.cosmic_queries.sed_calculator import compute_sed
@@ -102,7 +102,7 @@ class CatalogQueryService:
         offset: int = 0,
     ) -> dict[str, Any]:
         if len(catalogs) > 10:
-            raise ValidationError("Maximum 10 catalogs allowed")
+            raise DomainValidationError("Maximum 10 catalogs allowed")
         for cat in catalogs:
             if cat.lower() not in VALID_CATALOGS:
                 raise NotFoundError(f"Unknown catalog: {cat}")

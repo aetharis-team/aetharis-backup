@@ -28,7 +28,7 @@ class NotFoundError(AetharisError):
         super().__init__(status_code=404, detail=detail)
 
 
-class ValidationError(AetharisError):
+class DomainValidationError(AetharisError):
     """Input validation error (422)."""
 
     def __init__(self, detail: str = "Validation error") -> None:

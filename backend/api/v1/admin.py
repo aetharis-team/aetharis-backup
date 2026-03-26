@@ -21,10 +21,10 @@ from backend.api.v1.admin_schemas import (
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.exceptions import (
     BadRequestError,
+    DomainValidationError,
     ForbiddenError,
     NotFoundError,
     ServiceUnavailableError,
-    ValidationError,
 )
 from backend.core.models import User, UserRole
 from backend.core.pipeline_models import PipelineRun
@@ -103,7 +103,7 @@ async def update_user_role(
 ) -> UserResponse:
     """Update a user's role (ADMIN only)."""
     if body.role not in [r.value for r in UserRole]:
-        raise ValidationError(f"Invalid role: {body.role}")
+        raise DomainValidationError(f"Invalid role: {body.role}")
 
     # Cannot demote self
     if admin.id == user_id:

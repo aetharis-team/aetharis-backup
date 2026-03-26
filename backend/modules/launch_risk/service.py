@@ -165,13 +165,13 @@ class RiskService:
         limit: int = 200,
     ) -> dict[str, Any]:
         """Resolve altitude range, filter orbital objects, and aggregate by type."""
-        from backend.core.exceptions import ValidationError
+        from backend.core.exceptions import DomainValidationError
         from backend.modules.launch_risk.config import get_orbit_details
 
         if orbit_name:
             details = get_orbit_details(orbit_name)
             if details is None:
-                raise ValidationError(f"Unknown orbit: {orbit_name}")
+                raise DomainValidationError(f"Unknown orbit: {orbit_name}")
             min_alt = details["alt_min"] - 100
             max_alt = details["alt_max"] + 100
         elif alt_min is not None and alt_max is not None:
@@ -209,7 +209,7 @@ class RiskService:
         """Run a full launch risk assessment: validate, compute, persist."""
         from datetime import UTC, datetime
 
-        from backend.core.exceptions import NotFoundError, ValidationError
+        from backend.core.exceptions import DomainValidationError, NotFoundError
         from backend.modules.launch_risk.config import get_site_details, resolve_orbit_details
         from backend.modules.launch_risk.schemas import RiskFactorsSchema
 
@@ -220,7 +220,7 @@ class RiskService:
         if target_orbit == "custom" and (
             custom_altitude_km is None or custom_inclination_deg is None
         ):
-            raise ValidationError(
+            raise DomainValidationError(
                 "Custom orbit requires custom_altitude_km and custom_inclination_deg"
             )
         orbit_details = resolve_orbit_details(
@@ -233,7 +233,7 @@ class RiskService:
             try:
                 launch_dt = datetime.fromisoformat(launch_datetime_str.replace("Z", "+00:00"))
             except ValueError as exc:
-                raise ValidationError(f"Invalid datetime format: {exc}") from exc
+                raise DomainValidationError(f"Invalid datetime format: {exc}") from exc
         else:
             launch_dt = datetime.now(UTC)
 

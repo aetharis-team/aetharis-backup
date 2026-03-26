@@ -179,7 +179,7 @@ Avant tout refactoring, répondre à ces questions pour chaque fichier impacté 
 ### Erreurs et débuggabilité
 
 ERR-HIERARCHY : utiliser EXCLUSIVEMENT la hiérarchie AetharisError. Jamais
-HTTPException directement. Classes : NotFoundError, ValidationError,
+HTTPException directement. Classes : NotFoundError, DomainValidationError,
 ConflictError, ForbiddenError, ServiceUnavailableError.
 
 ERR-NO-SILENT : tout except DOIT être loggé (logger.error/warning, exc_info=True)

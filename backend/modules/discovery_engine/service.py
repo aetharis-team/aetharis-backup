@@ -11,9 +11,9 @@ import numpy as np
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.exceptions import (
+    DomainValidationError,
     NotFoundError,
     ServiceUnavailableError,
-    ValidationError,
 )
 from backend.modules.discovery_engine.external_poi_repository import ExternalPOIRepository
 from backend.modules.discovery_engine.models import POI
@@ -199,7 +199,7 @@ class DiscoveryService:
                 user_id=user_id,
                 match_external=match_external,
             )
-        except (NotFoundError, ServiceUnavailableError, ValidationError):
+        except (NotFoundError, ServiceUnavailableError, DomainValidationError):
             raise
         except Exception as exc:
             logger.error("Scan failed: %s", exc, exc_info=True)
@@ -311,7 +311,7 @@ class DiscoveryService:
             ra = resolved["ra"]
             dec = resolved["dec"]
         if ra is None or dec is None:
-            raise ValidationError("Coordinates or target name required")
+            raise DomainValidationError("Coordinates or target name required")
         return ra, dec
 
     async def _query_gaia(self, ra: float, dec: float, radius_deg: float) -> list[dict[str, Any]]:

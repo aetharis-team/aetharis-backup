@@ -701,7 +701,7 @@ class TestSaveAssessment:
             target_orbit="LEO (400km)",
         )
         fetched = await svc.get_assessment(str(ra.id), user_id)
-        # Must not raise ValidationError
+        # Must not raise DomainValidationError
         detail = AssessmentDetailResponse(**fetched)
         assert len(detail.high_risk_objects) == 2
         assert detail.high_risk_objects[0].name == "ISS (ZARYA)"
@@ -760,7 +760,7 @@ class TestSaveAssessment:
             target_orbit="LEO (400km)",
         )
         fetched = await svc.get_assessment(str(ra.id), user_id)
-        # Must not raise ValidationError despite legacy format in DB
+        # Must not raise DomainValidationError despite legacy format in DB
         detail = AssessmentDetailResponse(**fetched)
         assert len(detail.high_risk_objects) == 1
         assert detail.high_risk_objects[0].name == "FENGYUN 1C DEB"
@@ -990,13 +990,13 @@ class TestGetOrbitalData:
 
     @patch("backend.modules.launch_risk.config.get_orbit_details")
     async def test_unknown_orbit_raises(self, mock_get_orbit):
-        """Unknown orbit_name raises ValidationError."""
-        from backend.core.exceptions import ValidationError
+        """Unknown orbit_name raises DomainValidationError."""
+        from backend.core.exceptions import DomainValidationError
 
         mock_get_orbit.return_value = None
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
-        with pytest.raises(ValidationError, match="Unknown orbit"):
+        with pytest.raises(DomainValidationError, match="Unknown orbit"):
             await svc.get_orbital_data(orbit_name="NONEXISTENT")
 
     @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
@@ -1119,11 +1119,11 @@ class TestRunAssessment:
             )
 
     async def test_custom_orbit_missing_params(self):
-        """Custom orbit without altitude/inclination raises ValidationError."""
-        from backend.core.exceptions import ValidationError
+        """Custom orbit without altitude/inclination raises DomainValidationError."""
+        from backend.core.exceptions import DomainValidationError
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
-        with pytest.raises(ValidationError, match="custom_altitude_km"):
+        with pytest.raises(DomainValidationError, match="custom_altitude_km"):
             await svc.run_assessment(
                 launch_site="Cape Canaveral", target_orbit="custom", user_id=uuid.uuid4()
             )
@@ -1156,13 +1156,13 @@ class TestRunAssessment:
 
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_invalid_datetime(self, mock_site):
-        """Invalid datetime format raises ValidationError."""
-        from backend.core.exceptions import ValidationError
+        """Invalid datetime format raises DomainValidationError."""
+        from backend.core.exceptions import DomainValidationError
 
         mock_site.return_value = _site()
 
         svc = RiskService(db=AsyncMock(), cache=AsyncMock())
-        with pytest.raises(ValidationError, match="Invalid datetime format"):
+        with pytest.raises(DomainValidationError, match="Invalid datetime format"):
             await svc.run_assessment(
                 launch_site="Cape Canaveral",
                 target_orbit="LEO (400km)",
