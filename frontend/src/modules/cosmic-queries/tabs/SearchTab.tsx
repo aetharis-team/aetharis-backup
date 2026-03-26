@@ -12,7 +12,7 @@ import { useSearchForm } from "./hooks/useSearchForm";
 import type { QueryResponse } from "@/api/types";
 
 interface SearchTabProps {
-  onSearchResults: (response: QueryResponse) => void;
+  onSearchResults: (response: QueryResponse, params?: { ra: number; dec: number; radius: number }) => void;
   onCrossmatchResults: (response: QueryResponse) => void;
   loadedParams?: Record<string, unknown> | null;
   onParamsConsumed?: () => void;
@@ -36,10 +36,14 @@ export default function SearchTab({ onSearchResults, onCrossmatchResults, loaded
   // Forward results to parent
   useEffect(() => {
     if (catalogQuery.data && searchEnabled) {
-      onSearchResults(catalogQuery.data);
+      onSearchResults(catalogQuery.data, {
+        ra: form.queryParams.ra,
+        dec: form.queryParams.dec,
+        radius: form.queryParams.radius,
+      });
       setSearchEnabled(false);
     }
-  }, [catalogQuery.data, searchEnabled, onSearchResults]);
+  }, [catalogQuery.data, searchEnabled, onSearchResults, form.queryParams.ra, form.queryParams.dec, form.queryParams.radius]);
 
   useEffect(() => {
     if (crossmatchQuery.data && crossmatchEnabled) {

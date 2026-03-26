@@ -39,6 +39,7 @@
       "result_other": "{{count}} resultats",
       "from": "depuis",
       "exportCsv": "Exporter CSV",
+      "exportVotable": "Exporter VOTable",
       "exportPdf": "Exporter PDF",
       "exportingPdf": "Export en cours...",
       "exportPdfError": "Echec de l'export PDF",

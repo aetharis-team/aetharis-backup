@@ -915,3 +915,25 @@ class TestFIFOArchival:
         assert len(archived) == 2
         assert archived[0].display_label == "q0"
         assert archived[1].display_label == "q1"
+
+
+# -- query_catalog_dataframe --------------------------------------------------
+
+
+class TestQueryCatalogDataframe:
+    async def test_returns_dataframe(self, service, mock_vizier):
+        df = _make_gaia_df(3)
+        mock_vizier.query_catalog = AsyncMock(return_value=df)
+        result = await service.query_catalog_dataframe("gaia", ra=10.0, dec=41.0, radius=0.1)
+        assert isinstance(result, pd.DataFrame)
+        assert len(result) == 3
+
+    async def test_unknown_catalog_raises(self, service):
+        with pytest.raises(NotFoundError, match="Unknown catalog"):
+            await service.query_catalog_dataframe("nonexistent", ra=10.0, dec=41.0)
+
+    async def test_empty_result_returns_empty_df(self, service, mock_vizier):
+        mock_vizier.query_catalog = AsyncMock(return_value=None)
+        result = await service.query_catalog_dataframe("gaia", ra=10.0, dec=41.0)
+        assert isinstance(result, pd.DataFrame)
+        assert len(result) == 0

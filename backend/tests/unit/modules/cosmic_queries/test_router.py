@@ -438,3 +438,50 @@ class TestHistoryEndpoints:
         )
         assert resp_offset.status_code == 200
         assert len(resp_offset.json()) == 2
+
+
+# -- Export endpoints --------------------------------------------------------
+
+
+class TestExportEndpoints:
+    async def test_export_no_auth_401(self, cq_client: AsyncClient):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/export/csv?catalog_name=gaia&ra=10&dec=41&radius=0.1",
+        )
+        assert resp.status_code == 401
+
+    async def test_export_csv(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/export/csv?catalog_name=gaia&ra=10&dec=41&radius=0.1",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        assert resp.headers["content-type"].startswith("text/csv")
+        assert "attachment" in resp.headers.get("content-disposition", "")
+        # Should contain comment lines
+        text = resp.text
+        assert text.startswith("#")
+
+    async def test_export_votable(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/export/votable?catalog_name=gaia&ra=10&dec=41&radius=0.1",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        assert "votable" in resp.headers["content-type"]
+        assert "attachment" in resp.headers.get("content-disposition", "")
+
+    async def test_export_invalid_format(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/export/json?catalog_name=gaia&ra=10&dec=41&radius=0.1",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 422
+
+    async def test_export_invalid_catalog(self, cq_client: AsyncClient, cq_auth_headers):
+        resp = await cq_client.get(
+            f"{MODULE_PREFIX}/export/csv?catalog_name=invalid_xyz&ra=10&dec=41&radius=0.1",
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 404
+        assert "Unknown catalog" in resp.json()["detail"]

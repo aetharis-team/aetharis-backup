@@ -16,7 +16,9 @@ import {
   renameHistoryEntry,
   createSED,
   deleteSavedQuery,
+  fetchExport,
 } from "./api";
+import type { ExportParams } from "./api";
 import { cosmicQueryKeys } from "./keys";
 import type {
   AnomalyRequest,
@@ -153,5 +155,11 @@ export function useDeleteSavedQuery() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: cosmicQueryKeys.savedQueries() });
     },
+  });
+}
+
+export function useExportCatalog() {
+  return useMutation({
+    mutationFn: (params: ExportParams) => fetchExport(params),
   });
 }

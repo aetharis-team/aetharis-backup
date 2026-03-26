@@ -7,16 +7,17 @@ import PDFExportButton from "./PDFExportButton";
 import SourceDetailDrawer from "./SourceDetailDrawer";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
-import type { CatalogRow } from "../types";
-import { useCatalogs } from "../hooks";
+import type { CatalogRow, ExportQueryContext } from "../types";
+import { useCatalogs, useExportCatalog } from "../hooks";
 import { findSourceId, findField, RA_KEYS, DEC_KEYS, mapToAladinSources, buildAnomalyMap } from "../utils/sourceUtils";
-import { exportCSV } from "../utils/dataTransformUtils";
+import { triggerDownload } from "../utils/downloadUtils";
 
 interface ExploreLeftPanelProps {
   searchResults: QueryResponse | null;
   crossmatchResults: QueryResponse | null;
   anomalyResult: AnomalyResponse | null;
   onDetectAnomalies: (data: CatalogRow[]) => void;
+  exportContext?: ExportQueryContext | null;
 }
 
 export default function ExploreLeftPanel({
@@ -24,6 +25,7 @@ export default function ExploreLeftPanel({
   crossmatchResults,
   anomalyResult,
   onDetectAnomalies,
+  exportContext,
 }: ExploreLeftPanelProps) {
   const { t } = useTranslation("modules");
   const queryResults = crossmatchResults ?? searchResults;
@@ -38,7 +40,24 @@ export default function ExploreLeftPanel({
   const selectedSourceIds = useCosmicSelectionStore((s) => s.selectedSourceIds);
   const focusSource = useCosmicSelectionStore((s) => s.focusSource);
 
-  const handleExport = useCallback(() => exportCSV(data), [data]);
+  const { mutate: exportMutate, isPending: isExporting } = useExportCatalog();
+
+  const handleExport = useCallback(
+    (format: "csv" | "votable") => {
+      if (!exportContext) return;
+      exportMutate(
+        { format, ...exportContext },
+        {
+          onSuccess: (blob) => {
+            const ext = format === "votable" ? "vot" : "csv";
+            triggerDownload(blob, `${exportContext.catalog_name}.${ext}`);
+          },
+        },
+      );
+    },
+    [exportContext, exportMutate],
+  );
+
   const handleDetect = useCallback(() => onDetectAnomalies(data), [data, onDetectAnomalies]);
 
   const handleSourceClick = useCallback(
@@ -74,6 +93,8 @@ export default function ExploreLeftPanel({
 
   const focusedSourceId = useCosmicSelectionStore((s) => s.focusedSourceId);
 
+  const canExport = data.length > 0 && exportContext != null;
+
   if (!queryResults) {
     return (
       <p className="text-sm text-text-tertiary">
@@ -101,8 +122,21 @@ export default function ExploreLeftPanel({
           )}
         </p>
         <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={handleExport} disabled={data.length === 0}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleExport("csv")}
+            disabled={!canExport || isExporting}
+          >
             {t("cosmicQueries.results.exportCsv")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleExport("votable")}
+            disabled={!canExport || isExporting}
+          >
+            {t("cosmicQueries.results.exportVotable")}
           </Button>
           <PDFExportButton queryResults={data} anomalyResult={anomalyResult ?? null} disabled={data.length === 0} />
           <Button variant="secondary" size="sm" onClick={handleDetect} disabled={data.length === 0}>

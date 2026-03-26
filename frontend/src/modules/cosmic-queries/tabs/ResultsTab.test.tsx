@@ -51,11 +51,12 @@ describe("ResultsTab", () => {
     expect(screen.getByText("83.63")).toBeInTheDocument();
   });
 
-  it("has export CSV and detect anomalies buttons", () => {
+  it("has export CSV, export VOTable, and detect anomalies buttons", () => {
     renderWithProviders(
       <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
     );
     expect(screen.getByRole("button", { name: /export csv/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /export votable/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /detect anomalies/i })).toBeInTheDocument();
   });
 

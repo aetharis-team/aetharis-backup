@@ -124,3 +124,20 @@ export async function createSED(req: SEDRequest): Promise<SEDResponse> {
 export async function deleteSavedQuery(queryId: string): Promise<void> {
   await apiClient.delete(`${BASE}/saved-queries/${queryId}`);
 }
+
+export interface ExportParams {
+  format: "votable" | "csv";
+  catalog_name: string;
+  ra: number;
+  dec: number;
+  radius: number;
+}
+
+export async function fetchExport(params: ExportParams): Promise<Blob> {
+  const { format, ...queryParams } = params;
+  const { data } = await apiClient.get<Blob>(`${BASE}/export/${format}`, {
+    params: queryParams,
+    responseType: "blob",
+  });
+  return data;
+}

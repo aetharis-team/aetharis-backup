@@ -16,6 +16,7 @@ from backend.modules.cosmic_queries.catalog_query_service import (
 from backend.modules.cosmic_queries.history_service import CatalogHistoryService
 
 if TYPE_CHECKING:
+    import pandas as pd
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
@@ -64,6 +65,18 @@ class CatalogService:
 
     async def resolve_object(self, name: str) -> dict[str, Any] | None:
         return await self._query.resolve_object(name)
+
+    async def query_catalog_dataframe(
+        self,
+        catalog_name: str,
+        *,
+        ra: float,
+        dec: float,
+        radius: float = 0.1,
+    ) -> pd.DataFrame:
+        return await self._query.query_catalog_dataframe(
+            catalog_name, ra=ra, dec=dec, radius=radius
+        )
 
     async def query_catalog(
         self,

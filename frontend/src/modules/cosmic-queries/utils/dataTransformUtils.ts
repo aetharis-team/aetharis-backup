@@ -56,31 +56,6 @@ export function computeStats(values: number[]): { median: number; std: number; m
   return { median, std: Math.sqrt(variance), min: sorted[0]!, max: sorted[n - 1]! };
 }
 
-export function exportCSV(data: CatalogRow[]): void {
-  if (data.length === 0) return;
-  const first = data[0];
-  if (!first) return;
-  const headers = Object.keys(first);
-  const rows = data.map((row) =>
-    headers.map((h) => {
-      const val = row[h];
-      const str = val != null ? String(val) : "";
-      if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    }).join(","),
-  );
-  const csv = [headers.join(","), ...rows].join("\n");
-  const blob = new Blob([csv], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "cosmic-queries-results.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 export function extractHRPoints(
   data: CatalogRow[],
   anomalyResult: AnomalyResponse | null,

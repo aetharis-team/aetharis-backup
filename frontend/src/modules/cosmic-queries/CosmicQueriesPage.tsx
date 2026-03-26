@@ -6,7 +6,7 @@ import ExploreTab from "./tabs/ExploreTab";
 import AnomaliesTab from "./tabs/AnomaliesTab";
 import HistoryTab from "./tabs/HistoryTab";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
-import type { CatalogRow, TabId } from "./types";
+import type { CatalogRow, TabId, ExportQueryContext } from "./types";
 
 export default function CosmicQueriesPage() {
   const { t } = useTranslation("modules");
@@ -24,9 +24,13 @@ export default function CosmicQueriesPage() {
   const [anomalyData, setAnomalyData] = useState<CatalogRow[]>([]);
   const [anomalyResult, setAnomalyResult] = useState<AnomalyResponse | null>(null);
   const [loadedParams, setLoadedParams] = useState<Record<string, unknown> | null>(null);
+  const [exportContext, setExportContext] = useState<ExportQueryContext | null>(null);
 
-  const handleSearchResults = useCallback((response: QueryResponse) => {
+  const handleSearchResults = useCallback((response: QueryResponse, params?: { ra: number; dec: number; radius: number }) => {
     setSearchResults(response);
+    if (response.catalog && params) {
+      setExportContext({ catalog_name: response.catalog, ...params });
+    }
     setActiveTab("explore");
   }, []);
 
@@ -52,7 +56,7 @@ export default function CosmicQueriesPage() {
       <div className="mt-4">
         {activeTab === "search" && <SearchTab onSearchResults={handleSearchResults} onCrossmatchResults={handleCrossmatchResults} loadedParams={loadedParams} onParamsConsumed={() => setLoadedParams(null)} />}
         {activeTab === "explore" && (
-          <ExploreTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} onDetectAnomalies={handleDetectAnomalies} />
+          <ExploreTab searchResults={searchResults} crossmatchResults={crossmatchResults} anomalyResult={anomalyResult} onDetectAnomalies={handleDetectAnomalies} exportContext={exportContext} />
         )}
         {activeTab === "anomalies" && <AnomaliesTab data={anomalyData} onAnomalyResult={setAnomalyResult} />}
         {activeTab === "history" && <HistoryTab onLoadQuery={handleLoadQuery} />}

@@ -23,6 +23,8 @@ from backend.shared.data_sources.vizier_catalogs import (
 )
 
 if TYPE_CHECKING:
+    import pandas as pd
+
     from backend.shared.cache import RedisCache
     from backend.shared.data_sources.vizier import VizierSource
     from backend.shared.schemas import DataProvenance
@@ -98,6 +100,31 @@ class CatalogQueryService:
     async def resolve_object(self, name: str) -> dict[str, Any] | None:
         clean_name = self._sanitize_object_name(name)
         return await self._vizier.resolve_object_name(clean_name)
+
+    # -- Catalog export (raw DataFrame) ----------------------------------------
+
+    async def query_catalog_dataframe(
+        self,
+        catalog_name: str,
+        *,
+        ra: float,
+        dec: float,
+        radius: float = 0.1,
+    ) -> pd.DataFrame:
+        """Query a catalog and return the raw DataFrame (no pagination).
+
+        Used by the export endpoint to build VOTable / annotated CSV.
+        """
+        import pandas as _pd
+
+        if catalog_name.lower() not in VALID_CATALOGS:
+            raise NotFoundError(f"Unknown catalog: {catalog_name}")
+
+        key = catalog_name.lower()
+        df = await self._vizier.query_catalog(key, ra, dec, radius, MAX_FETCH_LIMIT)
+        if not isinstance(df, _pd.DataFrame):
+            return _pd.DataFrame()
+        return df
 
     # -- Catalog queries -------------------------------------------------------
 

@@ -6,19 +6,20 @@ import SourceDetailPanel from "../components/SourceDetailPanel";
 import SkyViewPanel from "../components/SkyViewPanel";
 import PDFExportButton from "../components/PDFExportButton";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
-import type { CatalogRow } from "../types";
-import { useCatalogs } from "../hooks";
+import type { CatalogRow, ExportQueryContext } from "../types";
+import { useCatalogs, useExportCatalog } from "../hooks";
 import { findSourceId, findField, RA_KEYS, DEC_KEYS, mapToAladinSources, buildAnomalyMap } from "../utils/sourceUtils";
-import { exportCSV } from "../utils/dataTransformUtils";
+import { triggerDownload } from "../utils/downloadUtils";
 
 interface ResultsTabProps {
   searchResults: QueryResponse | null;
   crossmatchResults: QueryResponse | null;
   anomalyResult?: AnomalyResponse | null;
   onDetectAnomalies: (data: CatalogRow[]) => void;
+  exportContext?: ExportQueryContext | null;
 }
 
-export default function ResultsTab({ searchResults, crossmatchResults, anomalyResult, onDetectAnomalies }: ResultsTabProps) {
+export default function ResultsTab({ searchResults, crossmatchResults, anomalyResult, onDetectAnomalies, exportContext }: ResultsTabProps) {
   const { t } = useTranslation("modules");
   const queryResults = crossmatchResults ?? searchResults;
   const data = useMemo(() => queryResults?.data ?? [], [queryResults?.data]);
@@ -30,9 +31,23 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
   }, [queryResults?.catalog, catalogsData]);
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
 
-  const handleExport = useCallback(() => {
-    exportCSV(data);
-  }, [data]);
+  const { mutate: exportMutate, isPending: isExporting } = useExportCatalog();
+
+  const handleExport = useCallback(
+    (format: "csv" | "votable") => {
+      if (!exportContext) return;
+      exportMutate(
+        { format, ...exportContext },
+        {
+          onSuccess: (blob) => {
+            const ext = format === "votable" ? "vot" : "csv";
+            triggerDownload(blob, `${exportContext.catalog_name}.${ext}`);
+          },
+        },
+      );
+    },
+    [exportContext, exportMutate],
+  );
 
   const handleDetect = useCallback(() => {
     onDetectAnomalies(data);
@@ -69,6 +84,8 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
     return anomalyMap.get(selectedSourceId) ?? null;
   }, [selectedSourceId, anomalyMap]);
 
+  const canExport = data.length > 0 && exportContext != null;
+
   if (!queryResults) {
     return (
       <p className="text-sm text-text-tertiary">
@@ -96,8 +113,21 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
           )}
         </p>
         <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={handleExport} disabled={data.length === 0}>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleExport("csv")}
+            disabled={!canExport || isExporting}
+          >
             {t("cosmicQueries.results.exportCsv")}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => handleExport("votable")}
+            disabled={!canExport || isExporting}
+          >
+            {t("cosmicQueries.results.exportVotable")}
           </Button>
           <PDFExportButton queryResults={data} anomalyResult={anomalyResult ?? null} disabled={data.length === 0} />
           <Button variant="secondary" size="sm" onClick={handleDetect} disabled={data.length === 0}>

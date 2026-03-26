@@ -4,6 +4,7 @@ export { createChartDimensions, spectralColor, pointRadius, BAND_COLORS, SEVERIT
 export type { ChartMargin, ChartDimensions } from "./chartConstants";
 export { drawProperMotionVectors } from "./canvasUtils";
 export type { DrawPMVectorsOptions, PMSource } from "./canvasUtils";
-export { getNumericColumns, computeBins, computeStats, exportCSV, extractHRPoints, extractSourceMagnitudes } from "./dataTransformUtils";
+export { getNumericColumns, computeBins, computeStats, extractHRPoints, extractSourceMagnitudes } from "./dataTransformUtils";
 export type { BinData } from "./dataTransformUtils";
 export { SOURCE_ID_KEYS, findSourceId, RA_KEYS, DEC_KEYS, findField, mapToAladinSources, buildAnomalyMap } from "./sourceUtils";
+export { triggerDownload } from "./downloadUtils";

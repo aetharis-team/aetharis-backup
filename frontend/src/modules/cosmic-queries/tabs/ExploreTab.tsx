@@ -4,13 +4,14 @@ import ExploreDiagramPanel from "../components/ExploreDiagramPanel";
 import SelectionIndicator from "../components/SelectionIndicator";
 import { useHorizontalResize } from "../hooks/useHorizontalResize";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
-import type { CatalogRow } from "../types";
+import type { CatalogRow, ExportQueryContext } from "../types";
 
 interface ExploreTabProps {
   searchResults: QueryResponse | null;
   crossmatchResults: QueryResponse | null;
   anomalyResult: AnomalyResponse | null;
   onDetectAnomalies: (data: CatalogRow[]) => void;
+  exportContext?: ExportQueryContext | null;
 }
 
 const STACK_BREAKPOINT = 1200;
@@ -20,6 +21,7 @@ export default function ExploreTab({
   crossmatchResults,
   anomalyResult,
   onDetectAnomalies,
+  exportContext,
 }: ExploreTabProps) {
   const { t } = useTranslation("modules");
   const { leftPercent, handleDragStart, handleDragDoubleClick } = useHorizontalResize({
@@ -62,6 +64,7 @@ export default function ExploreTab({
             crossmatchResults={crossmatchResults}
             anomalyResult={anomalyResult}
             onDetectAnomalies={onDetectAnomalies}
+            exportContext={exportContext}
           />
         </div>
 

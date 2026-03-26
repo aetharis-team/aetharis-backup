@@ -53,6 +53,15 @@ export const crossmatchCatalogLabels: Record<string, string> = {
   include_hipparcos: "Hipparcos",
 };
 
+// -- Export types ------------------------------------------------------------
+
+export interface ExportQueryContext {
+  catalog_name: string;
+  ra: number;
+  dec: number;
+  radius: number;
+}
+
 // -- UI types ----------------------------------------------------------------
 
 export type TabId = "search" | "explore" | "anomalies" | "history" | "options";

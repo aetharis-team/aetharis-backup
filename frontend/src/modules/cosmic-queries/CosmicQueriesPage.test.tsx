@@ -24,6 +24,7 @@ vi.mock("./hooks", () => ({
   useDeleteHistoryEntry: () => ({ mutate: vi.fn(), isPending: false }),
   useRenameHistoryEntry: () => ({ mutate: vi.fn(), isPending: false }),
   useInterpretQuery: () => ({ mutate: vi.fn(), isPending: false }),
+  useExportCatalog: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock("./data/hr-reference.json", () => ({

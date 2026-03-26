@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import logging
+import re
 import uuid  # noqa: TC003
 from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Path, Query
+from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.core.deps import get_cache, get_current_user, get_db
-from backend.core.exceptions import ConflictError, NotFoundError
+from backend.core.exceptions import ConflictError, DomainValidationError, NotFoundError
 from backend.core.middleware import RateLimitDep
 from backend.modules.cosmic_queries.factory import build_catalog_service
 from backend.modules.cosmic_queries.schemas import (
@@ -177,6 +179,55 @@ async def query_catalog(
             exc_info=True,
         )
     return QueryResponse(**result)
+
+
+# -- Export ------------------------------------------------------------------
+
+
+_EXPORT_FORMATS = {"votable", "csv"}
+
+
+@router.get("/export/{export_format}")
+async def export_catalog(
+    export_format: str = Path(max_length=10),
+    catalog_name: str = Query(..., max_length=50),
+    ra: float = Query(..., ge=0, le=360),
+    dec: float = Query(..., ge=-90, le=90),
+    radius: float = Query(0.1, ge=0.001, le=5.0),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    cache: RedisCache = Depends(get_cache),
+) -> StreamingResponse:
+    if export_format not in _EXPORT_FORMATS:
+        raise DomainValidationError(
+            f"Unsupported export format: {export_format}. Use 'votable' or 'csv'."
+        )
+
+    from backend.modules.cosmic_queries.export_builder import (
+        build_annotated_csv,
+        build_votable,
+    )
+
+    safe_name = re.sub(r"[^\w\-.]", "_", catalog_name)
+
+    svc = build_catalog_service(db, cache)
+    df = await svc.query_catalog_dataframe(catalog_name, ra=ra, dec=dec, radius=radius)
+
+    if export_format == "votable":
+        content = build_votable(df, catalog_name)
+        return StreamingResponse(
+            iter([content]),
+            media_type="application/x-votable+xml",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}.vot"'},
+        )
+
+    # CSV
+    content_str = build_annotated_csv(df, catalog_name)
+    return StreamingResponse(
+        iter([content_str]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}.csv"'},
+    )
 
 
 # -- Crossmatch --------------------------------------------------------------

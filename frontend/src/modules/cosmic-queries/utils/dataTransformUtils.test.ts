@@ -1,9 +1,8 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import {
   getNumericColumns,
   computeBins,
   computeStats,
-  exportCSV,
   extractHRPoints,
   extractSourceMagnitudes,
 } from "./dataTransformUtils";
@@ -91,57 +90,6 @@ describe("computeStats", () => {
     // [2, 4]: mean=3, variance=(1+1)/(2-1)=2, std=sqrt(2)
     const stats = computeStats([2, 4]);
     expect(stats.std).toBeCloseTo(Math.SQRT2, 10);
-  });
-});
-
-// -- exportCSV ----------------------------------------------------------------
-
-describe("exportCSV", () => {
-  let createObjectURLMock: ReturnType<typeof vi.fn>;
-  let revokeObjectURLMock: ReturnType<typeof vi.fn>;
-  let clickMock: ReturnType<typeof vi.fn>;
-
-  beforeEach(() => {
-    createObjectURLMock = vi.fn(() => "blob:fake-url");
-    revokeObjectURLMock = vi.fn();
-    clickMock = vi.fn();
-
-    globalThis.URL.createObjectURL = createObjectURLMock;
-    globalThis.URL.revokeObjectURL = revokeObjectURLMock;
-
-    vi.spyOn(document, "createElement").mockReturnValue({
-      href: "",
-      download: "",
-      click: clickMock,
-    } as unknown as HTMLAnchorElement);
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("does nothing for empty data", () => {
-    exportCSV([]);
-    expect(createObjectURLMock).not.toHaveBeenCalled();
-  });
-
-  it("creates a CSV blob and triggers download", () => {
-    const data = [
-      { name: "Vega", ra: 279.23, dec: 38.78 },
-      { name: "Sirius", ra: 101.29, dec: -16.72 },
-    ];
-    exportCSV(data);
-
-    expect(createObjectURLMock).toHaveBeenCalledTimes(1);
-    expect(clickMock).toHaveBeenCalledTimes(1);
-    expect(revokeObjectURLMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("escapes values containing commas or quotes", () => {
-    const data = [{ note: 'has "quotes"', value: "a,b" }];
-    exportCSV(data);
-    expect(createObjectURLMock).toHaveBeenCalled();
-    // The Blob content is validated by the fact that it does not throw
   });
 });
 
