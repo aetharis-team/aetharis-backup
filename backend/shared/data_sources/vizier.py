@@ -251,6 +251,7 @@ def crossmatch_catalogs(
     dec2: str = "dec",
     suffix: str = "_2",
     catalog_prefix: str | None = None,
+    keep_columns: list[str] | None = None,
 ) -> pd.DataFrame:
     """Cross-match two catalogs by sky position.
 
@@ -261,6 +262,12 @@ def crossmatch_catalogs(
 
     When ``catalog_prefix`` is ``None`` (default), the legacy ``suffix``
     behaviour is preserved for backward compatibility.
+
+    When ``keep_columns`` is provided, only columns from ``df2`` that appear
+    in the list are added to the result.  Collision columns (ra, dec, catalog)
+    not in the list are naturally skipped.  Distance columns
+    (``xmatch_dist_*_arcsec``) are added before this loop and are unaffected.
+    Pass ``None`` (default) to keep all columns from ``df2``.
     """
     if df1.empty or df2.empty:
         return df1
@@ -293,6 +300,9 @@ def crossmatch_catalogs(
     valid_match = sep.arcsec < max_sep_arcsec
 
     for col in valid2.columns:
+        if keep_columns is not None and col not in keep_columns:
+            continue
+
         if catalog_prefix is not None:
             # Prefix mode: collision columns get _{catalog_prefix} suffix,
             # unique columns keep their original name.

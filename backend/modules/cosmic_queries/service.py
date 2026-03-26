@@ -113,6 +113,7 @@ class CatalogService:
         include_galex: bool = False,
         include_apass: bool = False,
         include_hipparcos: bool = False,
+        include_all_columns: bool = False,
     ) -> dict[str, Any]:
         return await self._query.crossmatch(
             ra=ra,
@@ -128,6 +129,7 @@ class CatalogService:
             include_galex=include_galex,
             include_apass=include_apass,
             include_hipparcos=include_hipparcos,
+            include_all_columns=include_all_columns,
         )
 
     # -- CatalogIntelligenceService delegates -----------------------------------

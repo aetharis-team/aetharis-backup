@@ -205,6 +205,15 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "e_Kmag": "k_mag_err",
             "2MASS": "tmass_id",
         },
+        "crossmatch_columns": [
+            "tmass_id",
+            "j_mag",
+            "j_mag_err",
+            "h_mag",
+            "h_mag_err",
+            "k_mag",
+            "k_mag_err",
+        ],
     },
     "sdss": {
         "columns": [
@@ -237,6 +246,19 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "e_zmag": "sdss_z_err",
             "objID": "sdss_id",
         },
+        "crossmatch_columns": [
+            "sdss_id",
+            "sdss_u",
+            "sdss_u_err",
+            "sdss_g",
+            "sdss_g_err",
+            "sdss_r",
+            "sdss_r_err",
+            "sdss_i",
+            "sdss_i_err",
+            "sdss_z",
+            "sdss_z_err",
+        ],
     },
     "allwise": {
         "columns": [
@@ -271,6 +293,20 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "Hmag": "wise_h_mag",
             "Kmag": "wise_k_mag",
         },
+        "crossmatch_columns": [
+            "allwise_id",
+            "w1_mag",
+            "w1_mag_err",
+            "w2_mag",
+            "w2_mag_err",
+            "w3_mag",
+            "w3_mag_err",
+            "w4_mag",
+            "w4_mag_err",
+            "wise_j_mag",
+            "wise_h_mag",
+            "wise_k_mag",
+        ],
     },
     "panstarrs": {
         "columns": [
@@ -303,6 +339,19 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "ymag": "ps_y",
             "e_ymag": "ps_y_err",
         },
+        "crossmatch_columns": [
+            "ps1_id",
+            "ps_g",
+            "ps_g_err",
+            "ps_r",
+            "ps_r_err",
+            "ps_i",
+            "ps_i_err",
+            "ps_z",
+            "ps_z_err",
+            "ps_y",
+            "ps_y_err",
+        ],
     },
     "galex": {
         "columns": ["objID", "RAJ2000", "DEJ2000", "FUVmag", "e_FUVmag", "NUVmag", "e_NUVmag"],
@@ -315,6 +364,13 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "NUVmag": "nuv_mag",
             "e_NUVmag": "nuv_mag_err",
         },
+        "crossmatch_columns": [
+            "galex_id",
+            "fuv_mag",
+            "fuv_mag_err",
+            "nuv_mag",
+            "nuv_mag_err",
+        ],
     },
     "apass": {
         "columns": [
@@ -347,6 +403,19 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "i'mag": "apass_i",
             "e_i'mag": "apass_i_err",
         },
+        "crossmatch_columns": [
+            "apass_id",
+            "apass_b",
+            "apass_b_err",
+            "apass_v",
+            "apass_v_err",
+            "apass_g",
+            "apass_g_err",
+            "apass_r",
+            "apass_r_err",
+            "apass_i",
+            "apass_i_err",
+        ],
     },
     "hipparcos": {
         "columns": [
@@ -376,6 +445,16 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "SpType": "spectral_type",
         },
         "post_process": post_process_hipparcos,
+        "crossmatch_columns": [
+            "hip_id",
+            "hip_vmag",
+            "hip_parallax",
+            "hip_parallax_err",
+            "hip_pmra",
+            "hip_pmdec",
+            "hip_bv",
+            "spectral_type",
+        ],
     },
     "rosat": {
         "columns": ["1RXS", "RAJ2000", "DEJ2000", "Count", "e_Count", "HR1", "HR2", "Extent"],
@@ -389,5 +468,13 @@ CATALOG_CONFIGS: dict[str, dict[str, Any]] = {
             "HR2": "hardness_ratio2",
             "Extent": "extent",
         },
+        "crossmatch_columns": [
+            "rosat_id",
+            "xray_count",
+            "xray_count_err",
+            "hardness_ratio1",
+            "hardness_ratio2",
+            "extent",
+        ],
     },
 }

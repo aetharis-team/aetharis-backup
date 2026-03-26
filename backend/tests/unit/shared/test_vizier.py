@@ -783,6 +783,161 @@ class TestCrossmatchCanonicalDistColumn:
         assert len(prefixed) == 0
 
 
+class TestCrossmatchKeepColumns:
+    """GH-487: keep_columns filters secondary catalog columns."""
+
+    @pytest.fixture
+    def base_df(self):
+        return pd.DataFrame(
+            {
+                "ra": [10.0, 20.0],
+                "dec": [45.0, 45.0],
+                "source_id": ["a", "b"],
+                "catalog": ["gaia", "gaia"],
+                "phot_g_mean_mag": [14.0, 15.0],
+            }
+        )
+
+    @pytest.fixture
+    def cat_2mass_full(self):
+        """2MASS catalog with all columns (post-rename)."""
+        return pd.DataFrame(
+            {
+                "ra": [10.00005, 20.00005],
+                "dec": [45.00005, 45.00005],
+                "tmass_id": ["J12000000+4500000", "J12000001+4500001"],
+                "j_mag": [13.5, 14.0],
+                "j_mag_err": [0.03, 0.04],
+                "h_mag": [12.8, 13.2],
+                "h_mag_err": [0.03, 0.04],
+                "k_mag": [12.5, 12.9],
+                "k_mag_err": [0.03, 0.04],
+                "catalog": ["2mass", "2mass"],
+            }
+        )
+
+    def test_keep_columns_filters_unwanted(self, base_df, cat_2mass_full):
+        """Only columns in keep_columns are added from df2."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass_full,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+            keep_columns=["tmass_id", "j_mag", "j_mag_err"],
+        )
+        # Kept columns present
+        assert "tmass_id" in result.columns
+        assert "j_mag" in result.columns
+        assert "j_mag_err" in result.columns
+        # Filtered-out columns absent
+        assert "h_mag" not in result.columns
+        assert "k_mag" not in result.columns
+        # Collision columns (ra, dec, catalog) not in keep_columns => skipped
+        assert "ra_2mass" not in result.columns
+        assert "dec_2mass" not in result.columns
+        assert "catalog_2mass" not in result.columns
+
+    def test_keep_columns_none_keeps_all(self, base_df, cat_2mass_full):
+        """keep_columns=None preserves backward compat (all columns kept)."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass_full,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+            keep_columns=None,
+        )
+        # All secondary columns present (with collision suffixes)
+        assert "tmass_id" in result.columns
+        assert "j_mag" in result.columns
+        assert "h_mag" in result.columns
+        assert "k_mag" in result.columns
+        assert "ra_2mass" in result.columns
+        assert "dec_2mass" in result.columns
+        assert "catalog_2mass" in result.columns
+
+    def test_distance_columns_unaffected(self, base_df, cat_2mass_full):
+        """Distance columns are added before the filter loop, so always present."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass_full,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+            keep_columns=["tmass_id"],
+        )
+        assert "xmatch_dist_2mass_arcsec" in result.columns
+        assert "xmatch_dist_arcsec" in result.columns
+
+    def test_gaia_base_columns_unaffected(self, base_df, cat_2mass_full):
+        """Gaia base columns (df1) are never filtered."""
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass_full,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+            keep_columns=["tmass_id"],
+        )
+        assert "source_id" in result.columns
+        assert "phot_g_mean_mag" in result.columns
+        assert "ra" in result.columns
+        assert "dec" in result.columns
+        assert "catalog" in result.columns
+
+    def test_chained_keep_columns(self, base_df, cat_2mass_full):
+        """Chained crossmatch with keep_columns on each works correctly."""
+        cat_sdss = pd.DataFrame(
+            {
+                "ra": [10.00003, 20.00003],
+                "dec": [45.00003, 45.00003],
+                "sdss_id": [111, 222],
+                "sdss_g": [17.0, 18.0],
+                "sdss_g_err": [0.03, 0.04],
+                "sdss_r": [16.5, 17.5],
+                "sdss_r_err": [0.02, 0.03],
+                "catalog": ["sdss", "sdss"],
+            }
+        )
+        result = crossmatch_catalogs(
+            base_df,
+            cat_2mass_full,
+            max_sep_arcsec=2.0,
+            catalog_prefix="2mass",
+            keep_columns=["tmass_id", "j_mag"],
+        )
+        result = crossmatch_catalogs(
+            result,
+            cat_sdss,
+            max_sep_arcsec=2.0,
+            catalog_prefix="sdss",
+            keep_columns=["sdss_id", "sdss_g"],
+        )
+        # 2MASS: only kept columns
+        assert "tmass_id" in result.columns
+        assert "j_mag" in result.columns
+        assert "h_mag" not in result.columns
+        # SDSS: only kept columns
+        assert "sdss_id" in result.columns
+        assert "sdss_g" in result.columns
+        assert "sdss_r" not in result.columns
+        # Distance columns for both
+        assert "xmatch_dist_2mass_arcsec" in result.columns
+        assert "xmatch_dist_sdss_arcsec" in result.columns
+        assert "xmatch_dist_arcsec" in result.columns
+
+    def test_catalog_configs_crossmatch_columns_valid(self):
+        """All crossmatch_columns reference real post-rename column names."""
+        for cat_name, config in CATALOG_CONFIGS.items():
+            xm_cols = config.get("crossmatch_columns")
+            if xm_cols is None:
+                # Gaia has no crossmatch_columns (always base)
+                assert cat_name == "gaia"
+                continue
+            rename_values = set(config["rename"].values())
+            for col in xm_cols:
+                assert col in rename_values, (
+                    f"{cat_name}: crossmatch_columns entry '{col}' not found in rename values"
+                )
+
+
 # -- SIMBAD name resolution ---------------------------------------------------
 
 

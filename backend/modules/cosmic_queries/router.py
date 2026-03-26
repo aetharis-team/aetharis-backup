@@ -197,6 +197,7 @@ async def crossmatch(
     include_galex: bool = Query(False),
     include_apass: bool = Query(False),
     include_hipparcos: bool = Query(False),
+    include_all_columns: bool = Query(False),
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
@@ -216,6 +217,7 @@ async def crossmatch(
         include_galex=include_galex,
         include_apass=include_apass,
         include_hipparcos=include_hipparcos,
+        include_all_columns=include_all_columns,
     )
     count = result.get("total_fetched", 0)
     try:

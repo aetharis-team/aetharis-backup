@@ -14,6 +14,7 @@ from backend.modules.cosmic_queries.response_builder import paginate_dataframe
 from backend.modules.cosmic_queries.sed_calculator import compute_sed
 from backend.shared.data_sources.vizier import crossmatch_catalogs
 from backend.shared.data_sources.vizier_catalogs import (
+    CATALOG_CONFIGS,
     CATALOGS,
     CatalogInfoSchema,
     get_available_catalogs,
@@ -151,6 +152,7 @@ class CatalogQueryService:
         include_galex: bool = False,
         include_apass: bool = False,
         include_hipparcos: bool = False,
+        include_all_columns: bool = False,
     ) -> dict[str, Any]:
         base_df = await self._vizier.query_catalog("gaia", ra, dec, radius, MAX_FETCH_LIMIT)
         if base_df.empty:
@@ -173,11 +175,17 @@ class CatalogQueryService:
                     cat_name, ra, dec, radius, MAX_FETCH_LIMIT
                 )
                 if not cat_df.empty:
+                    keep = (
+                        None
+                        if include_all_columns
+                        else CATALOG_CONFIGS[cat_name].get("crossmatch_columns")
+                    )
                     result_df = crossmatch_catalogs(
                         result_df,
                         cat_df,
                         max_sep_arcsec=max_sep_arcsec,
                         catalog_prefix=cat_name,
+                        keep_columns=keep,
                     )
 
         return paginate_dataframe(result_df, offset, limit, MAX_FETCH_LIMIT)
