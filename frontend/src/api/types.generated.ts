@@ -2024,6 +2024,18 @@ export interface components {
             separation_arcsec: number;
             /** Confidence */
             confidence: number;
+            /** Magnitude */
+            magnitude?: number | null;
+            /** Magnitude Band */
+            magnitude_band?: string | null;
+            /** Magnitude Max */
+            magnitude_max?: number | null;
+            /** Magnitude Min */
+            magnitude_min?: number | null;
+            /** Period Days */
+            period_days?: number | null;
+            /** Variability Type */
+            variability_type?: string | null;
         };
         /** FavoriteResponse */
         FavoriteResponse: {

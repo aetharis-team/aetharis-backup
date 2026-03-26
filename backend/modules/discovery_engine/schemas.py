@@ -194,6 +194,13 @@ class ExternalMatchResponse(BaseModel):
     object_type: str | None = None
     separation_arcsec: float
     confidence: float
+    # Scientific fields -- #485
+    magnitude: float | None = None
+    magnitude_band: str | None = None  # "V", "B" (SIMBAD)
+    magnitude_max: float | None = None  # VSX
+    magnitude_min: float | None = None  # VSX
+    period_days: float | None = None  # VSX
+    variability_type: str | None = None  # VSX
 
 
 class ToggleResponse(BaseModel):

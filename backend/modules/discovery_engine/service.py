@@ -74,6 +74,7 @@ class DiscoveryService:
         if hasattr(poi, "external_matches") and poi.external_matches:
             for m in poi.external_matches:
                 ep = m.external_poi
+                props = ep.properties or {}
                 ext_matches.append(
                     ExternalMatchResponse(
                         external_id=ep.external_id,
@@ -82,6 +83,12 @@ class DiscoveryService:
                         object_type=ep.object_type,
                         separation_arcsec=m.separation_arcsec,
                         confidence=m.confidence,
+                        magnitude=ep.magnitude,
+                        magnitude_band=props.get("magnitude_band"),
+                        magnitude_max=props.get("magnitude_max"),
+                        magnitude_min=props.get("magnitude_min"),
+                        period_days=props.get("period_days"),
+                        variability_type=ep.variability_type,
                     )
                 )
         return POIResponse(
@@ -257,6 +264,11 @@ class DiscoveryService:
                 if poi is None:
                     continue
                 for m in matches:
+                    extra = dict(m.extra_data) if m.extra_data else {}
+                    variability_type = extra.pop("variability_type", None)
+                    # Remove non-property keys from extra_data before storing as properties
+                    extra.pop("external_id", None)
+                    properties = extra if extra else None
                     ext_poi, _ = await self._ext_poi_repo.get_or_create_external_poi(
                         user_id=user_id,
                         external_id=m.external_id,
@@ -266,6 +278,8 @@ class DiscoveryService:
                         name=m.name,
                         object_type=m.object_type,
                         magnitude=m.magnitude,
+                        variability_type=variability_type,
+                        properties=properties,
                     )
                     await self._ext_poi_repo.link_match(
                         poi_id=poi.id,

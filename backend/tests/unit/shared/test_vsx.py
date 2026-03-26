@@ -132,6 +132,101 @@ class TestQueryRegion:
         results = await vsx.query_region(100.0, 30.0)
         assert results[0].magnitude == 9.5
 
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_period_days_surfaced_in_extra_data(self, mock_vizier_cls, vsx: VSXCatalogSource):
+        """#485: Period from VizieR row should be stored as period_days in extra_data."""
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
+            [
+                {
+                    "OID": 12345,
+                    "RAJ2000": 286.965,
+                    "DEJ2000": 42.784,
+                    "Name": "RR Lyr",
+                    "Type": "RRAB",
+                    "max": 7.06,
+                    "min": 8.12,
+                    "Period": 0.5668,
+                },
+            ],
+            columns=["OID", "RAJ2000", "DEJ2000", "Name", "Type", "max", "min", "Period"],
+        )
+
+        results = await vsx.query_region(286.9, 42.8)
+        assert results[0].extra_data is not None
+        assert results[0].extra_data["period_days"] == 0.5668
+
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_magnitude_max_min_surfaced_in_extra_data(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ):
+        """#485: Individual max/min magnitudes should be in extra_data."""
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
+            [
+                {
+                    "OID": 12345,
+                    "RAJ2000": 286.965,
+                    "DEJ2000": 42.784,
+                    "Name": "RR Lyr",
+                    "Type": "RRAB",
+                    "max": 7.06,
+                    "min": 8.12,
+                    "Period": 0.5668,
+                },
+            ],
+            columns=["OID", "RAJ2000", "DEJ2000", "Name", "Type", "max", "min", "Period"],
+        )
+
+        results = await vsx.query_region(286.9, 42.8)
+        assert results[0].extra_data is not None
+        assert results[0].extra_data["magnitude_max"] == 7.06
+        assert results[0].extra_data["magnitude_min"] == 8.12
+
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_nan_period_not_in_extra_data(self, mock_vizier_cls, vsx: VSXCatalogSource):
+        """#485: NaN Period should not appear in extra_data."""
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
+            [
+                {
+                    "OID": 99,
+                    "RAJ2000": 100.0,
+                    "DEJ2000": 30.0,
+                    "Name": "V* NoPeriod",
+                    "Type": "EA",
+                    "max": 10.0,
+                    "min": 11.0,
+                    "Period": float("nan"),
+                },
+            ],
+            columns=["OID", "RAJ2000", "DEJ2000", "Name", "Type", "max", "min", "Period"],
+        )
+
+        results = await vsx.query_region(100.0, 30.0)
+        assert "period_days" not in results[0].extra_data
+
+    @patch("backend.shared.external_catalogs.vsx.Vizier")
+    async def test_nan_max_not_in_extra_data(self, mock_vizier_cls, vsx: VSXCatalogSource):
+        """#485: NaN magnitude max should not appear in extra_data."""
+        mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
+            [
+                {
+                    "OID": 99,
+                    "RAJ2000": 100.0,
+                    "DEJ2000": 30.0,
+                    "Name": "V* Test",
+                    "Type": "EA",
+                    "max": float("nan"),
+                    "min": 9.5,
+                    "Period": 1.2,
+                },
+            ],
+            columns=["OID", "RAJ2000", "DEJ2000", "Name", "Type", "max", "min", "Period"],
+        )
+
+        results = await vsx.query_region(100.0, 30.0)
+        assert "magnitude_max" not in results[0].extra_data
+        assert results[0].extra_data["magnitude_min"] == 9.5
+        assert results[0].extra_data["period_days"] == 1.2
+
 
 # -- search_by_name ------------------------------------------------------------
 

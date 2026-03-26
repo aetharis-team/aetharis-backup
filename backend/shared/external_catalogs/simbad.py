@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import astropy.units as u
 from astropy.coordinates import SkyCoord
@@ -206,6 +206,16 @@ class SimbadCatalogSource(ExternalCatalogSource):
 
         mag = _get_magnitude(row, columns, ("FLUX_V", "FLUX_B"))
 
+        # Determine which photometric band the magnitude comes from
+        magnitude_band: str | None = None
+        if mag is not None:
+            flux_v = _get_magnitude(row, columns, ("FLUX_V",))
+            magnitude_band = "V" if flux_v is not None else "B"
+
+        extra_data: dict[str, Any] | None = None
+        if magnitude_band is not None:
+            extra_data = {"magnitude_band": magnitude_band}
+
         return ExternalMatch(
             name=main_id,
             ra=row_ra,
@@ -213,4 +223,5 @@ class SimbadCatalogSource(ExternalCatalogSource):
             magnitude=mag,
             object_type=obj_type or "Unknown",
             source="simbad",
+            extra_data=extra_data,
         )

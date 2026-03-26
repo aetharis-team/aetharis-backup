@@ -827,3 +827,297 @@ class TestPOICRUDDelegation:
         assert svc._vizier is None
         assert svc._poi_repo is not None
         assert svc._rule_repo is not None
+
+
+# -- #485: Scientific fields surfacing ----------------------------------------
+
+
+class TestPOIToResponseScientificFields:
+    """#485: _poi_to_response must surface magnitude, magnitude_band, etc."""
+
+    def test_simbad_fields_surfaced(self):
+        """SIMBAD match: magnitude + magnitude_band surfaced."""
+        from datetime import UTC, datetime
+
+        db = AsyncMock()
+        svc = DiscoveryService(db=db)
+        now = datetime.now(UTC)
+
+        ext_poi = SimpleNamespace(
+            external_id="simbad:HD 123",
+            source="simbad",
+            name="HD 123",
+            object_type="Star",
+            magnitude=8.5,
+            variability_type=None,
+            properties={"magnitude_band": "V"},
+        )
+        ext_match = SimpleNamespace(
+            external_poi=ext_poi,
+            separation_arcsec=1.5,
+            confidence=0.95,
+        )
+        poi = SimpleNamespace(
+            id=uuid.uuid4(),
+            source_id="s1",
+            rule_id=uuid.uuid4(),
+            rule_name="r",
+            status="new",
+            score=80.0,
+            ra=0.0,
+            dec=0.0,
+            source_data={},
+            anomalies=[],
+            interpretation=None,
+            notes=None,
+            region=None,
+            created_at=now,
+            updated_at=now,
+            external_matches=[ext_match],
+        )
+
+        result = svc._poi_to_response(poi)
+        assert len(result.external_matches) == 1
+        em = result.external_matches[0]
+        assert em.magnitude == 8.5
+        assert em.magnitude_band == "V"
+        assert em.variability_type is None
+        assert em.period_days is None
+        assert em.magnitude_max is None
+        assert em.magnitude_min is None
+
+    def test_vsx_fields_surfaced(self):
+        """VSX match: magnitude, magnitude_max/min, period_days, variability_type surfaced."""
+        from datetime import UTC, datetime
+
+        db = AsyncMock()
+        svc = DiscoveryService(db=db)
+        now = datetime.now(UTC)
+
+        ext_poi = SimpleNamespace(
+            external_id="vsx:RR Lyr",
+            source="vsx",
+            name="RR Lyr",
+            object_type="Variable Star",
+            magnitude=7.06,
+            variability_type="RRAB",
+            properties={
+                "magnitude_max": 7.06,
+                "magnitude_min": 8.12,
+                "period_days": 0.5668,
+            },
+        )
+        ext_match = SimpleNamespace(
+            external_poi=ext_poi,
+            separation_arcsec=2.0,
+            confidence=0.9,
+        )
+        poi = SimpleNamespace(
+            id=uuid.uuid4(),
+            source_id="s1",
+            rule_id=uuid.uuid4(),
+            rule_name="r",
+            status="new",
+            score=80.0,
+            ra=0.0,
+            dec=0.0,
+            source_data={},
+            anomalies=[],
+            interpretation=None,
+            notes=None,
+            region=None,
+            created_at=now,
+            updated_at=now,
+            external_matches=[ext_match],
+        )
+
+        result = svc._poi_to_response(poi)
+        em = result.external_matches[0]
+        assert em.magnitude == 7.06
+        assert em.variability_type == "RRAB"
+        assert em.magnitude_max == 7.06
+        assert em.magnitude_min == 8.12
+        assert em.period_days == 0.5668
+        assert em.magnitude_band is None
+
+    def test_empty_properties_returns_none_fields(self):
+        """When properties is empty dict, all property-based fields are None."""
+        from datetime import UTC, datetime
+
+        db = AsyncMock()
+        svc = DiscoveryService(db=db)
+        now = datetime.now(UTC)
+
+        ext_poi = SimpleNamespace(
+            external_id="simbad:X",
+            source="simbad",
+            name="X",
+            object_type="Star",
+            magnitude=None,
+            variability_type=None,
+            properties={},
+        )
+        ext_match = SimpleNamespace(
+            external_poi=ext_poi,
+            separation_arcsec=3.0,
+            confidence=0.5,
+        )
+        poi = SimpleNamespace(
+            id=uuid.uuid4(),
+            source_id="s1",
+            rule_id=uuid.uuid4(),
+            rule_name="r",
+            status="new",
+            score=50.0,
+            ra=0.0,
+            dec=0.0,
+            source_data={},
+            anomalies=[],
+            interpretation=None,
+            notes=None,
+            region=None,
+            created_at=now,
+            updated_at=now,
+            external_matches=[ext_match],
+        )
+
+        result = svc._poi_to_response(poi)
+        em = result.external_matches[0]
+        assert em.magnitude is None
+        assert em.magnitude_band is None
+        assert em.magnitude_max is None
+        assert em.magnitude_min is None
+        assert em.period_days is None
+        assert em.variability_type is None
+
+
+class TestRunExternalMatchingExtraData:
+    """#485: _run_external_matching must forward extra_data to get_or_create_external_poi."""
+
+    @pytest.mark.asyncio
+    async def test_vsx_extra_data_forwarded_as_properties(self):
+        """VSX match extra_data should split into variability_type and properties."""
+        svc, _, _, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        vsx_match = ExternalMatchResult(
+            external_id="vsx:RR Lyr",
+            source="vsx",
+            name="RR Lyr",
+            object_type="Variable Star",
+            ra=286.965,
+            dec=42.784,
+            magnitude=7.06,
+            separation_arcsec=1.5,
+            confidence=0.95,
+            extra_data={
+                "variability_type": "RRAB",
+                "external_id": "VSX:12345",
+                "magnitude_max": 7.06,
+                "magnitude_min": 8.12,
+                "period_days": 0.5668,
+            },
+        )
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+        matcher.match_pois_batch = AsyncMock(return_value={"src-1": [vsx_match]})
+
+        await svc._run_external_matching([fake_poi], user_id)
+
+        call_kwargs = svc._ext_poi_repo.get_or_create_external_poi.call_args[1]
+        assert call_kwargs["variability_type"] == "RRAB"
+        assert call_kwargs["properties"] == {
+            "magnitude_max": 7.06,
+            "magnitude_min": 8.12,
+            "period_days": 0.5668,
+        }
+
+    @pytest.mark.asyncio
+    async def test_simbad_extra_data_forwarded_as_properties(self):
+        """SIMBAD match extra_data should forward magnitude_band as property."""
+        svc, _, _, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        simbad_match = ExternalMatchResult(
+            external_id="simbad:HD 123",
+            source="simbad",
+            name="HD 123",
+            object_type="Star",
+            ra=180.0,
+            dec=45.0,
+            magnitude=8.5,
+            separation_arcsec=1.5,
+            confidence=0.95,
+            extra_data={"magnitude_band": "V"},
+        )
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+        matcher.match_pois_batch = AsyncMock(return_value={"src-1": [simbad_match]})
+
+        await svc._run_external_matching([fake_poi], user_id)
+
+        call_kwargs = svc._ext_poi_repo.get_or_create_external_poi.call_args[1]
+        assert call_kwargs["variability_type"] is None
+        assert call_kwargs["properties"] == {"magnitude_band": "V"}
+
+    @pytest.mark.asyncio
+    async def test_no_extra_data_passes_none_properties(self):
+        """Match without extra_data should pass variability_type=None, properties=None."""
+        svc, _, _, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        match_no_extra = ExternalMatchResult(
+            external_id="simbad:HD 999",
+            source="simbad",
+            name="HD 999",
+            object_type="Star",
+            ra=180.0,
+            dec=45.0,
+            magnitude=10.0,
+            separation_arcsec=2.0,
+            confidence=0.8,
+            extra_data=None,
+        )
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+        matcher.match_pois_batch = AsyncMock(return_value={"src-1": [match_no_extra]})
+
+        await svc._run_external_matching([fake_poi], user_id)
+
+        call_kwargs = svc._ext_poi_repo.get_or_create_external_poi.call_args[1]
+        assert call_kwargs["variability_type"] is None
+        assert call_kwargs["properties"] is None
+
+    @pytest.mark.asyncio
+    async def test_extra_data_not_mutated(self):
+        """#485: _run_external_matching must not mutate the original extra_data dict."""
+        svc, _, _, _, matcher = _build_svc_with_matcher()
+        user_id = uuid.uuid4()
+
+        original_extra = {
+            "variability_type": "RRAB",
+            "external_id": "VSX:12345",
+            "period_days": 0.5668,
+        }
+        vsx_match = ExternalMatchResult(
+            external_id="vsx:RR Lyr",
+            source="vsx",
+            name="RR Lyr",
+            object_type="Variable Star",
+            ra=286.965,
+            dec=42.784,
+            magnitude=7.06,
+            separation_arcsec=1.5,
+            confidence=0.95,
+            extra_data=original_extra,
+        )
+
+        fake_poi = MagicMock(id=uuid.uuid4(), source_id="src-1")
+        matcher.match_pois_batch = AsyncMock(return_value={"src-1": [vsx_match]})
+
+        await svc._run_external_matching([fake_poi], user_id)
+
+        # Original dict must not be mutated
+        assert "variability_type" in original_extra
+        assert "external_id" in original_extra
+        assert original_extra["period_days"] == 0.5668

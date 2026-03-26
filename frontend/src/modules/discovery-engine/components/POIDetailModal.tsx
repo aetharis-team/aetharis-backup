@@ -107,14 +107,40 @@ export default function POIDetailModal({ poiId, onClose, onInterpret, onDelete, 
               </h4>
               <div className="space-y-1">
                 {poi.external_matches?.map((m) => (
-                  <div key={m.external_id} className="flex items-center justify-between rounded bg-slate px-3 py-1.5">
-                    <div>
-                      <span className="text-sm text-text-primary">{m.name}</span>
-                      <span className="ml-2 text-xs text-text-tertiary">{m.source}</span>
+                  <div key={m.external_id} className="rounded bg-slate px-3 py-1.5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-sm text-text-primary">{m.name}</span>
+                        <span className="ml-2 text-xs text-text-tertiary">{m.source}</span>
+                      </div>
+                      <span className="font-data text-xs text-text-secondary">
+                        {m.separation_arcsec.toFixed(2)}&quot; | {(m.confidence * 100).toFixed(0)}%
+                      </span>
                     </div>
-                    <span className="font-data text-xs text-text-secondary">
-                      {m.separation_arcsec.toFixed(2)}&quot; | {(m.confidence * 100).toFixed(0)}%
-                    </span>
+                    {(m.magnitude != null || m.variability_type || m.period_days != null) && (
+                      <div className="mt-1 flex flex-wrap gap-2">
+                        {m.magnitude != null && (
+                          <span className="font-data text-xs text-text-secondary">
+                            {m.magnitude_band ?? "mag"}={m.magnitude.toFixed(2)}
+                          </span>
+                        )}
+                        {m.magnitude_max != null && m.magnitude_min != null && (
+                          <span className="font-data text-xs text-text-secondary">
+                            {m.magnitude_max.toFixed(2)}–{m.magnitude_min.toFixed(2)}
+                          </span>
+                        )}
+                        {m.period_days != null && (
+                          <span className="font-data text-xs text-text-secondary">
+                            P={m.period_days.toFixed(4)}d
+                          </span>
+                        )}
+                        {m.variability_type && (
+                          <span className="rounded bg-graphite px-1.5 py-0.5 text-xs text-text-secondary">
+                            {m.variability_type}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

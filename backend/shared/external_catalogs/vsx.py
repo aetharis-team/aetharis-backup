@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import astropy.units as u
 from astropy.coordinates import SkyCoord
@@ -163,6 +163,19 @@ class VSXCatalogSource(ExternalCatalogSource):
                     pass
         return None
 
+    @staticmethod
+    def _get_float_field(row: object, columns: object, col: str) -> float | None:
+        """Extract a single float field from a row, returning None if absent or NaN."""
+        if col not in columns:  # type: ignore[operator]  # astropy Table columns has no type stubs
+            return None
+        try:
+            val = float(row[col])  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
+            if val != val:  # NaN check
+                return None
+            return val
+        except (ValueError, TypeError):
+            return None
+
     def _parse_table(self, table: object) -> list[ExternalMatch]:
         columns = table.columns  # type: ignore[attr-defined]  # astropy Table has no type stubs; runtime attribute access required
         matches: list[ExternalMatch] = []
@@ -182,6 +195,22 @@ class VSXCatalogSource(ExternalCatalogSource):
                 mag = self._get_magnitude(row, columns)
                 oid = str(row["OID"]) if "OID" in columns else name  # type: ignore[index]  # VSX row typed as object; no typed API, runtime index access required
 
+                # Extract individual scientific fields
+                mag_max = self._get_float_field(row, columns, "max")
+                mag_min = self._get_float_field(row, columns, "min")
+                period = self._get_float_field(row, columns, "Period")
+
+                extra_data: dict[str, Any] = {
+                    "variability_type": var_type,
+                    "external_id": f"VSX:{oid}",
+                }
+                if mag_max is not None:
+                    extra_data["magnitude_max"] = mag_max
+                if mag_min is not None:
+                    extra_data["magnitude_min"] = mag_min
+                if period is not None:
+                    extra_data["period_days"] = period
+
                 matches.append(
                     ExternalMatch(
                         name=name,
@@ -190,7 +219,7 @@ class VSXCatalogSource(ExternalCatalogSource):
                         magnitude=mag,
                         object_type="Variable Star",
                         source="vsx",
-                        extra_data={"variability_type": var_type, "external_id": f"VSX:{oid}"},
+                        extra_data=extra_data,
                     )
                 )
             except (KeyError, ValueError, TypeError) as e:

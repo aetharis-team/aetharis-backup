@@ -139,6 +139,73 @@ class TestQueryRegion:
         results = await simbad.query_region(100.0, 30.0)
         assert results[0].magnitude == 12.5
 
+    @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
+    async def test_magnitude_band_v_when_flux_v_valid(
+        self, mock_simbad_cls, simbad: SimbadCatalogSource
+    ):
+        """#485: magnitude_band should be 'V' when FLUX_V is valid."""
+        mock_instance = MagicMock()
+        mock_simbad_cls.return_value = mock_instance
+        mock_instance.query_region.return_value = _make_simbad_table(
+            [
+                {
+                    "MAIN_ID": "HD 12345",
+                    "RA_d": 100.0,
+                    "DEC_d": 30.0,
+                    "OTYPES": "Star",
+                    "FLUX_V": 8.5,
+                    "FLUX_B": 9.1,
+                },
+            ],
+            columns=["MAIN_ID", "RA_d", "DEC_d", "OTYPES", "FLUX_V", "FLUX_B"],
+        )
+
+        results = await simbad.query_region(100.0, 30.0)
+        assert results[0].magnitude == 8.5
+        assert results[0].extra_data is not None
+        assert results[0].extra_data["magnitude_band"] == "V"
+
+    @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
+    async def test_magnitude_band_b_when_flux_v_nan(
+        self, mock_simbad_cls, simbad: SimbadCatalogSource
+    ):
+        """#485: magnitude_band should be 'B' when FLUX_V is NaN and FLUX_B is used."""
+        mock_instance = MagicMock()
+        mock_simbad_cls.return_value = mock_instance
+        mock_instance.query_region.return_value = _make_simbad_table(
+            [
+                {
+                    "MAIN_ID": "Star1",
+                    "RA_d": 100.0,
+                    "DEC_d": 30.0,
+                    "FLUX_V": float("nan"),
+                    "FLUX_B": 12.5,
+                },
+            ],
+            columns=["MAIN_ID", "RA_d", "DEC_d", "FLUX_V", "FLUX_B"],
+        )
+
+        results = await simbad.query_region(100.0, 30.0)
+        assert results[0].magnitude == 12.5
+        assert results[0].extra_data is not None
+        assert results[0].extra_data["magnitude_band"] == "B"
+
+    @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
+    async def test_no_extra_data_when_no_magnitude(
+        self, mock_simbad_cls, simbad: SimbadCatalogSource
+    ):
+        """#485: extra_data should be None when no magnitude available."""
+        mock_instance = MagicMock()
+        mock_simbad_cls.return_value = mock_instance
+        mock_instance.query_region.return_value = _make_simbad_table(
+            [{"MAIN_ID": "M31", "RA_d": 10.685, "DEC_d": 41.269, "OTYPES": "Galaxy"}],
+            columns=["MAIN_ID", "RA_d", "DEC_d", "OTYPES"],
+        )
+
+        results = await simbad.query_region(10.7, 41.3)
+        assert results[0].magnitude is None
+        assert results[0].extra_data is None
+
 
 # -- search_by_name -----------------------------------------------------------
 
