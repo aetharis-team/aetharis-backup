@@ -72,7 +72,7 @@ class TestSpaceTrackPipeline:
             patch(
                 "backend.shared.data_sources.spacetrack.httpx.AsyncClient", return_value=mock_client
             ),
-            patch("backend.core.config.get_settings") as mock_settings,
+            patch("backend.shared.data_sources.spacetrack.get_settings") as mock_settings,
         ):
             mock_settings.return_value.spacetrack_user = "test@test.com"
             mock_settings.return_value.spacetrack_password = "secret"
@@ -97,7 +97,7 @@ class TestSpaceTrackPipeline:
             patch(
                 "backend.shared.data_sources.spacetrack.httpx.AsyncClient", return_value=mock_client
             ),
-            patch("backend.core.config.get_settings") as mock_settings,
+            patch("backend.shared.data_sources.spacetrack.get_settings") as mock_settings,
         ):
             mock_settings.return_value.spacetrack_user = "test@test.com"
             mock_settings.return_value.spacetrack_password = "wrong"
