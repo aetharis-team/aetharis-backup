@@ -42,7 +42,9 @@ function createWrapper() {
   };
 }
 
-const sampleResults: Record<string, unknown>[] = [
+import type { CatalogRow } from "../types";
+
+const sampleResults: CatalogRow[] = [
   { catalog: "simbad", ra: 10, dec: 20 },
 ];
 

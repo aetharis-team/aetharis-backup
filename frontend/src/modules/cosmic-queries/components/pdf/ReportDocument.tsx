@@ -1,12 +1,13 @@
 import { Document } from "@react-pdf/renderer";
 import type { AnomalyResponse } from "@/api/types";
+import type { CatalogRow } from "../../types";
 import ReportAnalysisPage from "./ReportAnalysisPage";
 import type { ReportAnalysisPageLabels } from "./ReportAnalysisPage";
 import ReportDataPage from "./ReportDataPage";
 import type { ReportDataPageLabels } from "./ReportDataPage";
 
 interface ReportDocumentProps {
-  queryResults: Record<string, unknown>[];
+  queryResults: CatalogRow[];
   anomalyResult: AnomalyResponse | null;
   skyViewImage: string | null;
   hrDiagramImage: string | null;

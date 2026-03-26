@@ -3,11 +3,11 @@ import { motion, AnimatePresence } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { Badge, Button } from "@/shared/components";
 import { useCosmicSelectionStore } from "../store/selectionStore";
-import type { SourceAnomalyInfo, AnomalySeverity } from "../types";
+import type { CatalogRow, SourceAnomalyInfo, AnomalySeverity } from "../types";
 import { findSourceId } from "../utils/sourceUtils";
 
 interface SourceDetailDrawerProps {
-  data: Record<string, unknown>[];
+  data: CatalogRow[];
   anomalyMap: Map<string, SourceAnomalyInfo> | null;
 }
 

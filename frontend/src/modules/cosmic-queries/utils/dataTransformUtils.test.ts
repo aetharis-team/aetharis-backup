@@ -8,6 +8,7 @@ import {
   extractSourceMagnitudes,
 } from "./dataTransformUtils";
 import type { AnomalyResponse } from "@/api/types";
+import type { CatalogRow } from "../types";
 
 // -- getNumericColumns --------------------------------------------------------
 
@@ -33,7 +34,7 @@ describe("getNumericColumns", () => {
 
   it("handles first row being undefined gracefully", () => {
     // Sparse array edge case -- data.length > 0 but first element is empty
-    const data: Record<string, unknown>[] = [];
+    const data: CatalogRow[] = [];
     data.length = 1; // length 1 but no actual element
     expect(getNumericColumns(data)).toEqual([]);
   });

@@ -75,7 +75,7 @@ export interface paths {
         put?: never;
         /**
          * Logout
-         * @description Clear the refresh cookie and blacklist its JTI.
+         * @description Clear the refresh cookie and blacklist both refresh and access JTIs.
          */
         post: operations["logout_api_v1_auth_logout_post"];
         delete?: never;
@@ -496,16 +496,16 @@ export interface paths {
          * @description Get a formula by key.
          */
         get: operations["get_formula_api_v1_formulas_by_key__formula_key__get"];
-        /**
-         * Update Formula
-         * @description Update a formula (admin only). Validates expression before saving.
-         */
-        put: operations["update_formula_api_v1_formulas_by_key__formula_key__put"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Formula
+         * @description Update a formula (admin only). Validates expression before saving.
+         */
+        patch: operations["update_formula_api_v1_formulas_by_key__formula_key__patch"];
         trace?: never;
     };
     "/api/v1/formulas/my-overrides": {
@@ -909,11 +909,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Update Rule
-         * @description Update a custom discovery rule (presets cannot be edited).
-         */
-        put: operations["update_rule_api_v1_modules_discovery_engine_rules__rule_id__put"];
+        put?: never;
         post?: never;
         /**
          * Delete Rule
@@ -922,7 +918,11 @@ export interface paths {
         delete: operations["delete_rule_api_v1_modules_discovery_engine_rules__rule_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Rule
+         * @description Update a custom discovery rule (presets cannot be edited).
+         */
+        patch: operations["update_rule_api_v1_modules_discovery_engine_rules__rule_id__patch"];
         trace?: never;
     };
     "/api/v1/modules/discovery-engine/scan": {
@@ -1449,11 +1449,7 @@ export interface paths {
          * @description Get a specific saved view.
          */
         get: operations["get_view_api_v1_modules_globe_3d_views__view_id__get"];
-        /**
-         * Update View
-         * @description Update a saved view.
-         */
-        put: operations["update_view_api_v1_modules_globe_3d_views__view_id__put"];
+        put?: never;
         post?: never;
         /**
          * Delete View
@@ -1462,7 +1458,11 @@ export interface paths {
         delete: operations["delete_view_api_v1_modules_globe_3d_views__view_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update View
+         * @description Update a saved view.
+         */
+        patch: operations["update_view_api_v1_modules_globe_3d_views__view_id__patch"];
         trace?: never;
     };
     "/api/v1/modules/globe-3d/tracked": {
@@ -1497,11 +1497,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /**
-         * Update Tracked
-         * @description Update a tracked object.
-         */
-        put: operations["update_tracked_api_v1_modules_globe_3d_tracked__tracked_id__put"];
+        put?: never;
         post?: never;
         /**
          * Untrack Object
@@ -1510,7 +1506,11 @@ export interface paths {
         delete: operations["untrack_object_api_v1_modules_globe_3d_tracked__tracked_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Tracked
+         * @description Update a tracked object.
+         */
+        patch: operations["update_tracked_api_v1_modules_globe_3d_tracked__tracked_id__patch"];
         trace?: never;
     };
     "/api/v1/modules/globe-3d/tracked/czml": {
@@ -1834,6 +1834,13 @@ export interface components {
             wavelength: string;
             /** Coverage */
             coverage: string;
+            /**
+             * Columns
+             * @default {}
+             */
+            columns: {
+                [key: string]: components["schemas"]["ColumnMeta"];
+            };
         };
         /**
          * CatalogsResponse
@@ -1878,6 +1885,20 @@ export interface components {
             url: string;
             /** Useragent */
             userAgent: string;
+        };
+        /**
+         * ColumnMeta
+         * @description IVOA-compliant metadata for a single catalog column.
+         */
+        ColumnMeta: {
+            /** Ucd */
+            ucd: string;
+            /** Unit */
+            unit: string;
+            /** Description */
+            description: string;
+            /** Dtype */
+            dtype: string;
         };
         /** DataSourceHealthResponse */
         DataSourceHealthResponse: {
@@ -3521,6 +3542,7 @@ export interface operations {
                 secret_key?: string | null;
             };
             header?: {
+                authorization?: string | null;
                 Authorization?: string | null;
                 "X-API-Key"?: string | null;
             };
@@ -4304,7 +4326,7 @@ export interface operations {
             };
         };
     };
-    update_formula_api_v1_formulas_by_key__formula_key__put: {
+    update_formula_api_v1_formulas_by_key__formula_key__patch: {
         parameters: {
             query?: {
                 secret_key?: string | null;
@@ -4763,6 +4785,7 @@ export interface operations {
                 include_galex?: boolean;
                 include_apass?: boolean;
                 include_hipparcos?: boolean;
+                include_all_columns?: boolean;
                 secret_key?: string | null;
             };
             header?: {
@@ -5092,6 +5115,8 @@ export interface operations {
     list_saved_queries_api_v1_modules_cosmic_queries_saved_queries_get: {
         parameters: {
             query?: {
+                limit?: number;
+                offset?: number;
                 secret_key?: string | null;
             };
             header?: {
@@ -5305,7 +5330,41 @@ export interface operations {
             };
         };
     };
-    update_rule_api_v1_modules_discovery_engine_rules__rule_id__put: {
+    delete_rule_api_v1_modules_discovery_engine_rules__rule_id__delete: {
+        parameters: {
+            query?: {
+                secret_key?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_rule_api_v1_modules_discovery_engine_rules__rule_id__patch: {
         parameters: {
             query?: {
                 secret_key?: string | null;
@@ -5333,40 +5392,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DiscoveryRuleResponse"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_rule_api_v1_modules_discovery_engine_rules__rule_id__delete: {
-        parameters: {
-            query?: {
-                secret_key?: string | null;
-            };
-            header?: {
-                Authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                rule_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -5853,6 +5878,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                offset?: number;
                 secret_key?: string | null;
             };
             header?: {
@@ -6152,7 +6178,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6432,7 +6458,41 @@ export interface operations {
             };
         };
     };
-    update_view_api_v1_modules_globe_3d_views__view_id__put: {
+    delete_view_api_v1_modules_globe_3d_views__view_id__delete: {
+        parameters: {
+            query?: {
+                secret_key?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                view_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_view_api_v1_modules_globe_3d_views__view_id__patch: {
         parameters: {
             query?: {
                 secret_key?: string | null;
@@ -6460,40 +6520,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SavedViewResponse"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_view_api_v1_modules_globe_3d_views__view_id__delete: {
-        parameters: {
-            query?: {
-                secret_key?: string | null;
-            };
-            header?: {
-                Authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                view_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6580,7 +6606,41 @@ export interface operations {
             };
         };
     };
-    update_tracked_api_v1_modules_globe_3d_tracked__tracked_id__put: {
+    untrack_object_api_v1_modules_globe_3d_tracked__tracked_id__delete: {
+        parameters: {
+            query?: {
+                secret_key?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                tracked_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tracked_api_v1_modules_globe_3d_tracked__tracked_id__patch: {
         parameters: {
             query?: {
                 secret_key?: string | null;
@@ -6608,40 +6668,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TrackedObjectResponse"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    untrack_object_api_v1_modules_globe_3d_tracked__tracked_id__delete: {
-        parameters: {
-            query?: {
-                secret_key?: string | null;
-            };
-            header?: {
-                Authorization?: string | null;
-                "X-API-Key"?: string | null;
-            };
-            path: {
-                tracked_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

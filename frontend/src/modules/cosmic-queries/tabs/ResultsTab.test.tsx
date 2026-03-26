@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nextProvider } from "react-i18next";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { testI18n } from "@/test/test-utils";
 import ResultsTab from "./ResultsTab";
 import type { QueryResponse } from "@/api/types";
@@ -16,40 +17,43 @@ const mockResponse: QueryResponse = {
   catalog: "gaia",
 };
 
+function renderWithProviders(ui: React.ReactElement) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <I18nextProvider i18n={testI18n}>
+        {ui}
+      </I18nextProvider>
+    </QueryClientProvider>
+  );
+}
+
 describe("ResultsTab", () => {
   it("shows placeholder when no results", () => {
-    render(
-      <I18nextProvider i18n={testI18n}>
-        <ResultsTab searchResults={null} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
-      </I18nextProvider>
+    renderWithProviders(
+      <ResultsTab searchResults={null} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
     );
     expect(screen.getByText(/run a search/i)).toBeInTheDocument();
   });
 
   it("renders count summary with catalog name", () => {
-    render(
-      <I18nextProvider i18n={testI18n}>
-        <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
-      </I18nextProvider>
+    renderWithProviders(
+      <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
     );
     expect(screen.getByText(/2 results from gaia/)).toBeInTheDocument();
   });
 
   it("renders the results table with data", () => {
-    render(
-      <I18nextProvider i18n={testI18n}>
-        <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
-      </I18nextProvider>
+    renderWithProviders(
+      <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
     );
     expect(screen.getByText("ra")).toBeInTheDocument();
     expect(screen.getByText("83.63")).toBeInTheDocument();
   });
 
   it("has export CSV and detect anomalies buttons", () => {
-    render(
-      <I18nextProvider i18n={testI18n}>
-        <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
-      </I18nextProvider>
+    renderWithProviders(
+      <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={vi.fn()} />
     );
     expect(screen.getByRole("button", { name: /export csv/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /detect anomalies/i })).toBeInTheDocument();
@@ -58,10 +62,8 @@ describe("ResultsTab", () => {
   it("calls onDetectAnomalies with data when button clicked", async () => {
     const onDetect = vi.fn();
     const user = userEvent.setup();
-    render(
-      <I18nextProvider i18n={testI18n}>
-        <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={onDetect} />
-      </I18nextProvider>
+    renderWithProviders(
+      <ResultsTab searchResults={mockResponse} crossmatchResults={null} onDetectAnomalies={onDetect} />
     );
     await user.click(screen.getByRole("button", { name: /detect anomalies/i }));
     expect(onDetect).toHaveBeenCalledWith(mockResponse.data);

@@ -1,3 +1,8 @@
+// -- Catalog data types ------------------------------------------------------
+
+/** A single row of catalog data as returned by the API. */
+export type CatalogRow = Record<string, unknown>;
+
 // -- Frontend-only request params (not in OpenAPI) ---------------------------
 
 export interface QueryParams {

@@ -1,5 +1,5 @@
 import type { AnomalyResponse } from "@/api/types";
-import type { AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
+import type { AladinSourceData, CatalogRow, SourceAnomalyInfo, AnomalySeverity } from "../types";
 
 /** Column names used across astronomical catalogs to identify individual sources. */
 export const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designation"];
@@ -8,7 +8,7 @@ export const SOURCE_ID_KEYS = ["source_id", "SOURCE_ID", "DESIGNATION", "designa
  * Extract the source identifier from a catalog row by trying known column names.
  * Returns null if none of the known keys are present.
  */
-export function findSourceId(row: Record<string, unknown>): string | null {
+export function findSourceId(row: CatalogRow): string | null {
   for (const key of SOURCE_ID_KEYS) {
     if (row[key] != null) return String(row[key]);
   }
@@ -18,7 +18,7 @@ export function findSourceId(row: Record<string, unknown>): string | null {
 export const RA_KEYS = ["ra", "RA", "_RAJ2000", "ra_ep2000", "RAJ2000"];
 export const DEC_KEYS = ["dec", "Dec", "DEC", "_DEJ2000", "dec_ep2000", "DEJ2000"];
 
-export function findField(row: Record<string, unknown>, keys: string[]): number | null {
+export function findField(row: CatalogRow, keys: string[]): number | null {
   for (const key of keys) {
     const val = row[key];
     if (val != null && typeof val === "number") return val;
@@ -30,7 +30,7 @@ export function findField(row: Record<string, unknown>, keys: string[]): number 
   return null;
 }
 
-export function mapToAladinSources(data: Record<string, unknown>[]): AladinSourceData[] {
+export function mapToAladinSources(data: CatalogRow[]): AladinSourceData[] {
   const result: AladinSourceData[] = [];
   for (const row of data) {
     const ra = findField(row, RA_KEYS);

@@ -20,6 +20,7 @@ from backend.shared.data_sources.vizier_catalogs import (
     CATALOG_CONFIGS,
     CATALOG_INFO,
     CATALOGS,
+    ColumnMeta,
     get_available_catalogs,
 )
 
@@ -69,6 +70,56 @@ class TestCatalogConfig:
 
     def test_get_available_catalogs(self):
         assert get_available_catalogs() is CATALOG_INFO
+
+    def test_all_catalogs_have_columns_metadata(self):
+        for key, info in CATALOG_INFO.items():
+            assert isinstance(info.columns, dict), f"{key} missing columns"
+            assert len(info.columns) > 0, f"{key} has empty columns"
+
+    def test_column_meta_fields(self):
+        gaia = CATALOG_INFO["gaia"]
+        ra_meta = gaia.columns["ra"]
+        assert isinstance(ra_meta, ColumnMeta)
+        assert ra_meta.ucd == "pos.eq.ra;meta.main"
+        assert ra_meta.unit == "deg"
+        assert ra_meta.dtype == "float"
+        assert ra_meta.description != ""
+
+    def test_column_meta_covers_renamed_columns(self):
+        for key, config in CATALOG_CONFIGS.items():
+            info = CATALOG_INFO[key]
+            renamed_cols = set(config["rename"].values())
+            documented_cols = set(info.columns.keys())
+            # ra/dec derived for hipparcos -- not in rename but in columns
+            if key == "hipparcos":
+                renamed_cols.update({"ra", "dec"})
+                renamed_cols.discard("ra_hms")
+                renamed_cols.discard("dec_dms")
+            missing = renamed_cols - documented_cols
+            assert not missing, f"{key}: columns metadata missing for {missing}"
+
+    def test_gaia_ucds_match_ivoa(self):
+        gaia = CATALOG_INFO["gaia"]
+        assert gaia.columns["parallax"].ucd == "pos.parallax.trig"
+        assert gaia.columns["pmra"].ucd == "pos.pm;pos.eq.ra"
+        assert gaia.columns["pmdec"].ucd == "pos.pm;pos.eq.dec"
+        assert gaia.columns["phot_g_mean_mag"].ucd == "phot.mag;em.opt"
+        assert gaia.columns["bp_rp"].ucd == "phot.color"
+        assert gaia.columns["teff_gspphot"].ucd == "phys.temperature.effective"
+        assert gaia.columns["radial_velocity"].ucd == "spect.dopplerVeloc.opt"
+
+    def test_2mass_ucds(self):
+        tmass = CATALOG_INFO["2mass"]
+        assert tmass.columns["j_mag"].ucd == "phot.mag;em.IR.J"
+        assert tmass.columns["h_mag"].ucd == "phot.mag;em.IR.H"
+        assert tmass.columns["k_mag"].ucd == "phot.mag;em.IR.K"
+
+    def test_catalog_info_serialization(self):
+        gaia = CATALOG_INFO["gaia"]
+        data = gaia.model_dump()
+        assert "columns" in data
+        assert "ra" in data["columns"]
+        assert data["columns"]["ra"]["ucd"] == "pos.eq.ra;meta.main"
 
 
 # -- Cache hit/miss -----------------------------------------------------------

@@ -12,7 +12,7 @@ import { useScatterTooltip } from "../hooks/useScatterTooltip";
 import { colourIndex } from "../utils/astronomyUtils";
 import { findSourceId } from "../utils/sourceUtils";
 import { createChartDimensions } from "../utils/chartConstants";
-import type { InteractionMode, ScatterDataPoint } from "../types";
+import type { CatalogRow, InteractionMode, ScatterDataPoint } from "../types";
 
 interface ColourColourPreset {
   id: string;
@@ -32,7 +32,7 @@ const PRESETS: ColourColourPreset[] = [
 ];
 
 interface ColourColourDiagramProps {
-  data: Record<string, unknown>[];
+  data: CatalogRow[];
   interactionMode: InteractionMode;
   onRectangleSelect?: (ids: string[]) => void;
 }

@@ -62,4 +62,41 @@ describe("ResultsTable", () => {
     const cell = screen.getByText("Star A");
     expect(cell.className).toContain("font-data");
   });
+
+  it("displays units in column headers when columnMeta is provided", () => {
+    const columnMeta = {
+      ra: { ucd: "pos.eq.ra;meta.main", unit: "deg", description: "Right ascension", dtype: "float" },
+      dec: { ucd: "pos.eq.dec;meta.main", unit: "deg", description: "Declination", dtype: "float" },
+      mag: { ucd: "phot.mag;em.opt", unit: "mag", description: "Magnitude", dtype: "float" },
+    };
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTable data={mockData} columnMeta={columnMeta} />
+      </I18nextProvider>
+    );
+    expect(screen.getAllByText("[deg]")).toHaveLength(2);
+    expect(screen.getByText("[mag]")).toBeInTheDocument();
+  });
+
+  it("shows UCD in tooltip when columnMeta is provided", () => {
+    const columnMeta = {
+      ra: { ucd: "pos.eq.ra;meta.main", unit: "deg", description: "Right ascension", dtype: "float" },
+    };
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTable data={mockData} columnMeta={columnMeta} />
+      </I18nextProvider>
+    );
+    const raHeader = screen.getByText("ra").closest("th");
+    expect(raHeader).toHaveAttribute("title", "UCD: pos.eq.ra;meta.main -- Right ascension");
+  });
+
+  it("renders without units when columnMeta is not provided", () => {
+    render(
+      <I18nextProvider i18n={testI18n}>
+        <ResultsTable data={mockData} />
+      </I18nextProvider>
+    );
+    expect(screen.queryByText("[deg]")).not.toBeInTheDocument();
+  });
 });

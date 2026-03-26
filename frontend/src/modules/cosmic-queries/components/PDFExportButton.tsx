@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/shared/components";
 import { report } from "@/shared/utils/errorReporter";
 import type { AnomalyResponse } from "@/api/types";
+import type { CatalogRow } from "../types";
 
 interface PDFExportButtonProps {
-  queryResults: Record<string, unknown>[];
+  queryResults: CatalogRow[];
   anomalyResult: AnomalyResponse | null;
   disabled?: boolean;
 }

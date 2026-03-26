@@ -15,6 +15,15 @@ if TYPE_CHECKING:
     import pandas as pd
 
 
+class ColumnMeta(BaseModel):
+    """IVOA-compliant metadata for a single catalog column."""
+
+    ucd: str
+    unit: str
+    description: str
+    dtype: str
+
+
 class CatalogInfoSchema(BaseModel):
     """Metadata for a single astronomical catalog."""
 
@@ -23,6 +32,7 @@ class CatalogInfoSchema(BaseModel):
     bands: list[str]
     wavelength: str
     coverage: str
+    columns: dict[str, ColumnMeta] = {}
 
 
 # -- Catalog identifiers (key -> VizieR catalog ID) ---------------------------
@@ -48,6 +58,101 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["G", "BP", "RP"],
         wavelength="optical",
         coverage="all-sky",
+        columns={
+            "source_id": ColumnMeta(
+                ucd="meta.id;meta.main",
+                unit="",
+                description="Unique source identifier",
+                dtype="str",
+            ),
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (ICRS, epoch 2016.0)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (ICRS, epoch 2016.0)",
+                dtype="float",
+            ),
+            "parallax": ColumnMeta(
+                ucd="pos.parallax.trig",
+                unit="mas",
+                description="Trigonometric parallax",
+                dtype="float",
+            ),
+            "parallax_error": ColumnMeta(
+                ucd="stat.error;pos.parallax.trig",
+                unit="mas",
+                description="Standard error of parallax",
+                dtype="float",
+            ),
+            "pmra": ColumnMeta(
+                ucd="pos.pm;pos.eq.ra",
+                unit="mas/yr",
+                description="Proper motion in RA direction",
+                dtype="float",
+            ),
+            "pmdec": ColumnMeta(
+                ucd="pos.pm;pos.eq.dec",
+                unit="mas/yr",
+                description="Proper motion in Dec direction",
+                dtype="float",
+            ),
+            "pmra_error": ColumnMeta(
+                ucd="stat.error;pos.pm;pos.eq.ra",
+                unit="mas/yr",
+                description="Standard error of pmra",
+                dtype="float",
+            ),
+            "pmdec_error": ColumnMeta(
+                ucd="stat.error;pos.pm;pos.eq.dec",
+                unit="mas/yr",
+                description="Standard error of pmdec",
+                dtype="float",
+            ),
+            "phot_g_mean_mag": ColumnMeta(
+                ucd="phot.mag;em.opt",
+                unit="mag",
+                description="G-band mean magnitude",
+                dtype="float",
+            ),
+            "phot_bp_mean_mag": ColumnMeta(
+                ucd="phot.mag;em.opt.B",
+                unit="mag",
+                description="BP-band mean magnitude",
+                dtype="float",
+            ),
+            "phot_rp_mean_mag": ColumnMeta(
+                ucd="phot.mag;em.opt.R",
+                unit="mag",
+                description="RP-band mean magnitude",
+                dtype="float",
+            ),
+            "bp_rp": ColumnMeta(
+                ucd="phot.color", unit="mag", description="BP-RP colour index", dtype="float"
+            ),
+            "radial_velocity": ColumnMeta(
+                ucd="spect.dopplerVeloc.opt",
+                unit="km/s",
+                description="Spectroscopic radial velocity",
+                dtype="float",
+            ),
+            "teff_gspphot": ColumnMeta(
+                ucd="phys.temperature.effective",
+                unit="K",
+                description="Effective temperature from GSP-Phot",
+                dtype="float",
+            ),
+            "logg_gspphot": ColumnMeta(
+                ucd="phys.gravity",
+                unit="log(cm/s2)",
+                description="Surface gravity from GSP-Phot",
+                dtype="float",
+            ),
+        },
     ),
     "2mass": CatalogInfoSchema(
         name="2MASS",
@@ -55,6 +160,50 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["J", "H", "K"],
         wavelength="near-infrared (1.2-2.2 um)",
         coverage="all-sky",
+        columns={
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (J2000)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (J2000)",
+                dtype="float",
+            ),
+            "j_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.J", unit="mag", description="J-band magnitude", dtype="float"
+            ),
+            "j_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.IR.J",
+                unit="mag",
+                description="J-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "h_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.H", unit="mag", description="H-band magnitude", dtype="float"
+            ),
+            "h_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.IR.H",
+                unit="mag",
+                description="H-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "k_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.K", unit="mag", description="K-band magnitude", dtype="float"
+            ),
+            "k_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.IR.K",
+                unit="mag",
+                description="K-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "tmass_id": ColumnMeta(
+                ucd="meta.id", unit="", description="2MASS source designation", dtype="str"
+            ),
+        },
     ),
     "sdss": CatalogInfoSchema(
         name="SDSS DR16",
@@ -62,6 +211,83 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["u", "g", "r", "i", "z"],
         wavelength="optical",
         coverage="northern sky (14,555 sq deg)",
+        columns={
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (ICRS)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (ICRS)",
+                dtype="float",
+            ),
+            "sdss_u": ColumnMeta(
+                ucd="phot.mag;em.opt.U",
+                unit="mag",
+                description="u-band PSF magnitude",
+                dtype="float",
+            ),
+            "sdss_g": ColumnMeta(
+                ucd="phot.mag;em.opt.B",
+                unit="mag",
+                description="g-band PSF magnitude",
+                dtype="float",
+            ),
+            "sdss_r": ColumnMeta(
+                ucd="phot.mag;em.opt.R",
+                unit="mag",
+                description="r-band PSF magnitude",
+                dtype="float",
+            ),
+            "sdss_i": ColumnMeta(
+                ucd="phot.mag;em.opt.I",
+                unit="mag",
+                description="i-band PSF magnitude",
+                dtype="float",
+            ),
+            "sdss_z": ColumnMeta(
+                ucd="phot.mag;em.opt.I",
+                unit="mag",
+                description="z-band PSF magnitude",
+                dtype="float",
+            ),
+            "sdss_u_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.U",
+                unit="mag",
+                description="u-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "sdss_g_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.B",
+                unit="mag",
+                description="g-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "sdss_r_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.R",
+                unit="mag",
+                description="r-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "sdss_i_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.I",
+                unit="mag",
+                description="i-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "sdss_z_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.I",
+                unit="mag",
+                description="z-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "sdss_id": ColumnMeta(
+                ucd="meta.id", unit="", description="SDSS object identifier", dtype="str"
+            ),
+        },
     ),
     "allwise": CatalogInfoSchema(
         name="AllWISE",
@@ -69,6 +295,92 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["W1", "W2", "W3", "W4"],
         wavelength="mid-infrared (3.4-22 um)",
         coverage="all-sky",
+        columns={
+            "allwise_id": ColumnMeta(
+                ucd="meta.id;meta.main",
+                unit="",
+                description="AllWISE source designation",
+                dtype="str",
+            ),
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (J2000)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (J2000)",
+                dtype="float",
+            ),
+            "w1_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.3-4um",
+                unit="mag",
+                description="W1 magnitude (3.4 um)",
+                dtype="float",
+            ),
+            "w1_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.IR.3-4um",
+                unit="mag",
+                description="W1 magnitude uncertainty",
+                dtype="float",
+            ),
+            "w2_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.4-8um",
+                unit="mag",
+                description="W2 magnitude (4.6 um)",
+                dtype="float",
+            ),
+            "w2_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.IR.4-8um",
+                unit="mag",
+                description="W2 magnitude uncertainty",
+                dtype="float",
+            ),
+            "w3_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.8-15um",
+                unit="mag",
+                description="W3 magnitude (12 um)",
+                dtype="float",
+            ),
+            "w3_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.IR.8-15um",
+                unit="mag",
+                description="W3 magnitude uncertainty",
+                dtype="float",
+            ),
+            "w4_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.15-30um",
+                unit="mag",
+                description="W4 magnitude (22 um)",
+                dtype="float",
+            ),
+            "w4_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.IR.15-30um",
+                unit="mag",
+                description="W4 magnitude uncertainty",
+                dtype="float",
+            ),
+            "wise_j_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.J",
+                unit="mag",
+                description="J-band magnitude (from 2MASS)",
+                dtype="float",
+            ),
+            "wise_h_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.H",
+                unit="mag",
+                description="H-band magnitude (from 2MASS)",
+                dtype="float",
+            ),
+            "wise_k_mag": ColumnMeta(
+                ucd="phot.mag;em.IR.K",
+                unit="mag",
+                description="K-band magnitude (from 2MASS)",
+                dtype="float",
+            ),
+        },
     ),
     "panstarrs": CatalogInfoSchema(
         name="Pan-STARRS DR1",
@@ -76,6 +388,86 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["g", "r", "i", "z", "y"],
         wavelength="optical",
         coverage="dec > -30 deg",
+        columns={
+            "ps1_id": ColumnMeta(
+                ucd="meta.id;meta.main",
+                unit="",
+                description="Pan-STARRS object identifier",
+                dtype="str",
+            ),
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (J2000)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (J2000)",
+                dtype="float",
+            ),
+            "ps_g": ColumnMeta(
+                ucd="phot.mag;em.opt.B",
+                unit="mag",
+                description="g-band PSF magnitude",
+                dtype="float",
+            ),
+            "ps_g_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.B",
+                unit="mag",
+                description="g-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "ps_r": ColumnMeta(
+                ucd="phot.mag;em.opt.R",
+                unit="mag",
+                description="r-band PSF magnitude",
+                dtype="float",
+            ),
+            "ps_r_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.R",
+                unit="mag",
+                description="r-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "ps_i": ColumnMeta(
+                ucd="phot.mag;em.opt.I",
+                unit="mag",
+                description="i-band PSF magnitude",
+                dtype="float",
+            ),
+            "ps_i_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.I",
+                unit="mag",
+                description="i-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "ps_z": ColumnMeta(
+                ucd="phot.mag;em.opt.I",
+                unit="mag",
+                description="z-band PSF magnitude",
+                dtype="float",
+            ),
+            "ps_z_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.I",
+                unit="mag",
+                description="z-band magnitude uncertainty",
+                dtype="float",
+            ),
+            "ps_y": ColumnMeta(
+                ucd="phot.mag;em.IR.J",
+                unit="mag",
+                description="y-band PSF magnitude",
+                dtype="float",
+            ),
+            "ps_y_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.IR.J",
+                unit="mag",
+                description="y-band magnitude uncertainty",
+                dtype="float",
+            ),
+        },
     ),
     "hipparcos": CatalogInfoSchema(
         name="Hipparcos",
@@ -83,6 +475,62 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["Hp", "BT", "VT"],
         wavelength="optical",
         coverage="all-sky (bright stars)",
+        columns={
+            "hip_id": ColumnMeta(
+                ucd="meta.id;meta.main", unit="", description="Hipparcos identifier", dtype="str"
+            ),
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (derived)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (derived)",
+                dtype="float",
+            ),
+            "hip_vmag": ColumnMeta(
+                ucd="phot.mag;em.opt.V",
+                unit="mag",
+                description="Johnson V magnitude",
+                dtype="float",
+            ),
+            "hip_parallax": ColumnMeta(
+                ucd="pos.parallax.trig",
+                unit="mas",
+                description="Trigonometric parallax",
+                dtype="float",
+            ),
+            "hip_parallax_err": ColumnMeta(
+                ucd="stat.error;pos.parallax.trig",
+                unit="mas",
+                description="Parallax standard error",
+                dtype="float",
+            ),
+            "hip_pmra": ColumnMeta(
+                ucd="pos.pm;pos.eq.ra",
+                unit="mas/yr",
+                description="Proper motion in RA",
+                dtype="float",
+            ),
+            "hip_pmdec": ColumnMeta(
+                ucd="pos.pm;pos.eq.dec",
+                unit="mas/yr",
+                description="Proper motion in Dec",
+                dtype="float",
+            ),
+            "hip_bv": ColumnMeta(
+                ucd="phot.color;em.opt.B;em.opt.V",
+                unit="mag",
+                description="B-V colour index",
+                dtype="float",
+            ),
+            "spectral_type": ColumnMeta(
+                ucd="src.spType", unit="", description="MK spectral type", dtype="str"
+            ),
+        },
     ),
     "apass": CatalogInfoSchema(
         name="APASS DR9",
@@ -90,6 +538,74 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["B", "V", "g", "r", "i"],
         wavelength="optical",
         coverage="all-sky",
+        columns={
+            "apass_id": ColumnMeta(
+                ucd="meta.id;meta.main", unit="", description="APASS record number", dtype="str"
+            ),
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (J2000)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (J2000)",
+                dtype="float",
+            ),
+            "apass_b": ColumnMeta(
+                ucd="phot.mag;em.opt.B",
+                unit="mag",
+                description="Johnson B magnitude",
+                dtype="float",
+            ),
+            "apass_b_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.B",
+                unit="mag",
+                description="B magnitude uncertainty",
+                dtype="float",
+            ),
+            "apass_v": ColumnMeta(
+                ucd="phot.mag;em.opt.V",
+                unit="mag",
+                description="Johnson V magnitude",
+                dtype="float",
+            ),
+            "apass_v_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.V",
+                unit="mag",
+                description="V magnitude uncertainty",
+                dtype="float",
+            ),
+            "apass_g": ColumnMeta(
+                ucd="phot.mag;em.opt.B", unit="mag", description="Sloan g' magnitude", dtype="float"
+            ),
+            "apass_g_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.B",
+                unit="mag",
+                description="g' magnitude uncertainty",
+                dtype="float",
+            ),
+            "apass_r": ColumnMeta(
+                ucd="phot.mag;em.opt.R", unit="mag", description="Sloan r' magnitude", dtype="float"
+            ),
+            "apass_r_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.R",
+                unit="mag",
+                description="r' magnitude uncertainty",
+                dtype="float",
+            ),
+            "apass_i": ColumnMeta(
+                ucd="phot.mag;em.opt.I", unit="mag", description="Sloan i' magnitude", dtype="float"
+            ),
+            "apass_i_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.opt.I",
+                unit="mag",
+                description="i' magnitude uncertainty",
+                dtype="float",
+            ),
+        },
     ),
     "galex": CatalogInfoSchema(
         name="GALEX AIS",
@@ -97,6 +613,44 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["FUV", "NUV"],
         wavelength="ultraviolet",
         coverage="all-sky",
+        columns={
+            "galex_id": ColumnMeta(
+                ucd="meta.id;meta.main", unit="", description="GALEX object identifier", dtype="str"
+            ),
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (J2000)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (J2000)",
+                dtype="float",
+            ),
+            "fuv_mag": ColumnMeta(
+                ucd="phot.mag;em.UV.FUV",
+                unit="mag",
+                description="FUV-band magnitude",
+                dtype="float",
+            ),
+            "fuv_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.UV.FUV",
+                unit="mag",
+                description="FUV magnitude uncertainty",
+                dtype="float",
+            ),
+            "nuv_mag": ColumnMeta(
+                ucd="phot.mag;em.UV", unit="mag", description="NUV-band magnitude", dtype="float"
+            ),
+            "nuv_mag_err": ColumnMeta(
+                ucd="stat.error;phot.mag;em.UV",
+                unit="mag",
+                description="NUV magnitude uncertainty",
+                dtype="float",
+            ),
+        },
     ),
     "rosat": CatalogInfoSchema(
         name="ROSAT",
@@ -104,6 +658,47 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
         bands=["X-ray"],
         wavelength="X-ray",
         coverage="all-sky",
+        columns={
+            "rosat_id": ColumnMeta(
+                ucd="meta.id;meta.main", unit="", description="ROSAT source name", dtype="str"
+            ),
+            "ra": ColumnMeta(
+                ucd="pos.eq.ra;meta.main",
+                unit="deg",
+                description="Right ascension (J2000)",
+                dtype="float",
+            ),
+            "dec": ColumnMeta(
+                ucd="pos.eq.dec;meta.main",
+                unit="deg",
+                description="Declination (J2000)",
+                dtype="float",
+            ),
+            "xray_count": ColumnMeta(
+                ucd="phot.count;em.X-ray", unit="ct/s", description="Count rate", dtype="float"
+            ),
+            "xray_count_err": ColumnMeta(
+                ucd="stat.error;phot.count;em.X-ray",
+                unit="ct/s",
+                description="Count rate uncertainty",
+                dtype="float",
+            ),
+            "hardness_ratio1": ColumnMeta(
+                ucd="phot.flux.density;arith.ratio",
+                unit="",
+                description="Hardness ratio 1",
+                dtype="float",
+            ),
+            "hardness_ratio2": ColumnMeta(
+                ucd="phot.flux.density;arith.ratio",
+                unit="",
+                description="Hardness ratio 2",
+                dtype="float",
+            ),
+            "extent": ColumnMeta(
+                ucd="phys.angSize", unit="arcsec", description="Source extent", dtype="float"
+            ),
+        },
     ),
 }
 

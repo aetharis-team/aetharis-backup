@@ -1,5 +1,6 @@
 import { Page, View, Text, Image } from "@react-pdf/renderer";
 import { styles, formatCellValue } from "./reportStyles";
+import type { CatalogRow } from "../../types";
 
 const TABLE_COLUMNS = ["source_id", "ra", "dec", "phot_g_mean_mag", "bp_rp", "parallax"];
 const MAX_TABLE_ROWS = 50;
@@ -29,7 +30,7 @@ interface ReportDataPageProps {
     date: string;
     user?: string;
   };
-  queryResults: Record<string, unknown>[];
+  queryResults: CatalogRow[];
   skyViewImage: string | null;
   labels: ReportDataPageLabels;
 }

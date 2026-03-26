@@ -70,6 +70,7 @@ export type InterpretQueryRequest = components["schemas"]["InterpretQueryRequest
 export type InterpretQueryResponse = components["schemas"]["InterpretQueryResponse"];
 export type SEDRequest = components["schemas"]["SEDRequest"];
 export type SEDResponse = components["schemas"]["SEDResponse"];
+export type ColumnMeta = components["schemas"]["ColumnMeta"];
 export type CatalogInfoSchema = components["schemas"]["CatalogInfoSchema"];
 export type CatalogsResponse = components["schemas"]["CatalogsResponse"];
 

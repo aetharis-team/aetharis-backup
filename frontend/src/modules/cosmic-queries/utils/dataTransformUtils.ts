@@ -1,7 +1,7 @@
 // Data transformation utilities extracted from cosmic-queries components
 
 import type { AnomalyResponse } from "@/api/types";
-import type { HRDataPoint } from "../types";
+import type { CatalogRow, HRDataPoint } from "../types";
 import { computeAbsoluteMag } from "./astronomyUtils";
 import { SOURCE_ID_KEYS } from "./sourceUtils";
 
@@ -12,7 +12,7 @@ export interface BinData {
   countSelected: number;
 }
 
-export function getNumericColumns(data: Record<string, unknown>[]): string[] {
+export function getNumericColumns(data: CatalogRow[]): string[] {
   if (data.length === 0) return [];
   const first = data[0];
   if (!first) return [];
@@ -56,7 +56,7 @@ export function computeStats(values: number[]): { median: number; std: number; m
   return { median, std: Math.sqrt(variance), min: sorted[0]!, max: sorted[n - 1]! };
 }
 
-export function exportCSV(data: Record<string, unknown>[]): void {
+export function exportCSV(data: CatalogRow[]): void {
   if (data.length === 0) return;
   const first = data[0];
   if (!first) return;
@@ -82,7 +82,7 @@ export function exportCSV(data: Record<string, unknown>[]): void {
 }
 
 export function extractHRPoints(
-  data: Record<string, unknown>[],
+  data: CatalogRow[],
   anomalyResult: AnomalyResponse | null,
 ): { points: HRDataPoint[]; totalSources: number; plottedCount: number } {
   if (!data.length) {
@@ -129,7 +129,7 @@ export function extractHRPoints(
 }
 
 export function extractSourceMagnitudes(
-  row: Record<string, unknown>,
+  row: CatalogRow,
   pattern: RegExp,
 ): { band: string; value: number; error: number | undefined }[] {
   const mags: { band: string; value: number; error: number | undefined }[] = [];

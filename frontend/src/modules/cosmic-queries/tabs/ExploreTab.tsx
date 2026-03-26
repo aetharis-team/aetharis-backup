@@ -4,12 +4,13 @@ import ExploreDiagramPanel from "../components/ExploreDiagramPanel";
 import SelectionIndicator from "../components/SelectionIndicator";
 import { useHorizontalResize } from "../hooks/useHorizontalResize";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
+import type { CatalogRow } from "../types";
 
 interface ExploreTabProps {
   searchResults: QueryResponse | null;
   crossmatchResults: QueryResponse | null;
   anomalyResult: AnomalyResponse | null;
-  onDetectAnomalies: (data: Record<string, unknown>[]) => void;
+  onDetectAnomalies: (data: CatalogRow[]) => void;
 }
 
 const STACK_BREAKPOINT = 1200;

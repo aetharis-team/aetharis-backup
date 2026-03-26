@@ -6,7 +6,7 @@ import ExploreTab from "./tabs/ExploreTab";
 import AnomaliesTab from "./tabs/AnomaliesTab";
 import HistoryTab from "./tabs/HistoryTab";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
-import type { TabId } from "./types";
+import type { CatalogRow, TabId } from "./types";
 
 export default function CosmicQueriesPage() {
   const { t } = useTranslation("modules");
@@ -21,7 +21,7 @@ export default function CosmicQueriesPage() {
   const [activeTab, setActiveTab] = useState<TabId>("search");
   const [searchResults, setSearchResults] = useState<QueryResponse | null>(null);
   const [crossmatchResults, setCrossmatchResults] = useState<QueryResponse | null>(null);
-  const [anomalyData, setAnomalyData] = useState<Record<string, unknown>[]>([]);
+  const [anomalyData, setAnomalyData] = useState<CatalogRow[]>([]);
   const [anomalyResult, setAnomalyResult] = useState<AnomalyResponse | null>(null);
   const [loadedParams, setLoadedParams] = useState<Record<string, unknown> | null>(null);
 
@@ -35,7 +35,7 @@ export default function CosmicQueriesPage() {
     setActiveTab("explore");
   }, []);
 
-  const handleDetectAnomalies = useCallback((data: Record<string, unknown>[]) => {
+  const handleDetectAnomalies = useCallback((data: CatalogRow[]) => {
     setAnomalyData(data);
     setActiveTab("anomalies");
   }, []);

@@ -6,91 +6,28 @@ import SourceDetailPanel from "../components/SourceDetailPanel";
 import SkyViewPanel from "../components/SkyViewPanel";
 import PDFExportButton from "../components/PDFExportButton";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
-import type { AladinSourceData, SourceAnomalyInfo, AnomalySeverity } from "../types";
-import { findSourceId } from "../utils/sourceUtils";
+import type { CatalogRow } from "../types";
+import { useCatalogs } from "../hooks";
+import { findSourceId, findField, RA_KEYS, DEC_KEYS, mapToAladinSources, buildAnomalyMap } from "../utils/sourceUtils";
+import { exportCSV } from "../utils/dataTransformUtils";
 
 interface ResultsTabProps {
   searchResults: QueryResponse | null;
   crossmatchResults: QueryResponse | null;
   anomalyResult?: AnomalyResponse | null;
-  onDetectAnomalies: (data: Record<string, unknown>[]) => void;
-}
-
-function exportCSV(data: Record<string, unknown>[]) {
-  if (data.length === 0) return;
-  const first = data[0];
-  if (!first) return;
-  const headers = Object.keys(first);
-  const rows = data.map((row) =>
-    headers.map((h) => {
-      const val = row[h];
-      const str = val != null ? String(val) : "";
-      // RFC 4180: quote if contains comma, quote, or newline; double internal quotes
-      if (str.includes(",") || str.includes('"') || str.includes("\n")) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    }).join(","),
-  );
-  const csv = [headers.join(","), ...rows].join("\n");
-  const blob = new Blob([csv], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "cosmic-queries-results.csv";
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
-// RA/Dec field name variants from different catalogs
-const RA_KEYS = ["ra", "RA", "_RAJ2000", "ra_ep2000", "RAJ2000"];
-const DEC_KEYS = ["dec", "Dec", "DEC", "_DEJ2000", "dec_ep2000", "DEJ2000"];
-function findField(row: Record<string, unknown>, keys: string[]): number | null {
-  for (const key of keys) {
-    const val = row[key];
-    if (val != null && typeof val === "number") return val;
-    if (val != null && typeof val === "string") {
-      const parsed = parseFloat(val);
-      if (!isNaN(parsed)) return parsed;
-    }
-  }
-  return null;
-}
-
-function mapToAladinSources(data: Record<string, unknown>[]): AladinSourceData[] {
-  const result: AladinSourceData[] = [];
-  for (const row of data) {
-    const ra = findField(row, RA_KEYS);
-    const dec = findField(row, DEC_KEYS);
-    const sourceId = findSourceId(row);
-    if (ra != null && dec != null && sourceId) {
-      result.push({ source_id: sourceId, ra, dec, ...row });
-    }
-  }
-  return result;
-}
-
-function buildAnomalyMap(anomalyResult: AnomalyResponse | null | undefined): Map<string, SourceAnomalyInfo> | null {
-  if (!anomalyResult?.source_anomalies) return null;
-  const map = new Map<string, SourceAnomalyInfo>();
-  const sourceAnomalies = anomalyResult.source_anomalies as Record<
-    string,
-    { score?: number; severity?: string; anomaly_count?: number }
-  >;
-  for (const [sourceId, info] of Object.entries(sourceAnomalies)) {
-    map.set(sourceId, {
-      score: info.score ?? 0,
-      severity: (info.severity as AnomalySeverity) ?? "low",
-      anomaly_count: info.anomaly_count ?? 0,
-    });
-  }
-  return map;
+  onDetectAnomalies: (data: CatalogRow[]) => void;
 }
 
 export default function ResultsTab({ searchResults, crossmatchResults, anomalyResult, onDetectAnomalies }: ResultsTabProps) {
   const { t } = useTranslation("modules");
   const queryResults = crossmatchResults ?? searchResults;
   const data = useMemo(() => queryResults?.data ?? [], [queryResults?.data]);
+  const { data: catalogsData } = useCatalogs();
+  const columnMeta = useMemo(() => {
+    const catalogKey = queryResults?.catalog;
+    if (!catalogKey || !catalogsData?.catalogs) return undefined;
+    return catalogsData.catalogs[catalogKey]?.columns;
+  }, [queryResults?.catalog, catalogsData]);
   const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
 
   const handleExport = useCallback(() => {
@@ -120,7 +57,7 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
   }, [data]);
 
   const aladinSources = useMemo(() => mapToAladinSources(data), [data]);
-  const anomalyMap = useMemo(() => buildAnomalyMap(anomalyResult), [anomalyResult]);
+  const anomalyMap = useMemo(() => buildAnomalyMap(anomalyResult ?? null), [anomalyResult]);
 
   const selectedSource = useMemo(() => {
     if (!selectedSourceId) return null;
@@ -186,6 +123,7 @@ export default function ResultsTab({ searchResults, crossmatchResults, anomalyRe
         <div className="min-w-0 flex-1">
           <ResultsTable
             data={data}
+            columnMeta={columnMeta}
             selectedSourceId={selectedSourceId}
             onRowClick={handleRowClick}
           />

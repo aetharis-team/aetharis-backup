@@ -1,9 +1,12 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { findSourceId } from "../utils/sourceUtils";
+import type { CatalogRow } from "../types";
+import type { ColumnMeta } from "@/api/types";
 
 interface ResultsTableProps {
-  data: Record<string, unknown>[];
+  data: CatalogRow[];
+  columnMeta?: Record<string, ColumnMeta>;
   selectedSourceId?: string | null;
   onRowClick?: (sourceId: string) => void;
 }
@@ -12,7 +15,7 @@ type SortDir = "asc" | "desc";
 
 const PAGE_SIZES = [10, 25, 50] as const;
 
-export default function ResultsTable({ data, selectedSourceId, onRowClick }: ResultsTableProps) {
+export default function ResultsTable({ data, columnMeta, selectedSourceId, onRowClick }: ResultsTableProps) {
   const { t } = useTranslation("modules");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
@@ -76,20 +79,29 @@ export default function ResultsTable({ data, selectedSourceId, onRowClick }: Res
         <table className="w-full text-left text-sm">
           <thead className="bg-slate text-text-secondary">
             <tr>
-              {columns.map((col) => (
-                <th
-                  key={col}
-                  onClick={() => handleSort(col)}
-                  className="cursor-pointer px-3 py-2 font-medium select-none hover:text-text-primary"
-                >
-                  {col}
-                  {sortKey === col && (
-                    <span className="ml-1" aria-label={`sorted ${sortDir}`}>
-                      {sortDir === "asc" ? " \u2191" : " \u2193"}
-                    </span>
-                  )}
-                </th>
-              ))}
+              {columns.map((col) => {
+                const meta = columnMeta?.[col];
+                return (
+                  <th
+                    key={col}
+                    onClick={() => handleSort(col)}
+                    className="cursor-pointer px-3 py-2 font-medium select-none hover:text-text-primary"
+                    title={meta ? `UCD: ${meta.ucd}${meta.description ? ` -- ${meta.description}` : ""}` : undefined}
+                  >
+                    <span>{col}</span>
+                    {meta?.unit && (
+                      <span className="ml-1 text-xs font-normal text-text-tertiary">
+                        [{meta.unit}]
+                      </span>
+                    )}
+                    {sortKey === col && (
+                      <span className="ml-1" aria-label={`sorted ${sortDir}`}>
+                        {sortDir === "asc" ? " \u2191" : " \u2193"}
+                      </span>
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody className="divide-y divide-graphite">

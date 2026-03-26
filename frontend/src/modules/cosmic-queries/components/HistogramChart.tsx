@@ -7,11 +7,12 @@ import { useTranslation } from "react-i18next";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
 import { gaussianKDE, silvermanBandwidth } from "../utils/astronomyUtils";
 import { findSourceId } from "../utils/sourceUtils";
+import type { CatalogRow } from "../types";
 import { getNumericColumns, computeBins, computeStats } from "../utils/dataTransformUtils";
 import { createChartDimensions } from "../utils/chartConstants";
 
 interface HistogramChartProps {
-  data: Record<string, unknown>[];
+  data: CatalogRow[];
 }
 
 const { margin: MARGIN, width: WIDTH, height: HEIGHT, innerW: INNER_W, innerH: INNER_H } = createChartDimensions({ height: 400 });

@@ -7,6 +7,8 @@ import PDFExportButton from "./PDFExportButton";
 import SourceDetailDrawer from "./SourceDetailDrawer";
 import { useCosmicSelectionStore, useIsSelectionActive } from "../store/selectionStore";
 import type { QueryResponse, AnomalyResponse } from "@/api/types";
+import type { CatalogRow } from "../types";
+import { useCatalogs } from "../hooks";
 import { findSourceId, findField, RA_KEYS, DEC_KEYS, mapToAladinSources, buildAnomalyMap } from "../utils/sourceUtils";
 import { exportCSV } from "../utils/dataTransformUtils";
 
@@ -14,7 +16,7 @@ interface ExploreLeftPanelProps {
   searchResults: QueryResponse | null;
   crossmatchResults: QueryResponse | null;
   anomalyResult: AnomalyResponse | null;
-  onDetectAnomalies: (data: Record<string, unknown>[]) => void;
+  onDetectAnomalies: (data: CatalogRow[]) => void;
 }
 
 export default function ExploreLeftPanel({
@@ -26,6 +28,12 @@ export default function ExploreLeftPanel({
   const { t } = useTranslation("modules");
   const queryResults = crossmatchResults ?? searchResults;
   const data = useMemo(() => queryResults?.data ?? [], [queryResults?.data]);
+  const { data: catalogsData } = useCatalogs();
+  const columnMeta = useMemo(() => {
+    const catalogKey = queryResults?.catalog;
+    if (!catalogKey || !catalogsData?.catalogs) return undefined;
+    return catalogsData.catalogs[catalogKey]?.columns;
+  }, [queryResults?.catalog, catalogsData]);
   const isSelectionActive = useIsSelectionActive();
   const selectedSourceIds = useCosmicSelectionStore((s) => s.selectedSourceIds);
   const focusSource = useCosmicSelectionStore((s) => s.focusSource);
@@ -124,6 +132,7 @@ export default function ExploreLeftPanel({
         )}
         <ResultsTable
           data={tableData}
+          columnMeta={columnMeta}
           selectedSourceId={focusedSourceId}
           onRowClick={handleRowClick}
         />

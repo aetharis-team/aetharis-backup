@@ -14,9 +14,10 @@ import { extractSourceMagnitudes } from "../utils/dataTransformUtils";
 import { BAND_COLORS, createChartDimensions } from "../utils/chartConstants";
 import { useSED } from "../hooks";
 import type { SEDResponse } from "@/api/types";
+import type { CatalogRow } from "../types";
 
 interface SEDChartProps {
-  data: Record<string, unknown>[];
+  data: CatalogRow[];
 }
 
 const { margin: MARGIN, width: WIDTH, height: HEIGHT, innerW: INNER_W, innerH: INNER_H } = createChartDimensions({ margin: { left: 70 }, height: 450 });

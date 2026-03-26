@@ -5,9 +5,10 @@ import { Button, LoadingSpinner } from "@/shared/components";
 import AnomalyCard from "../components/AnomalyCard";
 import { useDetectAnomalies, useInterpretAnomaly, useLLMStatus } from "../hooks";
 import type { AnomalyResponse } from "@/api/types";
+import type { CatalogRow } from "../types";
 
 interface AnomaliesTabProps {
-  data: Record<string, unknown>[];
+  data: CatalogRow[];
   onAnomalyResult?: (result: AnomalyResponse) => void;
 }
 
