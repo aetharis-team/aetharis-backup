@@ -7,7 +7,7 @@ import uuid  # noqa: TC003 - needed at runtime by FastAPI/Pydantic
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, Path, Query, Request, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - needed at runtime by FastAPI
 
@@ -42,20 +42,22 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 
 
 class RoleUpdateRequest(BaseModel):
-    role: str
+    role: str = Field(description="Target role to assign - must be a valid UserRole value")
 
 
 class MessageResponse(BaseModel):
-    message: str
+    message: str = Field(description="Human-readable result message")
 
 
 class UserListResponse(BaseModel):
-    users: list[UserResponse]
-    total: int
+    users: list[UserResponse] = Field(description="Page of user records matching the filter")
+    total: int = Field(description="Total number of users matching the filter across all pages")
 
 
 class ModuleUsageResponse(BaseModel):
-    modules: dict[str, dict[str, int]]
+    modules: dict[str, dict[str, int]] = Field(
+        description="Per-module usage counters keyed by module name then metric name"
+    )
 
 
 def _require_admin(current_user: User = Depends(get_current_user)) -> User:
@@ -275,7 +277,7 @@ async def clear_cache(
 
 
 class PendingDeletionsResponse(BaseModel):
-    users: list[UserResponse]
+    users: list[UserResponse] = Field(description="Users who have submitted a deletion request")
 
 
 @router.get("/gdpr/pending-deletions", response_model=PendingDeletionsResponse)

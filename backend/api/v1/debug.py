@@ -23,15 +23,34 @@ logger = logging.getLogger(__name__)
 class ClientError(BaseModel):
     """Client-side error report from the frontend."""
 
-    message: str = Field(max_length=500)
-    source: str | None = Field(default=None, max_length=500)
-    lineno: int | None = None
-    colno: int | None = None
-    stack: str | None = Field(default=None, max_length=2000)
-    type: str = Field(max_length=50)  # "error" | "unhandledrejection"
-    timestamp: str = Field(max_length=100)
-    url: str = Field(max_length=500)
-    userAgent: str = Field(max_length=500)
+    message: str = Field(max_length=500, description="Error message text captured from the browser")
+    source: str | None = Field(
+        default=None,
+        max_length=500,
+        description="Script file URL where the error originated, if available",
+    )
+    lineno: int | None = Field(
+        None, description="Line number in the source file where the error occurred"
+    )
+    colno: int | None = Field(
+        None, description="Column number in the source file where the error occurred"
+    )
+    stack: str | None = Field(
+        default=None, max_length=2000, description="Full JavaScript stack trace, if available"
+    )
+    type: str = Field(
+        max_length=50, description="Error event type - either 'error' or 'unhandledrejection'"
+    )
+    timestamp: str = Field(
+        max_length=100,
+        description="ISO 8601 timestamp of when the error was captured in the browser",
+    )
+    url: str = Field(
+        max_length=500, description="Page URL in the browser at the time the error occurred"
+    )
+    userAgent: str = Field(
+        max_length=500, description="Browser user-agent string identifying the client environment"
+    )
 
 
 @router.post("/client-errors", status_code=204)

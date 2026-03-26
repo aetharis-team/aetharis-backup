@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -17,21 +17,36 @@ if TYPE_CHECKING:
 class ColumnMeta(BaseModel):
     """IVOA-compliant metadata for a single catalog column."""
 
-    ucd: str
-    unit: str
-    description: str
-    dtype: str
+    ucd: str = Field(
+        description="IVOA Unified Content Descriptor identifying the physical quantity of the column"
+    )
+    unit: str = Field(
+        description="Physical unit of the column values (VOUnit-compliant string, empty string if dimensionless)"
+    )
+    description: str = Field(description="Human-readable description of the column content")
+    dtype: str = Field(description="Data type of the column values (e.g. 'float', 'str', 'int')")
 
 
 class CatalogInfoSchema(BaseModel):
     """Metadata for a single astronomical catalog."""
 
-    name: str
-    description: str
-    bands: list[str]
-    wavelength: str
-    coverage: str
-    columns: dict[str, ColumnMeta] = {}
+    name: str = Field(description="Human-readable catalog name (e.g. 'Gaia DR3', '2MASS')")
+    description: str = Field(
+        description="Short description of the catalog's content, survey type and scientific scope"
+    )
+    bands: list[str] = Field(
+        description="List of photometric bands available in this catalog (e.g. ['G', 'BP', 'RP'])"
+    )
+    wavelength: str = Field(
+        description="Wavelength regime covered by the catalog (e.g. 'optical', 'near-infrared')"
+    )
+    coverage: str = Field(
+        description="Sky coverage of the catalog (e.g. 'all-sky', 'dec > -30 deg')"
+    )
+    columns: dict[str, ColumnMeta] = Field(
+        default_factory=dict,
+        description="IVOA-compliant column metadata keyed by column name as returned by the VizieR query",
+    )
 
 
 # -- Catalog identifiers (key -> VizieR catalog ID) ---------------------------

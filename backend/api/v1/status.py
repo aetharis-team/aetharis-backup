@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.core.deps import get_cache, get_current_user, get_db
 from backend.core.health import HealthService
@@ -22,21 +22,28 @@ router = APIRouter(prefix="/status", tags=["status"])
 
 
 class LLMStatusSummary(BaseModel):
-    available: bool
-    model: str | None
+    available: bool = Field(description="Whether the LLM backend is reachable and responsive")
+    model: str | None = Field(
+        None,
+        description="Active model identifier reported by the LLM backend, or null if unavailable",
+    )
 
 
 class SourceStatusSummary(BaseModel):
-    name: str
-    healthy: bool
+    name: str = Field(description="Data source identifier (e.g. celestrak, vizier)")
+    healthy: bool = Field(description="Whether the data source passed its last health check")
 
 
 class SystemStatusResponse(BaseModel):
-    api: bool
-    database: bool
-    redis: bool
-    llm: LLMStatusSummary
-    sources: list[SourceStatusSummary]
+    api: bool = Field(
+        description="API server is running - always true when this response is received"
+    )
+    database: bool = Field(description="Database connection is healthy and accepting queries")
+    redis: bool = Field(description="Redis cache is reachable and operational")
+    llm: LLMStatusSummary = Field(description="LLM backend availability and active model summary")
+    sources: list[SourceStatusSummary] = Field(
+        description="Health status of each registered external data source"
+    )
 
 
 @router.get("/summary", response_model=SystemStatusResponse)
