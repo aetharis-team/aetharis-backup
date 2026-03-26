@@ -185,6 +185,75 @@ class TestFilterOrbitalObjects:
         assert len(result) == 0
 
 
+class TestObjectTypeFallback:
+    """#479: use DB object_type when present, heuristic as fallback only."""
+
+    async def test_preserves_db_object_type(self):
+        """DB object_type is NOT overwritten by name heuristic."""
+        # SL-16: heuristic returns "PAYLOAD", but DB has "ROCKET BODY"
+        sat = _make_satellite(name="SL-16")
+        sat.to_dict = lambda: {
+            "name": "SL-16",
+            "norad_id": 25544,
+            "omm": dict(_ISS_OMM),
+            "object_type": "ROCKET BODY",
+        }
+        entry = MagicMock()
+        entry.to_satellite.return_value = sat
+        svc = _build_svc([entry])
+
+        with patch.object(
+            OrbitalDataService,
+            "get_satellite_position",
+            return_value=(51.6, -0.1, 420.0),
+        ):
+            result = await svc.filter_orbital_objects(alt_min=300, alt_max=500)
+
+        assert len(result) == 1
+        assert result[0]["object_type"] == "ROCKET BODY"
+
+    async def test_falls_back_to_heuristic_when_absent(self):
+        """When object_type is missing from to_dict, heuristic is used."""
+        sat = _make_satellite(name="COSMOS 2251 DEB")
+        # to_dict without object_type (legacy data)
+        entry = MagicMock()
+        entry.to_satellite.return_value = sat
+        svc = _build_svc([entry])
+
+        with patch.object(
+            OrbitalDataService,
+            "get_satellite_position",
+            return_value=(51.6, -0.1, 420.0),
+        ):
+            result = await svc.filter_orbital_objects(alt_min=300, alt_max=500)
+
+        assert len(result) == 1
+        assert result[0]["object_type"] == "DEBRIS"
+
+    async def test_fetch_and_filter_preserves_db_type(self):
+        """fetch_and_filter_orbital_data also preserves DB object_type."""
+        sat = _make_satellite(name="SL-16")
+        sat.to_dict = lambda: {
+            "name": "SL-16",
+            "norad_id": 25544,
+            "omm": dict(_ISS_OMM),
+            "object_type": "ROCKET BODY",
+        }
+        entry = MagicMock()
+        entry.to_satellite.return_value = sat
+        svc = _build_svc([entry])
+
+        with patch.object(
+            OrbitalDataService,
+            "get_satellite_position",
+            return_value=(51.6, -0.1, 420.0),
+        ):
+            objects, _ = await svc.fetch_and_filter_orbital_data(ORBIT, LAUNCH_DT)
+
+        assert len(objects) == 1
+        assert objects[0]["object_type"] == "ROCKET BODY"
+
+
 class TestGetTleByCategory:
     """#308: get_tle_by_category reads from local DB."""
 

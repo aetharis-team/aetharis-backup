@@ -107,7 +107,8 @@ class OrbitalDataService:
                         obj["alt_km"] = round(alt_km, 1)
                         obj["lat"] = round(lat, 4)
                         obj["lon"] = round(lon, 4)
-                        obj["object_type"] = detect_object_type(sat.name)
+                        if not obj.get("object_type"):
+                            obj["object_type"] = detect_object_type(sat.name)
                         results.append(obj)
                 return results
 
@@ -166,7 +167,8 @@ class OrbitalDataService:
                     obj["alt_km"] = round(alt_km, 1)
                     obj["lat"] = round(lat, 4)
                     obj["lon"] = round(lon, 4)
-                    obj["object_type"] = detect_object_type(sat.name)
+                    if not obj.get("object_type"):
+                        obj["object_type"] = detect_object_type(sat.name)
                     filtered.append(obj)
             return filtered
 
