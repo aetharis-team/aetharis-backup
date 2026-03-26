@@ -1,19 +1,20 @@
+import type { TLESatellite } from "../types-tle";
+
 export type SortField = "name" | "norad_id" | "epoch" | "inclination" | "period" | "eccentricity";
 export type SortDir = "asc" | "desc";
 
-export function getOmm(sat: Record<string, unknown>, key: string): unknown {
-  const omm = sat.omm as Record<string, unknown> | undefined;
-  return omm?.[key];
+export function getOmm(sat: TLESatellite, key: string): unknown {
+  return (sat.omm as unknown as Record<string, unknown>)[key];
 }
 
-export function formatEpoch(sat: Record<string, unknown>): string {
-  const epoch = sat.epoch as string | null | undefined;
+export function formatEpoch(sat: TLESatellite): string {
+  const epoch = sat.epoch;
   if (!epoch) return "-";
   const d = new Date(epoch);
   return isNaN(d.getTime()) ? "-" : d.toLocaleDateString();
 }
 
-export function getNumericField(sat: Record<string, unknown>, ommKey: string): number | null {
+export function getNumericField(sat: TLESatellite, ommKey: string): number | null {
   const v = getOmm(sat, ommKey);
   return typeof v === "number" ? v : null;
 }
@@ -23,14 +24,14 @@ export function meanMotionToPeriod(meanMotion: number | null): number | null {
   return 1440 / meanMotion;
 }
 
-export function sortValue(sat: Record<string, unknown>, field: SortField): string | number {
+export function sortValue(sat: TLESatellite, field: SortField): string | number {
   switch (field) {
     case "name":
-      return (sat.name as string) ?? "";
+      return sat.name ?? "";
     case "norad_id":
-      return (sat.norad_id as number) ?? 0;
+      return sat.norad_id ?? 0;
     case "epoch":
-      return (sat.epoch as string) ?? "";
+      return sat.epoch ?? "";
     case "inclination":
       return getNumericField(sat, "INCLINATION") ?? 0;
     case "period":

@@ -1,8 +1,9 @@
 import { formatEpoch, getNumericField, meanMotionToPeriod } from "../tabs/tle-utils";
 import type { SortDir, SortField } from "../tabs/tle-utils";
+import type { TLESatellite } from "../types-tle";
 
 interface Props {
-  pageData: Record<string, unknown>[];
+  pageData: TLESatellite[];
   columns: { field: SortField; label: string }[];
   sortField: SortField;
   sortDir: SortDir;
@@ -40,10 +41,10 @@ export default function TLESatelliteTable({ pageData, columns, sortField, sortDi
                 className="border-b border-graphite/50 hover:bg-graphite/20"
               >
                 <td className="px-3 py-2 font-medium text-text-primary">
-                  {(sat.name as string) ?? "-"}
+                  {sat.name ?? "-"}
                 </td>
                 <td className="px-3 py-2 text-text-secondary">
-                  {(sat.norad_id as number) ?? "-"}
+                  {sat.norad_id ?? "-"}
                 </td>
                 <td className="px-3 py-2 text-text-secondary">{formatEpoch(sat)}</td>
                 <td className="px-3 py-2 text-text-secondary">

@@ -34,8 +34,8 @@ export default function TLETab() {
     if (!search) return sats;
     const q = search.toLowerCase();
     return sats.filter((s) => {
-      const name = (s.name as string) ?? "";
-      const norad = String(s.norad_id ?? "");
+      const name = s.name ?? "";
+      const norad = String(s.norad_id);
       return name.toLowerCase().includes(q) || norad.includes(q);
     });
   }, [tleData.data, search]);
