@@ -30,11 +30,11 @@ python3 -m mypy backend/                                 # Types
 
 - TDD strict : tests AVANT code
 - Python 3.12+, mypy strict, ruff
-- Frontend API pattern : `api.ts` (fonctions fetch brutes) + `keys.ts` (query key factory) + `hooks.ts` (React Query hooks). Ne jamais mixer hooks et fetch dans le meme fichier.
+- Frontend API pattern : `api.ts` (fonctions fetch brutes) + `keys.ts` (query key factory) + `hooks.ts` (React Query hooks). Ne jamais mixer hooks et fetch dans le même fichier.
 
 ## Scopes
 
-8 scopes obligatoires dans les commits. Sous-scopes optionnels apres `/`.
+8 scopes obligatoires dans les commits. Sous-scopes optionnels après `/`.
 
 | Scope | Couvre |
 |-------|--------|
@@ -44,17 +44,17 @@ python3 -m mypy backend/                                 # Types
 | `globe-3d` | Module Globe full-stack |
 | `formulas` | Feature formules cross-module |
 | `core` | Auth, middleware, config, admin, health, GDPR |
-| `shared` | Services partages (orbital, LLM, data sources, cache) |
+| `shared` | Services partagés (orbital, LLM, data sources, cache) |
 | `infra` | CI, Docker, scripts, config projet |
 
 Exemples : `feat(core/auth): ...`, `fix(globe-3d/czml): ...`, `chore(infra/deps): ...`
 
 Enforcement : commitlint (pre-commit hook) + CI. Labels GitHub : `area:<scope>`.
-Detail complet : [CONTRIBUTING.md](CONTRIBUTING.md).
+Détail complet : [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Architecture Enforcement
 
-5 couches d'enforcement, de la plus rapide a la plus robuste :
+5 couches d'enforcement, de la plus rapide à la plus robuste :
 
 | Couche | Outil | Commande |
 |--------|-------|----------|
@@ -62,16 +62,16 @@ Detail complet : [CONTRIBUTING.md](CONTRIBUTING.md).
 | Backend CI | import-linter | `lint-imports` |
 | Backend CI | pytestarch | `pytest backend/tests/architecture/` |
 | Frontend CI | dependency-cruiser | `npx depcruise src --config .dependency-cruiser.cjs` |
-| CI | standards.yml | verifie fichiers JOSS + structure modules |
+| CI | standards.yml | vérifie fichiers JOSS + structure modules |
 
 ## Type Safety
 
-- `# type: ignore` doit TOUJOURS specifier un code erreur (ex: `# type: ignore[assignment]`) + justification en commentaire
-- Ne JAMAIS commenter ou desactiver les steps CI (mypy, tsc build, baselines)
-- Baselines de suppressions de types (ne pas depasser sans justification) :
+- `# type: ignore` doit TOUJOURS spécifier un code erreur (ex: `# type: ignore[assignment]`) + justification en commentaire
+- Ne JAMAIS commenter ou désactiver les steps CI (mypy, tsc build, baselines)
+- Baselines de suppressions de types (ne pas dépasser sans justification) :
   - Backend `# type: ignore` : 40 (hors tests)
   - Frontend `@ts-expect-error` : 0 (hors tests)
-- Si une suppression est necessaire, ajouter un commentaire expliquant pourquoi et reduire la baseline quand possible
+- Si une suppression est nécessaire, ajouter un commentaire expliquant pourquoi et réduire la baseline quand possible
 
 ## Debugging
 
@@ -79,24 +79,24 @@ Detail complet : [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Script | Usage | Description |
 |--------|-------|-------------|
-| `debug-health.sh` | `./scripts/debug/debug-health.sh` | Verifie API, PostgreSQL, Redis |
+| `debug-health.sh` | `./scripts/debug/debug-health.sh` | Vérifie API, PostgreSQL, Redis |
 | `debug-logs.sh` | `./scripts/debug/debug-logs.sh --level ERROR --last 5m` | Recherche dans les logs |
-| `debug-api.sh` | `./scripts/debug/debug-api.sh GET /health/live` | Test endpoint avec details complets |
+| `debug-api.sh` | `./scripts/debug/debug-api.sh GET /health/live` | Test endpoint avec détails complets |
 | `debug-db.sh` | `./scripts/debug/debug-db.sh tables` | Diagnostics PostgreSQL |
-| `debug-trace.sh` | `./scripts/debug/debug-trace.sh <correlation-id>` | Trace un ID de correlation |
+| `debug-trace.sh` | `./scripts/debug/debug-trace.sh <correlation-id>` | Trace un ID de corrélation |
 
 ### Workflow de debug standard
 
-1. `debug-health.sh` -- verifier que les services tournent
-2. `debug-logs.sh --level ERROR --last 5m` -- chercher les erreurs recentes
-3. `debug-trace.sh <correlation-id>` -- tracer une requete specifique
-4. `debug-api.sh GET /api/v1/...` -- reproduire le probleme
-5. `debug-db.sh last <table>` -- verifier les donnees
+1. `debug-health.sh` -- vérifier que les services tournent
+2. `debug-logs.sh --level ERROR --last 5m` -- chercher les erreurs récentes
+3. `debug-trace.sh <correlation-id>` -- tracer une requête spécifique
+4. `debug-api.sh GET /api/v1/...` -- reproduire le problème
+5. `debug-db.sh last <table>` -- vérifier les données
 
 ### Conventions logging
 
-- Correlation ID : propage via ContextVar, present dans chaque log et chaque reponse d'erreur
-- Header : `X-Request-ID` (response) -- utiliser pour tracer les requetes
+- Correlation ID : propage via ContextVar, présent dans chaque log et chaque réponse d'erreur
+- Header : `X-Request-ID` (response) -- utiliser pour tracer les requêtes
 - Logs JSON en production, pretty-print en dev
 - Pattern de log : `METHOD /path STATUS DURATIONms`
 
@@ -104,49 +104,49 @@ Detail complet : [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - `scripts/start-debug.sh` -- lance uvicorn avec debugpy (port 5678)
 - `.vscode/launch.json` : FastAPI Debug, Chrome Frontend, Full Stack, pytest
-- Attacher VS Code apres avoir lance le script
+- Attacher VS Code après avoir lancé le script
 
 ## Documentation Vault Rules
 
-- Ne JAMAIS creer de fichier dans le vault sans validation explicite de l'utilisateur
-- Ne JAMAIS generer de best-practices generiques -- seulement des regles specifiques a Aetharis
-- Avant de creer un fichier vault, verifier qu'un fichier similaire n'existe pas deja
-- Format impose : frontmatter (created, updated, domain, status, tags) + contenu concis
-- Pas de sections "Introduction" ou "Conclusion" sauf si explicitement demande
-- Pas de listes a puces de plus de 7 items (forcer la categorisation)
+- Ne JAMAIS créer de fichier dans le vault sans validation explicite de l'utilisateur
+- Ne JAMAIS générer de best-practices génériques -- seulement des règles spécifiques à Aetharis
+- Avant de créer un fichier vault, vérifier qu'un fichier similaire n'existe pas déjà
+- Format imposé : frontmatter (created, updated, domain, status, tags) + contenu concis
+- Pas de sections "Introduction" ou "Conclusion" sauf si explicitement demandé
+- Pas de listes à puces de plus de 7 items (forcer la catégorisation)
 
-## Architecture obligatoire -- Separation des responsabilites
+## Architecture obligatoire -- Séparation des responsabilités
 
-Cette section s'applique a TOUT brainstorm, plan, ou implementation touchant
-l'architecture backend ou frontend. Toute deviation doit etre signalee et
-justifiee AVANT implementation.
+Cette section s'applique à TOUT brainstorm, plan, ou implémentation touchant
+l'architecture backend ou frontend. Toute déviation doit être signalée et
+justifiée AVANT implémentation.
 
 ### Backend : architecture 4 couches
 
-Chaque module backend (backend/modules/*/) DOIT respecter cette decomposition.
-Patrons de reference : launch_risk/ (router, service, risk_calculator,
+Chaque module backend (backend/modules/*/) DOIT respecter cette décomposition.
+Patrons de référence : launch_risk/ (router, service, risk_calculator,
 orbital_data_service) et discovery_engine/ (router, service, rule_repository,
 rule_evaluator).
 
-| Couche | Fichier(s) | Responsabilite | Interdit |
+| Couche | Fichier(s) | Responsabilité | Interdit |
 |--------|-----------|----------------|----------|
 | Router | router.py | Thin adapter : DI, appel service, retour schema type | Business logic, SQL, construction de labels, try/except silencieux |
 | Service | service.py | Orchestration : coordonne les appels entre couches, transactions | SQL brut, calculs purs, I/O externe directe |
-| Logique | *_calculator.py, *_evaluator.py | Fonctions pures stateless. Docstring obligatoire : "Stateless (no I/O, no DB, no cache)." | import SQLAlchemy, import asyncio, import httpx, acces DB/cache/reseau |
+| Logique | *_calculator.py, *_evaluator.py | Fonctions pures stateless. Docstring obligatoire : "Stateless (no I/O, no DB, no cache)." | import SQLAlchemy, import asyncio, import httpx, accès DB/cache/réseau |
 | Repository / Data | *_repository.py, *_data.py | Tout I/O : queries SQL, appels API externes, cache | Business logic, calculs purs |
 
-Regle du module minimal : si la logique pure d'un module tient en < 50 lignes
-ou < 3 fonctions, le service PEUT contenir des helpers purs marques @staticmethod
-dans une section delimitee par `# -- Pure helpers (no I/O) ---`. Au-dela, extraire
-dans un fichier dedie.
+Règle du module minimal : si la logique pure d'un module tient en < 50 lignes
+ou < 3 fonctions, le service PEUT contenir des helpers purs marqués @staticmethod
+dans une section délimitée par `# -- Pure helpers (no I/O) ---`. Au-delà, extraire
+dans un fichier dédié.
 
-Regle du repository : toute operation SQL (select, insert, update, delete,
-session.add, session.commit) DOIT etre dans un repository ou dans le service.
+Règle du repository : toute opération SQL (select, insert, update, delete,
+session.add, session.commit) DOIT être dans un repository ou dans le service.
 Le router ne touche JAMAIS la session DB. Si un service fait du SQL inline,
-c'est tolere si < 3 queries distinctes. Au-dela, extraire un repository.
+c'est toléré si < 3 queries distinctes. Au-delà, extraire un repository.
 
 Cross-module imports : un module ne DOIT JAMAIS importer depuis un autre module.
-Les fonctions partagees vont dans shared/.
+Les fonctions partagées vont dans shared/.
 
 ### Frontend : convention api / keys / hooks
 
@@ -157,37 +157,37 @@ Chaque module frontend (frontend/src/modules/*/) DOIT avoir :
 | api.ts | Fonctions async pures via apiClient, retournent des types | Hooks React, useQuery, useMutation |
 | keys.ts | Factory de query keys (tuples as const) | Fetch, hooks, logique |
 | hooks.ts | Wrappers React Query appelant api.ts avec keys.ts | Fetch direct, query keys inline |
-| *.tsx | Render pur : consomment les hooks | apiClient, fetch, construction requetes |
+| *.tsx | Render pur : consomment les hooks | apiClient, fetch, construction requêtes |
 
-Regle composants : > 200 lignes ou > 8 useState = signal de decomposition.
+Règle composants : > 200 lignes ou > 8 useState = signal de décomposition.
 Extraire la logique dans des hooks custom, les sous-vues dans des composants.
 
 ### Diagnostic brainstorm -- questions obligatoires
 
-Avant tout refactoring, repondre a ces questions pour chaque fichier impacte :
+Avant tout refactoring, répondre à ces questions pour chaque fichier impacté :
 
-1. Ou est le SQL ? Le router y touche ? Le service fait du SQL sans repository ?
-2. Ou est la logique pure ? Des calculs/transformations dans le router ou service
-   qui pourraient etre des fonctions pures testables ?
-3. Ou est le I/O externe ? Le service appelle directement des APIs, ou delegue ?
+1. Où est le SQL ? Le router y touche ? Le service fait du SQL sans repository ?
+2. Où est la logique pure ? Des calculs/transformations dans le router ou service
+   qui pourraient être des fonctions pures testables ?
+3. Où est le I/O externe ? Le service appelle directement des APIs, ou délègue ?
 4. Cross-module imports ? Un module importe depuis un autre au lieu de shared/ ?
-5. Le router construit-il des donnees (labels, summaries, transformations) ?
-6. HTTPException ou AetharisError ? Tout utilise la hierarchie AetharisError ?
+5. Le router construit-il des données (labels, summaries, transformations) ?
+6. HTTPException ou AetharisError ? Tout utilise la hiérarchie AetharisError ?
 7. Exceptions silencieuses ? except sans logging ou except: nu ?
 8. Frontend : fetch dans les composants ? Query keys hors de keys.ts ?
 
-### Erreurs et debuggabilite
+### Erreurs et débuggabilité
 
-ERR-HIERARCHY : utiliser EXCLUSIVEMENT la hierarchie AetharisError. Jamais
+ERR-HIERARCHY : utiliser EXCLUSIVEMENT la hiérarchie AetharisError. Jamais
 HTTPException directement. Classes : NotFoundError, ValidationError,
 ConflictError, ForbiddenError, ServiceUnavailableError.
 
-ERR-NO-SILENT : tout except DOIT etre logge (logger.error/warning, exc_info=True)
-et soit re-leve soit encapsule dans une AetharisError. Exception unique : best-effort
-(ex: save history) tolere avec logger.warning.
+ERR-NO-SILENT : tout except DOIT être loggé (logger.error/warning, exc_info=True)
+et soit re-levé soit encapsulé dans une AetharisError. Exception unique : best-effort
+(ex: save history) toléré avec logger.warning.
 
-ERR-SPECIFIC : toujours specifier le type d'exception. Preferer
-except (ValueError, KeyError) a except Exception.
+ERR-SPECIFIC : toujours spécifier le type d'exception. Préférer
+except (ValueError, KeyError) à except Exception.
 
 LOG-STRUCTURED : les logs DOIVENT inclure les variables pertinentes.
 Format : `logger.info("action=%s user=%s result=%s", action, user_id, outcome)`.
@@ -195,8 +195,8 @@ Format : `logger.info("action=%s user=%s result=%s", action, user_id, outcome)`.
 ### Autorisations de refactoring
 
 Pour les issues type:refactor uniquement :
-- AUTORISE : toucher plusieurs fichiers, creer de nouveaux fichiers
-  (repository, calculator), deplacer du code entre fichiers
+- AUTORISÉ : toucher plusieurs fichiers, créer de nouveaux fichiers
+  (repository, calculator), déplacer du code entre fichiers
 - OBLIGATOIRE : maintenir les imports publics (ou MAJ tous les appelants),
   maintenir/augmenter la couverture tests, mypy + ruff green
 
@@ -207,18 +207,18 @@ refactorings.
 
 - [ ] Router = uniquement DI + appel service + retour schema
 - [ ] Service sans SQL brut (ou < 3 queries si pas de repository)
-- [ ] Fonctions pures dans fichier dedie (ou section @staticmethod < 50 lignes)
+- [ ] Fonctions pures dans fichier dédié (ou section @staticmethod < 50 lignes)
 - [ ] Aucun cross-module import (tout via shared/)
 - [ ] Erreurs via AetharisError, pas HTTPException
 - [ ] Aucun except nu ou silencieux sans logging
 - [ ] Logs avec variables de contexte
 - [ ] Tests existants passent + nouveaux tests pour logique extraite
 - [ ] mypy strict + ruff clean
-- [ ] Frontend : api/keys/hooks separes, composants < 200 lignes
+- [ ] Frontend : api/keys/hooks séparés, composants < 200 lignes
 
-## Source de reference
+## Source de référence
 
-`~/archives/act-in-space/App-RefactorV3/` -- lecture seule, code a migrer
+`~/archives/act-in-space/App-RefactorV3/` -- lecture seule, code à migrer
 
 ## Documentation
 
