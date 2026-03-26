@@ -249,7 +249,7 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
                 dtype="float",
             ),
             "sdss_z": ColumnMeta(
-                ucd="phot.mag;em.opt.I",
+                ucd="phot.mag;em.opt",
                 unit="mag",
                 description="z-band PSF magnitude",
                 dtype="float",
@@ -279,7 +279,7 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
                 dtype="float",
             ),
             "sdss_z_err": ColumnMeta(
-                ucd="stat.error;phot.mag;em.opt.I",
+                ucd="stat.error;phot.mag;em.opt",
                 unit="mag",
                 description="z-band magnitude uncertainty",
                 dtype="float",
@@ -444,25 +444,25 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
                 dtype="float",
             ),
             "ps_z": ColumnMeta(
-                ucd="phot.mag;em.opt.I",
+                ucd="phot.mag;em.opt",
                 unit="mag",
                 description="z-band PSF magnitude",
                 dtype="float",
             ),
             "ps_z_err": ColumnMeta(
-                ucd="stat.error;phot.mag;em.opt.I",
+                ucd="stat.error;phot.mag;em.opt",
                 unit="mag",
                 description="z-band magnitude uncertainty",
                 dtype="float",
             ),
             "ps_y": ColumnMeta(
-                ucd="phot.mag;em.IR.J",
+                ucd="phot.mag;em.opt.I",
                 unit="mag",
                 description="y-band PSF magnitude",
                 dtype="float",
             ),
             "ps_y_err": ColumnMeta(
-                ucd="stat.error;phot.mag;em.IR.J",
+                ucd="stat.error;phot.mag;em.opt.I",
                 unit="mag",
                 description="y-band magnitude uncertainty",
                 dtype="float",
@@ -642,10 +642,13 @@ CATALOG_INFO: dict[str, CatalogInfoSchema] = {
                 dtype="float",
             ),
             "nuv_mag": ColumnMeta(
-                ucd="phot.mag;em.UV", unit="mag", description="NUV-band magnitude", dtype="float"
+                ucd="phot.mag;em.UV.NUV",
+                unit="mag",
+                description="NUV-band magnitude",
+                dtype="float",
             ),
             "nuv_mag_err": ColumnMeta(
-                ucd="stat.error;phot.mag;em.UV",
+                ucd="stat.error;phot.mag;em.UV.NUV",
                 unit="mag",
                 description="NUV magnitude uncertainty",
                 dtype="float",
