@@ -32,6 +32,14 @@ describe("computeAbsoluteMag", () => {
     const result = computeAbsoluteMag(10, 10);
     expect(result).toBeCloseTo(5, 2);
   });
+
+  it("returns NaN for zero parallax", () => {
+    expect(computeAbsoluteMag(10, 0)).toBeNaN();
+  });
+
+  it("returns NaN for negative parallax", () => {
+    expect(computeAbsoluteMag(10, -0.5)).toBeNaN();
+  });
 });
 
 // -- colourIndex --------------------------------------------------------------
@@ -87,6 +95,26 @@ describe("magToFlux", () => {
   it("returns null for non-finite magnitude", () => {
     expect(magToFlux("phot_g_mean_mag", NaN)).toBeNull();
     expect(magToFlux("phot_g_mean_mag", Infinity)).toBeNull();
+  });
+
+  it("GALEX FUV uses wavelength 0.1528 um (Morrissey+ 2007)", () => {
+    const sed = magToFlux("fuv_mag", 0);
+    expect(sed!.wavelength_um).toBe(0.1528);
+  });
+
+  it("GALEX NUV uses wavelength 0.2271 um (Morrissey+ 2007)", () => {
+    const sed = magToFlux("nuv_mag", 0);
+    expect(sed!.wavelength_um).toBe(0.2271);
+  });
+
+  it("Johnson B (APASS) uses zero point 4130 Jy (Bessell+ 1998)", () => {
+    const sed = magToFlux("apass_b", 0);
+    expect(sed!.flux_jy).toBeCloseTo(4130, 0);
+  });
+
+  it("Hipparcos Hp uses zero point 3836 Jy (Bessell & Murphy 2012)", () => {
+    const sed = magToFlux("hip_vmag", 0);
+    expect(sed!.flux_jy).toBeCloseTo(3836, 0);
   });
 });
 

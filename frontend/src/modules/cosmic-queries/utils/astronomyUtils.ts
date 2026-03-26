@@ -1,4 +1,5 @@
 export function computeAbsoluteMag(apparentMag: number, parallax: number): number {
+  if (parallax <= 0) return NaN;
   // M = m - 5 * log10(1000/parallax) + 5 = m + 5 * log10(parallax/1000) + 5
   return apparentMag + 5 * Math.log10(parallax / 1000) + 5;
 }
@@ -35,12 +36,12 @@ const ZERO_POINTS: Record<string, { flux_jy: number; wavelength_um: number }> = 
   w3_mag: { flux_jy: 31.674, wavelength_um: 12.082 },
   w4_mag: { flux_jy: 8.363, wavelength_um: 22.194 },
   // GALEX
-  fuv_mag: { flux_jy: 3631, wavelength_um: 0.154 },
-  nuv_mag: { flux_jy: 3631, wavelength_um: 0.232 },
+  fuv_mag: { flux_jy: 3631, wavelength_um: 0.1528 },
+  nuv_mag: { flux_jy: 3631, wavelength_um: 0.2271 },
   // Johnson (APASS/Hipparcos)
-  apass_b:   { flux_jy: 4063, wavelength_um: 0.442 },
+  apass_b:   { flux_jy: 4130, wavelength_um: 0.442 },
   apass_v:   { flux_jy: 3636, wavelength_um: 0.540 },
-  hip_vmag:  { flux_jy: 3636, wavelength_um: 0.540 },
+  hip_vmag:  { flux_jy: 3836, wavelength_um: 0.540 },
 };
 
 export interface SEDPoint {
