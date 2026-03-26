@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
+from backend.modules.cosmic_queries.schemas import SEDResponse
 from backend.shared.data_sources.health import DataSourceHealthChecker
 
 if TYPE_CHECKING:
@@ -282,3 +283,75 @@ class TestCacheMechanics:
 
         # Physical TTL should be ~200 (2x100). Allow some margin for test execution.
         assert 190 <= redis_ttl <= 210
+
+
+# ---------------------------------------------------------------------------
+# Multi-source failures + untested endpoints
+# ---------------------------------------------------------------------------
+
+
+class TestMultiSourceDown:
+    """Verify behavior when multiple data sources are unavailable."""
+
+    async def test_both_data_sources_down_status_reports_unavailable(
+        self,
+        e2e_client: AsyncClient,
+        premium_headers: dict[str, str],
+    ) -> None:
+        """Both Celestrak and SpaceTrack health probes fail -> both unavailable."""
+        mock_client = MagicMock()
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+        mock_client.get = AsyncMock(side_effect=httpx.ConnectError("Connection refused"))
+        mock_client.post = AsyncMock(side_effect=httpx.ConnectError("Connection refused"))
+
+        with (
+            patch(
+                "backend.shared.data_sources.health.httpx.AsyncClient",
+                return_value=mock_client,
+            ),
+            patch(
+                "backend.shared.data_sources.spacetrack.get_settings",
+                return_value=MagicMock(spacetrack_user="", spacetrack_password=""),
+            ),
+        ):
+            resp = await e2e_client.get(
+                f"{MODULE_PREFIX}/launch-risk/data-sources/status",
+                headers=premium_headers,
+            )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["celestrak"]["available"] is False
+        assert data["spacetrack"]["available"] is False
+
+    async def test_sed_endpoint_happy_path(
+        self,
+        e2e_client: AsyncClient,
+        user_headers: dict[str, str],
+    ) -> None:
+        """POST /cosmic-queries/sed returns valid SEDResponse."""
+        resp = await e2e_client.post(
+            f"{MODULE_PREFIX}/cosmic-queries/sed",
+            json={
+                "magnitudes": [
+                    {"band": "phot_g_mean_mag", "value": 15.2, "error": 0.01},
+                    {"band": "j_mag", "value": 13.8, "error": 0.03},
+                    {"band": "h_mag", "value": 13.2, "error": 0.03},
+                    {"band": "k_mag", "value": 13.0, "error": 0.04},
+                ],
+                "teff": 5778,
+            },
+            headers=user_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        # Validate with Pydantic
+        result = SEDResponse.model_validate(data)
+        assert isinstance(result.wavelengths_um, list)
+        assert isinstance(result.fluxes_jy, list)
+        assert isinstance(result.bands, list)
+        assert len(result.wavelengths_um) == len(result.fluxes_jy)
+        assert len(result.wavelengths_um) == len(result.bands)
+        # With teff provided, blackbody should be present
+        assert result.blackbody_wavelengths_um is not None
+        assert result.blackbody_fluxes_jy is not None

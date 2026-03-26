@@ -248,3 +248,46 @@ class TestCelestrakErrorPaths:
 
         assert len(result) == 1
         assert result[0].name == "STALE-ISS"
+
+
+# ---------------------------------------------------------------------------
+# API-level degradation
+# ---------------------------------------------------------------------------
+
+
+class TestCelestrakAPIDegradation:
+    """Verify API endpoints degrade gracefully when Celestrak is unavailable."""
+
+    async def test_tle_endpoint_503_when_db_unavailable(
+        self,
+        e2e_client: AsyncClient,
+        premium_headers: dict[str, str],
+    ) -> None:
+        """GET /tle/stations returns 503 when the DB query fails."""
+        from sqlalchemy.exc import OperationalError
+
+        with patch(
+            "backend.shared.data_sources.satellite_repository.SatelliteRepository.get_by_category",
+            new_callable=AsyncMock,
+            side_effect=OperationalError("DB connection lost", {}, Exception()),
+        ):
+            resp = await e2e_client.get(
+                f"{LR_PREFIX}/tle/stations",
+                headers=premium_headers,
+            )
+        assert resp.status_code == 503
+
+    async def test_czml_endpoint_empty_norad_ids(
+        self,
+        e2e_client: AsyncClient,
+        premium_headers: dict[str, str],
+    ) -> None:
+        """POST /czml with empty norad_ids returns 200 with object_count=0."""
+        resp = await e2e_client.post(
+            f"{G3D_PREFIX}/czml",
+            json={"norad_ids": [], "propagation_minutes": 10, "step_seconds": 60},
+            headers=premium_headers,
+        )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["object_count"] == 0

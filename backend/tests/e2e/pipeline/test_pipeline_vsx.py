@@ -12,6 +12,7 @@ import pytest
 
 from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.external_catalogs.base import CatalogError, ExternalMatch
+from backend.shared.external_catalogs.simbad import SimbadCatalogSource
 from backend.shared.external_catalogs.vsx import VSXCatalogSource
 
 if TYPE_CHECKING:
@@ -252,3 +253,106 @@ class TestVSXSilentSwallow:
             pytest.raises(AttributeError, match="bad attribute"),
         ):
             await source.search_by_name("R And")
+
+
+# ---------------------------------------------------------------------------
+# Discovery Engine degradation when VSX is down
+# ---------------------------------------------------------------------------
+
+
+class TestVSXDiscoveryDegradation:
+    """Verify Discovery Engine degrades gracefully when VSX is unavailable."""
+
+    async def test_vsx_down_during_scan_degrades_gracefully(
+        self,
+        e2e_client: AsyncClient,
+        user_headers: dict[str, str],
+    ) -> None:
+        """Scan succeeds even if VSX query_region fails."""
+        gaia_df = pd.DataFrame(
+            {
+                "source_id": [f"GAIA-{i}" for i in range(3)],
+                "ra": [10.685, 10.686, 10.687],
+                "dec": [41.269, 41.270, 41.271],
+                "phot_g_mean_mag": [15.0, 16.0, 17.0],
+                "parallax": [1.0, 2.0, 3.0],
+                "catalog": ["gaia", "gaia", "gaia"],
+            }
+        )
+        with (
+            patch.object(
+                VizierSource,
+                "resolve_object_name",
+                new_callable=AsyncMock,
+                return_value={"name": "M31", "ra": 10.6847, "dec": 41.2687},
+            ),
+            patch.object(
+                VizierSource, "query_catalog", new_callable=AsyncMock, return_value=gaia_df
+            ),
+            patch.object(
+                VSXCatalogSource,
+                "query_region",
+                new_callable=AsyncMock,
+                side_effect=CatalogError("VSX service unavailable"),
+            ),
+            patch.object(
+                SimbadCatalogSource,
+                "query_region",
+                new_callable=AsyncMock,
+                return_value=[],
+            ),
+        ):
+            resp = await e2e_client.post(
+                f"{DE_PREFIX}/scan",
+                json={"target": "M31", "radius_deg": 0.1, "match_external": True},
+                headers=user_headers,
+            )
+        assert resp.status_code == 200
+
+    async def test_both_external_sources_down_scan_succeeds(
+        self,
+        e2e_client: AsyncClient,
+        user_headers: dict[str, str],
+    ) -> None:
+        """Scan succeeds even if both SIMBAD and VSX are down."""
+        gaia_df = pd.DataFrame(
+            {
+                "source_id": [f"GAIA-{i}" for i in range(3)],
+                "ra": [10.685, 10.686, 10.687],
+                "dec": [41.269, 41.270, 41.271],
+                "phot_g_mean_mag": [15.0, 16.0, 17.0],
+                "parallax": [1.0, 2.0, 3.0],
+                "catalog": ["gaia", "gaia", "gaia"],
+            }
+        )
+        with (
+            patch.object(
+                VizierSource,
+                "resolve_object_name",
+                new_callable=AsyncMock,
+                return_value={"name": "M31", "ra": 10.6847, "dec": 41.2687},
+            ),
+            patch.object(
+                VizierSource, "query_catalog", new_callable=AsyncMock, return_value=gaia_df
+            ),
+            patch.object(
+                SimbadCatalogSource,
+                "query_region",
+                new_callable=AsyncMock,
+                side_effect=CatalogError("SIMBAD service unavailable"),
+            ),
+            patch.object(
+                VSXCatalogSource,
+                "query_region",
+                new_callable=AsyncMock,
+                side_effect=CatalogError("VSX service unavailable"),
+            ),
+        ):
+            resp = await e2e_client.post(
+                f"{DE_PREFIX}/scan",
+                json={"target": "M31", "radius_deg": 0.1, "match_external": True},
+                headers=user_headers,
+            )
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data.get("success") is True

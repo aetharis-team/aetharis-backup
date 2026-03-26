@@ -214,3 +214,68 @@ class TestSimbadSilentSwallow:
             pytest.raises(CatalogError),
         ):
             await source.query_region(83.63, 22.01)
+
+
+# ---------------------------------------------------------------------------
+# Discovery Engine degradation when SIMBAD is down
+# ---------------------------------------------------------------------------
+
+
+class TestSimbadDiscoveryDegradation:
+    """Verify Discovery Engine degrades gracefully when SIMBAD is unavailable."""
+
+    async def test_simbad_down_during_scan_degrades_gracefully(
+        self,
+        e2e_client: AsyncClient,
+        user_headers: dict[str, str],
+    ) -> None:
+        """Scan with match_external=True succeeds even if SIMBAD query_region fails."""
+        gaia_df = _make_gaia_dataframe(3)
+        with (
+            patch.object(
+                VizierSource,
+                "resolve_object_name",
+                new_callable=AsyncMock,
+                return_value={"name": "M31", "ra": 10.6847, "dec": 41.2687},
+            ),
+            patch.object(
+                VizierSource, "query_catalog", new_callable=AsyncMock, return_value=gaia_df
+            ),
+            patch.object(
+                SimbadCatalogSource,
+                "query_region",
+                new_callable=AsyncMock,
+                side_effect=CatalogError("SIMBAD service unavailable"),
+            ),
+        ):
+            resp = await e2e_client.post(
+                f"{DE_PREFIX}/scan",
+                json={"target": "M31", "radius_deg": 0.1, "match_external": True},
+                headers=user_headers,
+            )
+        assert resp.status_code == 200
+
+    async def test_scan_with_ra_dec_bypasses_resolve(
+        self,
+        e2e_client: AsyncClient,
+        user_headers: dict[str, str],
+    ) -> None:
+        """Scan with explicit ra/dec succeeds even if SIMBAD resolve is down."""
+        gaia_df = _make_gaia_dataframe(3)
+        with (
+            patch.object(
+                VizierSource,
+                "resolve_object_name",
+                new_callable=AsyncMock,
+                side_effect=Exception("SIMBAD totally down"),
+            ),
+            patch.object(
+                VizierSource, "query_catalog", new_callable=AsyncMock, return_value=gaia_df
+            ),
+        ):
+            resp = await e2e_client.post(
+                f"{DE_PREFIX}/scan",
+                json={"ra": 10.6847, "dec": 41.2687, "radius_deg": 0.1},
+                headers=user_headers,
+            )
+        assert resp.status_code == 200
