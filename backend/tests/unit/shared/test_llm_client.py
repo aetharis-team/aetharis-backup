@@ -9,7 +9,6 @@ from lmstudio import LMStudioClientError, LMStudioTimeoutError
 
 from backend.shared.llm.client import (
     LLMClient,
-    _detect_repetition,
     create_llm_client,
     extract_code_block,
     extract_json,
@@ -449,23 +448,3 @@ class TestExtractJson:
         result = extract_json(content)
         assert result is not None
         assert result["intent"] == "search"
-
-
-# -- _detect_repetition --------------------------------------------------------
-
-
-class TestDetectRepetition:
-    def test_truncates_repeated_content(self):
-        block = "The satellite data shows nominal values for all parameters. "
-        content = block * 5
-        result = _detect_repetition(content)
-        assert result == block
-        assert len(result) < len(content)
-
-    def test_preserves_normal_content(self):
-        content = "This is a normal response about stars and galaxies." * 2
-        result = _detect_repetition(content)
-        assert result == content
-
-    def test_short_content_unchanged(self):
-        assert _detect_repetition("short") == "short"

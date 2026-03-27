@@ -253,27 +253,7 @@ def extract_code_block(content: str) -> str:
     return content
 
 
-def _detect_repetition(
-    content: str,
-    min_chunk: int = 40,
-    min_repeats: int = 3,
-) -> str:
-    """Detect and truncate repetitive loops in LLM output."""
-    if len(content) < min_chunk * min_repeats:
-        return content
-    for chunk_size in range(min_chunk, len(content) // min_repeats + 1):
-        chunk = content[:chunk_size]
-        repeats = 1
-        pos = chunk_size
-        while content[pos : pos + chunk_size] == chunk:
-            repeats += 1
-            pos += chunk_size
-        if repeats >= min_repeats:
-            return chunk
-    return content
-
-
-def extract_json(content: str) -> dict | None:
+def extract_json(content: str) -> dict[str, Any] | None:
     content = extract_response_content(content)
 
     if content.startswith("```"):
@@ -284,7 +264,7 @@ def extract_json(content: str) -> dict | None:
                 content = content[4:]
 
     try:
-        result: dict | None = json.loads(content.strip())  # type: ignore[assignment]  # json.loads returns Any, narrowed by caller
+        result: dict[str, Any] | None = json.loads(content.strip())
         return result
     except json.JSONDecodeError:
         logger.warning(
@@ -294,7 +274,7 @@ def extract_json(content: str) -> dict | None:
         match = re.search(r"\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}", content)
         if match:
             try:
-                result = json.loads(match.group())  # type: ignore[assignment]
+                result = json.loads(match.group())
                 return result
             except json.JSONDecodeError:
                 pass
