@@ -64,6 +64,10 @@ class DataSourceHealthResponse(BaseModel):
     error: str | None = Field(
         None, description="Error message if the health check failed; None if healthy"
     )
+    bandwidth_today_mb: float | None = Field(
+        None,
+        description="CelesTrak HTTP bandwidth consumed today in megabytes; None for non-CelesTrak sources",
+    )
 
 
 class CacheStatsResponse(BaseModel):

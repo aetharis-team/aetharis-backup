@@ -234,6 +234,7 @@ async def get_source_health(
             latency_ms=s.latency_ms,
             last_checked=s.last_checked,
             error=s.error,
+            bandwidth_today_mb=s.bandwidth_today_mb,
         )
         for s in statuses
     ]

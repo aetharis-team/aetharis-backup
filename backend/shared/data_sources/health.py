@@ -42,15 +42,19 @@ class HealthStatus:
     latency_ms: float | None
     last_checked: datetime
     error: str | None = None
+    bandwidth_today_mb: float | None = None
 
     def to_dict(self) -> dict:
-        return {
+        d = {
             "source": self.source,
             "healthy": self.healthy,
             "latency_ms": self.latency_ms,
             "last_checked": self.last_checked.isoformat(),
             "error": self.error,
         }
+        if self.bandwidth_today_mb is not None:
+            d["bandwidth_today_mb"] = self.bandwidth_today_mb
+        return d
 
     @classmethod
     def from_dict(cls, data: dict) -> HealthStatus:
@@ -60,6 +64,7 @@ class HealthStatus:
             latency_ms=data["latency_ms"],
             last_checked=datetime.fromisoformat(data["last_checked"]),
             error=data.get("error"),
+            bandwidth_today_mb=data.get("bandwidth_today_mb"),
         )
 
 
@@ -125,6 +130,22 @@ class DataSourceHealthChecker:
         await self._set_cached("spacetrack", result)
         return result
 
+    async def _get_bandwidth_mb(self) -> float | None:
+        """Read today's CelesTrak bandwidth from the BandwidthTracker (best-effort)."""
+        try:
+            from backend.shared.data_sources.bandwidth import BandwidthTracker
+
+            settings = get_settings()
+            tracker = BandwidthTracker(
+                redis=self._cache._redis,
+                warn_mb=settings.celestrak_bw_warn_mb,
+                error_mb=settings.celestrak_bw_error_mb,
+            )
+            return await tracker.get_today_mb()
+        except Exception:
+            logger.debug("Could not read CelesTrak bandwidth")
+            return None
+
     async def check_celestrak(self) -> HealthStatus:
         """Check Celestrak -- cache-first : données Redis, puis fallback HTTP.
 
@@ -132,9 +153,13 @@ class DataSourceHealthChecker:
         2. Si le cache données CelesTrak (6h) est peuplé, CelesTrak est up
            sans nécessiter de requête HTTP.
         3. Sinon, faire un GET HTTP et valider le contenu GP JSON.
+
+        Enrichit la réponse avec la bande passante CelesTrak du jour.
         """
         cached = await self._get_cached("celestrak")
         if cached is not None:
+            # Refresh bandwidth even on cache hit (lightweight Redis GET)
+            cached.bandwidth_today_mb = await self._get_bandwidth_mb()
             return cached
 
         # Cache-first : données Redis déjà présentes -> CelesTrak est opérationnel
@@ -146,6 +171,7 @@ class DataSourceHealthChecker:
                 latency_ms=None,
                 last_checked=datetime.now(UTC),
                 error=None,
+                bandwidth_today_mb=await self._get_bandwidth_mb(),
             )
             await self._set_cached("celestrak", result, ttl=CELESTRAK_HEALTH_TTL)
             return result
@@ -188,6 +214,7 @@ class DataSourceHealthChecker:
             latency_ms=round(latency, 1),
             last_checked=datetime.now(UTC),
             error=error,
+            bandwidth_today_mb=await self._get_bandwidth_mb(),
         )
         await self._set_cached("celestrak", result, ttl=CELESTRAK_HEALTH_TTL)
         return result

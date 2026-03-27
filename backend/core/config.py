@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     rate_limit_auth_login: str = "5/minute"
     rate_limit_auth_register: str = "3/minute"
 
+    # CelesTrak bandwidth monitoring (Mo/day)
+    celestrak_bw_warn_mb: int = 80
+    celestrak_bw_error_mb: int = 95
+
     # Scheduler
     scheduler_enabled: bool = True
     satellite_sync_interval_hours: int = 2
@@ -106,6 +110,15 @@ class Settings(BaseSettings):
         """SEC-2: enforce cookie_secure=True in non-dev environments."""
         if self.app_env not in ("development", "test") and not self.cookie_secure:
             raise ValueError("cookie_secure must be True in non-dev environments (behind TLS)")
+        return self
+
+    @model_validator(mode="after")
+    def validate_bandwidth_thresholds(self) -> "Settings":
+        """Ensure warning threshold is below error threshold."""
+        if self.celestrak_bw_warn_mb >= self.celestrak_bw_error_mb:
+            raise ValueError(
+                f"celestrak_bw_warn_mb ({self.celestrak_bw_warn_mb}) must be less than celestrak_bw_error_mb ({self.celestrak_bw_error_mb})"
+            )
         return self
 
     @model_validator(mode="after")

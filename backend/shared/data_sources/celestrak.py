@@ -288,6 +288,23 @@ async def fetch_celestrak(
         try:
             async with httpx.AsyncClient(timeout=timeout, headers=HTTP_DEFAULT_HEADERS) as client:
                 resp = await _request_with_retry(client, url)
+
+            # Track bandwidth (best-effort, never blocks the fetch pipeline)
+            resp_bytes = len(resp.content)
+            logger.debug("CelesTrak %s response: %d bytes", category, resp_bytes)
+            try:
+                from backend.shared.data_sources.bandwidth import BandwidthTracker
+
+                tracker = BandwidthTracker(
+                    redis=cache._redis,
+                    warn_mb=settings.celestrak_bw_warn_mb,
+                    error_mb=settings.celestrak_bw_error_mb,
+                )
+                await tracker.record_bytes(resp_bytes)
+                await tracker.check_thresholds()
+            except Exception:
+                logger.warning("Bandwidth tracking failed for %s", category)
+
             satellites = _parse_gp_json(resp.json())
 
             await _record_success(cache)
