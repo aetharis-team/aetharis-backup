@@ -13064,11 +13064,6 @@
             "format": "uuid",
             "title": "Id"
           },
-          "user_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "User Id"
-          },
           "formula_key": {
             "type": "string",
             "title": "Formula Key"
@@ -13092,7 +13087,6 @@
         "type": "object",
         "required": [
           "id",
-          "user_id",
           "formula_key",
           "parameters",
           "created_at",

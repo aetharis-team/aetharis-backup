@@ -15,7 +15,7 @@
 | F-378 | MOYEN | typesafety | TargetOrbit TS manque requires_equatorial | frontend/src/modules/launch-risk/types.ts | #198 | 2026-03-18 | backlog |
 | F-389 | HAUT | frontend | CesiumGlobe entity mutation dans useEffect | frontend/src/modules/globe-3d/components/CesiumGlobe.tsx | #189 | 2026-03-18 | fixed |
 | F-396 | BAS | endpoint | FormulaVersionResponse changed_by leaks admin UUID to any user | backend/api/v1/formula_schemas.py | - | 2026-03-18 | backlog |
-| F-397 | INFO | endpoint | UserFormulaOverrideResponse user_id redundant | backend/api/v1/formula_schemas.py | - | 2026-03-18 | backlog |
+| F-397 | INFO | endpoint | UserFormulaOverrideResponse user_id redundant | backend/modules/formulas/schemas.py | #461 | 2026-03-18 | fixed |
 | F-412 | BAS | complexity | formula_seed.py 574 lines -- inline formula defs | backend/shared/formula_seed.py | - | 2026-03-18 | backlog-refactor |
 | F-419 | MOYEN | frontend | test-utils.tsx non-component export breaks HMR | frontend/src/test/test-utils.tsx | - | 2026-03-18 | backlog |
 | F-420 | BAS | frontend | ESLint not enforced in CI/CD pipeline | frontend | - | 2026-03-18 | backlog |

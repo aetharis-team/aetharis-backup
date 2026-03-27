@@ -154,7 +154,7 @@ describe("useUserOverrides", () => {
 
   it("fetches user overrides", async () => {
     mockFetchUserOverrides.mockResolvedValue([
-      { id: "o1", user_id: "u1", formula_key: "test.f1", parameters: { c0: 0.5 }, created_at: "2026-01-01", updated_at: "2026-01-01" },
+      { id: "o1", formula_key: "test.f1", parameters: { c0: 0.5 }, created_at: "2026-01-01", updated_at: "2026-01-01" },
     ]);
 
     const { result } = renderHook(() => useUserOverrides(), { wrapper: createWrapper() });
@@ -168,7 +168,7 @@ describe("useUpdateOverride", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("calls updateUserOverride", async () => {
-    const override = { id: "o1", user_id: "u1", formula_key: "test.f1", parameters: { c0: 0.5 }, created_at: "2026-01-01", updated_at: "2026-01-01" };
+    const override = { id: "o1", formula_key: "test.f1", parameters: { c0: 0.5 }, created_at: "2026-01-01", updated_at: "2026-01-01" };
     mockUpdateUserOverride.mockResolvedValue(override);
 
     const { result } = renderHook(() => useUpdateOverride(), { wrapper: createWrapper() });

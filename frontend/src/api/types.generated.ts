@@ -3311,11 +3311,6 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /**
-             * User Id
-             * Format: uuid
-             */
-            user_id: string;
             /** Formula Key */
             formula_key: string;
             /** Parameters */

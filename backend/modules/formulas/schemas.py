@@ -185,9 +185,6 @@ class UserFormulaOverrideResponse(BaseModel):
     model_config = {"from_attributes": True}
 
     id: uuid.UUID = Field(description="Unique override record identifier")
-    user_id: uuid.UUID = Field(
-        description="UUID of the user who owns this override"
-    )  # redundant (caller knows own ID via /auth/me) but kept for API stability (F-397)
     formula_key: str = Field(description="Machine-readable key of the formula being overridden")
     parameters: dict[str, Any] = Field(
         description="User-defined parameter values that replace the formula defaults for this user"
