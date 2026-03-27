@@ -60,9 +60,13 @@ class TestToggleRule:
         svc, repo = _build_service()
         repo.get_rule = AsyncMock(return_value=None)
         user = _make_user()
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.toggle_rule(uuid.uuid4(), user)
+            await svc.toggle_rule(rule_id, user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.toggle_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_toggle_preset_as_non_admin_returns_not_found(self):
@@ -71,9 +75,13 @@ class TestToggleRule:
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user(role="user")
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.toggle_rule(uuid.uuid4(), user)
+            await svc.toggle_rule(rule_id, user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.toggle_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_regression_F379_toggle_preset_as_admin(self):
@@ -82,9 +90,13 @@ class TestToggleRule:
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user(role="admin")
+        rule_id = uuid.uuid4()
 
         with pytest.raises(ForbiddenError):
-            await svc.toggle_rule(uuid.uuid4(), user)
+            await svc.toggle_rule(rule_id, user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.toggle_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_regression_F379_toggle_other_user_rule(self):
@@ -94,9 +106,13 @@ class TestToggleRule:
         rule = _make_rule(user_id=other)
         repo.get_rule = AsyncMock(return_value=rule)
         user = _make_user()
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.toggle_rule(uuid.uuid4(), user)
+            await svc.toggle_rule(rule_id, user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.toggle_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_regression_F379_toggle_own_rule(self):
@@ -106,10 +122,13 @@ class TestToggleRule:
         rule = _make_rule(user_id=user.id)
         repo.get_rule = AsyncMock(return_value=rule)
         repo.toggle_rule = AsyncMock(return_value=True)
+        rule_id = uuid.uuid4()
 
-        result = await svc.toggle_rule(uuid.uuid4(), user)
+        result = await svc.toggle_rule(rule_id, user)
 
         assert result == {"enabled": True}
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.toggle_rule.assert_awaited_once_with(rule_id)
 
 
 # -- update_rule ---------------------------------------------------------------
@@ -124,9 +143,13 @@ class TestUpdateRule:
         svc, repo = _build_service()
         repo.get_rule = AsyncMock(return_value=None)
         user = _make_user()
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.update_rule(uuid.uuid4(), DiscoveryRuleUpdate(), user)
+            await svc.update_rule(rule_id, DiscoveryRuleUpdate(), user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.update_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_update_preset_as_non_admin_returns_not_found(self):
@@ -135,9 +158,13 @@ class TestUpdateRule:
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user(role="user")
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.update_rule(uuid.uuid4(), DiscoveryRuleUpdate(), user)
+            await svc.update_rule(rule_id, DiscoveryRuleUpdate(), user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.update_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_update_preset_as_admin_forbidden(self):
@@ -146,9 +173,13 @@ class TestUpdateRule:
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user(role="admin")
+        rule_id = uuid.uuid4()
 
         with pytest.raises(ForbiddenError):
-            await svc.update_rule(uuid.uuid4(), DiscoveryRuleUpdate(), user)
+            await svc.update_rule(rule_id, DiscoveryRuleUpdate(), user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.update_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_regression_F379_update_other_user_rule(self):
@@ -158,9 +189,13 @@ class TestUpdateRule:
         rule = _make_rule(user_id=other)
         repo.get_rule = AsyncMock(return_value=rule)
         user = _make_user()
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.update_rule(uuid.uuid4(), DiscoveryRuleUpdate(), user)
+            await svc.update_rule(rule_id, DiscoveryRuleUpdate(), user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.update_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_regression_F379_update_own_rule(self):
@@ -177,6 +212,7 @@ class TestUpdateRule:
         result = await svc.update_rule(rule_id, body, user)
 
         assert result is updated_rule
+        repo.get_rule.assert_awaited_once_with(rule_id)
         repo.update_rule.assert_awaited_once_with(
             rule_id,
             name="updated",
@@ -200,9 +236,13 @@ class TestDeleteRule:
         svc, repo = _build_service()
         repo.get_rule = AsyncMock(return_value=None)
         user = _make_user()
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.delete_rule(uuid.uuid4(), user)
+            await svc.delete_rule(rule_id, user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.delete_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_delete_preset_as_non_admin_returns_not_found(self):
@@ -211,9 +251,13 @@ class TestDeleteRule:
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user(role="user")
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.delete_rule(uuid.uuid4(), user)
+            await svc.delete_rule(rule_id, user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.delete_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_delete_preset_as_admin_forbidden(self):
@@ -222,9 +266,13 @@ class TestDeleteRule:
         preset = _make_rule(user_id=None, is_preset=True)
         repo.get_rule = AsyncMock(return_value=preset)
         user = _make_user(role="admin")
+        rule_id = uuid.uuid4()
 
         with pytest.raises(ForbiddenError):
-            await svc.delete_rule(uuid.uuid4(), user)
+            await svc.delete_rule(rule_id, user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.delete_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_regression_F379_delete_other_user_rule(self):
@@ -234,9 +282,13 @@ class TestDeleteRule:
         rule = _make_rule(user_id=other)
         repo.get_rule = AsyncMock(return_value=rule)
         user = _make_user()
+        rule_id = uuid.uuid4()
 
         with pytest.raises(NotFoundError):
-            await svc.delete_rule(uuid.uuid4(), user)
+            await svc.delete_rule(rule_id, user)
+
+        repo.get_rule.assert_awaited_once_with(rule_id)
+        repo.delete_rule.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_regression_F379_delete_own_rule(self):
@@ -249,4 +301,5 @@ class TestDeleteRule:
 
         await svc.delete_rule(rule_id, user)
 
+        repo.get_rule.assert_awaited_once_with(rule_id)
         repo.delete_rule.assert_awaited_once_with(rule_id)

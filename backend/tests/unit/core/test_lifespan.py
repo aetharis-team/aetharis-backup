@@ -70,6 +70,9 @@ class TestLifespanLmsUnavailable:
 
         base_settings.use_local_llm = True
         base_settings.llm_local_url = "http://unreachable:1234"
+        base_settings.scheduler_enabled = False
+
+        mock_seed = patch_core  # noqa: F841 -- garde le context manager actif
 
         with (
             patch(
@@ -82,8 +85,10 @@ class TestLifespanLmsUnavailable:
             ),
         ):
             async with lifespan(mock_app):
+                # Vérifier que le client LMS est bien None après échec de connexion
                 assert mock_app.state.lms_client is None
 
+        # Vérifier le shutdown : engine disposé proprement
         mock_engine.dispose.assert_awaited_once()
 
 
@@ -106,8 +111,12 @@ class TestLifespanSatelliteBootstrap:
             mock_ensure,
         ):
             async with lifespan(mock_app):
+                # Vérifier que le bootstrap satellite a été appelé
                 mock_ensure.assert_awaited_once()
+                # Vérifier que le client LMS est bien None (use_local_llm=False)
+                assert mock_app.state.lms_client is None
 
+        # Vérifier le shutdown : engine disposé proprement
         mock_engine.dispose.assert_awaited_once()
 
     @pytest.mark.asyncio

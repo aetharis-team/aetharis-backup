@@ -441,3 +441,147 @@ class TestBuildTimeGrid:
         assert len(jds) == 1
         assert len(frs) == 1
         assert len(times) == 1
+
+
+# -- _create_satrec normalisation EPOCH -------------------------------------
+
+
+class TestCreateSatrecEpochNormalization:
+    """Normalisation du champ EPOCH dans _create_satrec."""
+
+    def test_epoch_without_fractional_seconds_gets_padded(self):
+        """EPOCH sans '.' reçoit '.000000' pour respecter le format sgp4."""
+        omm = dict(ISS_OMM)
+        omm["EPOCH"] = "2024-01-01T12:00:00"
+        sat = _create_satrec(omm)
+        # Vérifie que le satrec est valide (propagation ne crashe pas)
+        from datetime import UTC, datetime
+
+        jd, fr = datetime_to_jd(datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC))
+        e, _r, _v = sat.sgp4(jd, fr)
+        assert e == 0
+
+    def test_epoch_with_trailing_z_is_stripped(self):
+        """EPOCH se terminant par 'Z' : le Z est retiré."""
+        omm = dict(ISS_OMM)
+        omm["EPOCH"] = "2024-01-01T12:00:00.000000Z"
+        sat = _create_satrec(omm)
+        from datetime import UTC, datetime
+
+        jd, fr = datetime_to_jd(datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC))
+        e, _r, _v = sat.sgp4(jd, fr)
+        assert e == 0
+
+    def test_epoch_without_dot_and_with_z(self):
+        """EPOCH sans '.' ET avec 'Z' : ajoute '.000000' (branche prioritaire)."""
+        omm = dict(ISS_OMM)
+        omm["EPOCH"] = "2024-01-01T12:00:00Z"
+        sat = _create_satrec(omm)
+        from datetime import UTC, datetime
+
+        jd, fr = datetime_to_jd(datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC))
+        e, _r, _v = sat.sgp4(jd, fr)
+        assert e == 0
+
+    def test_epoch_already_correct_format(self):
+        """EPOCH déjà au bon format : aucune normalisation nécessaire."""
+        omm = dict(ISS_OMM)
+        omm["EPOCH"] = "2024-01-01T12:00:00.000000"
+        sat = _create_satrec(omm)
+        from datetime import UTC, datetime
+
+        jd, fr = datetime_to_jd(datetime(2024, 1, 1, 12, 0, 0, tzinfo=UTC))
+        e, _r, _v = sat.sgp4(jd, fr)
+        assert e == 0
+
+
+# -- _check_visibility_sync erreur SGP4 ------------------------------------
+
+
+class TestCheckVisibilitySGP4Error:
+    """Branche erreur SGP4 dans _check_visibility_sync."""
+
+    async def test_sgp4_error_returns_error_dict(self):
+        """OMM avec excentricité > 1 provoque une erreur SGP4 -> dict avec clé 'error'."""
+        bad_omm = dict(ISS_OMM)
+        bad_omm["ECCENTRICITY"] = 2.5  # excentricité aberrante
+        result = await check_visibility(
+            bad_omm,
+            observer_lat=48.8566,
+            observer_lon=2.3522,
+        )
+        assert "error" in result
+        assert "SGP4 error code" in result["error"]
+
+
+# -- check_visibility observer_alt_m < 0 clampé à 0 -----------------------
+
+
+class TestCheckVisibilityNegativeAlt:
+    """Branche observer_alt_m < 0 clampé à 0 dans check_visibility."""
+
+    async def test_negative_alt_produces_same_result_as_zero(self):
+        """Altitude négative et altitude 0 doivent produire des résultats proches.
+
+        Note : les deux appels utilisent datetime.now() en interne, donc un léger
+        décalage temporel entre les appels peut introduire de petites différences.
+        On vérifie que les résultats sont approximativement identiques.
+        """
+        result_neg = await check_visibility(
+            ISS_OMM,
+            observer_lat=48.8566,
+            observer_lon=2.3522,
+            observer_alt_m=-500,
+        )
+        result_zero = await check_visibility(
+            ISS_OMM,
+            observer_lat=48.8566,
+            observer_lon=2.3522,
+            observer_alt_m=0,
+        )
+        # Les deux doivent donner des résultats proches (clampé à 0)
+        # Tolérance : léger décalage temporel entre les deux appels
+        assert result_neg["altitude_deg"] == pytest.approx(result_zero["altitude_deg"], abs=0.5)
+        assert result_neg["azimuth_deg"] == pytest.approx(result_zero["azimuth_deg"], abs=0.5)
+        assert result_neg["distance_km"] == pytest.approx(result_zero["distance_km"], abs=5.0)
+        assert result_neg["is_visible"] == result_zero["is_visible"]
+
+    async def test_negative_alt_does_not_crash(self):
+        """Altitude négative ne provoque pas de crash."""
+        result = await check_visibility(
+            ISS_OMM,
+            observer_lat=0.0,
+            observer_lon=0.0,
+            observer_alt_m=-1000,
+        )
+        assert "altitude_deg" in result
+        assert "distance_km" in result
+
+
+# -- _propagate_sync branche e[i] != 0 (skip + warning) --------------------
+
+
+class TestPropagateSyncSGP4ErrorSkip:
+    """Branche e[i] != 0 dans _propagate_sync : log warning + skip du point."""
+
+    async def test_sgp4_error_skips_bad_points(self):
+        """OMM avec excentricité aberrante produit des erreurs SGP4 -> points skippés."""
+        bad_omm = dict(ISS_OMM)
+        bad_omm["ECCENTRICITY"] = 2.5  # excentricité > 1 -> erreur SGP4
+        results = await propagate_orbit(bad_omm, hours_ahead=1, step_minutes=30)
+        # Avec une excentricité aberrante, tous les points devraient échouer
+        # donc la liste résultante devrait être vide ou plus courte
+        # que le nombre de pas temporels attendu (4 pas pour 1h/30min)
+        assert len(results) < 4  # certains/tous points skippés
+
+    async def test_sgp4_error_logs_warning(self, caplog):
+        """Les erreurs SGP4 génèrent des warnings dans les logs."""
+        import logging
+
+        bad_omm = dict(ISS_OMM)
+        bad_omm["ECCENTRICITY"] = 2.5
+        with caplog.at_level(logging.WARNING, logger="backend.shared.orbital.propagator"):
+            await propagate_orbit(bad_omm, hours_ahead=0, step_minutes=5)
+        # Au moins un warning doit être émis pour l'erreur SGP4
+        sgp4_warnings = [r for r in caplog.records if "SGP4 error code" in r.message]
+        assert len(sgp4_warnings) >= 1

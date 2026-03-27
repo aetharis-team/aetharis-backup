@@ -1121,3 +1121,465 @@ class TestRunExternalMatchingExtraData:
         assert "variability_type" in original_extra
         assert "external_id" in original_extra
         assert original_extra["period_days"] == 0.5668
+
+
+# -- _sanitize_row (couverture branches numpy) --------------------------------
+
+
+class TestSanitizeRow:
+    """Tests pour la méthode statique _sanitize_row et ses conversions numpy."""
+
+    def test_np_integer_converted_to_int(self):
+        """np.integer(42) doit être converti en int natif Python."""
+        import numpy as np
+
+        row = {"val": np.int64(42)}
+        result = DiscoveryService._sanitize_row(row)
+        assert result["val"] == 42
+        assert type(result["val"]) is int
+
+    def test_np_float64_converted_to_float(self):
+        """np.float64(3.14) doit être converti en float natif Python."""
+        import numpy as np
+
+        row = {"val": np.float64(3.14)}
+        result = DiscoveryService._sanitize_row(row)
+        assert result["val"] == pytest.approx(3.14)
+        assert type(result["val"]) is float
+
+    def test_np_nan_converted_to_none(self):
+        """np.float64('nan') doit être converti en None."""
+        import numpy as np
+
+        row = {"val": np.float64("nan")}
+        result = DiscoveryService._sanitize_row(row)
+        assert result["val"] is None
+
+    def test_np_array_converted_to_list(self):
+        """np.array([1,2,3]) doit être converti en liste Python."""
+        import numpy as np
+
+        row = {"val": np.array([1, 2, 3])}
+        result = DiscoveryService._sanitize_row(row)
+        assert result["val"] == [1, 2, 3]
+        assert isinstance(result["val"], list)
+
+    def test_plain_string_unchanged(self):
+        """Une chaîne de caractères doit rester inchangée."""
+        row = {"val": "hello"}
+        result = DiscoveryService._sanitize_row(row)
+        assert result["val"] == "hello"
+
+    def test_python_float_nan_converted_to_none(self):
+        """Un float Python NaN doit aussi être converti en None."""
+        row = {"val": float("nan")}
+        result = DiscoveryService._sanitize_row(row)
+        assert result["val"] is None
+
+
+# -- _detect_anomalies (couverture branche exception) -------------------------
+
+
+class TestDetectAnomalies:
+    """Tests pour la méthode statique _detect_anomalies."""
+
+    def test_exception_returns_empty_result(self):
+        """Si AnomalyService lève une exception, retourne un résultat vide."""
+        with patch(
+            "backend.modules.discovery_engine.service.AnomalyService"
+        ) as MockAnomalySvc:
+            mock_instance = MockAnomalySvc.return_value
+            mock_instance.analyze_crossmatch_data.side_effect = RuntimeError("boom")
+
+            provider = MagicMock()
+            result = DiscoveryService._detect_anomalies([{"source_id": "s1"}], provider)
+
+            assert result == {"source_anomalies": {}, "total_anomalies": 0}
+
+    def test_normal_case_returns_anomaly_data(self):
+        """Cas nominal : les anomalies détectées sont retournées."""
+        with patch(
+            "backend.modules.discovery_engine.service.AnomalyService"
+        ) as MockAnomalySvc:
+            expected = {
+                "source_anomalies": {"s1": {"anomalies": [{"type": "outlier"}]}},
+                "total_anomalies": 1,
+            }
+            mock_instance = MockAnomalySvc.return_value
+            mock_instance.analyze_crossmatch_data.return_value = expected
+
+            provider = MagicMock()
+            result = DiscoveryService._detect_anomalies([{"source_id": "s1"}], provider)
+
+            assert result == expected
+            mock_instance.analyze_crossmatch_data.assert_called_once_with(
+                [{"source_id": "s1"}]
+            )
+
+
+# -- _get_scan_provenance (couverture branches None) --------------------------
+
+
+class TestGetScanProvenance:
+    """Tests pour _get_scan_provenance et ses branches de dégradation."""
+
+    @pytest.mark.asyncio
+    async def test_cache_is_none_returns_none(self):
+        """Si self._cache est None, retourne None."""
+        db = AsyncMock()
+        svc = DiscoveryService(db=db, cache=None, vizier=MagicMock())
+        result = await svc._get_scan_provenance(180.0, 45.0, 0.1)
+        assert result is None
+
+    @pytest.mark.asyncio
+    async def test_vizier_is_none_returns_none(self):
+        """Si self._vizier est None, retourne None."""
+        db = AsyncMock()
+        svc = DiscoveryService(db=db, cache=MagicMock(), vizier=None)
+        result = await svc._get_scan_provenance(180.0, 45.0, 0.1)
+        assert result is None
+
+    @pytest.mark.asyncio
+    async def test_attribute_error_returns_none(self):
+        """Si une AttributeError survient dans le traitement, retourne None."""
+        db = AsyncMock()
+        cache = MagicMock()
+        vizier = MagicMock()
+        # Provoquer une AttributeError via _cache_key qui n'existe pas
+        vizier._cache_key = MagicMock(side_effect=AttributeError("no _cache_key"))
+        svc = DiscoveryService(db=db, cache=cache, vizier=vizier)
+        result = await svc._get_scan_provenance(180.0, 45.0, 0.1)
+        assert result is None
+
+
+# -- _query_gaia (couverture branches exception/vide) -------------------------
+
+
+class TestQueryGaia:
+    """Tests pour _query_gaia et ses branches d'erreur."""
+
+    @pytest.mark.asyncio
+    async def test_exception_raises_service_unavailable(self):
+        """Si query_catalog lève une exception, ServiceUnavailableError est levée."""
+        svc, _, _, _ = _build_svc()
+        svc._vizier.query_catalog = AsyncMock(
+            side_effect=RuntimeError("catalog down")
+        )
+
+        with pytest.raises(ServiceUnavailableError, match="Catalog query temporarily unavailable"):
+            await svc._query_gaia(180.0, 45.0, 0.1)
+
+    @pytest.mark.asyncio
+    async def test_empty_dataframe_returns_empty_list(self):
+        """Si le résultat est un DataFrame vide, retourne une liste vide."""
+        import pandas as pd
+
+        svc, _, _, _ = _build_svc()
+        svc._vizier.query_catalog = AsyncMock(return_value=pd.DataFrame())
+
+        result = await svc._query_gaia(180.0, 45.0, 0.1)
+        assert result == []
+
+
+# -- _poi_to_response avec external_matches peuplé ----------------------------
+
+
+class TestPoiToResponse:
+    """Tests pour _poi_to_response avec des external_matches."""
+
+    def test_poi_with_external_matches_includes_them(self):
+        """Un POI avec external_matches peuplé inclut ExternalMatchResponse."""
+        from datetime import UTC, datetime
+
+        now = datetime.now(UTC)
+        ext_poi = SimpleNamespace(
+            external_id="simbad:HD 456",
+            source="simbad",
+            name="HD 456",
+            object_type="Star",
+            magnitude=9.2,
+            variability_type=None,
+            properties={"magnitude_band": "B"},
+        )
+        ext_match = SimpleNamespace(
+            external_poi=ext_poi,
+            separation_arcsec=2.5,
+            confidence=0.88,
+        )
+        poi = SimpleNamespace(
+            id=uuid.uuid4(),
+            source_id="src-ext",
+            rule_id=uuid.uuid4(),
+            rule_name="test_rule",
+            status="new",
+            score=65.0,
+            ra=100.0,
+            dec=-20.0,
+            source_data={"mag": 14.0},
+            anomalies=[],
+            interpretation=None,
+            notes=None,
+            region="Orion",
+            created_at=now,
+            updated_at=now,
+            external_matches=[ext_match],
+        )
+
+        result = DiscoveryService._poi_to_response(poi)
+
+        assert len(result.external_matches) == 1
+        em = result.external_matches[0]
+        assert em.external_id == "simbad:HD 456"
+        assert em.source == "simbad"
+        assert em.magnitude == 9.2
+        assert em.magnitude_band == "B"
+        assert em.separation_arcsec == 2.5
+        assert em.confidence == 0.88
+
+
+# -- _ensure_rule_in_db : IntegrityError (race condition) ---------------------
+
+
+class TestEnsureRuleInDb:
+    """Tests pour _ensure_rule_in_db, branche IntegrityError."""
+
+    @pytest.mark.asyncio
+    async def test_integrity_error_fallback_to_find_preset(self):
+        """IntegrityError lors de l'insert -> rollback + fallback find_preset_by_name."""
+        from sqlalchemy.exc import IntegrityError
+
+        svc, db, _, rule_repo = _build_svc()
+        user_id = uuid.uuid4()
+
+        # find_preset_by_name retourne None la première fois, puis la règle au fallback
+        fallback_rule = MagicMock(id=uuid.uuid4(), name="High Proper Motion")
+        rule_repo.find_preset_by_name = AsyncMock(
+            side_effect=[None, fallback_rule]
+        )
+
+        # Préparer un preset qui sera trouvé par get_preset_rules
+        fake_condition = SimpleNamespace(field="pmra", operator=">", value=50.0)
+        fake_preset = SimpleNamespace(
+            id="high_pm",
+            name="High Proper Motion",
+            conditions=[fake_condition],
+            priority=SimpleNamespace(value="high"),
+            tags=["motion"],
+        )
+
+        with patch(
+            "backend.modules.discovery_engine.service.get_preset_rules",
+            return_value=[fake_preset],
+        ):
+            rule_repo.save_rule = AsyncMock(
+                side_effect=IntegrityError("dup", params=None, orig=Exception("dup"))
+            )
+
+            result = await svc._ensure_rule_in_db("high_pm", "High Proper Motion", user_id)
+
+        assert result == fallback_rule
+        db.rollback.assert_awaited_once()
+        assert rule_repo.find_preset_by_name.await_count == 2
+
+
+# -- get_stats (fusion POI + règle) -------------------------------------------
+
+
+class TestGetStats:
+    """Test get_stats : fusion des stats POI et règle."""
+
+    @pytest.mark.asyncio
+    async def test_merges_poi_and_rule_stats(self):
+        """get_stats fusionne les stats des deux repositories."""
+        svc, poi_repo, rule_repo = _build_crud_svc()
+        user_id = uuid.uuid4()
+        poi_repo.get_poi_stats = AsyncMock(
+            return_value={"total": 10, "by_status": {"new": 10}, "avg_score": 55.0}
+        )
+        rule_repo.get_rule_stats = AsyncMock(
+            return_value={"total": 2, "enabled": 2}
+        )
+
+        result = await svc.get_stats(user_id)
+
+        assert result["total"] == 10
+        assert result["avg_score"] == 55.0
+        assert result["rules"]["total"] == 2
+        assert result["rules"]["enabled"] == 2
+
+
+# -- delete_poi (ownership + délégation) --------------------------------------
+
+
+class TestDeletePoi:
+    """Test delete_poi : vérification ownership puis délégation au repo."""
+
+    @pytest.mark.asyncio
+    async def test_deletes_after_ownership_check(self):
+        """delete_poi vérifie le propriétaire puis délègue au repository."""
+        svc, poi_repo, _ = _build_crud_svc()
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+        fake_poi = MagicMock(user_id=user_id)
+        poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+        poi_repo.delete_poi = AsyncMock()
+
+        await svc.delete_poi(poi_id, user_id)
+
+        poi_repo.get_poi.assert_awaited_once_with(poi_id)
+        poi_repo.delete_poi.assert_awaited_once_with(poi_id)
+
+    @pytest.mark.asyncio
+    async def test_delete_wrong_owner_raises(self):
+        """delete_poi lève NotFoundError si le user_id ne correspond pas."""
+        svc, poi_repo, _ = _build_crud_svc()
+        fake_poi = MagicMock(user_id=uuid.uuid4())
+        poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+
+        with pytest.raises(NotFoundError, match="POI not found"):
+            await svc.delete_poi(uuid.uuid4(), uuid.uuid4())
+
+
+# -- interpret_poi (couverture branches LLM) -----------------------------------
+
+
+class TestInterpretPoi:
+    """Tests pour interpret_poi et ses branches d'erreur."""
+
+    @pytest.mark.asyncio
+    async def test_llm_is_none_raises_service_unavailable(self):
+        """Si self._llm est None, ServiceUnavailableError est levée."""
+        db = AsyncMock()
+        svc = DiscoveryService(db=db, llm=None)
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+
+        # On doit mocker _verify_ownership car il est appelé avant le check LLM
+        fake_poi = MagicMock(user_id=user_id)
+        svc._poi_repo = MagicMock()
+        svc._poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+
+        with pytest.raises(ServiceUnavailableError, match="LLM service unavailable"):
+            await svc.interpret_poi(poi_id, user_id)
+
+    @pytest.mark.asyncio
+    async def test_llm_not_available_raises_service_unavailable(self):
+        """Si self._llm.is_available est False, ServiceUnavailableError est levée."""
+        db = AsyncMock()
+        llm = MagicMock()
+        llm.is_available = False
+        svc = DiscoveryService(db=db, llm=llm)
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+
+        fake_poi = MagicMock(user_id=user_id)
+        svc._poi_repo = MagicMock()
+        svc._poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+
+        with pytest.raises(ServiceUnavailableError, match="LLM service unavailable"):
+            await svc.interpret_poi(poi_id, user_id)
+
+    @pytest.mark.asyncio
+    async def test_interpret_success(self):
+        """Cas nominal : l'interprétation LLM réussit."""
+        db = AsyncMock()
+        llm = MagicMock()
+        llm.is_available = True
+        svc = DiscoveryService(db=db, llm=llm)
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+
+        fake_poi = MagicMock(
+            user_id=user_id,
+            source_id="s1",
+            rule_name="r",
+            score=80.0,
+            ra=0.0,
+            dec=0.0,
+            anomalies=[],
+            source_data={},
+        )
+        svc._poi_repo = MagicMock()
+        svc._poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+        svc._poi_repo.update_poi_interpretation = AsyncMock()
+
+        with patch(
+            "backend.shared.llm.agents.interpret_anomaly",
+            new_callable=AsyncMock,
+            return_value="Cet objet présente une variabilité remarquable.",
+        ):
+            result = await svc.interpret_poi(poi_id, user_id)
+
+        assert result["success"] is True
+        assert result["interpretation"] == "Cet objet présente une variabilité remarquable."
+        svc._poi_repo.update_poi_interpretation.assert_awaited_once_with(
+            poi_id, "Cet objet présente une variabilité remarquable."
+        )
+
+    @pytest.mark.asyncio
+    async def test_interpret_exception_raises_service_unavailable(self):
+        """Une exception quelconque dans le pipeline -> ServiceUnavailableError."""
+        db = AsyncMock()
+        llm = MagicMock()
+        llm.is_available = True
+        svc = DiscoveryService(db=db, llm=llm)
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+
+        fake_poi = MagicMock(
+            user_id=user_id,
+            source_id="s1",
+            rule_name="r",
+            score=80.0,
+            ra=0.0,
+            dec=0.0,
+            anomalies=[],
+            source_data={},
+        )
+        svc._poi_repo = MagicMock()
+        svc._poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+
+        with (
+            patch(
+                "backend.shared.llm.agents.interpret_anomaly",
+                new_callable=AsyncMock,
+                side_effect=RuntimeError("LLM timeout"),
+            ),
+            pytest.raises(ServiceUnavailableError, match="Interpretation failed"),
+        ):
+            await svc.interpret_poi(poi_id, user_id)
+
+
+# -- scan_region avec gaia_data vide ------------------------------------------
+
+
+class TestScanRegion:
+    """Tests pour scan_region."""
+
+    @pytest.mark.asyncio
+    async def test_gaia_data_empty_returns_zero_sources(self):
+        """Si gaia_data est vide, retourne un résultat avec 0 sources."""
+        svc, _, _, _ = _build_svc()
+        user_id = uuid.uuid4()
+
+        svc._vizier.resolve_object_name = AsyncMock(
+            return_value={"ra": 180.0, "dec": 45.0}
+        )
+
+        import pandas as pd
+
+        svc._vizier.query_catalog = AsyncMock(return_value=pd.DataFrame())
+
+        result = await svc.scan_region(
+            ra=None,
+            dec=None,
+            radius_deg=0.1,
+            target="M31",
+            user_id=user_id,
+            match_external=False,
+        )
+
+        assert result["sources_scanned"] == 0
+        assert result["anomalies_found"] == 0
+        assert result["pois_found"] == 0
+        assert result["pois"] == []
