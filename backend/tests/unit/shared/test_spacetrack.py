@@ -853,6 +853,91 @@ class TestRateLimiting:
         client._cache._redis.incr = original_incr
 
 
+# ---------------------------------------------------------------------------
+# Rate limit detection (GH-518)
+# ---------------------------------------------------------------------------
+
+
+class TestRateLimitDetection:
+    """GH-518: detect SpaceTrack rate limit (HTTP 500 + 'rate limit' in body)."""
+
+    async def test_rate_limit_500_detected(self, client):
+        """HTTP 500 with 'rate limit' in body raises RuntimeError and force-opens circuit."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(
+            return_value=_mock_response(
+                500,
+                text="You have violated your query rate limit. Please try again later.",
+            )
+        )
+        client._client = mock_httpx
+
+        with pytest.raises(RuntimeError, match="SpaceTrack rate limit exceeded"):
+            await client._request("https://example.com")
+
+        # Circuit breaker must be force-opened in Redis
+        health = await client._cache.get("health", "spacetrack")
+        assert health is not None
+        assert health["healthy"] is False
+        assert health["error"] == "rate_limit_exceeded"
+
+    async def test_rate_limit_no_retry(self, client):
+        """Rate limit detection must NOT trigger any retry -- single call only."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(
+            return_value=_mock_response(
+                500,
+                text="You have violated your query rate limit.",
+            )
+        )
+        client._client = mock_httpx
+
+        with pytest.raises(RuntimeError, match="SpaceTrack rate limit exceeded"):
+            await client._request("https://example.com")
+
+        # httpx.get must have been called exactly once (no retry)
+        assert mock_httpx.get.await_count == 1
+
+    async def test_regular_500_not_treated_as_rate_limit(self, client):
+        """HTTP 500 without 'rate limit' in body keeps default behavior (raise_for_status)."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(return_value=_mock_response(500, text="Internal Server Error"))
+        client._client = mock_httpx
+
+        with pytest.raises(httpx.HTTPStatusError):
+            await client._request("https://example.com")
+
+        # Circuit breaker must NOT have been force-opened
+        health = await client._cache.get("health", "spacetrack")
+        assert health is None or health.get("error") != "rate_limit_exceeded"
+
+    async def test_rate_limit_case_insensitive(self, client):
+        """Detection is case-insensitive ('Rate Limit' should match too)."""
+        client._authenticated = True
+        mock_httpx = AsyncMock(spec=httpx.AsyncClient)
+        mock_httpx.is_closed = False
+        mock_httpx.get = AsyncMock(
+            return_value=_mock_response(
+                500,
+                text="Rate Limit exceeded for your account",
+            )
+        )
+        client._client = mock_httpx
+
+        with pytest.raises(RuntimeError, match="SpaceTrack rate limit exceeded"):
+            await client._request("https://example.com")
+
+        health = await client._cache.get("health", "spacetrack")
+        assert health is not None
+        assert health["healthy"] is False
+
+
 class TestObjectsToDataframe:
     def test_empty(self):
         assert len(objects_to_dataframe([])) == 0

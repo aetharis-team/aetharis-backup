@@ -169,6 +169,29 @@ class SpaceTrackClient:
                 self._CIRCUIT_BREAKER_COOLDOWN,
             )
 
+    async def _force_open_circuit(self, reason: str) -> None:
+        """Force-open the circuit breaker immediately (bypass failure counter).
+
+        Used for critical situations like rate limit detection where we must
+        stop all requests immediately without waiting for CIRCUIT_BREAKER_THRESHOLD.
+        """
+        await self._cache.set(
+            HEALTH_CACHE_SOURCE,
+            "spacetrack",
+            {
+                "source": "spacetrack",
+                "healthy": False,
+                "latency_ms": None,
+                "last_checked": datetime.now(UTC).isoformat(),
+                "error": reason,
+            },
+            ttl=self._CIRCUIT_BREAKER_COOLDOWN,
+        )
+        logger.error(
+            "SpaceTrack circuit breaker FORCE-OPEN: %s",
+            reason,
+        )
+
     async def _record_success(self) -> None:
         """Reset failure counter in Redis on successful request."""
         await self._cache.set(
@@ -264,6 +287,13 @@ class SpaceTrackClient:
                     if not await self.login():
                         resp.raise_for_status()
                     resp = await client.get(url, timeout=timeout)
+
+                # Rate limit detection: SpaceTrack returns HTTP 500 with
+                # "rate limit" in the body when the account is throttled.
+                # Must NOT retry -- force-open circuit breaker immediately.
+                if resp.status_code == 500 and "rate limit" in resp.text.lower():
+                    await self._force_open_circuit("rate_limit_exceeded")
+                    raise RuntimeError("SpaceTrack rate limit exceeded (HTTP 500)")
 
                 if resp.status_code in self._RETRYABLE_STATUS and attempt < self._MAX_RETRIES:
                     delay = self._RETRY_DELAY * 2**attempt
