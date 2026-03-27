@@ -3414,6 +3414,139 @@
         }
       }
     },
+    "/api/v1/modules/cosmic-queries/export/{export_format}": {
+      "get": {
+        "tags": [
+          "Cosmic Queries"
+        ],
+        "summary": "Export Catalog",
+        "operationId": "export_catalog_api_v1_modules_cosmic_queries_export__export_format__get",
+        "parameters": [
+          {
+            "name": "export_format",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 10,
+              "title": "Export Format"
+            }
+          },
+          {
+            "name": "catalog_name",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 50,
+              "title": "Catalog Name"
+            }
+          },
+          {
+            "name": "ra",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 360,
+              "minimum": 0,
+              "title": "Ra"
+            }
+          },
+          {
+            "name": "dec",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Dec"
+            }
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 5.0,
+              "minimum": 0.001,
+              "default": 0.1,
+              "title": "Radius"
+            }
+          },
+          {
+            "name": "secret_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Secret Key"
+            }
+          },
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          },
+          {
+            "name": "X-API-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Api-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/modules/cosmic-queries/crossmatch": {
       "get": {
         "tags": [
@@ -8662,33 +8795,39 @@
             },
             "type": "array",
             "maxItems": 10000,
-            "title": "Data"
+            "title": "Data",
+            "description": "List of source records to analyze, each a dict of column names to values (up to 10000 sources)"
           },
           "sigma_threshold": {
             "type": "number",
             "maximum": 100.0,
             "minimum": 0.1,
             "title": "Sigma Threshold",
+            "description": "Number of standard deviations above which a measurement is flagged as anomalous (0.1 to 100.0)",
             "default": 3.0
           },
           "detect_photometric": {
             "type": "boolean",
             "title": "Detect Photometric",
+            "description": "Whether to detect photometric anomalies (unusual magnitude values or colors)",
             "default": true
           },
           "detect_astrometric": {
             "type": "boolean",
             "title": "Detect Astrometric",
+            "description": "Whether to detect astrometric anomalies (unusual proper motion or parallax)",
             "default": true
           },
           "detect_color": {
             "type": "boolean",
             "title": "Detect Color",
+            "description": "Whether to detect color anomalies (unusual color indices between photometric bands)",
             "default": true
           },
           "detect_missing": {
             "type": "boolean",
             "title": "Detect Missing",
+            "description": "Whether to flag sources with a high proportion of missing measurements",
             "default": true
           }
         },
@@ -8703,37 +8842,44 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "Whether the anomaly detection completed without errors"
           },
           "total_sources": {
             "type": "integer",
-            "title": "Total Sources"
+            "title": "Total Sources",
+            "description": "Total number of sources analyzed in the input dataset"
           },
           "sources_with_anomalies": {
             "type": "integer",
-            "title": "Sources With Anomalies"
+            "title": "Sources With Anomalies",
+            "description": "Number of sources for which at least one anomaly was detected"
           },
           "total_anomalies": {
             "type": "integer",
-            "title": "Total Anomalies"
+            "title": "Total Anomalies",
+            "description": "Total count of individual anomalies detected across all sources"
           },
           "anomaly_rate": {
             "type": "number",
-            "title": "Anomaly Rate"
+            "title": "Anomaly Rate",
+            "description": "Fraction of sources with at least one anomaly (sources_with_anomalies / total_sources)"
           },
           "by_type": {
             "additionalProperties": {
               "type": "integer"
             },
             "type": "object",
-            "title": "By Type"
+            "title": "By Type",
+            "description": "Anomaly counts grouped by type (e.g. {'photometric': 5, 'astrometric': 2})"
           },
           "by_severity": {
             "additionalProperties": {
               "type": "integer"
             },
             "type": "object",
-            "title": "By Severity"
+            "title": "By Severity",
+            "description": "Anomaly counts grouped by severity level (e.g. {'high': 3, 'medium': 4})"
           },
           "top_anomalies": {
             "items": {
@@ -8741,12 +8887,14 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Top Anomalies"
+            "title": "Top Anomalies",
+            "description": "Most significant anomalies sorted by severity; each dict contains type, severity, sigma, description and source_id"
           },
           "source_anomalies": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Source Anomalies"
+            "title": "Source Anomalies",
+            "description": "Per-source anomaly details keyed by source identifier; each value is a list of anomaly dicts"
           }
         },
         "type": "object",
@@ -8768,73 +8916,99 @@
         "properties": {
           "overall_score": {
             "type": "number",
-            "title": "Overall Score"
+            "title": "Overall Score",
+            "description": "Overall composite risk score from 0 (safest) to 100 (most dangerous)"
           },
           "risk_level": {
             "type": "string",
-            "title": "Risk Level"
+            "title": "Risk Level",
+            "description": "Overall risk classification: 'low', 'moderate', 'high', or 'critical'"
           },
           "success_probability": {
             "type": "number",
-            "title": "Success Probability"
+            "title": "Success Probability",
+            "description": "Estimated mission success probability as a percentage (0-100, capped at 99.5)"
           },
           "collision_probability": {
             "type": "number",
-            "title": "Collision Probability"
+            "title": "Collision Probability",
+            "description": "Estimated probability of collision with a tracked object (phys.probability)"
           },
           "conjunction_events": {
             "type": "integer",
-            "title": "Conjunction Events"
+            "title": "Conjunction Events",
+            "description": "Number of conjunction events detected within the threat threshold distance"
           },
           "risk_factors": {
-            "$ref": "#/components/schemas/RiskFactorsSchema"
+            "$ref": "#/components/schemas/RiskFactorsSchema",
+            "description": "Breakdown of the 5 individual risk factor sub-scores"
           },
           "high_risk_objects": {
             "items": {
               "$ref": "#/components/schemas/HighRiskObjectSchema"
             },
             "type": "array",
-            "title": "High Risk Objects"
+            "title": "High Risk Objects",
+            "description": "List of tracked objects posing the highest collision risk"
           },
           "recommendations": {
             "items": {
               "$ref": "#/components/schemas/RecommendationSchema"
             },
             "type": "array",
-            "title": "Recommendations"
+            "title": "Recommendations",
+            "description": "Ordered list of actionable safety recommendations"
           },
           "optimal_windows": {
             "items": {
               "$ref": "#/components/schemas/OptimalWindowSchema"
             },
             "type": "array",
-            "title": "Optimal Windows"
+            "title": "Optimal Windows",
+            "description": "Ranked list of suggested launch windows ordered by safety score"
           },
           "density_analysis": {
-            "$ref": "#/components/schemas/DensityAnalysisSchema"
+            "$ref": "#/components/schemas/DensityAnalysisSchema",
+            "description": "Orbital shell density analysis for the target orbit"
           },
           "data_warnings": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Data Warnings"
+            "title": "Data Warnings",
+            "description": "Non-fatal data quality warnings encountered during assessment"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data provenance metadata describing origin, freshness, and cache status"
           },
           "id": {
             "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique identifier (UUID) for this stored assessment record"
           },
           "launch_site": {
             "type": "string",
-            "title": "Launch Site"
+            "title": "Launch Site",
+            "description": "Launch site identifier key used in this assessment"
           },
           "target_orbit": {
             "type": "string",
-            "title": "Target Orbit"
+            "title": "Target Orbit",
+            "description": "Target orbit identifier key used in this assessment"
           },
           "created_at": {
             "type": "string",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "ISO 8601 date-time string when this assessment was persisted"
           }
         },
         "type": "object",
@@ -8861,27 +9035,33 @@
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique identifier (UUID) for the stored assessment record"
           },
           "launch_site": {
             "type": "string",
-            "title": "Launch Site"
+            "title": "Launch Site",
+            "description": "Launch site identifier key used in this assessment"
           },
           "target_orbit": {
             "type": "string",
-            "title": "Target Orbit"
+            "title": "Target Orbit",
+            "description": "Target orbit identifier key used in this assessment"
           },
           "overall_score": {
             "type": "number",
-            "title": "Overall Score"
+            "title": "Overall Score",
+            "description": "Overall composite risk score recorded for this assessment (0-100)"
           },
           "risk_level": {
             "type": "string",
-            "title": "Risk Level"
+            "title": "Risk Level",
+            "description": "Risk classification recorded for this assessment"
           },
           "created_at": {
             "type": "string",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "ISO 8601 date-time string when this assessment was created"
           }
         },
         "type": "object",
@@ -8903,11 +9083,13 @@
               "$ref": "#/components/schemas/AssessmentHistoryItem"
             },
             "type": "array",
-            "title": "Items"
+            "title": "Items",
+            "description": "Page of assessment history summary items"
           },
           "total": {
             "type": "integer",
-            "title": "Total"
+            "title": "Total",
+            "description": "Total number of assessment records available across all pages"
           }
         },
         "type": "object",
@@ -8922,22 +9104,26 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "Whether the batch creation completed without fatal errors"
           },
           "created": {
             "type": "integer",
-            "title": "Created"
+            "title": "Created",
+            "description": "Number of POIs successfully created"
           },
           "failed": {
             "type": "integer",
-            "title": "Failed"
+            "title": "Failed",
+            "description": "Number of POIs that failed to be created"
           },
           "errors": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Errors"
+            "title": "Errors",
+            "description": "Error messages for each failed POI, in submission order"
           }
         },
         "type": "object",
@@ -8957,7 +9143,8 @@
             "type": "array",
             "maxItems": 100,
             "minItems": 1,
-            "title": "Pois"
+            "title": "Pois",
+            "description": "POI items to create in a single atomic batch (1-100 items)"
           }
         },
         "type": "object",
@@ -8972,39 +9159,46 @@
           "source_id": {
             "type": "string",
             "minLength": 1,
-            "title": "Source Id"
+            "title": "Source Id",
+            "description": "Unique identifier of the source object in the originating catalog (UCD: meta.id;meta.main)"
           },
           "ra": {
             "type": "number",
             "maximum": 360.0,
             "minimum": 0.0,
-            "title": "Ra"
+            "title": "Ra",
+            "description": "Right ascension of the source in degrees (ICRS, UCD: pos.eq.ra)"
           },
           "dec": {
             "type": "number",
             "maximum": 90.0,
             "minimum": -90.0,
-            "title": "Dec"
+            "title": "Dec",
+            "description": "Declination of the source in degrees (ICRS, UCD: pos.eq.dec)"
           },
           "rule_id": {
             "type": "string",
-            "title": "Rule Id"
+            "title": "Rule Id",
+            "description": "UUID of the discovery rule that flagged this source"
           },
           "rule_name": {
             "type": "string",
-            "title": "Rule Name"
+            "title": "Rule Name",
+            "description": "Human-readable name of the triggering rule, denormalised for display"
           },
           "score": {
             "type": "number",
             "maximum": 100.0,
             "minimum": 0.0,
             "title": "Score",
+            "description": "Anomaly score in [0, 100] quantifying how strongly the source matches the rule",
             "default": 0.0
           },
           "source_data": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Source Data"
+            "title": "Source Data",
+            "description": "Raw catalog columns for the source as key-value pairs"
           },
           "anomalies": {
             "items": {
@@ -9012,7 +9206,8 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Anomalies"
+            "title": "Anomalies",
+            "description": "List of individual anomaly descriptors that contributed to the score"
           }
         },
         "type": "object",
@@ -9040,7 +9235,8 @@
                 "type": "null"
               }
             ],
-            "title": "Norad Ids"
+            "title": "Norad Ids",
+            "description": "Explicit list of NORAD IDs to include in the CZML output; None to use category instead"
           },
           "category": {
             "anyOf": [
@@ -9051,13 +9247,15 @@
                 "type": "null"
               }
             ],
-            "title": "Category"
+            "title": "Category",
+            "description": "CelesTrak category key to fetch objects from (e.g. 'stations', 'active'); used if norad_ids is None"
           },
           "propagation_minutes": {
             "type": "integer",
             "maximum": 1440.0,
             "minimum": 1.0,
             "title": "Propagation Minutes",
+            "description": "Duration to propagate orbits forward for CZML track generation in minutes; range 1-1440",
             "default": 90
           },
           "step_seconds": {
@@ -9065,6 +9263,7 @@
             "maximum": 3600.0,
             "minimum": 1.0,
             "title": "Step Seconds",
+            "description": "Time step between SGP4 propagation samples in seconds; range 1-3600",
             "default": 60
           },
           "max_objects": {
@@ -9072,6 +9271,7 @@
             "maximum": 10000.0,
             "minimum": 1.0,
             "title": "Max Objects",
+            "description": "Maximum number of objects to include in the CZML output; range 1-10000",
             "default": 500
           },
           "altitude_min": {
@@ -9084,7 +9284,8 @@
                 "type": "null"
               }
             ],
-            "title": "Altitude Min"
+            "title": "Altitude Min",
+            "description": "Minimum altitude filter in km above Earth surface (pos.earth.altitude); None for no lower bound"
           },
           "altitude_max": {
             "anyOf": [
@@ -9096,7 +9297,8 @@
                 "type": "null"
               }
             ],
-            "title": "Altitude Max"
+            "title": "Altitude Max",
+            "description": "Maximum altitude filter in km above Earth surface (pos.earth.altitude); None for no upper bound"
           },
           "object_type": {
             "anyOf": [
@@ -9107,7 +9309,8 @@
                 "type": "null"
               }
             ],
-            "title": "Object Type"
+            "title": "Object Type",
+            "description": "Filter by object type: 'DEBRIS', 'PAYLOAD', 'ROCKET BODY', etc.; None for all types"
           }
         },
         "type": "object",
@@ -9122,11 +9325,13 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Czml"
+            "title": "Czml",
+            "description": "CZML document as a list of packets (first packet is the document header)"
           },
           "object_count": {
             "type": "integer",
-            "title": "Object Count"
+            "title": "Object Count",
+            "description": "Number of space objects included in the CZML document"
           },
           "warnings": {
             "items": {
@@ -9134,7 +9339,19 @@
             },
             "type": "array",
             "title": "Warnings",
+            "description": "Non-fatal warnings encountered during CZML generation (e.g. stale TLE data)",
             "default": []
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data provenance metadata describing origin, freshness, and cache status"
           }
         },
         "type": "object",
@@ -9149,19 +9366,23 @@
         "properties": {
           "hits": {
             "type": "integer",
-            "title": "Hits"
+            "title": "Hits",
+            "description": "Total number of cache read requests that found a valid cached value"
           },
           "misses": {
             "type": "integer",
-            "title": "Misses"
+            "title": "Misses",
+            "description": "Total number of cache read requests that found no cached value"
           },
           "sets": {
             "type": "integer",
-            "title": "Sets"
+            "title": "Sets",
+            "description": "Total number of cache write operations performed"
           },
           "key_count": {
             "type": "integer",
-            "title": "Key Count"
+            "title": "Key Count",
+            "description": "Current number of active keys stored in the cache"
           }
         },
         "type": "object",
@@ -9179,18 +9400,21 @@
             "type": "number",
             "maximum": 180.0,
             "minimum": -180.0,
-            "title": "Longitude"
+            "title": "Longitude",
+            "description": "Camera longitude on the globe in decimal degrees (pos.earth.lon); range -180 to 180"
           },
           "latitude": {
             "type": "number",
             "maximum": 90.0,
             "minimum": -90.0,
-            "title": "Latitude"
+            "title": "Latitude",
+            "description": "Camera latitude on the globe in decimal degrees (pos.earth.lat); range -90 to 90"
           },
           "height": {
             "type": "number",
             "exclusiveMinimum": 0.0,
-            "title": "Height"
+            "title": "Height",
+            "description": "Camera height above the ellipsoid surface in meters; must be positive"
           }
         },
         "type": "object",
@@ -9206,26 +9430,31 @@
         "properties": {
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Human-readable catalog name (e.g. 'Gaia DR3', '2MASS')"
           },
           "description": {
             "type": "string",
-            "title": "Description"
+            "title": "Description",
+            "description": "Short description of the catalog's content, survey type and scientific scope"
           },
           "bands": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Bands"
+            "title": "Bands",
+            "description": "List of photometric bands available in this catalog (e.g. ['G', 'BP', 'RP'])"
           },
           "wavelength": {
             "type": "string",
-            "title": "Wavelength"
+            "title": "Wavelength",
+            "description": "Wavelength regime covered by the catalog (e.g. 'optical', 'near-infrared')"
           },
           "coverage": {
             "type": "string",
-            "title": "Coverage"
+            "title": "Coverage",
+            "description": "Sky coverage of the catalog (e.g. 'all-sky', 'dec > -30 deg')"
           },
           "columns": {
             "additionalProperties": {
@@ -9233,7 +9462,7 @@
             },
             "type": "object",
             "title": "Columns",
-            "default": {}
+            "description": "IVOA-compliant column metadata keyed by column name as returned by the VizieR query"
           }
         },
         "type": "object",
@@ -9254,7 +9483,8 @@
               "$ref": "#/components/schemas/CatalogInfoSchema"
             },
             "type": "object",
-            "title": "Catalogs"
+            "title": "Catalogs",
+            "description": "Available catalogs keyed by their identifier (e.g. 'gaia', '2mass'), with full metadata"
           }
         },
         "type": "object",
@@ -9268,11 +9498,13 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "title": "Available"
+            "title": "Available",
+            "description": "True if the CelesTrak API is currently reachable and returning data"
           },
           "categories": {
             "type": "integer",
-            "title": "Categories"
+            "title": "Categories",
+            "description": "Number of TLE category groups available from CelesTrak"
           }
         },
         "type": "object",
@@ -9288,7 +9520,8 @@
           "message": {
             "type": "string",
             "maxLength": 500,
-            "title": "Message"
+            "title": "Message",
+            "description": "Error message text captured from the browser"
           },
           "source": {
             "anyOf": [
@@ -9300,7 +9533,8 @@
                 "type": "null"
               }
             ],
-            "title": "Source"
+            "title": "Source",
+            "description": "Script file URL where the error originated, if available"
           },
           "lineno": {
             "anyOf": [
@@ -9311,7 +9545,8 @@
                 "type": "null"
               }
             ],
-            "title": "Lineno"
+            "title": "Lineno",
+            "description": "Line number in the source file where the error occurred"
           },
           "colno": {
             "anyOf": [
@@ -9322,7 +9557,8 @@
                 "type": "null"
               }
             ],
-            "title": "Colno"
+            "title": "Colno",
+            "description": "Column number in the source file where the error occurred"
           },
           "stack": {
             "anyOf": [
@@ -9334,27 +9570,32 @@
                 "type": "null"
               }
             ],
-            "title": "Stack"
+            "title": "Stack",
+            "description": "Full JavaScript stack trace, if available"
           },
           "type": {
             "type": "string",
             "maxLength": 50,
-            "title": "Type"
+            "title": "Type",
+            "description": "Error event type - either 'error' or 'unhandledrejection'"
           },
           "timestamp": {
             "type": "string",
             "maxLength": 100,
-            "title": "Timestamp"
+            "title": "Timestamp",
+            "description": "ISO 8601 timestamp of when the error was captured in the browser"
           },
           "url": {
             "type": "string",
             "maxLength": 500,
-            "title": "Url"
+            "title": "Url",
+            "description": "Page URL in the browser at the time the error occurred"
           },
           "userAgent": {
             "type": "string",
             "maxLength": 500,
-            "title": "Useragent"
+            "title": "Useragent",
+            "description": "Browser user-agent string identifying the client environment"
           }
         },
         "type": "object",
@@ -9372,19 +9613,23 @@
         "properties": {
           "ucd": {
             "type": "string",
-            "title": "Ucd"
+            "title": "Ucd",
+            "description": "IVOA Unified Content Descriptor identifying the physical quantity of the column"
           },
           "unit": {
             "type": "string",
-            "title": "Unit"
+            "title": "Unit",
+            "description": "Physical unit of the column values (VOUnit-compliant string, empty string if dimensionless)"
           },
           "description": {
             "type": "string",
-            "title": "Description"
+            "title": "Description",
+            "description": "Human-readable description of the column content"
           },
           "dtype": {
             "type": "string",
-            "title": "Dtype"
+            "title": "Dtype",
+            "description": "Data type of the column values (e.g. 'float', 'str', 'int')"
           }
         },
         "type": "object",
@@ -9397,15 +9642,75 @@
         "title": "ColumnMeta",
         "description": "IVOA-compliant metadata for a single catalog column."
       },
+      "DataProvenance": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Data source identifier (e.g. 'celestrak', 'vizier:I/355/gaiadr3', 'celestrak+spacetrack')"
+          },
+          "fetched_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fetched At",
+            "description": "UTC timestamp when the data was originally fetched from the source"
+          },
+          "cache_age_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cache Age Seconds",
+            "description": "Age of the cached data in seconds since it was fetched; None for computed results"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale",
+            "description": "True if the data was served from an expired (stale) cache entry"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution",
+            "description": "Human-readable attribution for the upstream data source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "is_stale"
+        ],
+        "title": "DataProvenance",
+        "description": "Data provenance metadata for FAIR4RS R1.2 compliance.\n\nDescribes the origin, freshness, and cache status of data\nreturned in API responses."
+      },
       "DataSourceHealthResponse": {
         "properties": {
           "source": {
             "type": "string",
-            "title": "Source"
+            "title": "Source",
+            "description": "Identifier of the data source being checked (e.g. 'celestrak', 'spacetrack')"
           },
           "healthy": {
             "type": "boolean",
-            "title": "Healthy"
+            "title": "Healthy",
+            "description": "True if the data source responded successfully within the timeout threshold"
           },
           "latency_ms": {
             "anyOf": [
@@ -9416,12 +9721,14 @@
                 "type": "null"
               }
             ],
-            "title": "Latency Ms"
+            "title": "Latency Ms",
+            "description": "Round-trip latency of the health check request in milliseconds; None if the check failed"
           },
           "last_checked": {
             "type": "string",
             "format": "date-time",
-            "title": "Last Checked"
+            "title": "Last Checked",
+            "description": "UTC date-time when this health check was last performed"
           },
           "error": {
             "anyOf": [
@@ -9432,7 +9739,8 @@
                 "type": "null"
               }
             ],
-            "title": "Error"
+            "title": "Error",
+            "description": "Error message if the health check failed; None if healthy"
           }
         },
         "type": "object",
@@ -9447,10 +9755,12 @@
       "DataSourcesStatusResponse": {
         "properties": {
           "celestrak": {
-            "$ref": "#/components/schemas/CelestrakStatusSchema"
+            "$ref": "#/components/schemas/CelestrakStatusSchema",
+            "description": "Current availability and category count for the CelesTrak data source"
           },
           "spacetrack": {
-            "$ref": "#/components/schemas/SpaceTrackStatusSchema"
+            "$ref": "#/components/schemas/SpaceTrackStatusSchema",
+            "description": "Current availability status for the Space-Track.org data source"
           }
         },
         "type": "object",
@@ -9465,11 +9775,13 @@
         "properties": {
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "Human-readable confirmation message describing the deletion request outcome"
           },
           "grace_period_hours": {
             "type": "integer",
             "title": "Grace Period Hours",
+            "description": "Number of hours before the account is permanently deleted; default 48 hours (RGPD grace period)",
             "default": 48
           }
         },
@@ -9484,19 +9796,23 @@
         "properties": {
           "total_objects": {
             "type": "integer",
-            "title": "Total Objects"
+            "title": "Total Objects",
+            "description": "Total number of tracked objects in the analyzed orbital shell"
           },
           "debris_count": {
             "type": "integer",
-            "title": "Debris Count"
+            "title": "Debris Count",
+            "description": "Number of debris objects in the orbital shell"
           },
           "rocket_body_count": {
             "type": "integer",
-            "title": "Rocket Body Count"
+            "title": "Rocket Body Count",
+            "description": "Number of rocket body objects in the orbital shell"
           },
           "satellite_count": {
             "type": "integer",
-            "title": "Satellite Count"
+            "title": "Satellite Count",
+            "description": "Number of active and inactive satellites in the orbital shell"
           },
           "altitude_band": {
             "anyOf": [
@@ -9507,7 +9823,8 @@
                 "type": "null"
               }
             ],
-            "title": "Altitude Band"
+            "title": "Altitude Band",
+            "description": "Human-readable altitude band label for this shell (e.g. '400-600 km')"
           },
           "shell_volume_km3": {
             "anyOf": [
@@ -9518,19 +9835,23 @@
                 "type": "null"
               }
             ],
-            "title": "Shell Volume Km3"
+            "title": "Shell Volume Km3",
+            "description": "Volume of the analyzed orbital shell in km^3 (phys.size.volume)"
           },
           "density_per_1000km3": {
             "type": "number",
-            "title": "Density Per 1000Km3"
+            "title": "Density Per 1000Km3",
+            "description": "Object density per 1000 km^3 within the shell (phys.density)"
           },
           "risk_level": {
             "type": "string",
-            "title": "Risk Level"
+            "title": "Risk Level",
+            "description": "Density-derived risk classification: 'low', 'moderate', 'high', or 'critical'"
           },
           "data_available": {
             "type": "boolean",
-            "title": "Data Available"
+            "title": "Data Available",
+            "description": "True if actual density data was available; False if using fallback estimates"
           }
         },
         "type": "object",
@@ -9552,7 +9873,8 @@
             "type": "string",
             "maxLength": 100,
             "minLength": 1,
-            "title": "Name"
+            "title": "Name",
+            "description": "Human-readable label for the discovery rule"
           },
           "description": {
             "anyOf": [
@@ -9563,7 +9885,8 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Detailed explanation of what the rule detects"
           },
           "conditions": {
             "items": {
@@ -9571,10 +9894,12 @@
             },
             "type": "array",
             "minItems": 1,
-            "title": "Conditions"
+            "title": "Conditions",
+            "description": "Ordered list of conditions that must all match to trigger a POI"
           },
           "priority": {
             "$ref": "#/components/schemas/RulePriority",
+            "description": "Triage priority assigned to POIs generated by this rule",
             "default": "medium"
           },
           "tags": {
@@ -9582,7 +9907,8 @@
               "type": "string"
             },
             "type": "array",
-            "title": "Tags"
+            "title": "Tags",
+            "description": "Free-form labels for filtering and grouping rules"
           }
         },
         "type": "object",
@@ -9598,11 +9924,13 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique rule identifier"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Human-readable label for the rule"
           },
           "description": {
             "anyOf": [
@@ -9613,7 +9941,8 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Detailed explanation of what the rule detects"
           },
           "conditions": {
             "items": {
@@ -9621,31 +9950,37 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Conditions"
+            "title": "Conditions",
+            "description": "Serialised condition list as stored in the database"
           },
           "priority": {
             "type": "string",
-            "title": "Priority"
+            "title": "Priority",
+            "description": "Triage priority level assigned to POIs produced by this rule"
           },
           "enabled": {
             "type": "boolean",
-            "title": "Enabled"
+            "title": "Enabled",
+            "description": "Whether the rule is currently active and evaluated during scans"
           },
           "is_preset": {
             "type": "boolean",
-            "title": "Is Preset"
+            "title": "Is Preset",
+            "description": "True if the rule is a built-in system preset, false if user-created"
           },
           "tags": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Tags"
+            "title": "Tags",
+            "description": "Free-form labels for filtering and grouping"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC timestamp when the rule was created"
           },
           "updated_at": {
             "anyOf": [
@@ -9657,7 +9992,8 @@
                 "type": "null"
               }
             ],
-            "title": "Updated At"
+            "title": "Updated At",
+            "description": "UTC timestamp of the last modification, or null if never updated"
           }
         },
         "type": "object",
@@ -9687,7 +10023,8 @@
                 "type": "null"
               }
             ],
-            "title": "Name"
+            "title": "Name",
+            "description": "Updated human-readable label for the rule"
           },
           "description": {
             "anyOf": [
@@ -9698,7 +10035,8 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Updated explanation of what the rule detects"
           },
           "conditions": {
             "anyOf": [
@@ -9712,7 +10050,8 @@
                 "type": "null"
               }
             ],
-            "title": "Conditions"
+            "title": "Conditions",
+            "description": "Replacement condition list; null leaves conditions unchanged"
           },
           "priority": {
             "anyOf": [
@@ -9722,7 +10061,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Updated triage priority for POIs generated by this rule"
           },
           "enabled": {
             "anyOf": [
@@ -9733,7 +10073,8 @@
                 "type": "null"
               }
             ],
-            "title": "Enabled"
+            "title": "Enabled",
+            "description": "Whether the rule is active and evaluated during scans"
           },
           "tags": {
             "anyOf": [
@@ -9747,7 +10088,8 @@
                 "type": "null"
               }
             ],
-            "title": "Tags"
+            "title": "Tags",
+            "description": "Replacement tag list; null leaves tags unchanged"
           }
         },
         "type": "object",
@@ -9758,15 +10100,18 @@
         "properties": {
           "external_id": {
             "type": "string",
-            "title": "External Id"
+            "title": "External Id",
+            "description": "Object identifier in the external catalog (UCD: meta.id.cross)"
           },
           "source": {
             "type": "string",
-            "title": "Source"
+            "title": "Source",
+            "description": "External catalog name (e.g. 'SIMBAD', 'VSX')"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Common name of the matched object as given by the external catalog"
           },
           "object_type": {
             "anyOf": [
@@ -9777,15 +10122,18 @@
                 "type": "null"
               }
             ],
-            "title": "Object Type"
+            "title": "Object Type",
+            "description": "Object type classification from the external catalog (e.g. 'Star', 'Galaxy')"
           },
           "separation_arcsec": {
             "type": "number",
-            "title": "Separation Arcsec"
+            "title": "Separation Arcsec",
+            "description": "Angular separation between the POI and the catalog match in arcseconds (UCD: pos.angDistance)"
           },
           "confidence": {
             "type": "number",
-            "title": "Confidence"
+            "title": "Confidence",
+            "description": "Match confidence score in [0, 1]"
           },
           "magnitude": {
             "anyOf": [
@@ -9796,7 +10144,8 @@
                 "type": "null"
               }
             ],
-            "title": "Magnitude"
+            "title": "Magnitude",
+            "description": "Apparent magnitude of the matched object (UCD: phot.mag)"
           },
           "magnitude_band": {
             "anyOf": [
@@ -9807,7 +10156,8 @@
                 "type": "null"
               }
             ],
-            "title": "Magnitude Band"
+            "title": "Magnitude Band",
+            "description": "Photometric band for the magnitude measurement (e.g. 'V', 'B'; SIMBAD, UCD: instr.filter.name)"
           },
           "magnitude_max": {
             "anyOf": [
@@ -9818,7 +10168,8 @@
                 "type": "null"
               }
             ],
-            "title": "Magnitude Max"
+            "title": "Magnitude Max",
+            "description": "Maximum (faintest) apparent magnitude in the variability cycle (VSX, UCD: phot.mag;stat.max)"
           },
           "magnitude_min": {
             "anyOf": [
@@ -9829,7 +10180,8 @@
                 "type": "null"
               }
             ],
-            "title": "Magnitude Min"
+            "title": "Magnitude Min",
+            "description": "Minimum (brightest) apparent magnitude in the variability cycle (VSX, UCD: phot.mag;stat.min)"
           },
           "period_days": {
             "anyOf": [
@@ -9840,7 +10192,8 @@
                 "type": "null"
               }
             ],
-            "title": "Period Days"
+            "title": "Period Days",
+            "description": "Variability period in days (VSX, UCD: time.period)"
           },
           "variability_type": {
             "anyOf": [
@@ -9851,7 +10204,8 @@
                 "type": "null"
               }
             ],
-            "title": "Variability Type"
+            "title": "Variability Type",
+            "description": "Variable star type classification per the VSX taxonomy (e.g. 'DSCT', 'EA')"
           }
         },
         "type": "object",
@@ -9869,7 +10223,8 @@
         "properties": {
           "is_favorite": {
             "type": "boolean",
-            "title": "Is Favorite"
+            "title": "Is Favorite",
+            "description": "Current favorite status of the history entry after the toggle operation"
           }
         },
         "type": "object",
@@ -9885,19 +10240,23 @@
               "$ref": "#/components/schemas/FormulaResponse"
             },
             "type": "array",
-            "title": "Formulas"
+            "title": "Formulas",
+            "description": "Page of formula records"
           },
           "total": {
             "type": "integer",
-            "title": "Total"
+            "title": "Total",
+            "description": "Total number of formulas matching the query filters"
           },
           "offset": {
             "type": "integer",
-            "title": "Offset"
+            "title": "Offset",
+            "description": "Number of records skipped before this page"
           },
           "limit": {
             "type": "integer",
-            "title": "Limit"
+            "title": "Limit",
+            "description": "Maximum number of records returned in this page"
           }
         },
         "type": "object",
@@ -9924,7 +10283,8 @@
               ]
             },
             "type": "object",
-            "title": "Variables"
+            "title": "Variables",
+            "description": "Variable bindings substituted into the expression for evaluation (keys: variable names, values: numeric values)"
           },
           "expression_override": {
             "anyOf": [
@@ -9935,7 +10295,8 @@
                 "type": "null"
               }
             ],
-            "title": "Expression Override"
+            "title": "Expression Override",
+            "description": "Temporary expression to evaluate instead of the stored one; null uses the stored expression"
           }
         },
         "type": "object",
@@ -9954,16 +10315,19 @@
               },
               {}
             ],
-            "title": "Result"
+            "title": "Result",
+            "description": "Numeric result of evaluating the expression with the provided variables"
           },
           "expression": {
             "type": "string",
-            "title": "Expression"
+            "title": "Expression",
+            "description": "The expression that was evaluated (stored or overridden)"
           },
           "variables": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Variables"
+            "title": "Variables",
+            "description": "Variable bindings used during evaluation, echoed back for traceability"
           }
         },
         "type": "object",
@@ -9980,36 +10344,44 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique formula identifier"
           },
           "key": {
             "type": "string",
-            "title": "Key"
+            "title": "Key",
+            "description": "Machine-readable slug used to reference the formula in code (e.g. 'launch_risk_score')"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Human-readable display name for the formula"
           },
           "description": {
             "type": "string",
-            "title": "Description"
+            "title": "Description",
+            "description": "Scientific description of what the formula computes and when to use it"
           },
           "expression": {
             "type": "string",
-            "title": "Expression"
+            "title": "Expression",
+            "description": "Mathematical expression in the formula DSL evaluated at runtime"
           },
           "parameters": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Parameters"
+            "title": "Parameters",
+            "description": "Named parameter definitions with default values and metadata (keys: name, default, min, max, unit)"
           },
           "latex": {
             "type": "string",
-            "title": "Latex"
+            "title": "Latex",
+            "description": "LaTeX representation of the formula for display in documentation and the UI"
           },
           "category": {
             "type": "string",
-            "title": "Category"
+            "title": "Category",
+            "description": "Functional category grouping related formulas (e.g. 'risk', 'classification')"
           },
           "validity_range_min": {
             "anyOf": [
@@ -10020,7 +10392,8 @@
                 "type": "null"
               }
             ],
-            "title": "Validity Range Min"
+            "title": "Validity Range Min",
+            "description": "Minimum input value for which the formula is physically valid; null if unbounded"
           },
           "validity_range_max": {
             "anyOf": [
@@ -10031,28 +10404,34 @@
                 "type": "null"
               }
             ],
-            "title": "Validity Range Max"
+            "title": "Validity Range Max",
+            "description": "Maximum input value for which the formula is physically valid; null if unbounded"
           },
           "source": {
             "type": "string",
-            "title": "Source"
+            "title": "Source",
+            "description": "Bibliographic reference or origin of the formula (e.g. DOI or author-year citation)"
           },
           "module": {
             "type": "string",
-            "title": "Module"
+            "title": "Module",
+            "description": "Aetharis module that owns and evaluates this formula (e.g. 'launch_risk', 'discovery_engine')"
           },
           "is_system": {
             "type": "boolean",
-            "title": "Is System"
+            "title": "Is System",
+            "description": "True if the formula is a read-only system default, false if user-modifiable"
           },
           "version": {
             "type": "integer",
-            "title": "Version"
+            "title": "Version",
+            "description": "Current version counter, incremented on each modification"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC timestamp when the formula was first created"
           },
           "updated_at": {
             "anyOf": [
@@ -10064,7 +10443,8 @@
                 "type": "null"
               }
             ],
-            "title": "Updated At"
+            "title": "Updated At",
+            "description": "UTC timestamp of the last modification, or null if never updated"
           }
         },
         "type": "object",
@@ -10093,7 +10473,8 @@
         "properties": {
           "target_version": {
             "type": "integer",
-            "title": "Target Version"
+            "title": "Target Version",
+            "description": "Version number to restore; must be a historical version less than the current version"
           }
         },
         "type": "object",
@@ -10114,7 +10495,8 @@
                 "type": "null"
               }
             ],
-            "title": "Expression"
+            "title": "Expression",
+            "description": "Replacement expression in the formula DSL; null leaves it unchanged"
           },
           "parameters": {
             "anyOf": [
@@ -10126,7 +10508,8 @@
                 "type": "null"
               }
             ],
-            "title": "Parameters"
+            "title": "Parameters",
+            "description": "Replacement parameter definitions; null leaves them unchanged"
           },
           "latex": {
             "anyOf": [
@@ -10137,7 +10520,8 @@
                 "type": "null"
               }
             ],
-            "title": "Latex"
+            "title": "Latex",
+            "description": "Replacement LaTeX representation; null leaves it unchanged"
           },
           "name": {
             "anyOf": [
@@ -10148,7 +10532,8 @@
                 "type": "null"
               }
             ],
-            "title": "Name"
+            "title": "Name",
+            "description": "Updated human-readable display name; null leaves it unchanged"
           },
           "description": {
             "anyOf": [
@@ -10159,7 +10544,8 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Updated scientific description; null leaves it unchanged"
           },
           "category": {
             "anyOf": [
@@ -10170,7 +10556,8 @@
                 "type": "null"
               }
             ],
-            "title": "Category"
+            "title": "Category",
+            "description": "Updated functional category; null leaves it unchanged"
           },
           "validity_range_min": {
             "anyOf": [
@@ -10181,7 +10568,8 @@
                 "type": "null"
               }
             ],
-            "title": "Validity Range Min"
+            "title": "Validity Range Min",
+            "description": "Updated minimum valid input value; null removes the lower bound"
           },
           "validity_range_max": {
             "anyOf": [
@@ -10192,7 +10580,8 @@
                 "type": "null"
               }
             ],
-            "title": "Validity Range Max"
+            "title": "Validity Range Max",
+            "description": "Updated maximum valid input value; null removes the upper bound"
           },
           "source": {
             "anyOf": [
@@ -10203,11 +10592,13 @@
                 "type": "null"
               }
             ],
-            "title": "Source"
+            "title": "Source",
+            "description": "Updated bibliographic reference; null leaves it unchanged"
           },
           "change_summary": {
             "type": "string",
             "title": "Change Summary",
+            "description": "Short human-readable summary of the changes being made, stored in version history",
             "default": ""
           }
         },
@@ -10222,11 +10613,13 @@
               "$ref": "#/components/schemas/FormulaVersionResponse"
             },
             "type": "array",
-            "title": "Versions"
+            "title": "Versions",
+            "description": "Ordered list of version snapshots, most recent first"
           },
           "current_version": {
             "type": "integer",
-            "title": "Current Version"
+            "title": "Current Version",
+            "description": "Version counter of the latest active formula"
           }
         },
         "type": "object",
@@ -10242,38 +10635,46 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique version record identifier"
           },
           "formula_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Formula Id"
+            "title": "Formula Id",
+            "description": "UUID of the formula this version belongs to"
           },
           "version": {
             "type": "integer",
-            "title": "Version"
+            "title": "Version",
+            "description": "Version counter at the time this snapshot was taken"
           },
           "expression": {
             "type": "string",
-            "title": "Expression"
+            "title": "Expression",
+            "description": "Formula expression as it was at this version"
           },
           "parameters": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Parameters"
+            "title": "Parameters",
+            "description": "Parameter definitions as they were at this version"
           },
           "latex": {
             "type": "string",
-            "title": "Latex"
+            "title": "Latex",
+            "description": "LaTeX representation as it was at this version"
           },
           "change_summary": {
             "type": "string",
-            "title": "Change Summary"
+            "title": "Change Summary",
+            "description": "Human-readable summary of changes that produced this version"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC timestamp when this version snapshot was created"
           }
         },
         "type": "object",
@@ -10295,7 +10696,8 @@
           "profile": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Profile"
+            "title": "Profile",
+            "description": "User profile data export (email, role, consent dates, preferences)"
           },
           "api_keys": {
             "items": {
@@ -10303,7 +10705,8 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Api Keys"
+            "title": "Api Keys",
+            "description": "List of user API key records (metadata only, secret values excluded)"
           },
           "settings": {
             "items": {
@@ -10311,27 +10714,32 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Settings"
+            "title": "Settings",
+            "description": "List of user application settings records as key-value dicts"
           },
           "cosmic_queries": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Cosmic Queries"
+            "title": "Cosmic Queries",
+            "description": "Exported user data from the cosmic-queries module"
           },
           "discovery_engine": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Discovery Engine"
+            "title": "Discovery Engine",
+            "description": "Exported user data from the discovery-engine module"
           },
           "launch_risk": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Launch Risk"
+            "title": "Launch Risk",
+            "description": "Exported user data from the launch-risk module (assessment history)"
           },
           "globe_3d": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Globe 3D"
+            "title": "Globe 3D",
+            "description": "Exported user data from the globe-3d module (saved views, tracked objects)"
           },
           "formula_overrides": {
             "items": {
@@ -10339,11 +10747,13 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Formula Overrides"
+            "title": "Formula Overrides",
+            "description": "List of user-defined formula override records"
           },
           "exported_at": {
             "type": "string",
-            "title": "Exported At"
+            "title": "Exported At",
+            "description": "ISO 8601 UTC date-time string when this GDPR export was generated"
           }
         },
         "type": "object",
@@ -10365,19 +10775,23 @@
         "properties": {
           "lat": {
             "type": "number",
-            "title": "Lat"
+            "title": "Lat",
+            "description": "Sub-satellite point latitude in decimal degrees (pos.earth.lat)"
           },
           "lon": {
             "type": "number",
-            "title": "Lon"
+            "title": "Lon",
+            "description": "Sub-satellite point longitude in decimal degrees (pos.earth.lon)"
           },
           "alt_km": {
             "type": "number",
-            "title": "Alt Km"
+            "title": "Alt Km",
+            "description": "Satellite altitude above Earth surface at this point in km (pos.earth.altitude)"
           },
           "time": {
             "type": "string",
-            "title": "Time"
+            "title": "Time",
+            "description": "ISO 8601 UTC date-time string for this ground track sample point"
           }
         },
         "type": "object",
@@ -10394,18 +10808,21 @@
         "properties": {
           "norad_id": {
             "type": "integer",
-            "title": "Norad Id"
+            "title": "Norad Id",
+            "description": "NORAD catalog number of the satellite whose ground track is returned (meta.id;meta.main)"
           },
           "points": {
             "items": {
               "$ref": "#/components/schemas/GroundTrackPoint"
             },
             "type": "array",
-            "title": "Points"
+            "title": "Points",
+            "description": "Ordered list of ground track sample points over the requested duration"
           },
           "duration_minutes": {
             "type": "integer",
-            "title": "Duration Minutes"
+            "title": "Duration Minutes",
+            "description": "Actual propagation duration used to compute this ground track in minutes"
           }
         },
         "type": "object",
@@ -10434,19 +10851,23 @@
         "properties": {
           "norad_id": {
             "type": "integer",
-            "title": "Norad Id"
+            "title": "Norad Id",
+            "description": "NORAD catalog number uniquely identifying the space object (meta.id;meta.main)"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Official catalog name of the space object"
           },
           "distance_km": {
             "type": "number",
-            "title": "Distance Km"
+            "title": "Distance Km",
+            "description": "Minimum approach distance to the planned trajectory in km (pos.distance)"
           },
           "risk_level": {
             "type": "string",
-            "title": "Risk Level"
+            "title": "Risk Level",
+            "description": "Risk classification for this object: 'low', 'moderate', 'high', or 'critical'"
           },
           "object_type": {
             "anyOf": [
@@ -10457,7 +10878,8 @@
                 "type": "null"
               }
             ],
-            "title": "Object Type"
+            "title": "Object Type",
+            "description": "Space object type classification: 'DEBRIS', 'PAYLOAD', 'ROCKET BODY', etc."
           },
           "object_alt_km": {
             "anyOf": [
@@ -10468,7 +10890,8 @@
                 "type": "null"
               }
             ],
-            "title": "Object Alt Km"
+            "title": "Object Alt Km",
+            "description": "Current altitude of the tracked object in km above Earth surface (pos.earth.altitude)"
           },
           "trajectory_alt_km": {
             "anyOf": [
@@ -10479,7 +10902,8 @@
                 "type": "null"
               }
             ],
-            "title": "Trajectory Alt Km"
+            "title": "Trajectory Alt Km",
+            "description": "Altitude of the planned launch trajectory at closest approach in km (pos.earth.altitude)"
           }
         },
         "type": "object",
@@ -10498,7 +10922,8 @@
             "type": "string",
             "maxLength": 200,
             "minLength": 1,
-            "title": "Display Label"
+            "title": "Display Label",
+            "description": "New display label to set for the history entry (1 to 200 characters)"
           }
         },
         "type": "object",
@@ -10529,7 +10954,8 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "Whether the LLM interpretation request completed successfully"
           },
           "interpretation": {
             "anyOf": [
@@ -10540,7 +10966,8 @@
                 "type": "null"
               }
             ],
-            "title": "Interpretation"
+            "title": "Interpretation",
+            "description": "Human-readable interpretation of the anomaly generated by the LLM"
           },
           "error": {
             "anyOf": [
@@ -10551,7 +10978,8 @@
                 "type": "null"
               }
             ],
-            "title": "Error"
+            "title": "Error",
+            "description": "Error message if the interpretation failed, null on success"
           }
         },
         "type": "object",
@@ -10567,7 +10995,8 @@
             "type": "string",
             "maxLength": 500,
             "minLength": 1,
-            "title": "Query"
+            "title": "Query",
+            "description": "Natural-language query string to interpret (e.g. 'Show me stars near Betelgeuse')"
           },
           "context": {
             "anyOf": [
@@ -10579,7 +11008,8 @@
                 "type": "null"
               }
             ],
-            "title": "Context"
+            "title": "Context",
+            "description": "Optional contextual hints for the interpreter (e.g. current viewport center, active catalogs)"
           }
         },
         "type": "object",
@@ -10593,7 +11023,8 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "Whether the natural-language query was successfully interpreted"
           },
           "intent": {
             "anyOf": [
@@ -10604,7 +11035,8 @@
                 "type": "null"
               }
             ],
-            "title": "Intent"
+            "title": "Intent",
+            "description": "Detected query intent (e.g. 'cone_search', 'crossmatch', 'anomaly_detection')"
           },
           "object_name": {
             "anyOf": [
@@ -10615,7 +11047,8 @@
                 "type": "null"
               }
             ],
-            "title": "Object Name"
+            "title": "Object Name",
+            "description": "Astronomical object name extracted from the query (e.g. 'Betelgeuse', 'M31')"
           },
           "ra": {
             "anyOf": [
@@ -10626,7 +11059,8 @@
                 "type": "null"
               }
             ],
-            "title": "Ra"
+            "title": "Ra",
+            "description": "Right Ascension extracted or resolved from the query in degrees. UCD: pos.eq.ra;meta.main"
           },
           "dec": {
             "anyOf": [
@@ -10637,7 +11071,8 @@
                 "type": "null"
               }
             ],
-            "title": "Dec"
+            "title": "Dec",
+            "description": "Declination extracted or resolved from the query in degrees. UCD: pos.eq.dec;meta.main"
           },
           "radius_deg": {
             "anyOf": [
@@ -10648,7 +11083,8 @@
                 "type": "null"
               }
             ],
-            "title": "Radius Deg"
+            "title": "Radius Deg",
+            "description": "Search radius extracted from the query in degrees"
           },
           "catalogs": {
             "anyOf": [
@@ -10662,7 +11098,8 @@
                 "type": "null"
               }
             ],
-            "title": "Catalogs"
+            "title": "Catalogs",
+            "description": "List of catalog keys inferred from the query (e.g. ['gaia', '2mass'])"
           },
           "resolved_coords": {
             "anyOf": [
@@ -10676,7 +11113,8 @@
                 "type": "null"
               }
             ],
-            "title": "Resolved Coords"
+            "title": "Resolved Coords",
+            "description": "Coordinates resolved from an object name, as {'ra': float, 'dec': float} in degrees"
           },
           "adql": {
             "anyOf": [
@@ -10687,7 +11125,8 @@
                 "type": "null"
               }
             ],
-            "title": "Adql"
+            "title": "Adql",
+            "description": "ADQL query string generated from the natural-language input, if applicable"
           },
           "error": {
             "anyOf": [
@@ -10698,7 +11137,8 @@
                 "type": "null"
               }
             ],
-            "title": "Error"
+            "title": "Error",
+            "description": "Error message if the interpretation failed; null on success"
           }
         },
         "type": "object",
@@ -10712,7 +11152,8 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "Whether the LLM interpretation completed successfully"
           },
           "interpretation": {
             "anyOf": [
@@ -10723,7 +11164,8 @@
                 "type": "null"
               }
             ],
-            "title": "Interpretation"
+            "title": "Interpretation",
+            "description": "Generated scientific interpretation text, or null on failure"
           },
           "error": {
             "anyOf": [
@@ -10734,7 +11176,8 @@
                 "type": "null"
               }
             ],
-            "title": "Error"
+            "title": "Error",
+            "description": "Error message if interpretation failed, null on success"
           }
         },
         "type": "object",
@@ -10748,7 +11191,8 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "title": "Available"
+            "title": "Available",
+            "description": "Whether the LLM service is currently available and reachable"
           },
           "provider": {
             "anyOf": [
@@ -10759,7 +11203,8 @@
                 "type": "null"
               }
             ],
-            "title": "Provider"
+            "title": "Provider",
+            "description": "LLM provider name (e.g. 'lmstudio', 'openai'); null if unavailable"
           },
           "model": {
             "anyOf": [
@@ -10770,7 +11215,8 @@
                 "type": "null"
               }
             ],
-            "title": "Model"
+            "title": "Model",
+            "description": "Active model identifier being served (e.g. 'mistral-7b'); null if unavailable"
           },
           "error": {
             "anyOf": [
@@ -10781,7 +11227,8 @@
                 "type": "null"
               }
             ],
-            "title": "Error"
+            "title": "Error",
+            "description": "Error message describing why the LLM service is unavailable; null if available"
           }
         },
         "type": "object",
@@ -10795,7 +11242,8 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "title": "Available"
+            "title": "Available",
+            "description": "Whether the LLM backend is reachable and responsive"
           },
           "model": {
             "anyOf": [
@@ -10806,13 +11254,13 @@
                 "type": "null"
               }
             ],
-            "title": "Model"
+            "title": "Model",
+            "description": "Active model identifier reported by the LLM backend, or null if unavailable"
           }
         },
         "type": "object",
         "required": [
-          "available",
-          "model"
+          "available"
         ],
         "title": "LLMStatusSummary"
       },
@@ -10820,27 +11268,33 @@
         "properties": {
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Full display name of the launch site"
           },
           "lat": {
             "type": "number",
-            "title": "Lat"
+            "title": "Lat",
+            "description": "Geographic latitude of the launch site in decimal degrees (pos.earth.lat)"
           },
           "lon": {
             "type": "number",
-            "title": "Lon"
+            "title": "Lon",
+            "description": "Geographic longitude of the launch site in decimal degrees (pos.earth.lon)"
           },
           "country": {
             "type": "string",
-            "title": "Country"
+            "title": "Country",
+            "description": "ISO country name or code where the launch site is located"
           },
           "operator": {
             "type": "string",
-            "title": "Operator"
+            "title": "Operator",
+            "description": "Organization or agency operating the launch site"
           },
           "description": {
             "type": "string",
-            "title": "Description"
+            "title": "Description",
+            "description": "Human-readable description of the launch site and its capabilities"
           }
         },
         "type": "object",
@@ -10862,11 +11316,13 @@
               "$ref": "#/components/schemas/LaunchSiteSchema"
             },
             "type": "array",
-            "title": "Sites"
+            "title": "Sites",
+            "description": "List of available launch site records"
           },
           "count": {
             "type": "integer",
-            "title": "Count"
+            "title": "Count",
+            "description": "Total number of launch sites returned"
           }
         },
         "type": "object",
@@ -10881,13 +11337,15 @@
         "properties": {
           "email": {
             "type": "string",
-            "title": "Email"
+            "title": "Email",
+            "description": "User's email address as a raw string (not re-validated to support QA TLDs such as .test and .local)"
           },
           "password": {
             "type": "string",
             "maxLength": 72,
             "minLength": 1,
-            "title": "Password"
+            "title": "Password",
+            "description": "Account password submitted for authentication; maximum 72 characters (bcrypt limit)"
           }
         },
         "type": "object",
@@ -10902,11 +11360,13 @@
         "properties": {
           "access_token": {
             "type": "string",
-            "title": "Access Token"
+            "title": "Access Token",
+            "description": "Short-lived JWT access token to be sent in the Authorization header as Bearer"
           },
           "token_type": {
             "type": "string",
             "title": "Token Type",
+            "description": "Token scheme; always 'bearer' per OAuth2 convention",
             "default": "bearer"
           }
         },
@@ -10921,7 +11381,8 @@
         "properties": {
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "Human-readable result message"
           }
         },
         "type": "object",
@@ -10940,7 +11401,8 @@
               "type": "object"
             },
             "type": "object",
-            "title": "Modules"
+            "title": "Modules",
+            "description": "Per-module usage counters keyed by module name then metric name"
           }
         },
         "type": "object",
@@ -10953,15 +11415,18 @@
         "properties": {
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Resolved object name as returned by the SIMBAD/NED name resolver"
           },
           "ra": {
             "type": "number",
-            "title": "Ra"
+            "title": "Ra",
+            "description": "Right Ascension of the resolved object in degrees (J2000 epoch). UCD: pos.eq.ra;meta.main"
           },
           "dec": {
             "type": "number",
-            "title": "Dec"
+            "title": "Dec",
+            "description": "Declination of the resolved object in degrees (J2000 epoch). UCD: pos.eq.dec;meta.main"
           }
         },
         "type": "object",
@@ -10977,39 +11442,48 @@
         "properties": {
           "window_datetime": {
             "type": "string",
-            "title": "Window Datetime"
+            "title": "Window Datetime",
+            "description": "ISO 8601 date-time string for the start of the suggested launch window"
           },
           "window_hour_utc": {
             "type": "integer",
-            "title": "Window Hour Utc"
+            "title": "Window Hour Utc",
+            "description": "UTC hour of the launch window (0-23)"
           },
           "day_offset": {
             "type": "integer",
-            "title": "Day Offset"
+            "title": "Day Offset",
+            "description": "Number of days from today to this launch window (0 = today)"
           },
           "day_label": {
             "type": "string",
-            "title": "Day Label"
+            "title": "Day Label",
+            "description": "Human-readable day label (e.g. 'Today', 'Tomorrow', 'Day +3')"
           },
           "hours_from_now": {
             "type": "integer",
-            "title": "Hours From Now"
+            "title": "Hours From Now",
+            "description": "Number of hours from the current time to this launch window"
           },
           "risk_score": {
             "type": "number",
-            "title": "Risk Score"
+            "title": "Risk Score",
+            "description": "Composite risk score for this window (0-100, lower is safer)"
           },
           "risk_level": {
             "type": "string",
-            "title": "Risk Level"
+            "title": "Risk Level",
+            "description": "Risk classification for this window: 'low', 'moderate', 'high', or 'critical'"
           },
           "recommendation": {
             "type": "string",
-            "title": "Recommendation"
+            "title": "Recommendation",
+            "description": "Human-readable launch recommendation for this specific window"
           },
           "is_best": {
             "type": "boolean",
-            "title": "Is Best"
+            "title": "Is Best",
+            "description": "True if this window is the recommended optimal window among all candidates"
           },
           "rank": {
             "anyOf": [
@@ -11020,7 +11494,8 @@
                 "type": "null"
               }
             ],
-            "title": "Rank"
+            "title": "Rank",
+            "description": "Rank of this window by safety score (1 = safest); None if not ranked"
           }
         },
         "type": "object",
@@ -11043,7 +11518,8 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "True if orbital data was retrieved successfully from at least one source"
           },
           "objects": {
             "items": {
@@ -11051,18 +11527,32 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Objects"
+            "title": "Objects",
+            "description": "List of orbital object records (TLE/OMM data as key-value dicts)"
           },
           "filtered_count": {
             "type": "integer",
-            "title": "Filtered Count"
+            "title": "Filtered Count",
+            "description": "Number of objects after applying requested filters"
           },
           "by_type": {
             "additionalProperties": {
               "type": "integer"
             },
             "type": "object",
-            "title": "By Type"
+            "title": "By Type",
+            "description": "Object count grouped by type key (e.g. {'DEBRIS': 120, 'PAYLOAD': 45})"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data provenance metadata describing origin, freshness, and cache status"
           }
         },
         "type": "object",
@@ -11079,7 +11569,8 @@
         "properties": {
           "norad_id": {
             "type": "integer",
-            "title": "Norad Id"
+            "title": "Norad Id",
+            "description": "NORAD catalog number of the queried satellite (meta.id;meta.main)"
           },
           "inclination_deg": {
             "anyOf": [
@@ -11090,7 +11581,8 @@
                 "type": "null"
               }
             ],
-            "title": "Inclination Deg"
+            "title": "Inclination Deg",
+            "description": "Orbital inclination in degrees relative to the equatorial plane (src.orbital.inclination); None if unavailable"
           },
           "eccentricity": {
             "anyOf": [
@@ -11101,7 +11593,8 @@
                 "type": "null"
               }
             ],
-            "title": "Eccentricity"
+            "title": "Eccentricity",
+            "description": "Orbital eccentricity (dimensionless, 0=circular, 0-1=elliptical); None if unavailable"
           },
           "period_minutes": {
             "anyOf": [
@@ -11112,7 +11605,8 @@
                 "type": "null"
               }
             ],
-            "title": "Period Minutes"
+            "title": "Period Minutes",
+            "description": "Orbital period in minutes for one complete revolution (time.period.revolution); None if unavailable"
           },
           "altitude_km_approx": {
             "anyOf": [
@@ -11123,7 +11617,8 @@
                 "type": "null"
               }
             ],
-            "title": "Altitude Km Approx"
+            "title": "Altitude Km Approx",
+            "description": "Approximate mean orbital altitude in km above Earth surface (pos.distance;pos.earth); None if unavailable"
           },
           "orbit_type": {
             "anyOf": [
@@ -11134,7 +11629,8 @@
                 "type": "null"
               }
             ],
-            "title": "Orbit Type"
+            "title": "Orbit Type",
+            "description": "Derived orbit type label (e.g. 'LEO', 'MEO', 'GEO', 'HEO'); None if undetermined"
           },
           "raan_deg": {
             "anyOf": [
@@ -11145,7 +11641,8 @@
                 "type": "null"
               }
             ],
-            "title": "Raan Deg"
+            "title": "Raan Deg",
+            "description": "Right Ascension of the Ascending Node in degrees (src.orbital.node); None if unavailable"
           },
           "arg_perigee_deg": {
             "anyOf": [
@@ -11156,7 +11653,8 @@
                 "type": "null"
               }
             ],
-            "title": "Arg Perigee Deg"
+            "title": "Arg Perigee Deg",
+            "description": "Argument of perigee in degrees (src.orbital.periastron); None if unavailable"
           },
           "mean_motion_rev_day": {
             "anyOf": [
@@ -11167,7 +11665,8 @@
                 "type": "null"
               }
             ],
-            "title": "Mean Motion Rev Day"
+            "title": "Mean Motion Rev Day",
+            "description": "Mean motion in revolutions per day (src.orbital.meanMotion); None if unavailable"
           },
           "error": {
             "anyOf": [
@@ -11178,7 +11677,8 @@
                 "type": "null"
               }
             ],
-            "title": "Error"
+            "title": "Error",
+            "description": "Error message if orbital parameters could not be computed; None on success"
           }
         },
         "type": "object",
@@ -11192,14 +11692,16 @@
         "properties": {
           "total": {
             "type": "integer",
-            "title": "Total"
+            "title": "Total",
+            "description": "Total number of POIs matching the query filters"
           },
           "pois": {
             "items": {
               "$ref": "#/components/schemas/POIResponse"
             },
             "type": "array",
-            "title": "Pois"
+            "title": "Pois",
+            "description": "Page of POI records"
           }
         },
         "type": "object",
@@ -11215,41 +11717,50 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique POI identifier"
           },
           "source_id": {
             "type": "string",
-            "title": "Source Id"
+            "title": "Source Id",
+            "description": "Source object identifier from the originating catalog (UCD: meta.id;meta.main)"
           },
           "rule_id": {
             "type": "string",
             "format": "uuid",
-            "title": "Rule Id"
+            "title": "Rule Id",
+            "description": "UUID of the discovery rule that generated this POI"
           },
           "rule_name": {
             "type": "string",
-            "title": "Rule Name"
+            "title": "Rule Name",
+            "description": "Human-readable name of the triggering rule, denormalised for display"
           },
           "status": {
             "type": "string",
-            "title": "Status"
+            "title": "Status",
+            "description": "Current lifecycle status of the POI (new, reviewed, archived, false_positive)"
           },
           "score": {
             "type": "number",
-            "title": "Score"
+            "title": "Score",
+            "description": "Anomaly score in [0, 100] quantifying how strongly the source matched the rule (UCD: stat.value)"
           },
           "ra": {
             "type": "number",
-            "title": "Ra"
+            "title": "Ra",
+            "description": "Right ascension of the source in degrees (ICRS, UCD: pos.eq.ra)"
           },
           "dec": {
             "type": "number",
-            "title": "Dec"
+            "title": "Dec",
+            "description": "Declination of the source in degrees (ICRS, UCD: pos.eq.dec)"
           },
           "source_data": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Source Data"
+            "title": "Source Data",
+            "description": "Raw catalog columns for the source as key-value pairs"
           },
           "anomalies": {
             "items": {
@@ -11257,7 +11768,8 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Anomalies"
+            "title": "Anomalies",
+            "description": "List of individual anomaly descriptors that contributed to the score"
           },
           "interpretation": {
             "anyOf": [
@@ -11268,7 +11780,8 @@
                 "type": "null"
               }
             ],
-            "title": "Interpretation"
+            "title": "Interpretation",
+            "description": "LLM-generated scientific interpretation of the anomaly, or null if not yet generated"
           },
           "notes": {
             "anyOf": [
@@ -11279,7 +11792,8 @@
                 "type": "null"
               }
             ],
-            "title": "Notes"
+            "title": "Notes",
+            "description": "Analyst notes attached during status review"
           },
           "region": {
             "anyOf": [
@@ -11290,12 +11804,14 @@
                 "type": "null"
               }
             ],
-            "title": "Region"
+            "title": "Region",
+            "description": "Sky region label (e.g. constellation or survey tile) containing the source"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC timestamp when the POI was created"
           },
           "updated_at": {
             "anyOf": [
@@ -11307,14 +11823,16 @@
                 "type": "null"
               }
             ],
-            "title": "Updated At"
+            "title": "Updated At",
+            "description": "UTC timestamp of the last modification, or null if never updated"
           },
           "external_matches": {
             "items": {
               "$ref": "#/components/schemas/ExternalMatchResponse"
             },
             "type": "array",
-            "title": "External Matches"
+            "title": "External Matches",
+            "description": "Cross-matched entries from external catalogs (SIMBAD, VSX, etc.)"
           }
         },
         "type": "object",
@@ -11338,28 +11856,33 @@
         "properties": {
           "total": {
             "type": "integer",
-            "title": "Total"
+            "title": "Total",
+            "description": "Total number of POIs across all statuses"
           },
           "by_status": {
             "additionalProperties": {
               "type": "integer"
             },
             "type": "object",
-            "title": "By Status"
+            "title": "By Status",
+            "description": "POI count keyed by status string (new, reviewed, archived, false_positive)"
           },
           "avg_score": {
             "type": "number",
-            "title": "Avg Score"
+            "title": "Avg Score",
+            "description": "Mean anomaly score across all POIs (UCD: stat.mean;stat.value)"
           },
           "high_priority": {
             "type": "integer",
             "title": "High Priority",
+            "description": "Number of POIs produced by high or critical priority rules",
             "default": 0
           },
           "rules": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Rules"
+            "title": "Rules",
+            "description": "Per-rule statistics keyed by rule name or UUID"
           }
         },
         "type": "object",
@@ -11389,7 +11912,8 @@
               "$ref": "#/components/schemas/UserResponse"
             },
             "type": "array",
-            "title": "Users"
+            "title": "Users",
+            "description": "Users who have submitted a deletion request"
           }
         },
         "type": "object",
@@ -11405,11 +11929,13 @@
               "$ref": "#/components/schemas/PipelineRunResponse"
             },
             "type": "array",
-            "title": "Runs"
+            "title": "Runs",
+            "description": "Ordered list of pipeline run records (most recent first)"
           },
           "total": {
             "type": "integer",
-            "title": "Total"
+            "title": "Total",
+            "description": "Total number of pipeline run records available across all pages"
           }
         },
         "type": "object",
@@ -11423,11 +11949,13 @@
         "properties": {
           "job_id": {
             "type": "string",
-            "title": "Job Id"
+            "title": "Job Id",
+            "description": "Unique identifier for the scheduled pipeline job"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Human-readable name of the pipeline job (e.g. 'celestrak_sync')"
           },
           "next_run_time": {
             "anyOf": [
@@ -11438,7 +11966,8 @@
                 "type": "null"
               }
             ],
-            "title": "Next Run Time"
+            "title": "Next Run Time",
+            "description": "ISO 8601 date-time string of the next scheduled execution; None if the job is paused or disabled"
           }
         },
         "type": "object",
@@ -11454,20 +11983,24 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique UUID identifier for this pipeline run record"
           },
           "source": {
             "type": "string",
-            "title": "Source"
+            "title": "Source",
+            "description": "Data source this run fetched from (e.g. 'celestrak', 'spacetrack')"
           },
           "status": {
             "type": "string",
-            "title": "Status"
+            "title": "Status",
+            "description": "Execution status of this run: 'running', 'success', 'failed', or 'cancelled'"
           },
           "started_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Started At"
+            "title": "Started At",
+            "description": "UTC date-time when this pipeline run started"
           },
           "finished_at": {
             "anyOf": [
@@ -11479,11 +12012,13 @@
                 "type": "null"
               }
             ],
-            "title": "Finished At"
+            "title": "Finished At",
+            "description": "UTC date-time when this pipeline run completed; None if still running"
           },
           "records_fetched": {
             "type": "integer",
-            "title": "Records Fetched"
+            "title": "Records Fetched",
+            "description": "Number of orbital object records fetched and processed in this run"
           },
           "error_message": {
             "anyOf": [
@@ -11494,11 +12029,13 @@
                 "type": "null"
               }
             ],
-            "title": "Error Message"
+            "title": "Error Message",
+            "description": "Error message if the run failed; None on success"
           },
           "triggered_by": {
             "type": "string",
-            "title": "Triggered By"
+            "title": "Triggered By",
+            "description": "Trigger source for this run: 'scheduler', 'manual', or 'api'"
           }
         },
         "type": "object",
@@ -11525,7 +12062,8 @@
                 "type": "null"
               }
             ],
-            "title": "Newsletter Opt In"
+            "title": "Newsletter Opt In",
+            "description": "Updated newsletter opt-in preference; True to subscribe, False to unsubscribe, None to leave unchanged"
           }
         },
         "type": "object",
@@ -11537,24 +12075,29 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique identifier for this history entry"
           },
           "catalog_type": {
             "type": "string",
-            "title": "Catalog Type"
+            "title": "Catalog Type",
+            "description": "Type of query performed (e.g. 'cone_search', 'crossmatch')"
           },
           "catalog_name": {
             "type": "string",
-            "title": "Catalog Name"
+            "title": "Catalog Name",
+            "description": "Name of the primary catalog queried (e.g. 'Gaia DR3')"
           },
           "query_params": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Query Params"
+            "title": "Query Params",
+            "description": "Snapshot of the query parameters used, as a dict"
           },
           "result_count": {
             "type": "integer",
-            "title": "Result Count"
+            "title": "Result Count",
+            "description": "Number of sources returned by the query"
           },
           "result_summary": {
             "anyOf": [
@@ -11566,20 +12109,24 @@
                 "type": "null"
               }
             ],
-            "title": "Result Summary"
+            "title": "Result Summary",
+            "description": "Optional summary statistics of the query result (e.g. magnitude range, sky area)"
           },
           "display_label": {
             "type": "string",
-            "title": "Display Label"
+            "title": "Display Label",
+            "description": "User-facing label shown in the history list (auto-generated or user-edited)"
           },
           "is_favorite": {
             "type": "boolean",
-            "title": "Is Favorite"
+            "title": "Is Favorite",
+            "description": "Whether the user has marked this history entry as a favorite"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC timestamp when the query was executed"
           }
         },
         "type": "object",
@@ -11600,23 +12147,28 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "Whether the catalog query completed without errors"
           },
           "count": {
             "type": "integer",
-            "title": "Count"
+            "title": "Count",
+            "description": "Number of rows returned in this response (after limit/offset)"
           },
           "total_fetched": {
             "type": "integer",
-            "title": "Total Fetched"
+            "title": "Total Fetched",
+            "description": "Total number of rows fetched from the catalog before pagination"
           },
           "is_truncated": {
             "type": "boolean",
-            "title": "Is Truncated"
+            "title": "Is Truncated",
+            "description": "Whether the result was truncated due to the limit parameter"
           },
           "has_more": {
             "type": "boolean",
-            "title": "Has More"
+            "title": "Has More",
+            "description": "Whether additional rows are available beyond the current offset+count"
           },
           "data": {
             "items": {
@@ -11624,7 +12176,8 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Data"
+            "title": "Data",
+            "description": "List of source records; each dict maps column names to their values"
           },
           "message": {
             "anyOf": [
@@ -11635,7 +12188,8 @@
                 "type": "null"
               }
             ],
-            "title": "Message"
+            "title": "Message",
+            "description": "Optional status or warning message from the query execution"
           },
           "catalog": {
             "anyOf": [
@@ -11646,7 +12200,19 @@
                 "type": "null"
               }
             ],
-            "title": "Catalog"
+            "title": "Catalog",
+            "description": "Catalog key that was queried (e.g. 'gaia', '2mass')"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data provenance metadata describing origin, freshness, and cache status"
           }
         },
         "type": "object",
@@ -11665,19 +12231,23 @@
         "properties": {
           "key": {
             "type": "string",
-            "title": "Key"
+            "title": "Key",
+            "description": "i18n translation key for the recommendation text (e.g. 'altitudeAdjustment')"
           },
           "text": {
             "type": "string",
-            "title": "Text"
+            "title": "Text",
+            "description": "English fallback text for the recommendation"
           },
           "urgency": {
             "type": "string",
-            "title": "Urgency"
+            "title": "Urgency",
+            "description": "Urgency level: 'nominal', 'caution', 'warning', or 'critical'"
           },
           "type": {
             "type": "string",
-            "title": "Type"
+            "title": "Type",
+            "description": "Recommendation category: 'avoidance', 'monitoring', 'assessment', or 'general'"
           },
           "delta_v_ms": {
             "anyOf": [
@@ -11688,7 +12258,8 @@
                 "type": "null"
               }
             ],
-            "title": "Delta V Ms"
+            "title": "Delta V Ms",
+            "description": "Required delta-V maneuver magnitude in m/s (phys.veloc.deltaV); None if not applicable"
           },
           "timing": {
             "anyOf": [
@@ -11699,7 +12270,8 @@
                 "type": "null"
               }
             ],
-            "title": "Timing"
+            "title": "Timing",
+            "description": "Human-readable timing suggestion for the recommended action"
           },
           "count": {
             "anyOf": [
@@ -11710,7 +12282,8 @@
                 "type": "null"
               }
             ],
-            "title": "Count"
+            "title": "Count",
+            "description": "Number of objects or events associated with this recommendation"
           }
         },
         "type": "object",
@@ -11728,21 +12301,25 @@
           "email": {
             "type": "string",
             "format": "email",
-            "title": "Email"
+            "title": "Email",
+            "description": "User's email address; used as unique login identifier"
           },
           "password": {
             "type": "string",
             "maxLength": 72,
             "minLength": 12,
-            "title": "Password"
+            "title": "Password",
+            "description": "Account password; minimum 12 characters, maximum 72 characters (bcrypt limit)"
           },
           "consent": {
             "type": "boolean",
-            "title": "Consent"
+            "title": "Consent",
+            "description": "Explicit acceptance of the privacy policy; must be True to register"
           },
           "newsletter_opt_in": {
             "type": "boolean",
             "title": "Newsletter Opt In",
+            "description": "True if the user opts in to newsletter communications; defaults to False",
             "default": false
           }
         },
@@ -11760,12 +12337,14 @@
           "launch_site": {
             "type": "string",
             "minLength": 1,
-            "title": "Launch Site"
+            "title": "Launch Site",
+            "description": "Launch site identifier key (e.g. 'cape-canaveral', 'baikonur')"
           },
           "target_orbit": {
             "type": "string",
             "minLength": 1,
-            "title": "Target Orbit"
+            "title": "Target Orbit",
+            "description": "Target orbit identifier key (e.g. 'LEO', 'GEO', 'SSO')"
           },
           "launch_datetime": {
             "anyOf": [
@@ -11776,7 +12355,8 @@
                 "type": "null"
               }
             ],
-            "title": "Launch Datetime"
+            "title": "Launch Datetime",
+            "description": "Requested launch date-time in ISO 8601 format; if None, uses current time"
           },
           "custom_altitude_km": {
             "anyOf": [
@@ -11789,7 +12369,8 @@
                 "type": "null"
               }
             ],
-            "title": "Custom Altitude Km"
+            "title": "Custom Altitude Km",
+            "description": "Custom orbital altitude override in km (pos.distance;pos.earth); range 200-36000 km"
           },
           "custom_inclination_deg": {
             "anyOf": [
@@ -11802,7 +12383,8 @@
                 "type": "null"
               }
             ],
-            "title": "Custom Inclination Deg"
+            "title": "Custom Inclination Deg",
+            "description": "Custom orbital inclination override in degrees (src.orbital.inclination); range 0-180 deg"
           },
           "source": {
             "type": "string",
@@ -11812,6 +12394,7 @@
               "combined"
             ],
             "title": "Source",
+            "description": "Data source for orbital population: 'celestrak', 'spacetrack', or 'combined'",
             "default": "celestrak"
           }
         },
@@ -11827,57 +12410,79 @@
         "properties": {
           "overall_score": {
             "type": "number",
-            "title": "Overall Score"
+            "title": "Overall Score",
+            "description": "Overall composite risk score from 0 (safest) to 100 (most dangerous)"
           },
           "risk_level": {
             "type": "string",
-            "title": "Risk Level"
+            "title": "Risk Level",
+            "description": "Overall risk classification: 'low', 'moderate', 'high', or 'critical'"
           },
           "success_probability": {
             "type": "number",
-            "title": "Success Probability"
+            "title": "Success Probability",
+            "description": "Estimated mission success probability as a percentage (0-100, capped at 99.5)"
           },
           "collision_probability": {
             "type": "number",
-            "title": "Collision Probability"
+            "title": "Collision Probability",
+            "description": "Estimated probability of collision with a tracked object (phys.probability)"
           },
           "conjunction_events": {
             "type": "integer",
-            "title": "Conjunction Events"
+            "title": "Conjunction Events",
+            "description": "Number of conjunction events detected within the threat threshold distance"
           },
           "risk_factors": {
-            "$ref": "#/components/schemas/RiskFactorsSchema"
+            "$ref": "#/components/schemas/RiskFactorsSchema",
+            "description": "Breakdown of the 5 individual risk factor sub-scores"
           },
           "high_risk_objects": {
             "items": {
               "$ref": "#/components/schemas/HighRiskObjectSchema"
             },
             "type": "array",
-            "title": "High Risk Objects"
+            "title": "High Risk Objects",
+            "description": "List of tracked objects posing the highest collision risk"
           },
           "recommendations": {
             "items": {
               "$ref": "#/components/schemas/RecommendationSchema"
             },
             "type": "array",
-            "title": "Recommendations"
+            "title": "Recommendations",
+            "description": "Ordered list of actionable safety recommendations"
           },
           "optimal_windows": {
             "items": {
               "$ref": "#/components/schemas/OptimalWindowSchema"
             },
             "type": "array",
-            "title": "Optimal Windows"
+            "title": "Optimal Windows",
+            "description": "Ranked list of suggested launch windows ordered by safety score"
           },
           "density_analysis": {
-            "$ref": "#/components/schemas/DensityAnalysisSchema"
+            "$ref": "#/components/schemas/DensityAnalysisSchema",
+            "description": "Orbital shell density analysis for the target orbit"
           },
           "data_warnings": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Data Warnings"
+            "title": "Data Warnings",
+            "description": "Non-fatal data quality warnings encountered during assessment"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data provenance metadata describing origin, freshness, and cache status"
           }
         },
         "type": "object",
@@ -11900,27 +12505,33 @@
         "properties": {
           "debris_density": {
             "type": "number",
-            "title": "Debris Density"
+            "title": "Debris Density",
+            "description": "Debris density sub-score contribution (0-20)"
           },
           "collision_probability": {
             "type": "number",
-            "title": "Collision Probability"
+            "title": "Collision Probability",
+            "description": "Collision probability sub-score contribution (0-20)"
           },
           "conjunction_events": {
             "type": "number",
-            "title": "Conjunction Events"
+            "title": "Conjunction Events",
+            "description": "Conjunction events sub-score contribution (0-20)"
           },
           "orbital_congestion": {
             "type": "number",
-            "title": "Orbital Congestion"
+            "title": "Orbital Congestion",
+            "description": "Orbital congestion sub-score contribution (0-20)"
           },
           "temporal": {
             "type": "number",
-            "title": "Temporal"
+            "title": "Temporal",
+            "description": "Temporal risk sub-score contribution (0-20)"
           },
           "total": {
             "type": "number",
-            "title": "Total"
+            "title": "Total",
+            "description": "Aggregate risk score sum of all 5 factors (0-100)"
           }
         },
         "type": "object",
@@ -11939,7 +12550,8 @@
         "properties": {
           "role": {
             "type": "string",
-            "title": "Role"
+            "title": "Role",
+            "description": "Target role to assign - must be a valid UserRole value"
           }
         },
         "type": "object",
@@ -11953,12 +12565,14 @@
           "field": {
             "type": "string",
             "minLength": 1,
-            "title": "Field"
+            "title": "Field",
+            "description": "Catalog column name to evaluate in this condition"
           },
           "operator": {
             "type": "string",
             "pattern": "^(>|<|>=|<=|==|!=|between|is_null|not_null)$",
-            "title": "Operator"
+            "title": "Operator",
+            "description": "Comparison operator applied to the field value"
           },
           "value": {
             "anyOf": [
@@ -11978,7 +12592,8 @@
                 "type": "null"
               }
             ],
-            "title": "Value"
+            "title": "Value",
+            "description": "Threshold value or [min, max] pair for 'between'; null for is_null/not_null operators"
           },
           "catalog": {
             "anyOf": [
@@ -11989,7 +12604,8 @@
                 "type": "null"
               }
             ],
-            "title": "Catalog"
+            "title": "Catalog",
+            "description": "Source catalog identifier constraining the field lookup (e.g. 'gaia_dr3')"
           }
         },
         "type": "object",
@@ -12015,11 +12631,13 @@
           "band": {
             "type": "string",
             "maxLength": 50,
-            "title": "Band"
+            "title": "Band",
+            "description": "Photometric band identifier (e.g. 'G', 'J', 'SDSS_r'); max 50 characters"
           },
           "value": {
             "type": "number",
-            "title": "Value"
+            "title": "Value",
+            "description": "Magnitude measurement in the specified band (AB or Vega system depending on the band)"
           },
           "error": {
             "anyOf": [
@@ -12030,7 +12648,8 @@
                 "type": "null"
               }
             ],
-            "title": "Error"
+            "title": "Error",
+            "description": "1-sigma measurement uncertainty in magnitudes; null if not available"
           }
         },
         "type": "object",
@@ -12050,7 +12669,8 @@
             "type": "array",
             "maxItems": 50,
             "minItems": 1,
-            "title": "Magnitudes"
+            "title": "Magnitudes",
+            "description": "List of band magnitude measurements to build the SED from (1 to 50 bands)"
           },
           "teff": {
             "anyOf": [
@@ -12063,7 +12683,8 @@
                 "type": "null"
               }
             ],
-            "title": "Teff"
+            "title": "Teff",
+            "description": "Effective temperature in Kelvin for blackbody overlay (1000 to 100000 K); null to omit blackbody curve"
           }
         },
         "type": "object",
@@ -12080,14 +12701,16 @@
               "type": "number"
             },
             "type": "array",
-            "title": "Wavelengths Um"
+            "title": "Wavelengths Um",
+            "description": "Effective wavelengths of the photometric bands in micrometers, one per input magnitude"
           },
           "fluxes_jy": {
             "items": {
               "type": "number"
             },
             "type": "array",
-            "title": "Fluxes Jy"
+            "title": "Fluxes Jy",
+            "description": "Flux density values in Janskys converted from the input magnitudes, one per band"
           },
           "errors_jy": {
             "items": {
@@ -12101,14 +12724,16 @@
               ]
             },
             "type": "array",
-            "title": "Errors Jy"
+            "title": "Errors Jy",
+            "description": "1-sigma flux density uncertainties in Janskys; null entries where no magnitude error was provided"
           },
           "bands": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Bands"
+            "title": "Bands",
+            "description": "Band identifiers in the same order as wavelengths_um and fluxes_jy"
           },
           "blackbody_wavelengths_um": {
             "anyOf": [
@@ -12122,7 +12747,8 @@
                 "type": "null"
               }
             ],
-            "title": "Blackbody Wavelengths Um"
+            "title": "Blackbody Wavelengths Um",
+            "description": "Wavelength grid in micrometers for the blackbody curve overlay; null if no Teff was provided"
           },
           "blackbody_fluxes_jy": {
             "anyOf": [
@@ -12136,7 +12762,8 @@
                 "type": "null"
               }
             ],
-            "title": "Blackbody Fluxes Jy"
+            "title": "Blackbody Fluxes Jy",
+            "description": "Blackbody flux densities in Janskys normalized to the observed SED; null if no Teff was provided"
           }
         },
         "type": "object",
@@ -12154,7 +12781,8 @@
           "name": {
             "type": "string",
             "maxLength": 100,
-            "title": "Name"
+            "title": "Name",
+            "description": "User-defined name for the saved query (max 100 characters)"
           },
           "description": {
             "anyOf": [
@@ -12165,12 +12793,14 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Optional human-readable description of the saved query's purpose"
           },
           "query_params": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Query Params"
+            "title": "Query Params",
+            "description": "Query parameters as a dict matching the QueryParams or CrossmatchParams schema"
           }
         },
         "type": "object",
@@ -12186,11 +12816,13 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique identifier for this saved query"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "User-defined name for the saved query"
           },
           "description": {
             "anyOf": [
@@ -12201,17 +12833,20 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Optional user-provided description of the saved query's purpose"
           },
           "query_params": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Query Params"
+            "title": "Query Params",
+            "description": "Stored query parameters as a dict"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC timestamp when the query was saved"
           },
           "updated_at": {
             "anyOf": [
@@ -12223,7 +12858,8 @@
                 "type": "null"
               }
             ],
-            "title": "Updated At"
+            "title": "Updated At",
+            "description": "UTC timestamp of the last update; null if never updated"
           }
         },
         "type": "object",
@@ -12241,7 +12877,8 @@
           "name": {
             "type": "string",
             "maxLength": 100,
-            "title": "Name"
+            "title": "Name",
+            "description": "Display name for the saved view, max 100 characters"
           },
           "description": {
             "anyOf": [
@@ -12252,10 +12889,12 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Optional human-readable description of what this saved view shows"
           },
           "camera_position": {
-            "$ref": "#/components/schemas/CameraPosition"
+            "$ref": "#/components/schemas/CameraPosition",
+            "description": "3D camera position (longitude, latitude, height) for this view"
           },
           "camera_orientation": {
             "anyOf": [
@@ -12267,7 +12906,8 @@
                 "type": "null"
               }
             ],
-            "title": "Camera Orientation"
+            "title": "Camera Orientation",
+            "description": "Cesium camera orientation dict (heading, pitch, roll in radians); None for default"
           },
           "tracked_object_ids": {
             "anyOf": [
@@ -12281,7 +12921,8 @@
                 "type": "null"
               }
             ],
-            "title": "Tracked Object Ids"
+            "title": "Tracked Object Ids",
+            "description": "List of NORAD IDs of objects to highlight in this view; None means no specific tracking"
           },
           "filters": {
             "anyOf": [
@@ -12293,7 +12934,8 @@
                 "type": "null"
               }
             ],
-            "title": "Filters"
+            "title": "Filters",
+            "description": "Active globe filter state as a key-value dict (object types, altitude range, etc.); None for no filters"
           }
         },
         "type": "object",
@@ -12309,7 +12951,8 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique UUID identifier for this saved view record"
           },
           "user_id": {
             "anyOf": [
@@ -12321,11 +12964,13 @@
                 "type": "null"
               }
             ],
-            "title": "User Id"
+            "title": "User Id",
+            "description": "UUID of the user who owns this saved view; None for anonymous or shared views"
           },
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Display name of the saved view"
           },
           "description": {
             "anyOf": [
@@ -12336,12 +12981,14 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Human-readable description of this saved view"
           },
           "camera_position": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Camera Position"
+            "title": "Camera Position",
+            "description": "Serialized camera position dict (longitude, latitude, height)"
           },
           "camera_orientation": {
             "anyOf": [
@@ -12353,7 +13000,8 @@
                 "type": "null"
               }
             ],
-            "title": "Camera Orientation"
+            "title": "Camera Orientation",
+            "description": "Serialized Cesium camera orientation dict (heading, pitch, roll); None if default"
           },
           "tracked_object_ids": {
             "anyOf": [
@@ -12367,7 +13015,8 @@
                 "type": "null"
               }
             ],
-            "title": "Tracked Object Ids"
+            "title": "Tracked Object Ids",
+            "description": "List of NORAD IDs highlighted in this view; None if no specific tracking"
           },
           "filters": {
             "anyOf": [
@@ -12379,16 +13028,19 @@
                 "type": "null"
               }
             ],
-            "title": "Filters"
+            "title": "Filters",
+            "description": "Active globe filter state dict at time of save; None if no filters"
           },
           "is_default": {
             "type": "boolean",
-            "title": "Is Default"
+            "title": "Is Default",
+            "description": "True if this is the user's designated default globe view"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC date-time when this saved view was created"
           },
           "updated_at": {
             "anyOf": [
@@ -12400,7 +13052,8 @@
                 "type": "null"
               }
             ],
-            "title": "Updated At"
+            "title": "Updated At",
+            "description": "UTC date-time of the most recent update; None if never updated"
           }
         },
         "type": "object",
@@ -12426,7 +13079,8 @@
                 "type": "null"
               }
             ],
-            "title": "Name"
+            "title": "Name",
+            "description": "Updated display name for the saved view, max 100 characters; None to leave unchanged"
           },
           "description": {
             "anyOf": [
@@ -12437,7 +13091,8 @@
                 "type": "null"
               }
             ],
-            "title": "Description"
+            "title": "Description",
+            "description": "Updated description for the saved view; None to leave unchanged"
           },
           "camera_position": {
             "anyOf": [
@@ -12447,7 +13102,8 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Updated 3D camera position; None to leave unchanged"
           },
           "camera_orientation": {
             "anyOf": [
@@ -12459,7 +13115,8 @@
                 "type": "null"
               }
             ],
-            "title": "Camera Orientation"
+            "title": "Camera Orientation",
+            "description": "Updated Cesium camera orientation dict; None to leave unchanged"
           },
           "tracked_object_ids": {
             "anyOf": [
@@ -12473,7 +13130,8 @@
                 "type": "null"
               }
             ],
-            "title": "Tracked Object Ids"
+            "title": "Tracked Object Ids",
+            "description": "Updated list of NORAD IDs to highlight; None to leave unchanged"
           },
           "filters": {
             "anyOf": [
@@ -12485,7 +13143,8 @@
                 "type": "null"
               }
             ],
-            "title": "Filters"
+            "title": "Filters",
+            "description": "Updated globe filter state dict; None to leave unchanged"
           },
           "is_default": {
             "anyOf": [
@@ -12496,7 +13155,8 @@
                 "type": "null"
               }
             ],
-            "title": "Is Default"
+            "title": "Is Default",
+            "description": "Set to True to make this the user's default view; False to unset; None to leave unchanged"
           }
         },
         "type": "object",
@@ -12515,7 +13175,8 @@
                 "type": "null"
               }
             ],
-            "title": "Target"
+            "title": "Target",
+            "description": "Named sky target resolved via SIMBAD (e.g. 'M31', 'NGC 224'); takes precedence over ra/dec"
           },
           "ra": {
             "anyOf": [
@@ -12528,7 +13189,8 @@
                 "type": "null"
               }
             ],
-            "title": "Ra"
+            "title": "Ra",
+            "description": "Right ascension of the scan centre in degrees (ICRS, UCD: pos.eq.ra)"
           },
           "dec": {
             "anyOf": [
@@ -12541,18 +13203,21 @@
                 "type": "null"
               }
             ],
-            "title": "Dec"
+            "title": "Dec",
+            "description": "Declination of the scan centre in degrees (ICRS, UCD: pos.eq.dec)"
           },
           "radius_deg": {
             "type": "number",
             "maximum": 5.0,
             "minimum": 0.001,
             "title": "Radius Deg",
+            "description": "Search cone radius in degrees",
             "default": 0.1
           },
           "match_external": {
             "type": "boolean",
             "title": "Match External",
+            "description": "Whether to cross-match detected POIs against external catalogs (SIMBAD, VSX)",
             "default": false
           }
         },
@@ -12564,26 +13229,42 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "Whether the scan completed without errors"
           },
           "sources_scanned": {
             "type": "integer",
-            "title": "Sources Scanned"
+            "title": "Sources Scanned",
+            "description": "Number of catalog sources evaluated during the scan"
           },
           "anomalies_found": {
             "type": "integer",
-            "title": "Anomalies Found"
+            "title": "Anomalies Found",
+            "description": "Number of individual anomalies detected across all sources"
           },
           "pois_found": {
             "type": "integer",
-            "title": "Pois Found"
+            "title": "Pois Found",
+            "description": "Number of new POIs created or updated by the scan"
           },
           "pois": {
             "items": {
               "$ref": "#/components/schemas/POIResponse"
             },
             "type": "array",
-            "title": "Pois"
+            "title": "Pois",
+            "description": "POI records created or updated by the scan"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data provenance metadata describing origin, freshness, and cache status"
           }
         },
         "type": "object",
@@ -12600,11 +13281,13 @@
         "properties": {
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Data source identifier (e.g. celestrak, vizier)"
           },
           "healthy": {
             "type": "boolean",
-            "title": "Healthy"
+            "title": "Healthy",
+            "description": "Whether the data source passed its last health check"
           }
         },
         "type": "object",
@@ -12618,7 +13301,8 @@
         "properties": {
           "count": {
             "type": "integer",
-            "title": "Count"
+            "title": "Count",
+            "description": "Total number of space objects returned from Space-Track.org"
           },
           "objects": {
             "items": {
@@ -12626,7 +13310,19 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Objects"
+            "title": "Objects",
+            "description": "List of space object records from Space-Track.org as key-value dicts"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data provenance metadata describing origin, freshness, and cache status"
           }
         },
         "type": "object",
@@ -12641,7 +13337,8 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "title": "Available"
+            "title": "Available",
+            "description": "True if the Space-Track.org API is reachable and credentials are valid"
           }
         },
         "type": "object",
@@ -12655,7 +13352,8 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "title": "Available"
+            "title": "Available",
+            "description": "True if the Space-Track.org API is currently reachable and authenticated"
           }
         },
         "type": "object",
@@ -12668,7 +13366,8 @@
       "StatusUpdateRequest": {
         "properties": {
           "status": {
-            "$ref": "#/components/schemas/POIStatus"
+            "$ref": "#/components/schemas/POIStatus",
+            "description": "New lifecycle status to assign to the POI"
           },
           "notes": {
             "anyOf": [
@@ -12679,7 +13378,8 @@
                 "type": "null"
               }
             ],
-            "title": "Notes"
+            "title": "Notes",
+            "description": "Optional analyst notes explaining the status change"
           }
         },
         "type": "object",
@@ -12693,7 +13393,8 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "title": "Success"
+            "title": "Success",
+            "description": "Whether the status update was applied successfully"
           }
         },
         "type": "object",
@@ -12706,25 +13407,30 @@
         "properties": {
           "api": {
             "type": "boolean",
-            "title": "Api"
+            "title": "Api",
+            "description": "API server is running - always true when this response is received"
           },
           "database": {
             "type": "boolean",
-            "title": "Database"
+            "title": "Database",
+            "description": "Database connection is healthy and accepting queries"
           },
           "redis": {
             "type": "boolean",
-            "title": "Redis"
+            "title": "Redis",
+            "description": "Redis cache is reachable and operational"
           },
           "llm": {
-            "$ref": "#/components/schemas/LLMStatusSummary"
+            "$ref": "#/components/schemas/LLMStatusSummary",
+            "description": "LLM backend availability and active model summary"
           },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/SourceStatusSummary"
             },
             "type": "array",
-            "title": "Sources"
+            "title": "Sources",
+            "description": "Health status of each registered external data source"
           }
         },
         "type": "object",
@@ -12744,7 +13450,8 @@
               "type": "string"
             },
             "type": "object",
-            "title": "Categories"
+            "title": "Categories",
+            "description": "Mapping of category key to human-readable label for all available TLE groups"
           }
         },
         "type": "object",
@@ -12758,11 +13465,13 @@
         "properties": {
           "category": {
             "type": "string",
-            "title": "Category"
+            "title": "Category",
+            "description": "CelesTrak category key for which TLE data was fetched"
           },
           "count": {
             "type": "integer",
-            "title": "Count"
+            "title": "Count",
+            "description": "Number of satellite records returned in this response"
           },
           "satellites": {
             "items": {
@@ -12770,7 +13479,8 @@
               "type": "object"
             },
             "type": "array",
-            "title": "Satellites"
+            "title": "Satellites",
+            "description": "List of satellite records with TLE lines and metadata as key-value dicts"
           },
           "warning": {
             "anyOf": [
@@ -12781,7 +13491,19 @@
                 "type": "null"
               }
             ],
-            "title": "Warning"
+            "title": "Warning",
+            "description": "Optional warning message if data is stale, partial, or from a fallback source"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Data provenance metadata describing origin, freshness, and cache status"
           }
         },
         "type": "object",
@@ -12797,34 +13519,41 @@
         "properties": {
           "name": {
             "type": "string",
-            "title": "Name"
+            "title": "Name",
+            "description": "Display name of the target orbit regime (e.g. 'Low Earth Orbit')"
           },
           "alt_min": {
             "type": "integer",
-            "title": "Alt Min"
+            "title": "Alt Min",
+            "description": "Minimum altitude boundary of this orbit regime in km (pos.earth.altitude)"
           },
           "alt_max": {
             "type": "integer",
-            "title": "Alt Max"
+            "title": "Alt Max",
+            "description": "Maximum altitude boundary of this orbit regime in km (pos.earth.altitude)"
           },
           "typical_inc": {
             "type": "number",
-            "title": "Typical Inc"
+            "title": "Typical Inc",
+            "description": "Typical orbital inclination for this regime in degrees (src.orbital.inclination)"
           },
           "description": {
             "type": "string",
-            "title": "Description"
+            "title": "Description",
+            "description": "Human-readable description of the orbit regime and its characteristics"
           },
           "use_cases": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Use Cases"
+            "title": "Use Cases",
+            "description": "List of typical mission use cases for this orbit regime"
           },
           "requires_equatorial": {
             "type": "boolean",
             "title": "Requires Equatorial",
+            "description": "True if this orbit requires a near-equatorial launch site (e.g. GEO direct)",
             "default": false
           }
         },
@@ -12847,11 +13576,13 @@
               "$ref": "#/components/schemas/TargetOrbitSchema"
             },
             "type": "array",
-            "title": "Orbits"
+            "title": "Orbits",
+            "description": "List of available target orbit regime records"
           },
           "count": {
             "type": "integer",
-            "title": "Count"
+            "title": "Count",
+            "description": "Total number of orbit regimes returned"
           }
         },
         "type": "object",
@@ -12866,7 +13597,8 @@
         "properties": {
           "enabled": {
             "type": "boolean",
-            "title": "Enabled"
+            "title": "Enabled",
+            "description": "Current enabled state of the rule after the toggle operation"
           }
         },
         "type": "object",
@@ -12880,7 +13612,8 @@
           "norad_id": {
             "type": "integer",
             "exclusiveMinimum": 0.0,
-            "title": "Norad Id"
+            "title": "Norad Id",
+            "description": "NORAD catalog number of the satellite to track (meta.id;meta.main); must be positive"
           },
           "custom_label": {
             "anyOf": [
@@ -12892,7 +13625,8 @@
                 "type": "null"
               }
             ],
-            "title": "Custom Label"
+            "title": "Custom Label",
+            "description": "Optional user-defined display label for this object, max 100 characters"
           },
           "custom_color": {
             "anyOf": [
@@ -12903,7 +13637,8 @@
                 "type": "null"
               }
             ],
-            "title": "Custom Color"
+            "title": "Custom Color",
+            "description": "Optional display color as a hex string in #RRGGBB format (e.g. '#FF5733')"
           },
           "notes": {
             "anyOf": [
@@ -12914,11 +13649,13 @@
                 "type": "null"
               }
             ],
-            "title": "Notes"
+            "title": "Notes",
+            "description": "Optional free-text notes about this tracked object"
           },
           "is_favorite": {
             "type": "boolean",
             "title": "Is Favorite",
+            "description": "True to mark this object as a user favorite for quick access",
             "default": false
           }
         },
@@ -12934,7 +13671,8 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique UUID identifier for this tracked object record"
           },
           "user_id": {
             "anyOf": [
@@ -12946,11 +13684,13 @@
                 "type": "null"
               }
             ],
-            "title": "User Id"
+            "title": "User Id",
+            "description": "UUID of the user who added this tracked object; None for anonymous tracking"
           },
           "norad_id": {
             "type": "integer",
-            "title": "Norad Id"
+            "title": "Norad Id",
+            "description": "NORAD catalog number of the tracked satellite (meta.id;meta.main)"
           },
           "custom_label": {
             "anyOf": [
@@ -12961,7 +13701,8 @@
                 "type": "null"
               }
             ],
-            "title": "Custom Label"
+            "title": "Custom Label",
+            "description": "User-defined display label for this object; None if not set"
           },
           "custom_color": {
             "anyOf": [
@@ -12972,7 +13713,8 @@
                 "type": "null"
               }
             ],
-            "title": "Custom Color"
+            "title": "Custom Color",
+            "description": "User-defined display color as a hex #RRGGBB string; None if using default color"
           },
           "notes": {
             "anyOf": [
@@ -12983,16 +13725,19 @@
                 "type": "null"
               }
             ],
-            "title": "Notes"
+            "title": "Notes",
+            "description": "User free-text notes about this tracked object; None if not set"
           },
           "is_favorite": {
             "type": "boolean",
-            "title": "Is Favorite"
+            "title": "Is Favorite",
+            "description": "True if the user has marked this object as a favorite"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC date-time when this object was added to the user's tracking list"
           }
         },
         "type": "object",
@@ -13017,7 +13762,8 @@
                 "type": "null"
               }
             ],
-            "title": "Custom Label"
+            "title": "Custom Label",
+            "description": "Updated display label for this object, max 100 characters; None to leave unchanged"
           },
           "custom_color": {
             "anyOf": [
@@ -13028,7 +13774,8 @@
                 "type": "null"
               }
             ],
-            "title": "Custom Color"
+            "title": "Custom Color",
+            "description": "Updated display color as a hex string in #RRGGBB format; None to leave unchanged"
           },
           "notes": {
             "anyOf": [
@@ -13039,7 +13786,8 @@
                 "type": "null"
               }
             ],
-            "title": "Notes"
+            "title": "Notes",
+            "description": "Updated free-text notes; None to leave unchanged"
           },
           "is_favorite": {
             "anyOf": [
@@ -13050,7 +13798,8 @@
                 "type": "null"
               }
             ],
-            "title": "Is Favorite"
+            "title": "Is Favorite",
+            "description": "Updated favorite flag; None to leave unchanged"
           }
         },
         "type": "object",
@@ -13062,26 +13811,31 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique override record identifier"
           },
           "formula_key": {
             "type": "string",
-            "title": "Formula Key"
+            "title": "Formula Key",
+            "description": "Machine-readable key of the formula being overridden"
           },
           "parameters": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Parameters"
+            "title": "Parameters",
+            "description": "User-defined parameter values that replace the formula defaults for this user"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC timestamp when the override was first created"
           },
           "updated_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Updated At"
+            "title": "Updated At",
+            "description": "UTC timestamp of the last modification to this override"
           }
         },
         "type": "object",
@@ -13100,7 +13854,8 @@
           "parameters": {
             "additionalProperties": true,
             "type": "object",
-            "title": "Parameters"
+            "title": "Parameters",
+            "description": "Parameter values to apply as the user override, replacing existing values entirely"
           }
         },
         "type": "object",
@@ -13117,11 +13872,13 @@
               "$ref": "#/components/schemas/UserResponse"
             },
             "type": "array",
-            "title": "Users"
+            "title": "Users",
+            "description": "Page of user records matching the filter"
           },
           "total": {
             "type": "integer",
-            "title": "Total"
+            "title": "Total",
+            "description": "Total number of users matching the filter across all pages"
           }
         },
         "type": "object",
@@ -13136,23 +13893,28 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "title": "Id"
+            "title": "Id",
+            "description": "Unique UUID identifier for the user account"
           },
           "email": {
             "type": "string",
-            "title": "Email"
+            "title": "Email",
+            "description": "User's registered email address"
           },
           "role": {
-            "$ref": "#/components/schemas/UserRole"
+            "$ref": "#/components/schemas/UserRole",
+            "description": "User's assigned role (e.g. 'user', 'admin'); determines access permissions"
           },
           "is_active": {
             "type": "boolean",
-            "title": "Is Active"
+            "title": "Is Active",
+            "description": "True if the user account is active and permitted to authenticate"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "UTC date-time when the user account was created"
           },
           "consented_at": {
             "anyOf": [
@@ -13164,11 +13926,13 @@
                 "type": "null"
               }
             ],
-            "title": "Consented At"
+            "title": "Consented At",
+            "description": "UTC date-time when the user explicitly accepted the privacy policy; None if not yet recorded"
           },
           "newsletter_opt_in": {
             "type": "boolean",
             "title": "Newsletter Opt In",
+            "description": "True if the user has opted in to newsletter communications",
             "default": false
           },
           "deletion_requested_at": {
@@ -13181,7 +13945,8 @@
                 "type": "null"
               }
             ],
-            "title": "Deletion Requested At"
+            "title": "Deletion Requested At",
+            "description": "UTC date-time when the user requested account deletion (RGPD); None if no deletion requested"
           }
         },
         "type": "object",
@@ -13251,18 +14016,21 @@
             "type": "number",
             "maximum": 90.0,
             "minimum": -90.0,
-            "title": "Observer Lat"
+            "title": "Observer Lat",
+            "description": "Observer geographic latitude in decimal degrees (pos.earth.lat); range -90 to 90"
           },
           "observer_lon": {
             "type": "number",
             "maximum": 180.0,
             "minimum": -180.0,
-            "title": "Observer Lon"
+            "title": "Observer Lon",
+            "description": "Observer geographic longitude in decimal degrees (pos.earth.lon); range -180 to 180"
           },
           "observer_alt": {
             "type": "number",
             "minimum": 0.0,
             "title": "Observer Alt",
+            "description": "Observer altitude above sea level in meters (pos.earth.altitude); defaults to 0 (sea level)",
             "default": 0
           }
         },
@@ -13278,23 +14046,28 @@
         "properties": {
           "norad_id": {
             "type": "integer",
-            "title": "Norad Id"
+            "title": "Norad Id",
+            "description": "NORAD catalog number of the checked satellite (meta.id;meta.main)"
           },
           "altitude_deg": {
             "type": "number",
-            "title": "Altitude Deg"
+            "title": "Altitude Deg",
+            "description": "Satellite elevation angle above the observer's horizon in degrees (pos.az.alt)"
           },
           "azimuth_deg": {
             "type": "number",
-            "title": "Azimuth Deg"
+            "title": "Azimuth Deg",
+            "description": "Satellite azimuth angle measured clockwise from north in degrees (pos.az.azi)"
           },
           "distance_km": {
             "type": "number",
-            "title": "Distance Km"
+            "title": "Distance Km",
+            "description": "Slant range distance from observer to satellite in km (pos.distance)"
           },
           "is_visible": {
             "type": "boolean",
-            "title": "Is Visible"
+            "title": "Is Visible",
+            "description": "True if the satellite is above the horizon (altitude_deg > 0) from the observer's location"
           }
         },
         "type": "object",

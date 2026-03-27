@@ -683,6 +683,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/modules/cosmic-queries/export/{export_format}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Catalog */
+        get: operations["export_catalog_api_v1_modules_cosmic_queries_export__export_format__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/modules/cosmic-queries/crossmatch": {
         parameters: {
             query?: never;
@@ -1576,32 +1593,40 @@ export interface components {
          * @description Request body for anomaly detection.
          */
         AnomalyRequest: {
-            /** Data */
+            /**
+             * Data
+             * @description List of source records to analyze, each a dict of column names to values (up to 10000 sources)
+             */
             data: {
                 [key: string]: unknown;
             }[];
             /**
              * Sigma Threshold
+             * @description Number of standard deviations above which a measurement is flagged as anomalous (0.1 to 100.0)
              * @default 3
              */
             sigma_threshold: number;
             /**
              * Detect Photometric
+             * @description Whether to detect photometric anomalies (unusual magnitude values or colors)
              * @default true
              */
             detect_photometric: boolean;
             /**
              * Detect Astrometric
+             * @description Whether to detect astrometric anomalies (unusual proper motion or parallax)
              * @default true
              */
             detect_astrometric: boolean;
             /**
              * Detect Color
+             * @description Whether to detect color anomalies (unusual color indices between photometric bands)
              * @default true
              */
             detect_color: boolean;
             /**
              * Detect Missing
+             * @description Whether to flag sources with a high proportion of missing measurements
              * @default true
              */
             detect_missing: boolean;
@@ -1611,29 +1636,56 @@ export interface components {
          * @description Response for anomaly detection.
          */
         AnomalyResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description Whether the anomaly detection completed without errors
+             */
             success: boolean;
-            /** Total Sources */
+            /**
+             * Total Sources
+             * @description Total number of sources analyzed in the input dataset
+             */
             total_sources: number;
-            /** Sources With Anomalies */
+            /**
+             * Sources With Anomalies
+             * @description Number of sources for which at least one anomaly was detected
+             */
             sources_with_anomalies: number;
-            /** Total Anomalies */
+            /**
+             * Total Anomalies
+             * @description Total count of individual anomalies detected across all sources
+             */
             total_anomalies: number;
-            /** Anomaly Rate */
+            /**
+             * Anomaly Rate
+             * @description Fraction of sources with at least one anomaly (sources_with_anomalies / total_sources)
+             */
             anomaly_rate: number;
-            /** By Type */
+            /**
+             * By Type
+             * @description Anomaly counts grouped by type (e.g. {'photometric': 5, 'astrometric': 2})
+             */
             by_type: {
                 [key: string]: number;
             };
-            /** By Severity */
+            /**
+             * By Severity
+             * @description Anomaly counts grouped by severity level (e.g. {'high': 3, 'medium': 4})
+             */
             by_severity: {
                 [key: string]: number;
             };
-            /** Top Anomalies */
+            /**
+             * Top Anomalies
+             * @description Most significant anomalies sorted by severity; each dict contains type, severity, sigma, description and source_id
+             */
             top_anomalies: {
                 [key: string]: unknown;
             }[];
-            /** Source Anomalies */
+            /**
+             * Source Anomalies
+             * @description Per-source anomaly details keyed by source identifier; each value is a list of anomaly dicts
+             */
             source_anomalies: {
                 [key: string]: unknown;
             };
@@ -1643,33 +1695,76 @@ export interface components {
          * @description Full assessment detail with id and metadata.
          */
         AssessmentDetailResponse: {
-            /** Overall Score */
+            /**
+             * Overall Score
+             * @description Overall composite risk score from 0 (safest) to 100 (most dangerous)
+             */
             overall_score: number;
-            /** Risk Level */
+            /**
+             * Risk Level
+             * @description Overall risk classification: 'low', 'moderate', 'high', or 'critical'
+             */
             risk_level: string;
-            /** Success Probability */
+            /**
+             * Success Probability
+             * @description Estimated mission success probability as a percentage (0-100, capped at 99.5)
+             */
             success_probability: number;
-            /** Collision Probability */
+            /**
+             * Collision Probability
+             * @description Estimated probability of collision with a tracked object (phys.probability)
+             */
             collision_probability: number;
-            /** Conjunction Events */
+            /**
+             * Conjunction Events
+             * @description Number of conjunction events detected within the threat threshold distance
+             */
             conjunction_events: number;
+            /** @description Breakdown of the 5 individual risk factor sub-scores */
             risk_factors: components["schemas"]["RiskFactorsSchema"];
-            /** High Risk Objects */
+            /**
+             * High Risk Objects
+             * @description List of tracked objects posing the highest collision risk
+             */
             high_risk_objects: components["schemas"]["HighRiskObjectSchema"][];
-            /** Recommendations */
+            /**
+             * Recommendations
+             * @description Ordered list of actionable safety recommendations
+             */
             recommendations: components["schemas"]["RecommendationSchema"][];
-            /** Optimal Windows */
+            /**
+             * Optimal Windows
+             * @description Ranked list of suggested launch windows ordered by safety score
+             */
             optimal_windows: components["schemas"]["OptimalWindowSchema"][];
+            /** @description Orbital shell density analysis for the target orbit */
             density_analysis: components["schemas"]["DensityAnalysisSchema"];
-            /** Data Warnings */
+            /**
+             * Data Warnings
+             * @description Non-fatal data quality warnings encountered during assessment
+             */
             data_warnings?: string[];
-            /** Id */
+            /** @description Data provenance metadata describing origin, freshness, and cache status */
+            provenance?: components["schemas"]["DataProvenance"] | null;
+            /**
+             * Id
+             * @description Unique identifier (UUID) for this stored assessment record
+             */
             id: string;
-            /** Launch Site */
+            /**
+             * Launch Site
+             * @description Launch site identifier key used in this assessment
+             */
             launch_site: string;
-            /** Target Orbit */
+            /**
+             * Target Orbit
+             * @description Target orbit identifier key used in this assessment
+             */
             target_orbit: string;
-            /** Created At */
+            /**
+             * Created At
+             * @description ISO 8601 date-time string when this assessment was persisted
+             */
             created_at: string;
         };
         /**
@@ -1677,17 +1772,35 @@ export interface components {
          * @description Summary item for assessment history list.
          */
         AssessmentHistoryItem: {
-            /** Id */
+            /**
+             * Id
+             * @description Unique identifier (UUID) for the stored assessment record
+             */
             id: string;
-            /** Launch Site */
+            /**
+             * Launch Site
+             * @description Launch site identifier key used in this assessment
+             */
             launch_site: string;
-            /** Target Orbit */
+            /**
+             * Target Orbit
+             * @description Target orbit identifier key used in this assessment
+             */
             target_orbit: string;
-            /** Overall Score */
+            /**
+             * Overall Score
+             * @description Overall composite risk score recorded for this assessment (0-100)
+             */
             overall_score: number;
-            /** Risk Level */
+            /**
+             * Risk Level
+             * @description Risk classification recorded for this assessment
+             */
             risk_level: string;
-            /** Created At */
+            /**
+             * Created At
+             * @description ISO 8601 date-time string when this assessment was created
+             */
             created_at: string;
         };
         /**
@@ -1695,20 +1808,38 @@ export interface components {
          * @description Paginated assessment history.
          */
         AssessmentHistoryResponse: {
-            /** Items */
+            /**
+             * Items
+             * @description Page of assessment history summary items
+             */
             items: components["schemas"]["AssessmentHistoryItem"][];
-            /** Total */
+            /**
+             * Total
+             * @description Total number of assessment records available across all pages
+             */
             total: number;
         };
         /** BatchCreateResponse */
         BatchCreateResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description Whether the batch creation completed without fatal errors
+             */
             success: boolean;
-            /** Created */
+            /**
+             * Created
+             * @description Number of POIs successfully created
+             */
             created: number;
-            /** Failed */
+            /**
+             * Failed
+             * @description Number of POIs that failed to be created
+             */
             failed: number;
-            /** Errors */
+            /**
+             * Errors
+             * @description Error messages for each failed POI, in submission order
+             */
             errors?: string[];
         };
         /**
@@ -1716,7 +1847,10 @@ export interface components {
          * @description Batch creation of POIs.
          */
         BatchPOICreate: {
-            /** Pois */
+            /**
+             * Pois
+             * @description POI items to create in a single atomic batch (1-100 items)
+             */
             pois: components["schemas"]["BatchPOIItem"][];
         };
         /**
@@ -1724,26 +1858,48 @@ export interface components {
          * @description A single POI item for batch creation.
          */
         BatchPOIItem: {
-            /** Source Id */
+            /**
+             * Source Id
+             * @description Unique identifier of the source object in the originating catalog (UCD: meta.id;meta.main)
+             */
             source_id: string;
-            /** Ra */
+            /**
+             * Ra
+             * @description Right ascension of the source in degrees (ICRS, UCD: pos.eq.ra)
+             */
             ra: number;
-            /** Dec */
+            /**
+             * Dec
+             * @description Declination of the source in degrees (ICRS, UCD: pos.eq.dec)
+             */
             dec: number;
-            /** Rule Id */
+            /**
+             * Rule Id
+             * @description UUID of the discovery rule that flagged this source
+             */
             rule_id: string;
-            /** Rule Name */
+            /**
+             * Rule Name
+             * @description Human-readable name of the triggering rule, denormalised for display
+             */
             rule_name: string;
             /**
              * Score
+             * @description Anomaly score in [0, 100] quantifying how strongly the source matches the rule
              * @default 0
              */
             score: number;
-            /** Source Data */
+            /**
+             * Source Data
+             * @description Raw catalog columns for the source as key-value pairs
+             */
             source_data?: {
                 [key: string]: unknown;
             };
-            /** Anomalies */
+            /**
+             * Anomalies
+             * @description List of individual anomaly descriptors that contributed to the score
+             */
             anomalies?: {
                 [key: string]: unknown;
             }[];
@@ -1753,30 +1909,48 @@ export interface components {
          * @description Request body for CZML generation.
          */
         CZMLGenerateRequest: {
-            /** Norad Ids */
+            /**
+             * Norad Ids
+             * @description Explicit list of NORAD IDs to include in the CZML output; None to use category instead
+             */
             norad_ids?: number[] | null;
-            /** Category */
+            /**
+             * Category
+             * @description CelesTrak category key to fetch objects from (e.g. 'stations', 'active'); used if norad_ids is None
+             */
             category?: string | null;
             /**
              * Propagation Minutes
+             * @description Duration to propagate orbits forward for CZML track generation in minutes; range 1-1440
              * @default 90
              */
             propagation_minutes: number;
             /**
              * Step Seconds
+             * @description Time step between SGP4 propagation samples in seconds; range 1-3600
              * @default 60
              */
             step_seconds: number;
             /**
              * Max Objects
+             * @description Maximum number of objects to include in the CZML output; range 1-10000
              * @default 500
              */
             max_objects: number;
-            /** Altitude Min */
+            /**
+             * Altitude Min
+             * @description Minimum altitude filter in km above Earth surface (pos.earth.altitude); None for no lower bound
+             */
             altitude_min?: number | null;
-            /** Altitude Max */
+            /**
+             * Altitude Max
+             * @description Maximum altitude filter in km above Earth surface (pos.earth.altitude); None for no upper bound
+             */
             altitude_max?: number | null;
-            /** Object Type */
+            /**
+             * Object Type
+             * @description Filter by object type: 'DEBRIS', 'PAYLOAD', 'ROCKET BODY', etc.; None for all types
+             */
             object_type?: string | null;
         };
         /**
@@ -1784,27 +1958,48 @@ export interface components {
          * @description Response with CZML data for Cesium.
          */
         CZMLResponse: {
-            /** Czml */
+            /**
+             * Czml
+             * @description CZML document as a list of packets (first packet is the document header)
+             */
             czml: {
                 [key: string]: unknown;
             }[];
-            /** Object Count */
+            /**
+             * Object Count
+             * @description Number of space objects included in the CZML document
+             */
             object_count: number;
             /**
              * Warnings
+             * @description Non-fatal warnings encountered during CZML generation (e.g. stale TLE data)
              * @default []
              */
             warnings: string[];
+            /** @description Data provenance metadata describing origin, freshness, and cache status */
+            provenance?: components["schemas"]["DataProvenance"] | null;
         };
         /** CacheStatsResponse */
         CacheStatsResponse: {
-            /** Hits */
+            /**
+             * Hits
+             * @description Total number of cache read requests that found a valid cached value
+             */
             hits: number;
-            /** Misses */
+            /**
+             * Misses
+             * @description Total number of cache read requests that found no cached value
+             */
             misses: number;
-            /** Sets */
+            /**
+             * Sets
+             * @description Total number of cache write operations performed
+             */
             sets: number;
-            /** Key Count */
+            /**
+             * Key Count
+             * @description Current number of active keys stored in the cache
+             */
             key_count: number;
         };
         /**
@@ -1812,11 +2007,20 @@ export interface components {
          * @description 3D camera position on the globe.
          */
         CameraPosition: {
-            /** Longitude */
+            /**
+             * Longitude
+             * @description Camera longitude on the globe in decimal degrees (pos.earth.lon); range -180 to 180
+             */
             longitude: number;
-            /** Latitude */
+            /**
+             * Latitude
+             * @description Camera latitude on the globe in decimal degrees (pos.earth.lat); range -90 to 90
+             */
             latitude: number;
-            /** Height */
+            /**
+             * Height
+             * @description Camera height above the ellipsoid surface in meters; must be positive
+             */
             height: number;
         };
         /**
@@ -1824,21 +2028,36 @@ export interface components {
          * @description Metadata for a single astronomical catalog.
          */
         CatalogInfoSchema: {
-            /** Name */
+            /**
+             * Name
+             * @description Human-readable catalog name (e.g. 'Gaia DR3', '2MASS')
+             */
             name: string;
-            /** Description */
+            /**
+             * Description
+             * @description Short description of the catalog's content, survey type and scientific scope
+             */
             description: string;
-            /** Bands */
+            /**
+             * Bands
+             * @description List of photometric bands available in this catalog (e.g. ['G', 'BP', 'RP'])
+             */
             bands: string[];
-            /** Wavelength */
+            /**
+             * Wavelength
+             * @description Wavelength regime covered by the catalog (e.g. 'optical', 'near-infrared')
+             */
             wavelength: string;
-            /** Coverage */
+            /**
+             * Coverage
+             * @description Sky coverage of the catalog (e.g. 'all-sky', 'dec > -30 deg')
+             */
             coverage: string;
             /**
              * Columns
-             * @default {}
+             * @description IVOA-compliant column metadata keyed by column name as returned by the VizieR query
              */
-            columns: {
+            columns?: {
                 [key: string]: components["schemas"]["ColumnMeta"];
             };
         };
@@ -1847,7 +2066,10 @@ export interface components {
          * @description Response listing available catalogs.
          */
         CatalogsResponse: {
-            /** Catalogs */
+            /**
+             * Catalogs
+             * @description Available catalogs keyed by their identifier (e.g. 'gaia', '2mass'), with full metadata
+             */
             catalogs: {
                 [key: string]: components["schemas"]["CatalogInfoSchema"];
             };
@@ -1857,9 +2079,15 @@ export interface components {
          * @description Celestrak data source status.
          */
         CelestrakStatusSchema: {
-            /** Available */
+            /**
+             * Available
+             * @description True if the CelesTrak API is currently reachable and returning data
+             */
             available: boolean;
-            /** Categories */
+            /**
+             * Categories
+             * @description Number of TLE category groups available from CelesTrak
+             */
             categories: number;
         };
         /**
@@ -1867,23 +2095,50 @@ export interface components {
          * @description Client-side error report from the frontend.
          */
         ClientError: {
-            /** Message */
+            /**
+             * Message
+             * @description Error message text captured from the browser
+             */
             message: string;
-            /** Source */
+            /**
+             * Source
+             * @description Script file URL where the error originated, if available
+             */
             source?: string | null;
-            /** Lineno */
+            /**
+             * Lineno
+             * @description Line number in the source file where the error occurred
+             */
             lineno?: number | null;
-            /** Colno */
+            /**
+             * Colno
+             * @description Column number in the source file where the error occurred
+             */
             colno?: number | null;
-            /** Stack */
+            /**
+             * Stack
+             * @description Full JavaScript stack trace, if available
+             */
             stack?: string | null;
-            /** Type */
+            /**
+             * Type
+             * @description Error event type - either 'error' or 'unhandledrejection'
+             */
             type: string;
-            /** Timestamp */
+            /**
+             * Timestamp
+             * @description ISO 8601 timestamp of when the error was captured in the browser
+             */
             timestamp: string;
-            /** Url */
+            /**
+             * Url
+             * @description Page URL in the browser at the time the error occurred
+             */
             url: string;
-            /** Useragent */
+            /**
+             * Useragent
+             * @description Browser user-agent string identifying the client environment
+             */
             userAgent: string;
         };
         /**
@@ -1891,29 +2146,88 @@ export interface components {
          * @description IVOA-compliant metadata for a single catalog column.
          */
         ColumnMeta: {
-            /** Ucd */
+            /**
+             * Ucd
+             * @description IVOA Unified Content Descriptor identifying the physical quantity of the column
+             */
             ucd: string;
-            /** Unit */
+            /**
+             * Unit
+             * @description Physical unit of the column values (VOUnit-compliant string, empty string if dimensionless)
+             */
             unit: string;
-            /** Description */
+            /**
+             * Description
+             * @description Human-readable description of the column content
+             */
             description: string;
-            /** Dtype */
+            /**
+             * Dtype
+             * @description Data type of the column values (e.g. 'float', 'str', 'int')
+             */
             dtype: string;
+        };
+        /**
+         * DataProvenance
+         * @description Data provenance metadata for FAIR4RS R1.2 compliance.
+         *
+         *     Describes the origin, freshness, and cache status of data
+         *     returned in API responses.
+         */
+        DataProvenance: {
+            /**
+             * Source
+             * @description Data source identifier (e.g. 'celestrak', 'vizier:I/355/gaiadr3', 'celestrak+spacetrack')
+             */
+            source: string;
+            /**
+             * Fetched At
+             * @description UTC timestamp when the data was originally fetched from the source
+             */
+            fetched_at?: string | null;
+            /**
+             * Cache Age Seconds
+             * @description Age of the cached data in seconds since it was fetched; None for computed results
+             */
+            cache_age_seconds?: number | null;
+            /**
+             * Is Stale
+             * @description True if the data was served from an expired (stale) cache entry
+             */
+            is_stale: boolean;
+            /**
+             * Attribution
+             * @description Human-readable attribution for the upstream data source
+             */
+            attribution?: string | null;
         };
         /** DataSourceHealthResponse */
         DataSourceHealthResponse: {
-            /** Source */
+            /**
+             * Source
+             * @description Identifier of the data source being checked (e.g. 'celestrak', 'spacetrack')
+             */
             source: string;
-            /** Healthy */
+            /**
+             * Healthy
+             * @description True if the data source responded successfully within the timeout threshold
+             */
             healthy: boolean;
-            /** Latency Ms */
+            /**
+             * Latency Ms
+             * @description Round-trip latency of the health check request in milliseconds; None if the check failed
+             */
             latency_ms: number | null;
             /**
              * Last Checked
              * Format: date-time
+             * @description UTC date-time when this health check was last performed
              */
             last_checked: string;
-            /** Error */
+            /**
+             * Error
+             * @description Error message if the health check failed; None if healthy
+             */
             error?: string | null;
         };
         /**
@@ -1921,7 +2235,9 @@ export interface components {
          * @description Status of data sources (Celestrak, SpaceTrack).
          */
         DataSourcesStatusResponse: {
+            /** @description Current availability and category count for the CelesTrak data source */
             celestrak: components["schemas"]["CelestrakStatusSchema"];
+            /** @description Current availability status for the Space-Track.org data source */
             spacetrack: components["schemas"]["SpaceTrackStatusSchema"];
         };
         /**
@@ -1929,10 +2245,14 @@ export interface components {
          * @description Account deletion request response.
          */
         DeletionResponse: {
-            /** Message */
+            /**
+             * Message
+             * @description Human-readable confirmation message describing the deletion request outcome
+             */
             message: string;
             /**
              * Grace Period Hours
+             * @description Number of hours before the account is permanently deleted; default 48 hours (RGPD grace period)
              * @default 48
              */
             grace_period_hours: number;
@@ -1942,23 +2262,50 @@ export interface components {
          * @description Orbital debris/satellite density analysis for a target shell.
          */
         DensityAnalysisSchema: {
-            /** Total Objects */
+            /**
+             * Total Objects
+             * @description Total number of tracked objects in the analyzed orbital shell
+             */
             total_objects: number;
-            /** Debris Count */
+            /**
+             * Debris Count
+             * @description Number of debris objects in the orbital shell
+             */
             debris_count: number;
-            /** Rocket Body Count */
+            /**
+             * Rocket Body Count
+             * @description Number of rocket body objects in the orbital shell
+             */
             rocket_body_count: number;
-            /** Satellite Count */
+            /**
+             * Satellite Count
+             * @description Number of active and inactive satellites in the orbital shell
+             */
             satellite_count: number;
-            /** Altitude Band */
+            /**
+             * Altitude Band
+             * @description Human-readable altitude band label for this shell (e.g. '400-600 km')
+             */
             altitude_band?: string | null;
-            /** Shell Volume Km3 */
+            /**
+             * Shell Volume Km3
+             * @description Volume of the analyzed orbital shell in km^3 (phys.size.volume)
+             */
             shell_volume_km3?: number | null;
-            /** Density Per 1000Km3 */
+            /**
+             * Density Per 1000Km3
+             * @description Object density per 1000 km^3 within the shell (phys.density)
+             */
             density_per_1000km3: number;
-            /** Risk Level */
+            /**
+             * Risk Level
+             * @description Density-derived risk classification: 'low', 'moderate', 'high', or 'critical'
+             */
             risk_level: string;
-            /** Data Available */
+            /**
+             * Data Available
+             * @description True if actual density data was available; False if using fallback estimates
+             */
             data_available: boolean;
         };
         /**
@@ -1966,15 +2313,30 @@ export interface components {
          * @description Create a custom discovery rule.
          */
         DiscoveryRuleCreate: {
-            /** Name */
+            /**
+             * Name
+             * @description Human-readable label for the discovery rule
+             */
             name: string;
-            /** Description */
+            /**
+             * Description
+             * @description Detailed explanation of what the rule detects
+             */
             description?: string | null;
-            /** Conditions */
+            /**
+             * Conditions
+             * @description Ordered list of conditions that must all match to trigger a POI
+             */
             conditions: components["schemas"]["RuleConditionSchema"][];
-            /** @default medium */
+            /**
+             * @description Triage priority assigned to POIs generated by this rule
+             * @default medium
+             */
             priority: components["schemas"]["RulePriority"];
-            /** Tags */
+            /**
+             * Tags
+             * @description Free-form labels for filtering and grouping rules
+             */
             tags?: string[];
         };
         /**
@@ -1985,30 +2347,56 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique rule identifier
              */
             id: string;
-            /** Name */
+            /**
+             * Name
+             * @description Human-readable label for the rule
+             */
             name: string;
-            /** Description */
+            /**
+             * Description
+             * @description Detailed explanation of what the rule detects
+             */
             description?: string | null;
-            /** Conditions */
+            /**
+             * Conditions
+             * @description Serialised condition list as stored in the database
+             */
             conditions: {
                 [key: string]: unknown;
             }[];
-            /** Priority */
+            /**
+             * Priority
+             * @description Triage priority level assigned to POIs produced by this rule
+             */
             priority: string;
-            /** Enabled */
+            /**
+             * Enabled
+             * @description Whether the rule is currently active and evaluated during scans
+             */
             enabled: boolean;
-            /** Is Preset */
+            /**
+             * Is Preset
+             * @description True if the rule is a built-in system preset, false if user-created
+             */
             is_preset: boolean;
-            /** Tags */
+            /**
+             * Tags
+             * @description Free-form labels for filtering and grouping
+             */
             tags: string[];
             /**
              * Created At
              * Format: date-time
+             * @description UTC timestamp when the rule was created
              */
             created_at: string;
-            /** Updated At */
+            /**
+             * Updated At
+             * @description UTC timestamp of the last modification, or null if never updated
+             */
             updated_at?: string | null;
         };
         /**
@@ -2016,16 +2404,32 @@ export interface components {
          * @description Partial update for a discovery rule.
          */
         DiscoveryRuleUpdate: {
-            /** Name */
+            /**
+             * Name
+             * @description Updated human-readable label for the rule
+             */
             name?: string | null;
-            /** Description */
+            /**
+             * Description
+             * @description Updated explanation of what the rule detects
+             */
             description?: string | null;
-            /** Conditions */
+            /**
+             * Conditions
+             * @description Replacement condition list; null leaves conditions unchanged
+             */
             conditions?: components["schemas"]["RuleConditionSchema"][] | null;
+            /** @description Updated triage priority for POIs generated by this rule */
             priority?: components["schemas"]["RulePriority"] | null;
-            /** Enabled */
+            /**
+             * Enabled
+             * @description Whether the rule is active and evaluated during scans
+             */
             enabled?: boolean | null;
-            /** Tags */
+            /**
+             * Tags
+             * @description Replacement tag list; null leaves tags unchanged
+             */
             tags?: string[] | null;
         };
         /**
@@ -2033,34 +2437,73 @@ export interface components {
          * @description Response for an external catalog match.
          */
         ExternalMatchResponse: {
-            /** External Id */
+            /**
+             * External Id
+             * @description Object identifier in the external catalog (UCD: meta.id.cross)
+             */
             external_id: string;
-            /** Source */
+            /**
+             * Source
+             * @description External catalog name (e.g. 'SIMBAD', 'VSX')
+             */
             source: string;
-            /** Name */
+            /**
+             * Name
+             * @description Common name of the matched object as given by the external catalog
+             */
             name: string;
-            /** Object Type */
+            /**
+             * Object Type
+             * @description Object type classification from the external catalog (e.g. 'Star', 'Galaxy')
+             */
             object_type?: string | null;
-            /** Separation Arcsec */
+            /**
+             * Separation Arcsec
+             * @description Angular separation between the POI and the catalog match in arcseconds (UCD: pos.angDistance)
+             */
             separation_arcsec: number;
-            /** Confidence */
+            /**
+             * Confidence
+             * @description Match confidence score in [0, 1]
+             */
             confidence: number;
-            /** Magnitude */
+            /**
+             * Magnitude
+             * @description Apparent magnitude of the matched object (UCD: phot.mag)
+             */
             magnitude?: number | null;
-            /** Magnitude Band */
+            /**
+             * Magnitude Band
+             * @description Photometric band for the magnitude measurement (e.g. 'V', 'B'; SIMBAD, UCD: instr.filter.name)
+             */
             magnitude_band?: string | null;
-            /** Magnitude Max */
+            /**
+             * Magnitude Max
+             * @description Maximum (faintest) apparent magnitude in the variability cycle (VSX, UCD: phot.mag;stat.max)
+             */
             magnitude_max?: number | null;
-            /** Magnitude Min */
+            /**
+             * Magnitude Min
+             * @description Minimum (brightest) apparent magnitude in the variability cycle (VSX, UCD: phot.mag;stat.min)
+             */
             magnitude_min?: number | null;
-            /** Period Days */
+            /**
+             * Period Days
+             * @description Variability period in days (VSX, UCD: time.period)
+             */
             period_days?: number | null;
-            /** Variability Type */
+            /**
+             * Variability Type
+             * @description Variable star type classification per the VSX taxonomy (e.g. 'DSCT', 'EA')
+             */
             variability_type?: string | null;
         };
         /** FavoriteResponse */
         FavoriteResponse: {
-            /** Is Favorite */
+            /**
+             * Is Favorite
+             * @description Current favorite status of the history entry after the toggle operation
+             */
             is_favorite: boolean;
         };
         /**
@@ -2068,13 +2511,25 @@ export interface components {
          * @description Paginated formula list.
          */
         FormulaListResponse: {
-            /** Formulas */
+            /**
+             * Formulas
+             * @description Page of formula records
+             */
             formulas: components["schemas"]["FormulaResponse"][];
-            /** Total */
+            /**
+             * Total
+             * @description Total number of formulas matching the query filters
+             */
             total: number;
-            /** Offset */
+            /**
+             * Offset
+             * @description Number of records skipped before this page
+             */
             offset: number;
-            /** Limit */
+            /**
+             * Limit
+             * @description Maximum number of records returned in this page
+             */
             limit: number;
         };
         /**
@@ -2082,11 +2537,17 @@ export interface components {
          * @description Preview evaluation with custom variables.
          */
         FormulaPreviewRequest: {
-            /** Variables */
+            /**
+             * Variables
+             * @description Variable bindings substituted into the expression for evaluation (keys: variable names, values: numeric values)
+             */
             variables: {
                 [key: string]: number;
             };
-            /** Expression Override */
+            /**
+             * Expression Override
+             * @description Temporary expression to evaluate instead of the stored one; null uses the stored expression
+             */
             expression_override?: string | null;
         };
         /**
@@ -2094,11 +2555,20 @@ export interface components {
          * @description Result of formula preview evaluation.
          */
         FormulaPreviewResponse: {
-            /** Result */
+            /**
+             * Result
+             * @description Numeric result of evaluating the expression with the provided variables
+             */
             result: number | unknown;
-            /** Expression */
+            /**
+             * Expression
+             * @description The expression that was evaluated (stored or overridden)
+             */
             expression: string;
-            /** Variables */
+            /**
+             * Variables
+             * @description Variable bindings used during evaluation, echoed back for traceability
+             */
             variables: {
                 [key: string]: unknown;
             };
@@ -2111,42 +2581,86 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique formula identifier
              */
             id: string;
-            /** Key */
+            /**
+             * Key
+             * @description Machine-readable slug used to reference the formula in code (e.g. 'launch_risk_score')
+             */
             key: string;
-            /** Name */
+            /**
+             * Name
+             * @description Human-readable display name for the formula
+             */
             name: string;
-            /** Description */
+            /**
+             * Description
+             * @description Scientific description of what the formula computes and when to use it
+             */
             description: string;
-            /** Expression */
+            /**
+             * Expression
+             * @description Mathematical expression in the formula DSL evaluated at runtime
+             */
             expression: string;
-            /** Parameters */
+            /**
+             * Parameters
+             * @description Named parameter definitions with default values and metadata (keys: name, default, min, max, unit)
+             */
             parameters: {
                 [key: string]: unknown;
             };
-            /** Latex */
+            /**
+             * Latex
+             * @description LaTeX representation of the formula for display in documentation and the UI
+             */
             latex: string;
-            /** Category */
+            /**
+             * Category
+             * @description Functional category grouping related formulas (e.g. 'risk', 'classification')
+             */
             category: string;
-            /** Validity Range Min */
+            /**
+             * Validity Range Min
+             * @description Minimum input value for which the formula is physically valid; null if unbounded
+             */
             validity_range_min: number | null;
-            /** Validity Range Max */
+            /**
+             * Validity Range Max
+             * @description Maximum input value for which the formula is physically valid; null if unbounded
+             */
             validity_range_max: number | null;
-            /** Source */
+            /**
+             * Source
+             * @description Bibliographic reference or origin of the formula (e.g. DOI or author-year citation)
+             */
             source: string;
-            /** Module */
+            /**
+             * Module
+             * @description Aetharis module that owns and evaluates this formula (e.g. 'launch_risk', 'discovery_engine')
+             */
             module: string;
-            /** Is System */
+            /**
+             * Is System
+             * @description True if the formula is a read-only system default, false if user-modifiable
+             */
             is_system: boolean;
-            /** Version */
+            /**
+             * Version
+             * @description Current version counter, incremented on each modification
+             */
             version: number;
             /**
              * Created At
              * Format: date-time
+             * @description UTC timestamp when the formula was first created
              */
             created_at: string;
-            /** Updated At */
+            /**
+             * Updated At
+             * @description UTC timestamp of the last modification, or null if never updated
+             */
             updated_at: string | null;
         };
         /**
@@ -2154,7 +2668,10 @@ export interface components {
          * @description Revert to a specific version.
          */
         FormulaRevertRequest: {
-            /** Target Version */
+            /**
+             * Target Version
+             * @description Version number to restore; must be a historical version less than the current version
+             */
             target_version: number;
         };
         /**
@@ -2162,28 +2679,56 @@ export interface components {
          * @description Partial update for a formula (all fields optional).
          */
         FormulaUpdateRequest: {
-            /** Expression */
+            /**
+             * Expression
+             * @description Replacement expression in the formula DSL; null leaves it unchanged
+             */
             expression?: string | null;
-            /** Parameters */
+            /**
+             * Parameters
+             * @description Replacement parameter definitions; null leaves them unchanged
+             */
             parameters?: {
                 [key: string]: unknown;
             } | null;
-            /** Latex */
+            /**
+             * Latex
+             * @description Replacement LaTeX representation; null leaves it unchanged
+             */
             latex?: string | null;
-            /** Name */
+            /**
+             * Name
+             * @description Updated human-readable display name; null leaves it unchanged
+             */
             name?: string | null;
-            /** Description */
+            /**
+             * Description
+             * @description Updated scientific description; null leaves it unchanged
+             */
             description?: string | null;
-            /** Category */
+            /**
+             * Category
+             * @description Updated functional category; null leaves it unchanged
+             */
             category?: string | null;
-            /** Validity Range Min */
+            /**
+             * Validity Range Min
+             * @description Updated minimum valid input value; null removes the lower bound
+             */
             validity_range_min?: number | null;
-            /** Validity Range Max */
+            /**
+             * Validity Range Max
+             * @description Updated maximum valid input value; null removes the upper bound
+             */
             validity_range_max?: number | null;
-            /** Source */
+            /**
+             * Source
+             * @description Updated bibliographic reference; null leaves it unchanged
+             */
             source?: string | null;
             /**
              * Change Summary
+             * @description Short human-readable summary of the changes being made, stored in version history
              * @default
              */
             change_summary: string;
@@ -2193,9 +2738,15 @@ export interface components {
          * @description Version history for a formula.
          */
         FormulaVersionListResponse: {
-            /** Versions */
+            /**
+             * Versions
+             * @description Ordered list of version snapshots, most recent first
+             */
             versions: components["schemas"]["FormulaVersionResponse"][];
-            /** Current Version */
+            /**
+             * Current Version
+             * @description Version counter of the latest active formula
+             */
             current_version: number;
         };
         /**
@@ -2209,28 +2760,46 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique version record identifier
              */
             id: string;
             /**
              * Formula Id
              * Format: uuid
+             * @description UUID of the formula this version belongs to
              */
             formula_id: string;
-            /** Version */
+            /**
+             * Version
+             * @description Version counter at the time this snapshot was taken
+             */
             version: number;
-            /** Expression */
+            /**
+             * Expression
+             * @description Formula expression as it was at this version
+             */
             expression: string;
-            /** Parameters */
+            /**
+             * Parameters
+             * @description Parameter definitions as they were at this version
+             */
             parameters: {
                 [key: string]: unknown;
             };
-            /** Latex */
+            /**
+             * Latex
+             * @description LaTeX representation as it was at this version
+             */
             latex: string;
-            /** Change Summary */
+            /**
+             * Change Summary
+             * @description Human-readable summary of changes that produced this version
+             */
             change_summary: string;
             /**
              * Created At
              * Format: date-time
+             * @description UTC timestamp when this version snapshot was created
              */
             created_at: string;
         };
@@ -2239,39 +2808,66 @@ export interface components {
          * @description GDPR data export (RGPD portability, Art. 20).
          */
         GDPRExportResponse: {
-            /** Profile */
+            /**
+             * Profile
+             * @description User profile data export (email, role, consent dates, preferences)
+             */
             profile: {
                 [key: string]: unknown;
             };
-            /** Api Keys */
+            /**
+             * Api Keys
+             * @description List of user API key records (metadata only, secret values excluded)
+             */
             api_keys: {
                 [key: string]: unknown;
             }[];
-            /** Settings */
+            /**
+             * Settings
+             * @description List of user application settings records as key-value dicts
+             */
             settings: {
                 [key: string]: unknown;
             }[];
-            /** Cosmic Queries */
+            /**
+             * Cosmic Queries
+             * @description Exported user data from the cosmic-queries module
+             */
             cosmic_queries: {
                 [key: string]: unknown;
             };
-            /** Discovery Engine */
+            /**
+             * Discovery Engine
+             * @description Exported user data from the discovery-engine module
+             */
             discovery_engine: {
                 [key: string]: unknown;
             };
-            /** Launch Risk */
+            /**
+             * Launch Risk
+             * @description Exported user data from the launch-risk module (assessment history)
+             */
             launch_risk: {
                 [key: string]: unknown;
             };
-            /** Globe 3D */
+            /**
+             * Globe 3D
+             * @description Exported user data from the globe-3d module (saved views, tracked objects)
+             */
             globe_3d: {
                 [key: string]: unknown;
             };
-            /** Formula Overrides */
+            /**
+             * Formula Overrides
+             * @description List of user-defined formula override records
+             */
             formula_overrides: {
                 [key: string]: unknown;
             }[];
-            /** Exported At */
+            /**
+             * Exported At
+             * @description ISO 8601 UTC date-time string when this GDPR export was generated
+             */
             exported_at: string;
         };
         /**
@@ -2279,13 +2875,25 @@ export interface components {
          * @description A single point on a ground track.
          */
         GroundTrackPoint: {
-            /** Lat */
+            /**
+             * Lat
+             * @description Sub-satellite point latitude in decimal degrees (pos.earth.lat)
+             */
             lat: number;
-            /** Lon */
+            /**
+             * Lon
+             * @description Sub-satellite point longitude in decimal degrees (pos.earth.lon)
+             */
             lon: number;
-            /** Alt Km */
+            /**
+             * Alt Km
+             * @description Satellite altitude above Earth surface at this point in km (pos.earth.altitude)
+             */
             alt_km: number;
-            /** Time */
+            /**
+             * Time
+             * @description ISO 8601 UTC date-time string for this ground track sample point
+             */
             time: string;
         };
         /**
@@ -2293,11 +2901,20 @@ export interface components {
          * @description Response for a satellite ground track.
          */
         GroundTrackResponse: {
-            /** Norad Id */
+            /**
+             * Norad Id
+             * @description NORAD catalog number of the satellite whose ground track is returned (meta.id;meta.main)
+             */
             norad_id: number;
-            /** Points */
+            /**
+             * Points
+             * @description Ordered list of ground track sample points over the requested duration
+             */
             points: components["schemas"]["GroundTrackPoint"][];
-            /** Duration Minutes */
+            /**
+             * Duration Minutes
+             * @description Actual propagation duration used to compute this ground track in minutes
+             */
             duration_minutes: number;
         };
         /** HTTPValidationError */
@@ -2310,19 +2927,40 @@ export interface components {
          * @description A close-approach space object.
          */
         HighRiskObjectSchema: {
-            /** Norad Id */
+            /**
+             * Norad Id
+             * @description NORAD catalog number uniquely identifying the space object (meta.id;meta.main)
+             */
             norad_id: number;
-            /** Name */
+            /**
+             * Name
+             * @description Official catalog name of the space object
+             */
             name: string;
-            /** Distance Km */
+            /**
+             * Distance Km
+             * @description Minimum approach distance to the planned trajectory in km (pos.distance)
+             */
             distance_km: number;
-            /** Risk Level */
+            /**
+             * Risk Level
+             * @description Risk classification for this object: 'low', 'moderate', 'high', or 'critical'
+             */
             risk_level: string;
-            /** Object Type */
+            /**
+             * Object Type
+             * @description Space object type classification: 'DEBRIS', 'PAYLOAD', 'ROCKET BODY', etc.
+             */
             object_type?: string | null;
-            /** Object Alt Km */
+            /**
+             * Object Alt Km
+             * @description Current altitude of the tracked object in km above Earth surface (pos.earth.altitude)
+             */
             object_alt_km?: number | null;
-            /** Trajectory Alt Km */
+            /**
+             * Trajectory Alt Km
+             * @description Altitude of the planned launch trajectory at closest approach in km (pos.earth.altitude)
+             */
             trajectory_alt_km?: number | null;
         };
         /**
@@ -2330,7 +2968,10 @@ export interface components {
          * @description Update display label for a history entry.
          */
         HistoryLabelUpdate: {
-            /** Display Label */
+            /**
+             * Display Label
+             * @description New display label to set for the history entry (1 to 200 characters)
+             */
             display_label: string;
         };
         /**
@@ -2351,11 +2992,20 @@ export interface components {
          * @description Response for LLM anomaly interpretation.
          */
         InterpretAnomalyResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description Whether the LLM interpretation request completed successfully
+             */
             success: boolean;
-            /** Interpretation */
+            /**
+             * Interpretation
+             * @description Human-readable interpretation of the anomaly generated by the LLM
+             */
             interpretation?: string | null;
-            /** Error */
+            /**
+             * Error
+             * @description Error message if the interpretation failed, null on success
+             */
             error?: string | null;
         };
         /**
@@ -2363,9 +3013,15 @@ export interface components {
          * @description Request body for natural-language query interpretation.
          */
         InterpretQueryRequest: {
-            /** Query */
+            /**
+             * Query
+             * @description Natural-language query string to interpret (e.g. 'Show me stars near Betelgeuse')
+             */
             query: string;
-            /** Context */
+            /**
+             * Context
+             * @description Optional contextual hints for the interpreter (e.g. current viewport center, active catalogs)
+             */
             context?: {
                 [key: string]: unknown;
             } | null;
@@ -2375,27 +3031,57 @@ export interface components {
          * @description Response for natural-language query interpretation.
          */
         InterpretQueryResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description Whether the natural-language query was successfully interpreted
+             */
             success: boolean;
-            /** Intent */
+            /**
+             * Intent
+             * @description Detected query intent (e.g. 'cone_search', 'crossmatch', 'anomaly_detection')
+             */
             intent?: string | null;
-            /** Object Name */
+            /**
+             * Object Name
+             * @description Astronomical object name extracted from the query (e.g. 'Betelgeuse', 'M31')
+             */
             object_name?: string | null;
-            /** Ra */
+            /**
+             * Ra
+             * @description Right Ascension extracted or resolved from the query in degrees. UCD: pos.eq.ra;meta.main
+             */
             ra?: number | null;
-            /** Dec */
+            /**
+             * Dec
+             * @description Declination extracted or resolved from the query in degrees. UCD: pos.eq.dec;meta.main
+             */
             dec?: number | null;
-            /** Radius Deg */
+            /**
+             * Radius Deg
+             * @description Search radius extracted from the query in degrees
+             */
             radius_deg?: number | null;
-            /** Catalogs */
+            /**
+             * Catalogs
+             * @description List of catalog keys inferred from the query (e.g. ['gaia', '2mass'])
+             */
             catalogs?: string[] | null;
-            /** Resolved Coords */
+            /**
+             * Resolved Coords
+             * @description Coordinates resolved from an object name, as {'ra': float, 'dec': float} in degrees
+             */
             resolved_coords?: {
                 [key: string]: number;
             } | null;
-            /** Adql */
+            /**
+             * Adql
+             * @description ADQL query string generated from the natural-language input, if applicable
+             */
             adql?: string | null;
-            /** Error */
+            /**
+             * Error
+             * @description Error message if the interpretation failed; null on success
+             */
             error?: string | null;
         };
         /**
@@ -2403,11 +3089,20 @@ export interface components {
          * @description Response from LLM interpretation.
          */
         InterpretResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description Whether the LLM interpretation completed successfully
+             */
             success: boolean;
-            /** Interpretation */
+            /**
+             * Interpretation
+             * @description Generated scientific interpretation text, or null on failure
+             */
             interpretation?: string | null;
-            /** Error */
+            /**
+             * Error
+             * @description Error message if interpretation failed, null on success
+             */
             error?: string | null;
         };
         /**
@@ -2415,38 +3110,74 @@ export interface components {
          * @description Response for LLM service status.
          */
         LLMStatusResponse: {
-            /** Available */
+            /**
+             * Available
+             * @description Whether the LLM service is currently available and reachable
+             */
             available: boolean;
-            /** Provider */
+            /**
+             * Provider
+             * @description LLM provider name (e.g. 'lmstudio', 'openai'); null if unavailable
+             */
             provider?: string | null;
-            /** Model */
+            /**
+             * Model
+             * @description Active model identifier being served (e.g. 'mistral-7b'); null if unavailable
+             */
             model?: string | null;
-            /** Error */
+            /**
+             * Error
+             * @description Error message describing why the LLM service is unavailable; null if available
+             */
             error?: string | null;
         };
         /** LLMStatusSummary */
         LLMStatusSummary: {
-            /** Available */
+            /**
+             * Available
+             * @description Whether the LLM backend is reachable and responsive
+             */
             available: boolean;
-            /** Model */
-            model: string | null;
+            /**
+             * Model
+             * @description Active model identifier reported by the LLM backend, or null if unavailable
+             */
+            model?: string | null;
         };
         /**
          * LaunchSiteSchema
          * @description Launch site metadata.
          */
         LaunchSiteSchema: {
-            /** Name */
+            /**
+             * Name
+             * @description Full display name of the launch site
+             */
             name: string;
-            /** Lat */
+            /**
+             * Lat
+             * @description Geographic latitude of the launch site in decimal degrees (pos.earth.lat)
+             */
             lat: number;
-            /** Lon */
+            /**
+             * Lon
+             * @description Geographic longitude of the launch site in decimal degrees (pos.earth.lon)
+             */
             lon: number;
-            /** Country */
+            /**
+             * Country
+             * @description ISO country name or code where the launch site is located
+             */
             country: string;
-            /** Operator */
+            /**
+             * Operator
+             * @description Organization or agency operating the launch site
+             */
             operator: string;
-            /** Description */
+            /**
+             * Description
+             * @description Human-readable description of the launch site and its capabilities
+             */
             description: string;
         };
         /**
@@ -2454,9 +3185,15 @@ export interface components {
          * @description List of launch sites.
          */
         LaunchSitesResponse: {
-            /** Sites */
+            /**
+             * Sites
+             * @description List of available launch site records
+             */
             sites: components["schemas"]["LaunchSiteSchema"][];
-            /** Count */
+            /**
+             * Count
+             * @description Total number of launch sites returned
+             */
             count: number;
         };
         /**
@@ -2468,9 +3205,15 @@ export interface components {
          *     (e.g. .test, .local) used in QA environments, returning 422 instead of 401.
          */
         LoginRequest: {
-            /** Email */
+            /**
+             * Email
+             * @description User's email address as a raw string (not re-validated to support QA TLDs such as .test and .local)
+             */
             email: string;
-            /** Password */
+            /**
+             * Password
+             * @description Account password submitted for authentication; maximum 72 characters (bcrypt limit)
+             */
             password: string;
         };
         /**
@@ -2478,22 +3221,32 @@ export interface components {
          * @description SEC-1: login response with access token only (refresh in httpOnly cookie).
          */
         LoginResponse: {
-            /** Access Token */
+            /**
+             * Access Token
+             * @description Short-lived JWT access token to be sent in the Authorization header as Bearer
+             */
             access_token: string;
             /**
              * Token Type
+             * @description Token scheme; always 'bearer' per OAuth2 convention
              * @default bearer
              */
             token_type: string;
         };
         /** MessageResponse */
         MessageResponse: {
-            /** Message */
+            /**
+             * Message
+             * @description Human-readable result message
+             */
             message: string;
         };
         /** ModuleUsageResponse */
         ModuleUsageResponse: {
-            /** Modules */
+            /**
+             * Modules
+             * @description Per-module usage counters keyed by module name then metric name
+             */
             modules: {
                 [key: string]: {
                     [key: string]: number;
@@ -2505,11 +3258,20 @@ export interface components {
          * @description Response for object name resolution.
          */
         ObjectResolveResponse: {
-            /** Name */
+            /**
+             * Name
+             * @description Resolved object name as returned by the SIMBAD/NED name resolver
+             */
             name: string;
-            /** Ra */
+            /**
+             * Ra
+             * @description Right Ascension of the resolved object in degrees (J2000 epoch). UCD: pos.eq.ra;meta.main
+             */
             ra: number;
-            /** Dec */
+            /**
+             * Dec
+             * @description Declination of the resolved object in degrees (J2000 epoch). UCD: pos.eq.dec;meta.main
+             */
             dec: number;
         };
         /**
@@ -2517,25 +3279,55 @@ export interface components {
          * @description A single suggested launch window.
          */
         OptimalWindowSchema: {
-            /** Window Datetime */
+            /**
+             * Window Datetime
+             * @description ISO 8601 date-time string for the start of the suggested launch window
+             */
             window_datetime: string;
-            /** Window Hour Utc */
+            /**
+             * Window Hour Utc
+             * @description UTC hour of the launch window (0-23)
+             */
             window_hour_utc: number;
-            /** Day Offset */
+            /**
+             * Day Offset
+             * @description Number of days from today to this launch window (0 = today)
+             */
             day_offset: number;
-            /** Day Label */
+            /**
+             * Day Label
+             * @description Human-readable day label (e.g. 'Today', 'Tomorrow', 'Day +3')
+             */
             day_label: string;
-            /** Hours From Now */
+            /**
+             * Hours From Now
+             * @description Number of hours from the current time to this launch window
+             */
             hours_from_now: number;
-            /** Risk Score */
+            /**
+             * Risk Score
+             * @description Composite risk score for this window (0-100, lower is safer)
+             */
             risk_score: number;
-            /** Risk Level */
+            /**
+             * Risk Level
+             * @description Risk classification for this window: 'low', 'moderate', 'high', or 'critical'
+             */
             risk_level: string;
-            /** Recommendation */
+            /**
+             * Recommendation
+             * @description Human-readable launch recommendation for this specific window
+             */
             recommendation: string;
-            /** Is Best */
+            /**
+             * Is Best
+             * @description True if this window is the recommended optimal window among all candidates
+             */
             is_best: boolean;
-            /** Rank */
+            /**
+             * Rank
+             * @description Rank of this window by safety score (1 = safest); None if not ranked
+             */
             rank: number | null;
         };
         /**
@@ -2543,43 +3335,87 @@ export interface components {
          * @description Combined orbital data from Celestrak + SpaceTrack.
          */
         OrbitalDataResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description True if orbital data was retrieved successfully from at least one source
+             */
             success: boolean;
-            /** Objects */
+            /**
+             * Objects
+             * @description List of orbital object records (TLE/OMM data as key-value dicts)
+             */
             objects: {
                 [key: string]: unknown;
             }[];
-            /** Filtered Count */
+            /**
+             * Filtered Count
+             * @description Number of objects after applying requested filters
+             */
             filtered_count: number;
-            /** By Type */
+            /**
+             * By Type
+             * @description Object count grouped by type key (e.g. {'DEBRIS': 120, 'PAYLOAD': 45})
+             */
             by_type: {
                 [key: string]: number;
             };
+            /** @description Data provenance metadata describing origin, freshness, and cache status */
+            provenance?: components["schemas"]["DataProvenance"] | null;
         };
         /**
          * OrbitalInfoResponse
          * @description Response for orbital parameters.
          */
         OrbitalInfoResponse: {
-            /** Norad Id */
+            /**
+             * Norad Id
+             * @description NORAD catalog number of the queried satellite (meta.id;meta.main)
+             */
             norad_id: number;
-            /** Inclination Deg */
+            /**
+             * Inclination Deg
+             * @description Orbital inclination in degrees relative to the equatorial plane (src.orbital.inclination); None if unavailable
+             */
             inclination_deg?: number | null;
-            /** Eccentricity */
+            /**
+             * Eccentricity
+             * @description Orbital eccentricity (dimensionless, 0=circular, 0-1=elliptical); None if unavailable
+             */
             eccentricity?: number | null;
-            /** Period Minutes */
+            /**
+             * Period Minutes
+             * @description Orbital period in minutes for one complete revolution (time.period.revolution); None if unavailable
+             */
             period_minutes?: number | null;
-            /** Altitude Km Approx */
+            /**
+             * Altitude Km Approx
+             * @description Approximate mean orbital altitude in km above Earth surface (pos.distance;pos.earth); None if unavailable
+             */
             altitude_km_approx?: number | null;
-            /** Orbit Type */
+            /**
+             * Orbit Type
+             * @description Derived orbit type label (e.g. 'LEO', 'MEO', 'GEO', 'HEO'); None if undetermined
+             */
             orbit_type?: string | null;
-            /** Raan Deg */
+            /**
+             * Raan Deg
+             * @description Right Ascension of the Ascending Node in degrees (src.orbital.node); None if unavailable
+             */
             raan_deg?: number | null;
-            /** Arg Perigee Deg */
+            /**
+             * Arg Perigee Deg
+             * @description Argument of perigee in degrees (src.orbital.periastron); None if unavailable
+             */
             arg_perigee_deg?: number | null;
-            /** Mean Motion Rev Day */
+            /**
+             * Mean Motion Rev Day
+             * @description Mean motion in revolutions per day (src.orbital.meanMotion); None if unavailable
+             */
             mean_motion_rev_day?: number | null;
-            /** Error */
+            /**
+             * Error
+             * @description Error message if orbital parameters could not be computed; None on success
+             */
             error?: string | null;
         };
         /**
@@ -2587,9 +3423,15 @@ export interface components {
          * @description Paginated list of POIs.
          */
         POIListResponse: {
-            /** Total */
+            /**
+             * Total
+             * @description Total number of POIs matching the query filters
+             */
             total: number;
-            /** Pois */
+            /**
+             * Pois
+             * @description Page of POI records
+             */
             pois: components["schemas"]["POIResponse"][];
         };
         /**
@@ -2600,47 +3442,89 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique POI identifier
              */
             id: string;
-            /** Source Id */
+            /**
+             * Source Id
+             * @description Source object identifier from the originating catalog (UCD: meta.id;meta.main)
+             */
             source_id: string;
             /**
              * Rule Id
              * Format: uuid
+             * @description UUID of the discovery rule that generated this POI
              */
             rule_id: string;
-            /** Rule Name */
+            /**
+             * Rule Name
+             * @description Human-readable name of the triggering rule, denormalised for display
+             */
             rule_name: string;
-            /** Status */
+            /**
+             * Status
+             * @description Current lifecycle status of the POI (new, reviewed, archived, false_positive)
+             */
             status: string;
-            /** Score */
+            /**
+             * Score
+             * @description Anomaly score in [0, 100] quantifying how strongly the source matched the rule (UCD: stat.value)
+             */
             score: number;
-            /** Ra */
+            /**
+             * Ra
+             * @description Right ascension of the source in degrees (ICRS, UCD: pos.eq.ra)
+             */
             ra: number;
-            /** Dec */
+            /**
+             * Dec
+             * @description Declination of the source in degrees (ICRS, UCD: pos.eq.dec)
+             */
             dec: number;
-            /** Source Data */
+            /**
+             * Source Data
+             * @description Raw catalog columns for the source as key-value pairs
+             */
             source_data: {
                 [key: string]: unknown;
             };
-            /** Anomalies */
+            /**
+             * Anomalies
+             * @description List of individual anomaly descriptors that contributed to the score
+             */
             anomalies: {
                 [key: string]: unknown;
             }[];
-            /** Interpretation */
+            /**
+             * Interpretation
+             * @description LLM-generated scientific interpretation of the anomaly, or null if not yet generated
+             */
             interpretation?: string | null;
-            /** Notes */
+            /**
+             * Notes
+             * @description Analyst notes attached during status review
+             */
             notes?: string | null;
-            /** Region */
+            /**
+             * Region
+             * @description Sky region label (e.g. constellation or survey tile) containing the source
+             */
             region?: string | null;
             /**
              * Created At
              * Format: date-time
+             * @description UTC timestamp when the POI was created
              */
             created_at: string;
-            /** Updated At */
+            /**
+             * Updated At
+             * @description UTC timestamp of the last modification, or null if never updated
+             */
             updated_at?: string | null;
-            /** External Matches */
+            /**
+             * External Matches
+             * @description Cross-matched entries from external catalogs (SIMBAD, VSX, etc.)
+             */
             external_matches?: components["schemas"]["ExternalMatchResponse"][];
         };
         /**
@@ -2648,20 +3532,33 @@ export interface components {
          * @description Discovery statistics.
          */
         POIStatsResponse: {
-            /** Total */
+            /**
+             * Total
+             * @description Total number of POIs across all statuses
+             */
             total: number;
-            /** By Status */
+            /**
+             * By Status
+             * @description POI count keyed by status string (new, reviewed, archived, false_positive)
+             */
             by_status: {
                 [key: string]: number;
             };
-            /** Avg Score */
+            /**
+             * Avg Score
+             * @description Mean anomaly score across all POIs (UCD: stat.mean;stat.value)
+             */
             avg_score: number;
             /**
              * High Priority
+             * @description Number of POIs produced by high or critical priority rules
              * @default 0
              */
             high_priority: number;
-            /** Rules */
+            /**
+             * Rules
+             * @description Per-rule statistics keyed by rule name or UUID
+             */
             rules: {
                 [key: string]: unknown;
             };
@@ -2673,23 +3570,41 @@ export interface components {
         POIStatus: "new" | "reviewed" | "archived" | "false_positive";
         /** PendingDeletionsResponse */
         PendingDeletionsResponse: {
-            /** Users */
+            /**
+             * Users
+             * @description Users who have submitted a deletion request
+             */
             users: components["schemas"]["UserResponse"][];
         };
         /** PipelineHistoryResponse */
         PipelineHistoryResponse: {
-            /** Runs */
+            /**
+             * Runs
+             * @description Ordered list of pipeline run records (most recent first)
+             */
             runs: components["schemas"]["PipelineRunResponse"][];
-            /** Total */
+            /**
+             * Total
+             * @description Total number of pipeline run records available across all pages
+             */
             total: number;
         };
         /** PipelineJobStatusResponse */
         PipelineJobStatusResponse: {
-            /** Job Id */
+            /**
+             * Job Id
+             * @description Unique identifier for the scheduled pipeline job
+             */
             job_id: string;
-            /** Name */
+            /**
+             * Name
+             * @description Human-readable name of the pipeline job (e.g. 'celestrak_sync')
+             */
             name: string;
-            /** Next Run Time */
+            /**
+             * Next Run Time
+             * @description ISO 8601 date-time string of the next scheduled execution; None if the job is paused or disabled
+             */
             next_run_time: string | null;
         };
         /** PipelineRunResponse */
@@ -2697,24 +3612,44 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique UUID identifier for this pipeline run record
              */
             id: string;
-            /** Source */
+            /**
+             * Source
+             * @description Data source this run fetched from (e.g. 'celestrak', 'spacetrack')
+             */
             source: string;
-            /** Status */
+            /**
+             * Status
+             * @description Execution status of this run: 'running', 'success', 'failed', or 'cancelled'
+             */
             status: string;
             /**
              * Started At
              * Format: date-time
+             * @description UTC date-time when this pipeline run started
              */
             started_at: string;
-            /** Finished At */
+            /**
+             * Finished At
+             * @description UTC date-time when this pipeline run completed; None if still running
+             */
             finished_at: string | null;
-            /** Records Fetched */
+            /**
+             * Records Fetched
+             * @description Number of orbital object records fetched and processed in this run
+             */
             records_fetched: number;
-            /** Error Message */
+            /**
+             * Error Message
+             * @description Error message if the run failed; None on success
+             */
             error_message: string | null;
-            /** Triggered By */
+            /**
+             * Triggered By
+             * @description Trigger source for this run: 'scheduler', 'manual', or 'api'
+             */
             triggered_by: string;
         };
         /**
@@ -2722,7 +3657,10 @@ export interface components {
          * @description Profile update input (RGPD).
          */
         ProfileUpdateRequest: {
-            /** Newsletter Opt In */
+            /**
+             * Newsletter Opt In
+             * @description Updated newsletter opt-in preference; True to subscribe, False to unsubscribe, None to leave unchanged
+             */
             newsletter_opt_in?: boolean | null;
         };
         /**
@@ -2733,29 +3671,52 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique identifier for this history entry
              */
             id: string;
-            /** Catalog Type */
+            /**
+             * Catalog Type
+             * @description Type of query performed (e.g. 'cone_search', 'crossmatch')
+             */
             catalog_type: string;
-            /** Catalog Name */
+            /**
+             * Catalog Name
+             * @description Name of the primary catalog queried (e.g. 'Gaia DR3')
+             */
             catalog_name: string;
-            /** Query Params */
+            /**
+             * Query Params
+             * @description Snapshot of the query parameters used, as a dict
+             */
             query_params: {
                 [key: string]: unknown;
             };
-            /** Result Count */
+            /**
+             * Result Count
+             * @description Number of sources returned by the query
+             */
             result_count: number;
-            /** Result Summary */
+            /**
+             * Result Summary
+             * @description Optional summary statistics of the query result (e.g. magnitude range, sky area)
+             */
             result_summary?: {
                 [key: string]: unknown;
             } | null;
-            /** Display Label */
+            /**
+             * Display Label
+             * @description User-facing label shown in the history list (auto-generated or user-edited)
+             */
             display_label: string;
-            /** Is Favorite */
+            /**
+             * Is Favorite
+             * @description Whether the user has marked this history entry as a favorite
+             */
             is_favorite: boolean;
             /**
              * Created At
              * Format: date-time
+             * @description UTC timestamp when the query was executed
              */
             created_at: string;
         };
@@ -2764,43 +3725,90 @@ export interface components {
          * @description Response for catalog queries.
          */
         QueryResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description Whether the catalog query completed without errors
+             */
             success: boolean;
-            /** Count */
+            /**
+             * Count
+             * @description Number of rows returned in this response (after limit/offset)
+             */
             count: number;
-            /** Total Fetched */
+            /**
+             * Total Fetched
+             * @description Total number of rows fetched from the catalog before pagination
+             */
             total_fetched: number;
-            /** Is Truncated */
+            /**
+             * Is Truncated
+             * @description Whether the result was truncated due to the limit parameter
+             */
             is_truncated: boolean;
-            /** Has More */
+            /**
+             * Has More
+             * @description Whether additional rows are available beyond the current offset+count
+             */
             has_more: boolean;
-            /** Data */
+            /**
+             * Data
+             * @description List of source records; each dict maps column names to their values
+             */
             data: {
                 [key: string]: unknown;
             }[];
-            /** Message */
+            /**
+             * Message
+             * @description Optional status or warning message from the query execution
+             */
             message?: string | null;
-            /** Catalog */
+            /**
+             * Catalog
+             * @description Catalog key that was queried (e.g. 'gaia', '2mass')
+             */
             catalog?: string | null;
+            /** @description Data provenance metadata describing origin, freshness, and cache status */
+            provenance?: components["schemas"]["DataProvenance"] | null;
         };
         /**
          * RecommendationSchema
          * @description Structured recommendation with metadata.
          */
         RecommendationSchema: {
-            /** Key */
+            /**
+             * Key
+             * @description i18n translation key for the recommendation text (e.g. 'altitudeAdjustment')
+             */
             key: string;
-            /** Text */
+            /**
+             * Text
+             * @description English fallback text for the recommendation
+             */
             text: string;
-            /** Urgency */
+            /**
+             * Urgency
+             * @description Urgency level: 'nominal', 'caution', 'warning', or 'critical'
+             */
             urgency: string;
-            /** Type */
+            /**
+             * Type
+             * @description Recommendation category: 'avoidance', 'monitoring', 'assessment', or 'general'
+             */
             type: string;
-            /** Delta V Ms */
+            /**
+             * Delta V Ms
+             * @description Required delta-V maneuver magnitude in m/s (phys.veloc.deltaV); None if not applicable
+             */
             delta_v_ms?: number | null;
-            /** Timing */
+            /**
+             * Timing
+             * @description Human-readable timing suggestion for the recommended action
+             */
             timing?: string | null;
-            /** Count */
+            /**
+             * Count
+             * @description Number of objects or events associated with this recommendation
+             */
             count?: number | null;
         };
         /**
@@ -2811,14 +3819,22 @@ export interface components {
             /**
              * Email
              * Format: email
+             * @description User's email address; used as unique login identifier
              */
             email: string;
-            /** Password */
+            /**
+             * Password
+             * @description Account password; minimum 12 characters, maximum 72 characters (bcrypt limit)
+             */
             password: string;
-            /** Consent */
+            /**
+             * Consent
+             * @description Explicit acceptance of the privacy policy; must be True to register
+             */
             consent: boolean;
             /**
              * Newsletter Opt In
+             * @description True if the user opts in to newsletter communications; defaults to False
              * @default false
              */
             newsletter_opt_in: boolean;
@@ -2828,18 +3844,34 @@ export interface components {
          * @description Request body for POST /assess.
          */
         RiskAssessmentRequest: {
-            /** Launch Site */
+            /**
+             * Launch Site
+             * @description Launch site identifier key (e.g. 'cape-canaveral', 'baikonur')
+             */
             launch_site: string;
-            /** Target Orbit */
+            /**
+             * Target Orbit
+             * @description Target orbit identifier key (e.g. 'LEO', 'GEO', 'SSO')
+             */
             target_orbit: string;
-            /** Launch Datetime */
+            /**
+             * Launch Datetime
+             * @description Requested launch date-time in ISO 8601 format; if None, uses current time
+             */
             launch_datetime?: string | null;
-            /** Custom Altitude Km */
+            /**
+             * Custom Altitude Km
+             * @description Custom orbital altitude override in km (pos.distance;pos.earth); range 200-36000 km
+             */
             custom_altitude_km?: number | null;
-            /** Custom Inclination Deg */
+            /**
+             * Custom Inclination Deg
+             * @description Custom orbital inclination override in degrees (src.orbital.inclination); range 0-180 deg
+             */
             custom_inclination_deg?: number | null;
             /**
              * Source
+             * @description Data source for orbital population: 'celestrak', 'spacetrack', or 'combined'
              * @default celestrak
              * @enum {string}
              */
@@ -2850,48 +3882,100 @@ export interface components {
          * @description Full risk assessment result.
          */
         RiskAssessmentResponse: {
-            /** Overall Score */
+            /**
+             * Overall Score
+             * @description Overall composite risk score from 0 (safest) to 100 (most dangerous)
+             */
             overall_score: number;
-            /** Risk Level */
+            /**
+             * Risk Level
+             * @description Overall risk classification: 'low', 'moderate', 'high', or 'critical'
+             */
             risk_level: string;
-            /** Success Probability */
+            /**
+             * Success Probability
+             * @description Estimated mission success probability as a percentage (0-100, capped at 99.5)
+             */
             success_probability: number;
-            /** Collision Probability */
+            /**
+             * Collision Probability
+             * @description Estimated probability of collision with a tracked object (phys.probability)
+             */
             collision_probability: number;
-            /** Conjunction Events */
+            /**
+             * Conjunction Events
+             * @description Number of conjunction events detected within the threat threshold distance
+             */
             conjunction_events: number;
+            /** @description Breakdown of the 5 individual risk factor sub-scores */
             risk_factors: components["schemas"]["RiskFactorsSchema"];
-            /** High Risk Objects */
+            /**
+             * High Risk Objects
+             * @description List of tracked objects posing the highest collision risk
+             */
             high_risk_objects: components["schemas"]["HighRiskObjectSchema"][];
-            /** Recommendations */
+            /**
+             * Recommendations
+             * @description Ordered list of actionable safety recommendations
+             */
             recommendations: components["schemas"]["RecommendationSchema"][];
-            /** Optimal Windows */
+            /**
+             * Optimal Windows
+             * @description Ranked list of suggested launch windows ordered by safety score
+             */
             optimal_windows: components["schemas"]["OptimalWindowSchema"][];
+            /** @description Orbital shell density analysis for the target orbit */
             density_analysis: components["schemas"]["DensityAnalysisSchema"];
-            /** Data Warnings */
+            /**
+             * Data Warnings
+             * @description Non-fatal data quality warnings encountered during assessment
+             */
             data_warnings?: string[];
+            /** @description Data provenance metadata describing origin, freshness, and cache status */
+            provenance?: components["schemas"]["DataProvenance"] | null;
         };
         /**
          * RiskFactorsSchema
          * @description Breakdown of 5 risk factors (0-100 total).
          */
         RiskFactorsSchema: {
-            /** Debris Density */
+            /**
+             * Debris Density
+             * @description Debris density sub-score contribution (0-20)
+             */
             debris_density: number;
-            /** Collision Probability */
+            /**
+             * Collision Probability
+             * @description Collision probability sub-score contribution (0-20)
+             */
             collision_probability: number;
-            /** Conjunction Events */
+            /**
+             * Conjunction Events
+             * @description Conjunction events sub-score contribution (0-20)
+             */
             conjunction_events: number;
-            /** Orbital Congestion */
+            /**
+             * Orbital Congestion
+             * @description Orbital congestion sub-score contribution (0-20)
+             */
             orbital_congestion: number;
-            /** Temporal */
+            /**
+             * Temporal
+             * @description Temporal risk sub-score contribution (0-20)
+             */
             temporal: number;
-            /** Total */
+            /**
+             * Total
+             * @description Aggregate risk score sum of all 5 factors (0-100)
+             */
             total: number;
         };
         /** RoleUpdateRequest */
         RoleUpdateRequest: {
-            /** Role */
+            /**
+             * Role
+             * @description Target role to assign - must be a valid UserRole value
+             */
             role: string;
         };
         /**
@@ -2899,13 +3983,25 @@ export interface components {
          * @description A single condition within a discovery rule.
          */
         RuleConditionSchema: {
-            /** Field */
+            /**
+             * Field
+             * @description Catalog column name to evaluate in this condition
+             */
             field: string;
-            /** Operator */
+            /**
+             * Operator
+             * @description Comparison operator applied to the field value
+             */
             operator: string;
-            /** Value */
+            /**
+             * Value
+             * @description Threshold value or [min, max] pair for 'between'; null for is_null/not_null operators
+             */
             value?: number | number[] | boolean | null;
-            /** Catalog */
+            /**
+             * Catalog
+             * @description Source catalog identifier constraining the field lookup (e.g. 'gaia_dr3')
+             */
             catalog?: string | null;
         };
         /**
@@ -2918,11 +4014,20 @@ export interface components {
          * @description A single band magnitude measurement.
          */
         SEDMagnitude: {
-            /** Band */
+            /**
+             * Band
+             * @description Photometric band identifier (e.g. 'G', 'J', 'SDSS_r'); max 50 characters
+             */
             band: string;
-            /** Value */
+            /**
+             * Value
+             * @description Magnitude measurement in the specified band (AB or Vega system depending on the band)
+             */
             value: number;
-            /** Error */
+            /**
+             * Error
+             * @description 1-sigma measurement uncertainty in magnitudes; null if not available
+             */
             error?: number | null;
         };
         /**
@@ -2930,9 +4035,15 @@ export interface components {
          * @description Request body for SED construction.
          */
         SEDRequest: {
-            /** Magnitudes */
+            /**
+             * Magnitudes
+             * @description List of band magnitude measurements to build the SED from (1 to 50 bands)
+             */
             magnitudes: components["schemas"]["SEDMagnitude"][];
-            /** Teff */
+            /**
+             * Teff
+             * @description Effective temperature in Kelvin for blackbody overlay (1000 to 100000 K); null to omit blackbody curve
+             */
             teff?: number | null;
         };
         /**
@@ -2940,17 +4051,35 @@ export interface components {
          * @description Response for SED construction.
          */
         SEDResponse: {
-            /** Wavelengths Um */
+            /**
+             * Wavelengths Um
+             * @description Effective wavelengths of the photometric bands in micrometers, one per input magnitude
+             */
             wavelengths_um: number[];
-            /** Fluxes Jy */
+            /**
+             * Fluxes Jy
+             * @description Flux density values in Janskys converted from the input magnitudes, one per band
+             */
             fluxes_jy: number[];
-            /** Errors Jy */
+            /**
+             * Errors Jy
+             * @description 1-sigma flux density uncertainties in Janskys; null entries where no magnitude error was provided
+             */
             errors_jy: (number | null)[];
-            /** Bands */
+            /**
+             * Bands
+             * @description Band identifiers in the same order as wavelengths_um and fluxes_jy
+             */
             bands: string[];
-            /** Blackbody Wavelengths Um */
+            /**
+             * Blackbody Wavelengths Um
+             * @description Wavelength grid in micrometers for the blackbody curve overlay; null if no Teff was provided
+             */
             blackbody_wavelengths_um?: number[] | null;
-            /** Blackbody Fluxes Jy */
+            /**
+             * Blackbody Fluxes Jy
+             * @description Blackbody flux densities in Janskys normalized to the observed SED; null if no Teff was provided
+             */
             blackbody_fluxes_jy?: number[] | null;
         };
         /**
@@ -2958,11 +4087,20 @@ export interface components {
          * @description Create a saved query.
          */
         SavedQueryCreate: {
-            /** Name */
+            /**
+             * Name
+             * @description User-defined name for the saved query (max 100 characters)
+             */
             name: string;
-            /** Description */
+            /**
+             * Description
+             * @description Optional human-readable description of the saved query's purpose
+             */
             description?: string | null;
-            /** Query Params */
+            /**
+             * Query Params
+             * @description Query parameters as a dict matching the QueryParams or CrossmatchParams schema
+             */
             query_params: {
                 [key: string]: unknown;
             };
@@ -2975,22 +4113,36 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique identifier for this saved query
              */
             id: string;
-            /** Name */
+            /**
+             * Name
+             * @description User-defined name for the saved query
+             */
             name: string;
-            /** Description */
+            /**
+             * Description
+             * @description Optional user-provided description of the saved query's purpose
+             */
             description?: string | null;
-            /** Query Params */
+            /**
+             * Query Params
+             * @description Stored query parameters as a dict
+             */
             query_params: {
                 [key: string]: unknown;
             };
             /**
              * Created At
              * Format: date-time
+             * @description UTC timestamp when the query was saved
              */
             created_at: string;
-            /** Updated At */
+            /**
+             * Updated At
+             * @description UTC timestamp of the last update; null if never updated
+             */
             updated_at?: string | null;
         };
         /**
@@ -2998,18 +4150,34 @@ export interface components {
          * @description Create a saved globe view.
          */
         SavedViewCreate: {
-            /** Name */
+            /**
+             * Name
+             * @description Display name for the saved view, max 100 characters
+             */
             name: string;
-            /** Description */
+            /**
+             * Description
+             * @description Optional human-readable description of what this saved view shows
+             */
             description?: string | null;
+            /** @description 3D camera position (longitude, latitude, height) for this view */
             camera_position: components["schemas"]["CameraPosition"];
-            /** Camera Orientation */
+            /**
+             * Camera Orientation
+             * @description Cesium camera orientation dict (heading, pitch, roll in radians); None for default
+             */
             camera_orientation?: {
                 [key: string]: unknown;
             } | null;
-            /** Tracked Object Ids */
+            /**
+             * Tracked Object Ids
+             * @description List of NORAD IDs of objects to highlight in this view; None means no specific tracking
+             */
             tracked_object_ids?: number[] | null;
-            /** Filters */
+            /**
+             * Filters
+             * @description Active globe filter state as a key-value dict (object types, altitude range, etc.); None for no filters
+             */
             filters?: {
                 [key: string]: unknown;
             } | null;
@@ -3022,36 +4190,65 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique UUID identifier for this saved view record
              */
             id: string;
-            /** User Id */
+            /**
+             * User Id
+             * @description UUID of the user who owns this saved view; None for anonymous or shared views
+             */
             user_id?: string | null;
-            /** Name */
+            /**
+             * Name
+             * @description Display name of the saved view
+             */
             name: string;
-            /** Description */
+            /**
+             * Description
+             * @description Human-readable description of this saved view
+             */
             description?: string | null;
-            /** Camera Position */
+            /**
+             * Camera Position
+             * @description Serialized camera position dict (longitude, latitude, height)
+             */
             camera_position: {
                 [key: string]: unknown;
             };
-            /** Camera Orientation */
+            /**
+             * Camera Orientation
+             * @description Serialized Cesium camera orientation dict (heading, pitch, roll); None if default
+             */
             camera_orientation?: {
                 [key: string]: unknown;
             } | null;
-            /** Tracked Object Ids */
+            /**
+             * Tracked Object Ids
+             * @description List of NORAD IDs highlighted in this view; None if no specific tracking
+             */
             tracked_object_ids?: number[] | null;
-            /** Filters */
+            /**
+             * Filters
+             * @description Active globe filter state dict at time of save; None if no filters
+             */
             filters?: {
                 [key: string]: unknown;
             } | null;
-            /** Is Default */
+            /**
+             * Is Default
+             * @description True if this is the user's designated default globe view
+             */
             is_default: boolean;
             /**
              * Created At
              * Format: date-time
+             * @description UTC date-time when this saved view was created
              */
             created_at: string;
-            /** Updated At */
+            /**
+             * Updated At
+             * @description UTC date-time of the most recent update; None if never updated
+             */
             updated_at?: string | null;
         };
         /**
@@ -3059,22 +4256,41 @@ export interface components {
          * @description Partial update for a saved view.
          */
         SavedViewUpdate: {
-            /** Name */
+            /**
+             * Name
+             * @description Updated display name for the saved view, max 100 characters; None to leave unchanged
+             */
             name?: string | null;
-            /** Description */
+            /**
+             * Description
+             * @description Updated description for the saved view; None to leave unchanged
+             */
             description?: string | null;
+            /** @description Updated 3D camera position; None to leave unchanged */
             camera_position?: components["schemas"]["CameraPosition"] | null;
-            /** Camera Orientation */
+            /**
+             * Camera Orientation
+             * @description Updated Cesium camera orientation dict; None to leave unchanged
+             */
             camera_orientation?: {
                 [key: string]: unknown;
             } | null;
-            /** Tracked Object Ids */
+            /**
+             * Tracked Object Ids
+             * @description Updated list of NORAD IDs to highlight; None to leave unchanged
+             */
             tracked_object_ids?: number[] | null;
-            /** Filters */
+            /**
+             * Filters
+             * @description Updated globe filter state dict; None to leave unchanged
+             */
             filters?: {
                 [key: string]: unknown;
             } | null;
-            /** Is Default */
+            /**
+             * Is Default
+             * @description Set to True to make this the user's default view; False to unset; None to leave unchanged
+             */
             is_default?: boolean | null;
         };
         /**
@@ -3082,19 +4298,30 @@ export interface components {
          * @description Request to scan a sky region for POIs.
          */
         ScanRequest: {
-            /** Target */
+            /**
+             * Target
+             * @description Named sky target resolved via SIMBAD (e.g. 'M31', 'NGC 224'); takes precedence over ra/dec
+             */
             target?: string | null;
-            /** Ra */
+            /**
+             * Ra
+             * @description Right ascension of the scan centre in degrees (ICRS, UCD: pos.eq.ra)
+             */
             ra?: number | null;
-            /** Dec */
+            /**
+             * Dec
+             * @description Declination of the scan centre in degrees (ICRS, UCD: pos.eq.dec)
+             */
             dec?: number | null;
             /**
              * Radius Deg
+             * @description Search cone radius in degrees
              * @default 0.1
              */
             radius_deg: number;
             /**
              * Match External
+             * @description Whether to cross-match detected POIs against external catalogs (SIMBAD, VSX)
              * @default false
              */
             match_external: boolean;
@@ -3104,22 +4331,45 @@ export interface components {
          * @description Response after scanning a sky region.
          */
         ScanResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description Whether the scan completed without errors
+             */
             success: boolean;
-            /** Sources Scanned */
+            /**
+             * Sources Scanned
+             * @description Number of catalog sources evaluated during the scan
+             */
             sources_scanned: number;
-            /** Anomalies Found */
+            /**
+             * Anomalies Found
+             * @description Number of individual anomalies detected across all sources
+             */
             anomalies_found: number;
-            /** Pois Found */
+            /**
+             * Pois Found
+             * @description Number of new POIs created or updated by the scan
+             */
             pois_found: number;
-            /** Pois */
+            /**
+             * Pois
+             * @description POI records created or updated by the scan
+             */
             pois?: components["schemas"]["POIResponse"][];
+            /** @description Data provenance metadata describing origin, freshness, and cache status */
+            provenance?: components["schemas"]["DataProvenance"] | null;
         };
         /** SourceStatusSummary */
         SourceStatusSummary: {
-            /** Name */
+            /**
+             * Name
+             * @description Data source identifier (e.g. celestrak, vizier)
+             */
             name: string;
-            /** Healthy */
+            /**
+             * Healthy
+             * @description Whether the data source passed its last health check
+             */
             healthy: boolean;
         };
         /**
@@ -3127,19 +4377,30 @@ export interface components {
          * @description Tracked space objects from SpaceTrack.
          */
         SpaceTrackObjectsResponse: {
-            /** Count */
+            /**
+             * Count
+             * @description Total number of space objects returned from Space-Track.org
+             */
             count: number;
-            /** Objects */
+            /**
+             * Objects
+             * @description List of space object records from Space-Track.org as key-value dicts
+             */
             objects: {
                 [key: string]: unknown;
             }[];
+            /** @description Data provenance metadata describing origin, freshness, and cache status */
+            provenance?: components["schemas"]["DataProvenance"] | null;
         };
         /**
          * SpaceTrackStatusResponse
          * @description SpaceTrack API availability status.
          */
         SpaceTrackStatusResponse: {
-            /** Available */
+            /**
+             * Available
+             * @description True if the Space-Track.org API is reachable and credentials are valid
+             */
             available: boolean;
         };
         /**
@@ -3147,7 +4408,10 @@ export interface components {
          * @description SpaceTrack data source status.
          */
         SpaceTrackStatusSchema: {
-            /** Available */
+            /**
+             * Available
+             * @description True if the Space-Track.org API is currently reachable and authenticated
+             */
             available: boolean;
         };
         /**
@@ -3155,25 +4419,45 @@ export interface components {
          * @description Update a POI's status.
          */
         StatusUpdateRequest: {
+            /** @description New lifecycle status to assign to the POI */
             status: components["schemas"]["POIStatus"];
-            /** Notes */
+            /**
+             * Notes
+             * @description Optional analyst notes explaining the status change
+             */
             notes?: string | null;
         };
         /** StatusUpdateResponse */
         StatusUpdateResponse: {
-            /** Success */
+            /**
+             * Success
+             * @description Whether the status update was applied successfully
+             */
             success: boolean;
         };
         /** SystemStatusResponse */
         SystemStatusResponse: {
-            /** Api */
+            /**
+             * Api
+             * @description API server is running - always true when this response is received
+             */
             api: boolean;
-            /** Database */
+            /**
+             * Database
+             * @description Database connection is healthy and accepting queries
+             */
             database: boolean;
-            /** Redis */
+            /**
+             * Redis
+             * @description Redis cache is reachable and operational
+             */
             redis: boolean;
+            /** @description LLM backend availability and active model summary */
             llm: components["schemas"]["LLMStatusSummary"];
-            /** Sources */
+            /**
+             * Sources
+             * @description Health status of each registered external data source
+             */
             sources: components["schemas"]["SourceStatusSummary"][];
         };
         /**
@@ -3181,7 +4465,10 @@ export interface components {
          * @description Available TLE categories from Celestrak.
          */
         TLECategoriesResponse: {
-            /** Categories */
+            /**
+             * Categories
+             * @description Mapping of category key to human-readable label for all available TLE groups
+             */
             categories: {
                 [key: string]: string;
             };
@@ -3191,36 +4478,69 @@ export interface components {
          * @description TLE satellite data for a category.
          */
         TLEDataResponse: {
-            /** Category */
+            /**
+             * Category
+             * @description CelesTrak category key for which TLE data was fetched
+             */
             category: string;
-            /** Count */
+            /**
+             * Count
+             * @description Number of satellite records returned in this response
+             */
             count: number;
-            /** Satellites */
+            /**
+             * Satellites
+             * @description List of satellite records with TLE lines and metadata as key-value dicts
+             */
             satellites: {
                 [key: string]: unknown;
             }[];
-            /** Warning */
+            /**
+             * Warning
+             * @description Optional warning message if data is stale, partial, or from a fallback source
+             */
             warning?: string | null;
+            /** @description Data provenance metadata describing origin, freshness, and cache status */
+            provenance?: components["schemas"]["DataProvenance"] | null;
         };
         /**
          * TargetOrbitSchema
          * @description Target orbit metadata.
          */
         TargetOrbitSchema: {
-            /** Name */
+            /**
+             * Name
+             * @description Display name of the target orbit regime (e.g. 'Low Earth Orbit')
+             */
             name: string;
-            /** Alt Min */
+            /**
+             * Alt Min
+             * @description Minimum altitude boundary of this orbit regime in km (pos.earth.altitude)
+             */
             alt_min: number;
-            /** Alt Max */
+            /**
+             * Alt Max
+             * @description Maximum altitude boundary of this orbit regime in km (pos.earth.altitude)
+             */
             alt_max: number;
-            /** Typical Inc */
+            /**
+             * Typical Inc
+             * @description Typical orbital inclination for this regime in degrees (src.orbital.inclination)
+             */
             typical_inc: number;
-            /** Description */
+            /**
+             * Description
+             * @description Human-readable description of the orbit regime and its characteristics
+             */
             description: string;
-            /** Use Cases */
+            /**
+             * Use Cases
+             * @description List of typical mission use cases for this orbit regime
+             */
             use_cases: string[];
             /**
              * Requires Equatorial
+             * @description True if this orbit requires a near-equatorial launch site (e.g. GEO direct)
              * @default false
              */
             requires_equatorial: boolean;
@@ -3230,14 +4550,23 @@ export interface components {
          * @description List of target orbits.
          */
         TargetOrbitsResponse: {
-            /** Orbits */
+            /**
+             * Orbits
+             * @description List of available target orbit regime records
+             */
             orbits: components["schemas"]["TargetOrbitSchema"][];
-            /** Count */
+            /**
+             * Count
+             * @description Total number of orbit regimes returned
+             */
             count: number;
         };
         /** ToggleResponse */
         ToggleResponse: {
-            /** Enabled */
+            /**
+             * Enabled
+             * @description Current enabled state of the rule after the toggle operation
+             */
             enabled: boolean;
         };
         /**
@@ -3245,16 +4574,29 @@ export interface components {
          * @description Start tracking a satellite.
          */
         TrackedObjectCreate: {
-            /** Norad Id */
+            /**
+             * Norad Id
+             * @description NORAD catalog number of the satellite to track (meta.id;meta.main); must be positive
+             */
             norad_id: number;
-            /** Custom Label */
+            /**
+             * Custom Label
+             * @description Optional user-defined display label for this object, max 100 characters
+             */
             custom_label?: string | null;
-            /** Custom Color */
+            /**
+             * Custom Color
+             * @description Optional display color as a hex string in #RRGGBB format (e.g. '#FF5733')
+             */
             custom_color?: string | null;
-            /** Notes */
+            /**
+             * Notes
+             * @description Optional free-text notes about this tracked object
+             */
             notes?: string | null;
             /**
              * Is Favorite
+             * @description True to mark this object as a user favorite for quick access
              * @default false
              */
             is_favorite: boolean;
@@ -3267,23 +4609,43 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique UUID identifier for this tracked object record
              */
             id: string;
-            /** User Id */
+            /**
+             * User Id
+             * @description UUID of the user who added this tracked object; None for anonymous tracking
+             */
             user_id?: string | null;
-            /** Norad Id */
+            /**
+             * Norad Id
+             * @description NORAD catalog number of the tracked satellite (meta.id;meta.main)
+             */
             norad_id: number;
-            /** Custom Label */
+            /**
+             * Custom Label
+             * @description User-defined display label for this object; None if not set
+             */
             custom_label?: string | null;
-            /** Custom Color */
+            /**
+             * Custom Color
+             * @description User-defined display color as a hex #RRGGBB string; None if using default color
+             */
             custom_color?: string | null;
-            /** Notes */
+            /**
+             * Notes
+             * @description User free-text notes about this tracked object; None if not set
+             */
             notes?: string | null;
-            /** Is Favorite */
+            /**
+             * Is Favorite
+             * @description True if the user has marked this object as a favorite
+             */
             is_favorite: boolean;
             /**
              * Created At
              * Format: date-time
+             * @description UTC date-time when this object was added to the user's tracking list
              */
             created_at: string;
         };
@@ -3292,13 +4654,25 @@ export interface components {
          * @description Partial update for a tracked object.
          */
         TrackedObjectUpdate: {
-            /** Custom Label */
+            /**
+             * Custom Label
+             * @description Updated display label for this object, max 100 characters; None to leave unchanged
+             */
             custom_label?: string | null;
-            /** Custom Color */
+            /**
+             * Custom Color
+             * @description Updated display color as a hex string in #RRGGBB format; None to leave unchanged
+             */
             custom_color?: string | null;
-            /** Notes */
+            /**
+             * Notes
+             * @description Updated free-text notes; None to leave unchanged
+             */
             notes?: string | null;
-            /** Is Favorite */
+            /**
+             * Is Favorite
+             * @description Updated favorite flag; None to leave unchanged
+             */
             is_favorite?: boolean | null;
         };
         /**
@@ -3309,22 +4683,31 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique override record identifier
              */
             id: string;
-            /** Formula Key */
+            /**
+             * Formula Key
+             * @description Machine-readable key of the formula being overridden
+             */
             formula_key: string;
-            /** Parameters */
+            /**
+             * Parameters
+             * @description User-defined parameter values that replace the formula defaults for this user
+             */
             parameters: {
                 [key: string]: unknown;
             };
             /**
              * Created At
              * Format: date-time
+             * @description UTC timestamp when the override was first created
              */
             created_at: string;
             /**
              * Updated At
              * Format: date-time
+             * @description UTC timestamp of the last modification to this override
              */
             updated_at: string;
         };
@@ -3333,16 +4716,25 @@ export interface components {
          * @description Create or update a user override.
          */
         UserFormulaOverrideUpdate: {
-            /** Parameters */
+            /**
+             * Parameters
+             * @description Parameter values to apply as the user override, replacing existing values entirely
+             */
             parameters: {
                 [key: string]: unknown;
             };
         };
         /** UserListResponse */
         UserListResponse: {
-            /** Users */
+            /**
+             * Users
+             * @description Page of user records matching the filter
+             */
             users: components["schemas"]["UserResponse"][];
-            /** Total */
+            /**
+             * Total
+             * @description Total number of users matching the filter across all pages
+             */
             total: number;
         };
         /**
@@ -3353,26 +4745,42 @@ export interface components {
             /**
              * Id
              * Format: uuid
+             * @description Unique UUID identifier for the user account
              */
             id: string;
-            /** Email */
+            /**
+             * Email
+             * @description User's registered email address
+             */
             email: string;
+            /** @description User's assigned role (e.g. 'user', 'admin'); determines access permissions */
             role: components["schemas"]["UserRole"];
-            /** Is Active */
+            /**
+             * Is Active
+             * @description True if the user account is active and permitted to authenticate
+             */
             is_active: boolean;
             /**
              * Created At
              * Format: date-time
+             * @description UTC date-time when the user account was created
              */
             created_at: string;
-            /** Consented At */
+            /**
+             * Consented At
+             * @description UTC date-time when the user explicitly accepted the privacy policy; None if not yet recorded
+             */
             consented_at?: string | null;
             /**
              * Newsletter Opt In
+             * @description True if the user has opted in to newsletter communications
              * @default false
              */
             newsletter_opt_in: boolean;
-            /** Deletion Requested At */
+            /**
+             * Deletion Requested At
+             * @description UTC date-time when the user requested account deletion (RGPD); None if no deletion requested
+             */
             deletion_requested_at?: string | null;
         };
         /**
@@ -3399,12 +4807,19 @@ export interface components {
          * @description Request body for visibility check.
          */
         VisibilityParams: {
-            /** Observer Lat */
+            /**
+             * Observer Lat
+             * @description Observer geographic latitude in decimal degrees (pos.earth.lat); range -90 to 90
+             */
             observer_lat: number;
-            /** Observer Lon */
+            /**
+             * Observer Lon
+             * @description Observer geographic longitude in decimal degrees (pos.earth.lon); range -180 to 180
+             */
             observer_lon: number;
             /**
              * Observer Alt
+             * @description Observer altitude above sea level in meters (pos.earth.altitude); defaults to 0 (sea level)
              * @default 0
              */
             observer_alt: number;
@@ -3414,15 +4829,30 @@ export interface components {
          * @description Response for a visibility check.
          */
         VisibilityResponse: {
-            /** Norad Id */
+            /**
+             * Norad Id
+             * @description NORAD catalog number of the checked satellite (meta.id;meta.main)
+             */
             norad_id: number;
-            /** Altitude Deg */
+            /**
+             * Altitude Deg
+             * @description Satellite elevation angle above the observer's horizon in degrees (pos.az.alt)
+             */
             altitude_deg: number;
-            /** Azimuth Deg */
+            /**
+             * Azimuth Deg
+             * @description Satellite azimuth angle measured clockwise from north in degrees (pos.az.azi)
+             */
             azimuth_deg: number;
-            /** Distance Km */
+            /**
+             * Distance Km
+             * @description Slant range distance from observer to satellite in km (pos.distance)
+             */
             distance_km: number;
-            /** Is Visible */
+            /**
+             * Is Visible
+             * @description True if the satellite is above the horizon (altitude_deg > 0) from the observer's location
+             */
             is_visible: boolean;
         };
     };
@@ -4751,6 +6181,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueryResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_catalog_api_v1_modules_cosmic_queries_export__export_format__get: {
+        parameters: {
+            query: {
+                catalog_name: string;
+                ra: number;
+                dec: number;
+                radius?: number;
+                secret_key?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+                "X-API-Key"?: string | null;
+            };
+            path: {
+                export_format: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */
