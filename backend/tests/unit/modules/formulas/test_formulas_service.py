@@ -44,7 +44,9 @@ def _fake_formula(**overrides: Any) -> MagicMock:
     return formula
 
 
-def _make_service(repo_mock: AsyncMock | None = None) -> tuple[FormulaService, AsyncMock, AsyncMock]:
+def _make_service(
+    repo_mock: AsyncMock | None = None,
+) -> tuple[FormulaService, AsyncMock, AsyncMock]:
     """Crée un FormulaService avec un repo et une session mockés.
 
     Retourne (service, repo_mock, db_mock).
@@ -158,7 +160,9 @@ class TestPreviewFormula:
 
     async def test_preview_with_defaults(self) -> None:
         """Évaluation réussie avec paramètres par défaut + variables fournies."""
-        formula = _fake_formula(expression="x + y", parameters={"x": {"default": 1}, "y": {"default": 2}})
+        formula = _fake_formula(
+            expression="x + y", parameters={"x": {"default": 1}, "y": {"default": 2}}
+        )
         svc, repo, _db = _make_service()
         repo.get_by_key.return_value = formula
 
@@ -175,9 +179,7 @@ class TestPreviewFormula:
         repo.get_by_key.return_value = formula
 
         with pytest.raises(ForbiddenError, match="admin role"):
-            await svc.preview_formula(
-                "test.formula", {"x": 1}, "x * 2", UserRole.USER
-            )
+            await svc.preview_formula("test.formula", {"x": 1}, "x * 2", UserRole.USER)
 
     async def test_expression_override_allowed_for_admin(self) -> None:
         """Admin peut utiliser expression_override."""
@@ -198,9 +200,7 @@ class TestPreviewFormula:
         repo.get_by_key.return_value = formula
 
         with pytest.raises(DomainValidationError, match="Formula evaluation failed"):
-            await svc.preview_formula(
-                "test.formula", {}, None, UserRole.ADMIN
-            )
+            await svc.preview_formula("test.formula", {}, None, UserRole.ADMIN)
 
     async def test_defaults_merged_with_variables(self) -> None:
         """Les valeurs par défaut des paramètres sont fusionnées avec les variables fournies."""

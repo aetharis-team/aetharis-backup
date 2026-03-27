@@ -127,9 +127,7 @@ class TestFormulaCRUD:
         with pytest.raises(NotFoundError, match="Formula not found"):
             await svc.get_formula("nonexistent.key")
 
-    async def test_revert_roundtrip(
-        self, test_session: AsyncSession, user_id: uuid.UUID
-    ) -> None:
+    async def test_revert_roundtrip(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         """Update puis revert : l'expression revient à l'état initial."""
         await _seed_formula(test_session)
         svc = FormulaService(test_session)
@@ -173,9 +171,7 @@ class TestUserOverridesIntegration:
         """Créer un override et le relire."""
         await _seed_formula(test_session)
         svc = FormulaService(test_session)
-        override = await svc.upsert_user_override(
-            user_id, "integ.test_formula", {"a": 42}
-        )
+        override = await svc.upsert_user_override(user_id, "integ.test_formula", {"a": 42})
         assert override.formula_key == "integ.test_formula"
         assert override.parameters == {"a": 42}
 
@@ -190,14 +186,10 @@ class TestUserOverridesIntegration:
         await _seed_formula(test_session)
         svc = FormulaService(test_session)
         await svc.upsert_user_override(user_id, "integ.test_formula", {"a": 1})
-        updated = await svc.upsert_user_override(
-            user_id, "integ.test_formula", {"a": 999}
-        )
+        updated = await svc.upsert_user_override(user_id, "integ.test_formula", {"a": 999})
         assert updated.parameters == {"a": 999}
 
-    async def test_delete_override(
-        self, test_session: AsyncSession, user_id: uuid.UUID
-    ) -> None:
+    async def test_delete_override(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         """Supprimer un override, puis vérifier qu'il n'existe plus."""
         await _seed_formula(test_session)
         svc = FormulaService(test_session)

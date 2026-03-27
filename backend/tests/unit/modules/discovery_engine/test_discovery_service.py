@@ -1185,9 +1185,7 @@ class TestDetectAnomalies:
 
     def test_exception_returns_empty_result(self):
         """Si AnomalyService lève une exception, retourne un résultat vide."""
-        with patch(
-            "backend.modules.discovery_engine.service.AnomalyService"
-        ) as MockAnomalySvc:
+        with patch("backend.modules.discovery_engine.service.AnomalyService") as MockAnomalySvc:
             mock_instance = MockAnomalySvc.return_value
             mock_instance.analyze_crossmatch_data.side_effect = RuntimeError("boom")
 
@@ -1198,9 +1196,7 @@ class TestDetectAnomalies:
 
     def test_normal_case_returns_anomaly_data(self):
         """Cas nominal : les anomalies détectées sont retournées."""
-        with patch(
-            "backend.modules.discovery_engine.service.AnomalyService"
-        ) as MockAnomalySvc:
+        with patch("backend.modules.discovery_engine.service.AnomalyService") as MockAnomalySvc:
             expected = {
                 "source_anomalies": {"s1": {"anomalies": [{"type": "outlier"}]}},
                 "total_anomalies": 1,
@@ -1212,9 +1208,7 @@ class TestDetectAnomalies:
             result = DiscoveryService._detect_anomalies([{"source_id": "s1"}], provider)
 
             assert result == expected
-            mock_instance.analyze_crossmatch_data.assert_called_once_with(
-                [{"source_id": "s1"}]
-            )
+            mock_instance.analyze_crossmatch_data.assert_called_once_with([{"source_id": "s1"}])
 
 
 # -- _get_scan_provenance (couverture branches None) --------------------------
@@ -1262,9 +1256,7 @@ class TestQueryGaia:
     async def test_exception_raises_service_unavailable(self):
         """Si query_catalog lève une exception, ServiceUnavailableError est levée."""
         svc, _, _, _ = _build_svc()
-        svc._vizier.query_catalog = AsyncMock(
-            side_effect=RuntimeError("catalog down")
-        )
+        svc._vizier.query_catalog = AsyncMock(side_effect=RuntimeError("catalog down"))
 
         with pytest.raises(ServiceUnavailableError, match="Catalog query temporarily unavailable"):
             await svc._query_gaia(180.0, 45.0, 0.1)
@@ -1353,9 +1345,7 @@ class TestEnsureRuleInDb:
 
         # find_preset_by_name retourne None la première fois, puis la règle au fallback
         fallback_rule = MagicMock(id=uuid.uuid4(), name="High Proper Motion")
-        rule_repo.find_preset_by_name = AsyncMock(
-            side_effect=[None, fallback_rule]
-        )
+        rule_repo.find_preset_by_name = AsyncMock(side_effect=[None, fallback_rule])
 
         # Préparer un preset qui sera trouvé par get_preset_rules
         fake_condition = SimpleNamespace(field="pmra", operator=">", value=50.0)
@@ -1396,9 +1386,7 @@ class TestGetStats:
         poi_repo.get_poi_stats = AsyncMock(
             return_value={"total": 10, "by_status": {"new": 10}, "avg_score": 55.0}
         )
-        rule_repo.get_rule_stats = AsyncMock(
-            return_value={"total": 2, "enabled": 2}
-        )
+        rule_repo.get_rule_stats = AsyncMock(return_value={"total": 2, "enabled": 2})
 
         result = await svc.get_stats(user_id)
 
@@ -1562,9 +1550,7 @@ class TestScanRegion:
         svc, _, _, _ = _build_svc()
         user_id = uuid.uuid4()
 
-        svc._vizier.resolve_object_name = AsyncMock(
-            return_value={"ra": 180.0, "dec": 45.0}
-        )
+        svc._vizier.resolve_object_name = AsyncMock(return_value={"ra": 180.0, "dec": 45.0})
 
         import pandas as pd
 

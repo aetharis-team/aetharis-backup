@@ -282,10 +282,10 @@ class TestFormulaEngineIfExp:
         expr = "v1 if score < t1 else v2 if score < t2 else v3 if score < t3 else v4"
         variables = {"t1": 30, "t2": 60, "t3": 80, "v1": 1, "v2": 2, "v3": 3, "v4": 4}
 
-        assert engine.evaluate(expr, {**variables, "score": 15}) == 1   # score < t1
-        assert engine.evaluate(expr, {**variables, "score": 45}) == 2   # t1 <= score < t2
-        assert engine.evaluate(expr, {**variables, "score": 70}) == 3   # t2 <= score < t3
-        assert engine.evaluate(expr, {**variables, "score": 95}) == 4   # score >= t3
+        assert engine.evaluate(expr, {**variables, "score": 15}) == 1  # score < t1
+        assert engine.evaluate(expr, {**variables, "score": 45}) == 2  # t1 <= score < t2
+        assert engine.evaluate(expr, {**variables, "score": 70}) == 3  # t2 <= score < t3
+        assert engine.evaluate(expr, {**variables, "score": 95}) == 4  # score >= t3
 
     def test_regression_F285_ternary_with_math_functions(self, engine: FormulaEngine) -> None:
         """F-285: ternary combined with math functions (sqrt)."""
