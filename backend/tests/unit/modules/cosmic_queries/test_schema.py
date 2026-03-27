@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Callable
 
 import pytest
-from sqlalchemy import inspect
+from sqlalchemy import inspect, select
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 import backend.modules.cosmic_queries.models as _  # noqa: F401  register tables
@@ -116,6 +116,11 @@ class TestSavedQueriesTable:
             sq = SavedQuery(user_id=uid, name="my_query", query_params={})
             test_session.add(sq)
         await test_session.commit()
+
+        result = await test_session.execute(select(SavedQuery).where(SavedQuery.name == "my_query"))
+        queries = result.scalars().all()
+        assert len(queries) == 2
+        assert queries[0].user_id != queries[1].user_id
 
 
 class TestForeignKeys:
