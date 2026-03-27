@@ -12,6 +12,7 @@ from backend.shared.data_sources.celestrak import (
     Satellite,
     fetch_celestrak,
 )
+from backend.shared.data_sources.health import HEALTH_CACHE_SOURCE
 from backend.shared.data_sources.models import SatelliteCatalog
 from backend.shared.data_sources.satellite_fetcher import spaceobject_to_satellite
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
@@ -54,25 +55,46 @@ class SatelliteSyncService:
         self._repo = SatelliteRepository(db)
         self._precomputer = precomputer
 
+    async def _is_circuit_breaker_open(self, source: str) -> bool:
+        """Check if the circuit breaker for a data source is open (unhealthy)."""
+        try:
+            health_data = await self._cache.get(HEALTH_CACHE_SOURCE, source)
+            if health_data is not None and health_data.get("healthy") is False:
+                return True
+        except Exception:
+            logger.warning("Failed to check circuit breaker for %s", source, exc_info=True)
+        return False
+
     async def sync_all(self) -> tuple[int, list[str]]:
         """Run full sync: SpaceTrack then CelesTrak.
 
+        Skips sources whose circuit breaker is open.
         Returns (total_records_synced, errors).
         """
         total = 0
         errors: list[str] = []
 
         # SpaceTrack first (comprehensive catalog)
-        st_result = await self.sync_spacetrack()
-        total += st_result.records_synced
-        if st_result.errors:
-            errors.extend(st_result.errors)
+        if await self._is_circuit_breaker_open("spacetrack"):
+            msg = "SpaceTrack skipped: circuit breaker open"
+            logger.warning(msg)
+            errors.append(msg)
+        else:
+            st_result = await self.sync_spacetrack()
+            total += st_result.records_synced
+            if st_result.errors:
+                errors.extend(st_result.errors)
 
         # CelesTrak (10 categories)
-        ct_result = await self.sync_celestrak()
-        total += ct_result.records_synced
-        if ct_result.errors:
-            errors.extend(ct_result.errors)
+        if await self._is_circuit_breaker_open("celestrak"):
+            msg = "CelesTrak skipped: circuit breaker open"
+            logger.warning(msg)
+            errors.append(msg)
+        else:
+            ct_result = await self.sync_celestrak()
+            total += ct_result.records_synced
+            if ct_result.errors:
+                errors.extend(ct_result.errors)
 
         # Invalidate Redis satellite caches so endpoints serve fresh data
         await self._invalidate_caches()

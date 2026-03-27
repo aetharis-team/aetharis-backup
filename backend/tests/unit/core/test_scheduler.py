@@ -11,7 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker
 from backend.core.config import Settings
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
 from backend.core.scheduler import (
+    BACKOFF_MULTIPLIERS,
     JOB_REFRESH_SATELLITES,
+    REDIS_KEY_SATELLITE_FAILURES,
     VALID_JOBS,
     PipelineScheduler,
 )
@@ -134,8 +136,9 @@ class TestRefreshSatellites:
         mock_sync_cls.return_value = mock_sync
 
         run = await scheduler.refresh_satellites()
-        assert run.status == PipelineStatus.SUCCESS
+        assert run.status == PipelineStatus.PARTIAL
         assert run.records_fetched == 100
+        assert "SpaceTrack sync failed: auth" in (run.error_message or "")
 
     @patch("backend.core.scheduler.SatelliteSyncService")
     async def test_all_sources_fail(self, mock_sync_cls, scheduler: PipelineScheduler) -> None:
@@ -225,3 +228,163 @@ class TestRegressionF146:
 
         assert run.status == PipelineStatus.FAILED
         mock_session.__aexit__.assert_called_once()
+
+
+class TestBackoff:
+    """#516: progressive backoff when data sources are down."""
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_failure_increments_redis_counter(
+        self, mock_sync_cls, scheduler: PipelineScheduler, fake_redis: FakeRedis
+    ) -> None:
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (0, ["all down"])
+        mock_sync_cls.return_value = mock_sync
+
+        await scheduler.refresh_satellites()
+
+        val = await fake_redis.get(REDIS_KEY_SATELLITE_FAILURES)
+        assert int(val) == 1
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_consecutive_failures_escalate(
+        self, mock_sync_cls, scheduler: PipelineScheduler, fake_redis: FakeRedis
+    ) -> None:
+        """After consecutive failures: 4h -> 8h -> 24h (base=2h)."""
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (0, ["down"])
+        mock_sync_cls.return_value = mock_sync
+
+        base = scheduler._settings.satellite_sync_interval_hours  # 2
+
+        scheduler.start()
+        try:
+            for i, multiplier in enumerate(BACKOFF_MULTIPLIERS, start=1):
+                await scheduler.refresh_satellites()
+                val = await fake_redis.get(REDIS_KEY_SATELLITE_FAILURES)
+                assert int(val) == i
+                expected_hours = base * multiplier
+                job = scheduler._scheduler.get_job(JOB_REFRESH_SATELLITES)
+                assert job.trigger.interval.total_seconds() == expected_hours * 3600
+        finally:
+            scheduler.stop()
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_backoff_caps_at_max(
+        self, mock_sync_cls, scheduler: PipelineScheduler, fake_redis: FakeRedis
+    ) -> None:
+        """After more failures than multipliers, cap at max (24h)."""
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (0, ["down"])
+        mock_sync_cls.return_value = mock_sync
+
+        base = scheduler._settings.satellite_sync_interval_hours
+        max_hours = base * BACKOFF_MULTIPLIERS[-1]
+
+        scheduler.start()
+        try:
+            # Exceed the number of multiplier steps
+            for _ in range(len(BACKOFF_MULTIPLIERS) + 3):
+                await scheduler.refresh_satellites()
+
+            job = scheduler._scheduler.get_job(JOB_REFRESH_SATELLITES)
+            assert job.trigger.interval.total_seconds() == max_hours * 3600
+        finally:
+            scheduler.stop()
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_success_resets_counter(
+        self, mock_sync_cls, scheduler: PipelineScheduler, fake_redis: FakeRedis
+    ) -> None:
+        mock_sync = AsyncMock()
+        mock_sync_cls.return_value = mock_sync
+
+        # First: fail twice
+        mock_sync.sync_all.return_value = (0, ["down"])
+        await scheduler.refresh_satellites()
+        await scheduler.refresh_satellites()
+        val = await fake_redis.get(REDIS_KEY_SATELLITE_FAILURES)
+        assert int(val) == 2
+
+        # Then: succeed
+        mock_sync.sync_all.return_value = (100, [])
+        await scheduler.refresh_satellites()
+        val = await fake_redis.get(REDIS_KEY_SATELLITE_FAILURES)
+        assert int(val) == 0
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_partial_resets_counter(
+        self, mock_sync_cls, scheduler: PipelineScheduler, fake_redis: FakeRedis
+    ) -> None:
+        mock_sync = AsyncMock()
+        mock_sync_cls.return_value = mock_sync
+
+        # First: fail
+        mock_sync.sync_all.return_value = (0, ["down"])
+        await scheduler.refresh_satellites()
+        val = await fake_redis.get(REDIS_KEY_SATELLITE_FAILURES)
+        assert int(val) == 1
+
+        # Then: partial (total > 0 + errors)
+        mock_sync.sync_all.return_value = (50, ["SpaceTrack down"])
+        await scheduler.refresh_satellites()
+        val = await fake_redis.get(REDIS_KEY_SATELLITE_FAILURES)
+        assert int(val) == 0
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_success_restores_base_interval(
+        self, mock_sync_cls, scheduler: PipelineScheduler, fake_redis: FakeRedis
+    ) -> None:
+        mock_sync = AsyncMock()
+        mock_sync_cls.return_value = mock_sync
+        base = scheduler._settings.satellite_sync_interval_hours
+
+        scheduler.start()
+        try:
+            # Fail -> backoff
+            mock_sync.sync_all.return_value = (0, ["down"])
+            await scheduler.refresh_satellites()
+            job = scheduler._scheduler.get_job(JOB_REFRESH_SATELLITES)
+            assert job.trigger.interval.total_seconds() > base * 3600
+
+            # Succeed -> restore
+            mock_sync.sync_all.return_value = (200, [])
+            await scheduler.refresh_satellites()
+            job = scheduler._scheduler.get_job(JOB_REFRESH_SATELLITES)
+            assert job.trigger.interval.total_seconds() == base * 3600
+        finally:
+            scheduler.stop()
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_success_no_reschedule_if_no_previous_failure(
+        self, mock_sync_cls, scheduler: PipelineScheduler, fake_redis: FakeRedis
+    ) -> None:
+        """If there were no previous failures, success should not call reschedule."""
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (100, [])
+        mock_sync_cls.return_value = mock_sync
+
+        scheduler.start()
+        try:
+            with patch.object(scheduler, "_reschedule_satellite_job") as mock_resched:
+                await scheduler.refresh_satellites()
+                mock_resched.assert_not_called()
+        finally:
+            scheduler.stop()
+
+    @patch("backend.core.scheduler.SatelliteSyncService")
+    async def test_backoff_without_scheduler_running(
+        self, mock_sync_cls, scheduler: PipelineScheduler, fake_redis: FakeRedis
+    ) -> None:
+        """Backoff logic should not raise if scheduler is not started (manual run)."""
+        mock_sync = AsyncMock()
+        mock_sync.sync_all.return_value = (0, ["down"])
+        mock_sync_cls.return_value = mock_sync
+
+        # No scheduler.start() -- simulates manual trigger via run_job_now
+        run = await scheduler.refresh_satellites()
+        assert run.status == PipelineStatus.FAILED
+
+        # Counter should still be incremented
+        val = await fake_redis.get(REDIS_KEY_SATELLITE_FAILURES)
+        assert int(val) == 1

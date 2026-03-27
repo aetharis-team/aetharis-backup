@@ -10,6 +10,7 @@ from fakeredis.aioredis import FakeRedis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.shared.cache import RedisCache
+from backend.shared.data_sources.health import HEALTH_CACHE_SOURCE
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
 from backend.shared.data_sources.sync_service import SatelliteSyncService
 from backend.tests.factories.astronomical import SatelliteFactory, SpaceObjectFactory
@@ -555,3 +556,138 @@ class TestPrecomputerIntegration:
         _total, errors = await svc.sync_all()
 
         assert errors == []
+
+
+class TestCircuitBreakerSkip:
+    """#516: sync_all skips sources whose circuit breaker is open."""
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_spacetrack_cb_open_skips_spacetrack(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        cache: RedisCache,
+    ) -> None:
+        """When SpaceTrack CB is open, skip it entirely but CelesTrak continues."""
+        # Set SpaceTrack circuit breaker to unhealthy
+        await cache.set(
+            HEALTH_CACHE_SOURCE, "spacetrack", {"healthy": False, "error": "auth"}, ttl=300
+        )
+
+        # CelesTrak returns data
+        idx = [0]
+
+        async def _fetch(c, category, **kwargs):
+            i = idx[0]
+            idx[0] += 1
+            return [SatelliteFactory(norad_id=80000 + i)]
+
+        mock_fetch.side_effect = _fetch
+
+        total, errors = await sync_service.sync_all()
+
+        # SpaceTrack was skipped
+        assert any("SpaceTrack skipped" in e for e in errors)
+        # SpaceTrackClient was never instantiated
+        mock_st_cls.assert_not_called()
+        # CelesTrak still ran
+        assert total == 10
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_celestrak_cb_open_skips_celestrak(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        cache: RedisCache,
+    ) -> None:
+        """When CelesTrak CB is open, skip it entirely but SpaceTrack continues."""
+        # Set CelesTrak circuit breaker to unhealthy
+        await cache.set(
+            HEALTH_CACHE_SOURCE, "celestrak", {"healthy": False, "error": "timeout"}, ttl=300
+        )
+
+        # SpaceTrack returns data
+        st_objects = SpaceObjectFactory.create_batch(5)
+        mock_client = AsyncMock()
+        mock_client.fetch_comprehensive_catalog.return_value = st_objects
+        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        total, errors = await sync_service.sync_all()
+
+        # CelesTrak was skipped
+        assert any("CelesTrak skipped" in e for e in errors)
+        # fetch_celestrak was never called
+        mock_fetch.assert_not_called()
+        # SpaceTrack still ran
+        assert total == 5
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_both_cb_open_returns_zero(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        cache: RedisCache,
+    ) -> None:
+        """When both CBs are open, total=0 and both sources are skipped."""
+        await cache.set(HEALTH_CACHE_SOURCE, "spacetrack", {"healthy": False}, ttl=300)
+        await cache.set(HEALTH_CACHE_SOURCE, "celestrak", {"healthy": False}, ttl=300)
+
+        total, errors = await sync_service.sync_all()
+
+        assert total == 0
+        assert any("SpaceTrack skipped" in e for e in errors)
+        assert any("CelesTrak skipped" in e for e in errors)
+        mock_st_cls.assert_not_called()
+        mock_fetch.assert_not_called()
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_healthy_cb_does_not_skip(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        cache: RedisCache,
+    ) -> None:
+        """Healthy circuit breaker should NOT skip the source."""
+        await cache.set(HEALTH_CACHE_SOURCE, "spacetrack", {"healthy": True}, ttl=300)
+        await cache.set(HEALTH_CACHE_SOURCE, "celestrak", {"healthy": True}, ttl=300)
+
+        mock_client = AsyncMock()
+        mock_client.fetch_comprehensive_catalog.return_value = SpaceObjectFactory.create_batch(2)
+        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        mock_fetch.return_value = [SatelliteFactory(norad_id=90000)]
+
+        total, errors = await sync_service.sync_all()
+
+        # Both sources should have been called
+        assert total > 0
+        assert not any("skipped" in e for e in errors)
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_no_health_key_does_not_skip(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+    ) -> None:
+        """If no health data exists in Redis, sources should not be skipped."""
+        mock_client = AsyncMock()
+        mock_client.fetch_comprehensive_catalog.return_value = SpaceObjectFactory.create_batch(3)
+        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        mock_fetch.return_value = [SatelliteFactory(norad_id=91000)]
+
+        total, errors = await sync_service.sync_all()
+
+        assert total > 0
+        assert not any("skipped" in e for e in errors)

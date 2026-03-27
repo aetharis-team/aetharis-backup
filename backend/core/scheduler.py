@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from apscheduler.triggers.interval import IntervalTrigger
 from sqlalchemy import select
 
 from backend.core.pipeline_models import PipelineRun, PipelineStatus
@@ -22,6 +23,11 @@ if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
 
 logger = logging.getLogger(__name__)
+
+# Backoff multipliers indexed by consecutive failure count (1-based).
+# With base_interval=2h: 1st fail -> 4h, 2nd -> 8h, 3rd+ -> 24h
+BACKOFF_MULTIPLIERS = [2, 4, 12]
+REDIS_KEY_SATELLITE_FAILURES = "scheduler:satellites:failures"
 
 JOB_REFRESH_SATELLITES = "refresh_satellites"
 JOB_PURGE_DELETED_USERS = "purge_deleted_users"
@@ -142,15 +148,21 @@ class PipelineScheduler:
                 total, errors = await sync_service.sync_all()
 
                 run.records_fetched = total
-                if total > 0:
+                if total > 0 and errors:
+                    run.status = PipelineStatus.PARTIAL
+                    run.error_message = "; ".join(errors)
+                    logger.warning(
+                        "Satellite sync partial: %d records, errors: %s",
+                        total,
+                        "; ".join(errors),
+                    )
+                elif total > 0:
                     run.status = PipelineStatus.SUCCESS
                     logger.info("Satellite sync completed: %d records", total)
                 else:
                     run.status = PipelineStatus.FAILED
                     run.error_message = "; ".join(errors) if errors else "0 records synced"
                     logger.error("Satellite sync: all sources failed, 0 records")
-                if errors:
-                    logger.warning("Satellite sync partial errors: %s", "; ".join(errors))
                 run.finished_at = datetime.now(UTC)
                 await session.commit()
             except Exception as exc:
@@ -163,7 +175,52 @@ class PipelineScheduler:
                 except Exception:
                     logger.warning("Failed to record satellite sync error in DB")
 
+        # Backoff logic: adjust schedule based on outcome
+        await self._update_backoff(run.status)
+
         return run
+
+    async def _update_backoff(self, status: PipelineStatus) -> None:
+        """Adjust the satellite refresh interval based on consecutive failures.
+
+        On FAILED: increment Redis counter, reschedule with backoff.
+        On SUCCESS/PARTIAL: reset counter, restore base interval if modified.
+        """
+        redis = self._cache._redis
+        base_hours = self._settings.satellite_sync_interval_hours
+
+        try:
+            if status == PipelineStatus.FAILED:
+                failures = await redis.incr(REDIS_KEY_SATELLITE_FAILURES)
+                multiplier_idx = min(failures, len(BACKOFF_MULTIPLIERS)) - 1
+                multiplier = BACKOFF_MULTIPLIERS[multiplier_idx]
+                new_hours = base_hours * multiplier
+                self._reschedule_satellite_job(new_hours)
+                logger.warning(
+                    "Satellite sync FAILED (%d consecutive). Next interval: %dh",
+                    failures,
+                    new_hours,
+                )
+            elif status in (PipelineStatus.SUCCESS, PipelineStatus.PARTIAL):
+                prev_failures = await redis.get(REDIS_KEY_SATELLITE_FAILURES)
+                await redis.set(REDIS_KEY_SATELLITE_FAILURES, 0)
+                if prev_failures is not None and int(prev_failures) > 0:
+                    self._reschedule_satellite_job(base_hours)
+                    logger.info("Satellite sync recovered. Interval restored to %dh", base_hours)
+        except Exception:
+            logger.warning("Failed to update backoff state in Redis", exc_info=True)
+
+    def _reschedule_satellite_job(self, hours: int) -> None:
+        """Reschedule the satellite refresh job with a new interval."""
+        if self._scheduler is None:
+            return
+        try:
+            self._scheduler.reschedule_job(
+                JOB_REFRESH_SATELLITES,
+                trigger=IntervalTrigger(hours=hours),
+            )
+        except Exception:
+            logger.warning("Failed to reschedule satellite job", exc_info=True)
 
     async def _purge_deleted_users(self) -> None:
         """Scheduled job: purge expired deleted user accounts."""
