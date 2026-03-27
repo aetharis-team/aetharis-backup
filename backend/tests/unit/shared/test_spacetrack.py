@@ -1,5 +1,6 @@
 """Tests for backend.shared.data_sources.spacetrack -- Space-Track API client."""
 
+import asyncio
 import json
 import time
 from datetime import UTC, datetime
@@ -359,12 +360,99 @@ class TestFetchWrappers:
         result = await client.fetch_active_payloads(limit=10)
         assert len(result) == 1
 
-    async def test_fetch_all_objects(self, client, mock_gp_response):
-        client._authenticated = True
-        mock_resp = _mock_response(200, json_data=mock_gp_response)
-        client._request = AsyncMock(return_value=mock_resp)
+    async def test_fetch_all_objects(self, client):
+        """fetch_all_objects delegates to fetch_comprehensive_catalog and filters by type."""
+        payload = SpaceObject(
+            name="SAT-1",
+            norad_id=1,
+            intl_designator="01A",
+            object_type="PAYLOAD",
+            country="US",
+            launch_date="2024-01-01",
+            rcs_size="LARGE",
+            omm=dict(_ISS_OMM),
+        )
+        rocket = SpaceObject(
+            name="RB-1",
+            norad_id=2,
+            intl_designator="01B",
+            object_type="ROCKET BODY",
+            country="US",
+            launch_date="2024-01-01",
+            rcs_size="MEDIUM",
+            omm=dict(_ISS_OMM),
+        )
+        debris = SpaceObject(
+            name="DEB-1",
+            norad_id=3,
+            intl_designator="01C",
+            object_type="DEBRIS",
+            country="US",
+            launch_date="2024-01-01",
+            rcs_size="SMALL",
+            omm=dict(_ISS_OMM),
+        )
+        catalog = [payload, rocket, debris]
+        client.fetch_comprehensive_catalog = AsyncMock(return_value=catalog)
         result = await client.fetch_all_objects(limit_per_type=10)
-        assert len(result) == 3  # 3 types x 1 object each
+        assert len(result) == 3
+        client.fetch_comprehensive_catalog.assert_awaited_once_with(use_cache=True)
+
+    async def test_fetch_all_objects_filters_and_limits(self, client):
+        """fetch_all_objects filters by OBJECT_TYPE and respects limit_per_type."""
+        # Create 3 PAYLOAD + 2 DEBRIS objects, no ROCKET BODY
+        payloads = [
+            SpaceObject(
+                name=f"SAT-{i}",
+                norad_id=i,
+                intl_designator=f"0{i}A",
+                object_type="PAYLOAD",
+                country="US",
+                launch_date="2024-01-01",
+                rcs_size="LARGE",
+                omm=dict(_ISS_OMM),
+            )
+            for i in range(1, 4)
+        ]
+        debris = [
+            SpaceObject(
+                name=f"DEB-{i}",
+                norad_id=10 + i,
+                intl_designator=f"0{i}C",
+                object_type="DEBRIS",
+                country="US",
+                launch_date="2024-01-01",
+                rcs_size="SMALL",
+                omm=dict(_ISS_OMM),
+            )
+            for i in range(1, 3)
+        ]
+        catalog = payloads + debris
+        client.fetch_comprehensive_catalog = AsyncMock(return_value=catalog)
+
+        # limit_per_type=2 should cap PAYLOAD at 2, DEBRIS at 2, ROCKET BODY at 0
+        result = await client.fetch_all_objects(limit_per_type=2)
+        assert len(result) == 4  # 2 PAYLOAD + 0 ROCKET BODY + 2 DEBRIS
+        types = [o.object_type for o in result]
+        assert types.count("PAYLOAD") == 2
+        assert types.count("DEBRIS") == 2
+        assert types.count("ROCKET BODY") == 0
+
+    async def test_fetch_all_objects_timeout(self, client):
+        """fetch_all_objects returns [] on timeout."""
+        async def slow_catalog(use_cache=True):
+            await asyncio.sleep(10)
+            return []
+
+        client.fetch_comprehensive_catalog = AsyncMock(side_effect=slow_catalog)
+        result = await client.fetch_all_objects(limit_per_type=10, total_timeout=0.01)
+        assert result == []
+
+    async def test_fetch_all_objects_empty_catalog(self, client):
+        """fetch_all_objects returns [] when catalog is empty."""
+        client.fetch_comprehensive_catalog = AsyncMock(return_value=[])
+        result = await client.fetch_all_objects(limit_per_type=10)
+        assert result == []
 
 
 # ---------------------------------------------------------------------------
@@ -805,27 +893,6 @@ class TestRateLimiting:
             # No rate-limiter sleep should occur (only allow retry sleeps < 10s)
             rate_limit_calls = [c for c in mock_sleep.call_args_list if c[0][0] > 10]
             assert len(rate_limit_calls) == 0
-
-    async def test_fetch_all_objects_sequential(self, client, mock_gp_response):
-        """fetch_all_objects calls fetch_tle_by_type sequentially, not concurrently."""
-        client._authenticated = True
-        call_order: list[str] = []
-
-        original_fetch = client.fetch_tle_by_type
-
-        async def tracking_fetch(obj_type: str, limit: int = 500, epoch_days: int = 30):
-            call_order.append(obj_type)
-            # Simulate that each call completes before the next starts
-            mock_resp = _mock_response(200, json_data=mock_gp_response)
-            client._request = AsyncMock(return_value=mock_resp)
-            return await original_fetch(obj_type, limit, epoch_days)
-
-        client.fetch_tle_by_type = tracking_fetch
-        result = await client.fetch_all_objects(limit_per_type=10)
-
-        # Verify sequential order
-        assert call_order == ["PAYLOAD", "ROCKET BODY", "DEBRIS"]
-        assert len(result) == 3  # 1 object per type
 
     async def test_rate_limit_redis_down_blocks(self, client):
         """If Redis is down, rate limiter blocks the request (fail-closed)."""

@@ -400,24 +400,23 @@ class SpaceTrackClient:
     async def fetch_all_objects(
         self, limit_per_type: int = 300, total_timeout: float = 120.0
     ) -> list[SpaceObject]:
-        # Sequential fetching to respect Space-Track rate limits (GH-470).
-        # Each call goes through _request() which enforces the minimum interval.
+        # Single GP request via comprehensive catalog + client-side filtering (GH-520).
+        # Replaces 3 sequential fetch_tle_by_type() calls that violated the
+        # 1 req GP/hour SpaceTrack limit.
         object_types = ["PAYLOAD", "ROCKET BODY", "DEBRIS"]
-        all_objects: list[SpaceObject] = []
 
         try:
             async with asyncio.timeout(total_timeout):
-                for i, obj_type in enumerate(object_types):
-                    try:
-                        objects = await self.fetch_tle_by_type(obj_type, limit_per_type)
-                        all_objects.extend(objects)
-                    except Exception as exc:
-                        logger.warning(
-                            "fetch_all_objects: type %d (%s) failed: %s", i, obj_type, exc
-                        )
+                catalog = await self.fetch_comprehensive_catalog(use_cache=True)
         except TimeoutError:
             logger.warning("fetch_all_objects timed out after %.0fs", total_timeout)
             return []
+
+        # Client-side filtering by OBJECT_TYPE with per-type limit
+        all_objects: list[SpaceObject] = []
+        for obj_type in object_types:
+            typed = [o for o in catalog if o.object_type == obj_type]
+            all_objects.extend(typed[:limit_per_type])
 
         return all_objects
 
