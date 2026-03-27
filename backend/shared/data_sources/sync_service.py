@@ -203,5 +203,6 @@ class SatelliteSyncService:
         try:
             await self._cache.delete_pattern("celestrak", "*")
             await self._cache.delete_pattern("spacetrack", "*")
+            await self._cache.delete_pattern("czml_precomputed", "*")
         except Exception as exc:
             logger.warning("Cache invalidation failed: %s", exc)

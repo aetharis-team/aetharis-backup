@@ -150,9 +150,7 @@ class TestPrecomputeCategory:
 
         assert count == 0
         cached = await cache.get("czml_precomputed", "weather")
-        assert cached is not None
-        assert cached["object_count"] == 0
-        assert len(cached["czml"]) == 1  # document-only
+        assert cached is None  # GH-511: empty categories must NOT be cached
 
     @patch(
         "backend.shared.orbital.czml_precomputer.propagate_batch",

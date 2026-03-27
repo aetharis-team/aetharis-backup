@@ -33,6 +33,7 @@ class CZMLPrecomputer:
     """
 
     CACHE_SOURCE = "czml_precomputed"
+    DEFAULT_PROPAGATION_MINUTES = 120
 
     def __init__(
         self,
@@ -73,9 +74,7 @@ class CZMLPrecomputer:
         satellites = await self._repo.get_by_category(category, limit=_CATEGORY_LIMIT)
 
         if not satellites:
-            await self._store(
-                category, [{"id": "document", "name": "Satellites", "version": "1.0"}], 0
-            )
+            logger.info("CZML precompute [%s]: 0 satellites in DB, skipping cache", category)
             return 0
 
         hours_ahead = math.ceil(self._propagation_minutes / 60) or 1

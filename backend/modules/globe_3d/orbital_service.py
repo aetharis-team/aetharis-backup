@@ -96,8 +96,7 @@ class OrbitalService:
         ):
             return None
 
-        # Default CZML precompute TTL: 90 min * 60 = 5400s
-        czml_ttl = 5400
+        czml_ttl = CZMLPrecomputer.DEFAULT_PROPAGATION_MINUTES * 60
         result = await self._cache.get_with_provenance(
             CZMLPrecomputer.CACHE_SOURCE, category, allow_stale=False, ttl=czml_ttl
         )
@@ -106,6 +105,9 @@ class OrbitalService:
 
         czml = result.value["czml"]
         count = result.value["object_count"]
+        if count == 0:
+            logger.debug("CZML cache hit with object_count=0 for %s, treating as miss", category)
+            return None
         if count <= max_objects:
             provenance = None
             if result.provenance is not None:
