@@ -253,3 +253,62 @@ class TestFormulaEngineValidate:
             errors = engine.validate_expression("sum(range(10**9))")
         assert len(errors) == 1
         assert "timed out" in errors[0].lower()
+
+
+# ---------------------------------------------------------------------------
+# FormulaEngine.evaluate -- expressions ternaires (with_ifexp)
+# ---------------------------------------------------------------------------
+
+
+class TestFormulaEngineIfExp:
+    """Regression: les expressions ternaires (IfExp) doivent fonctionner.
+
+    Le formula engine utilise asteval en mode minimal. Le flag with_ifexp=True
+    active le support des ternaires Python (a if cond else b), necessaire pour
+    les formules launch_risk. Retirer ce flag casserait ces tests.
+    """
+
+    @pytest.fixture
+    def engine(self) -> FormulaEngine:
+        return FormulaEngine()
+
+    def test_regression_F285_simple_ternary(self, engine: FormulaEngine) -> None:
+        """F-285: simple ternary expression (true and false branches)."""
+        assert engine.evaluate("x * 1.5 if x > 10 else x", {"x": 20}) == pytest.approx(30.0)
+        assert engine.evaluate("x * 1.5 if x > 10 else x", {"x": 5}) == 5
+
+    def test_regression_F285_chained_ternary_launch_risk(self, engine: FormulaEngine) -> None:
+        """F-285: chained ternaries matching launch_risk.risk_level_thresholds pattern."""
+        expr = "v1 if score < t1 else v2 if score < t2 else v3 if score < t3 else v4"
+        variables = {"t1": 30, "t2": 60, "t3": 80, "v1": 1, "v2": 2, "v3": 3, "v4": 4}
+
+        assert engine.evaluate(expr, {**variables, "score": 15}) == 1   # score < t1
+        assert engine.evaluate(expr, {**variables, "score": 45}) == 2   # t1 <= score < t2
+        assert engine.evaluate(expr, {**variables, "score": 70}) == 3   # t2 <= score < t3
+        assert engine.evaluate(expr, {**variables, "score": 95}) == 4   # score >= t3
+
+    def test_regression_F285_ternary_with_math_functions(self, engine: FormulaEngine) -> None:
+        """F-285: ternary combined with math functions (sqrt)."""
+        assert engine.evaluate("sqrt(x) if x >= 0 else 0", {"x": 16}) == pytest.approx(4.0)
+        assert engine.evaluate("sqrt(x) if x >= 0 else 0", {"x": -4}) == 0
+
+    def test_regression_F285_ifexp_disabled_rejects_ternary(self) -> None:
+        """F-285: disabling with_ifexp must cause ternary expressions to fail.
+
+        Tests _eval_in_sandbox directly (in-process) because FormulaEngine.evaluate
+        runs in a subprocess where unittest.mock patches cannot reach.
+        """
+        from unittest.mock import patch
+
+        from asteval import Interpreter as RealInterpreter
+
+        from backend.shared.formula_engine import _eval_in_sandbox
+
+        def interpreter_without_ifexp(**kwargs: object) -> RealInterpreter:
+            kwargs.pop("with_ifexp", None)
+            return RealInterpreter(**kwargs)
+
+        with patch("backend.shared.formula_engine.Interpreter", interpreter_without_ifexp):
+            _result, errors = _eval_in_sandbox("1 if True else 0", {})
+
+        assert errors, "Ternary expression should fail when with_ifexp is disabled"

@@ -61,7 +61,7 @@ def _check_exponent_bounds(expression: str) -> str | None:
 
 def _eval_in_sandbox(expression: str, variables: dict[str, Any]) -> tuple[Any, list[str]]:
     """Run asteval in a separate process to avoid GIL-blocking on timeout."""
-    interp = Interpreter(minimal=True)
+    interp = Interpreter(minimal=True, with_ifexp=True)
     interp.symtable["pow"] = _bounded_pow
     for name, val in variables.items():
         interp.symtable[name] = val
