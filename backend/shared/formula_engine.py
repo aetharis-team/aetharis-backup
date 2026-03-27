@@ -61,6 +61,11 @@ def _check_exponent_bounds(expression: str) -> str | None:
 
 def _eval_in_sandbox(expression: str, variables: dict[str, Any]) -> tuple[Any, list[str]]:
     """Run asteval in a separate process to avoid GIL-blocking on timeout."""
+    # Security sandbox: minimal=True disables dangerous AST nodes (imports,
+    # loops, function/class defs, lambdas, comprehensions, try/except).
+    # Only arithmetic, comparisons, variable access, and function calls remain.
+    # with_ifexp=True re-enables ternary expressions (e.g. "Low" if x < 30 else "High")
+    # needed by classification formulas. See asteval.asteval.MINIMAL_CONFIG for the full node list.
     interp = Interpreter(minimal=True, with_ifexp=True)
     interp.symtable["pow"] = _bounded_pow
     for name, val in variables.items():
