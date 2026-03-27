@@ -39,6 +39,8 @@ def upgrade() -> None:
         )
 
         # ISSUE-18-C: partial unique index for preset names (user_id IS NULL)
+        # Raw SQL required: Alembic op.create_index() does not support WHERE clauses
+        # (partial indexes are a PostgreSQL-specific feature)
         op.execute(
             "CREATE UNIQUE INDEX uq_de_rule_preset_name "
             "ON de_discovery_rules (name) WHERE user_id IS NULL"

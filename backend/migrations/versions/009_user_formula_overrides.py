@@ -41,6 +41,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index("ix_ufo_formula_key")
-    op.drop_index("ix_ufo_user_id")
+    op.drop_index("ix_ufo_formula_key", table_name="shared_user_formula_overrides")
+    op.drop_index("ix_ufo_user_id", table_name="shared_user_formula_overrides")
     op.drop_table("shared_user_formula_overrides")

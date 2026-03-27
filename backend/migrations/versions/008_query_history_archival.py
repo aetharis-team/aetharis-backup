@@ -26,5 +26,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    op.drop_index("idx_cq_history_user_archived_created")
+    op.drop_index("idx_cq_history_user_archived_created", table_name="cq_query_history")
     op.drop_column("cq_query_history", "is_archived")
