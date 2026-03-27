@@ -1,7 +1,7 @@
 """Tests for cosmic_queries database schema -- tables, FK, constraints."""
 
 import uuid
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 
 import pytest
 from sqlalchemy import inspect, select
@@ -11,7 +11,7 @@ import backend.modules.cosmic_queries.models as _  # noqa: F401  register tables
 
 
 @pytest.fixture
-async def inspector(test_engine: AsyncEngine):
+async def inspector(test_engine: AsyncEngine) -> AsyncGenerator[object, None]:
     """Return a SQLAlchemy inspector bound to the test engine."""
     async with test_engine.connect() as conn:
         insp = await conn.run_sync(lambda sync_conn: inspect(sync_conn))
@@ -21,12 +21,12 @@ async def inspector(test_engine: AsyncEngine):
 class TestQueryHistoryTable:
     """cq_query_history table structure."""
 
-    async def test_table_exists(self, test_engine: AsyncEngine):
+    async def test_table_exists(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "cq_query_history" in tables
 
-    async def test_columns(self, test_engine: AsyncEngine):
+    async def test_columns(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
                 lambda sync_conn: {
@@ -47,7 +47,9 @@ class TestQueryHistoryTable:
         }
         assert expected.issubset(cols)
 
-    async def test_default_is_favorite_false(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_default_is_favorite_false(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         from backend.modules.cosmic_queries.models import QueryHistory
 
         entry = QueryHistory(
@@ -67,12 +69,12 @@ class TestQueryHistoryTable:
 class TestSavedQueriesTable:
     """cq_saved_queries table structure."""
 
-    async def test_table_exists(self, test_engine: AsyncEngine):
+    async def test_table_exists(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "cq_saved_queries" in tables
 
-    async def test_columns(self, test_engine: AsyncEngine):
+    async def test_columns(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
                 lambda sync_conn: {
@@ -92,7 +94,7 @@ class TestSavedQueriesTable:
 
     async def test_unique_constraint_user_name(
         self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    ) -> None:
         """Same user cannot have two saved queries with the same name."""
         from backend.modules.cosmic_queries.models import SavedQuery
 
@@ -107,7 +109,7 @@ class TestSavedQueriesTable:
 
     async def test_different_users_same_name_ok(
         self, test_session: AsyncSession, make_user: Callable
-    ):
+    ) -> None:
         """Different users CAN have saved queries with the same name."""
         from backend.modules.cosmic_queries.models import SavedQuery
 
@@ -126,7 +128,7 @@ class TestSavedQueriesTable:
 class TestForeignKeys:
     """FK constraints towards users table."""
 
-    async def test_query_history_fk_user(self, test_engine: AsyncEngine):
+    async def test_query_history_fk_user(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
                 lambda sync_conn: inspect(sync_conn).get_foreign_keys("cq_query_history")
@@ -135,7 +137,7 @@ class TestForeignKeys:
         assert len(user_fks) == 1
         assert "user_id" in user_fks[0]["constrained_columns"]
 
-    async def test_saved_queries_fk_user(self, test_engine: AsyncEngine):
+    async def test_saved_queries_fk_user(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
                 lambda sync_conn: inspect(sync_conn).get_foreign_keys("cq_saved_queries")

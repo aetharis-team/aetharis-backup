@@ -201,6 +201,7 @@ class TestVSXSilentSwallow:
         # Expire logically
         raw_key = f"aetharis:vsx:{key}"
         raw = await pipeline_cache._redis.get(raw_key)
+        assert raw is not None
         payload = json.loads(raw)
         payload["_expires_at"] = 0
         await pipeline_cache._redis.set(raw_key, json.dumps(payload))

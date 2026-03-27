@@ -11,6 +11,7 @@ from backend.modules.launch_risk.schemas import (
     LaunchSiteSchema,
     LaunchSitesResponse,
     OrbitalDataResponse,
+    RecommendationSchema,
     RiskAssessmentRequest,
     RiskAssessmentResponse,
     RiskFactorsSchema,
@@ -99,13 +100,13 @@ class TestRiskAssessmentResponse:
             ),
             high_risk_objects=[],
             recommendations=[
-                {
-                    "key": "monitorObjects",
-                    "text": "Monitor conjunction events",
-                    "urgency": "caution",
-                    "type": "monitoring",
-                    "count": 7,
-                }
+                RecommendationSchema(
+                    key="monitorObjects",
+                    text="Monitor conjunction events",
+                    urgency="caution",
+                    type="monitoring",
+                    count=7,
+                )
             ],
             optimal_windows=[],
             density_analysis=DensityAnalysisSchema(

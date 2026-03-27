@@ -104,6 +104,7 @@ class TestCalculateOrbitalDensity:
         assert result.debris_count == 1
         assert result.satellite_count == 1
         assert result.data_available is True
+        assert result.shell_volume_km3 is not None
         assert result.shell_volume_km3 > 0
         assert result.risk_level in {"low", "moderate", "elevated", "high"}
 
@@ -123,4 +124,5 @@ class TestCalculateOrbitalDensity:
         objects = [{"object_type": "DEBRIS"}]
         result = calculate_orbital_density(objects, 100, 200, margin_km=200)
         assert result.data_available is True
+        assert result.altitude_band is not None
         assert "0-" in result.altitude_band

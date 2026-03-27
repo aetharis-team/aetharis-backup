@@ -417,6 +417,7 @@ class TestStaleCacheFallback:
 
         raw_key = f"aetharis:vizier:{cache_key}"
         raw = await vizier._cache._redis.get(raw_key)
+        assert raw is not None
         payload = json.loads(raw)
         payload["_expires_at"] = 0
         await vizier._cache._redis.set(raw_key, json.dumps(payload))

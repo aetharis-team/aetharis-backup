@@ -89,7 +89,7 @@ describe("useAssessRisk", () => {
     vi.mocked(apiClient.post).mockResolvedValue({ data: mockResponse });
 
     const { result } = renderHook(() => useAssessRisk(), { wrapper: createWrapper() });
-    const req = { launch_site: "Kourou (CSG)", target_orbit: "LEO (400km)" };
+    const req = { launch_site: "Kourou (CSG)", target_orbit: "LEO (400km)", source: "celestrak" as const };
     result.current.mutate(req);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.post).toHaveBeenCalledWith("/modules/launch-risk/assess", req);

@@ -11,6 +11,7 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 
 from backend.core.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
+from backend.modules.globe_3d.schemas import CameraPosition
 from backend.modules.globe_3d.service import Globe3DService
 from backend.shared.orbital.propagator import BatchPropagationResult
 
@@ -82,8 +83,8 @@ def _patch_repo(svc: Globe3DService, entries: list | None = None, *, catalog_emp
     return mock_repo
 
 
-def _camera() -> dict:
-    return {"longitude": 2.35, "latitude": 48.86, "height": 10_000_000}
+def _camera() -> CameraPosition:
+    return CameraPosition(longitude=2.35, latitude=48.86, height=10_000_000)
 
 
 def _make_batch_result(
@@ -122,7 +123,9 @@ def _make_batch_result_all_failed(n_sats: int = 1, n_steps: int = 1) -> BatchPro
 class TestGenerateCZML:
     """CZML generation via shared orbital utilities."""
 
-    async def test_generate_czml_by_norad_ids(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_generate_czml_by_norad_ids(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry()]
         _patch_repo(svc, entries)
@@ -142,7 +145,9 @@ class TestGenerateCZML:
         assert resp.object_count == 1
         assert len(resp.czml) == 2
 
-    async def test_generate_czml_by_category(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_generate_czml_by_category(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry(25544, "ISS"), _make_catalog_entry(48274, "CSS")]
         _patch_repo(svc, entries)
@@ -163,7 +168,7 @@ class TestGenerateCZML:
 
     async def test_generate_czml_serves_precomputed_cache(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """#308: category request with pre-computed CZML in Redis returns instantly."""
         svc = Globe3DService(db=test_session, cache=cache)
         precomputed_czml = [{"id": "document"}, {"id": "sat_25544"}, {"id": "sat_48274"}]
@@ -180,7 +185,7 @@ class TestGenerateCZML:
 
     async def test_generate_czml_cache_miss_falls_through_to_db(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """#308: if pre-computed CZML cache misses, falls back to DB + propagation."""
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry(25544, "ISS")]
@@ -203,7 +208,7 @@ class TestGenerateCZML:
 
     async def test_generate_czml_correct_object_count(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry(i, f"SAT-{i}") for i in range(5)]
         _patch_repo(svc, entries)
@@ -224,7 +229,7 @@ class TestGenerateCZML:
 
     async def test_generate_czml_respects_max_objects(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """max_objects truncates the satellite list before propagation (regression #116)."""
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry(i, f"SAT-{i}") for i in range(10)]
@@ -246,7 +251,7 @@ class TestGenerateCZML:
 
     async def test_generate_czml_empty_catalog_returns_document(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         _patch_repo(svc, [])
 
@@ -257,7 +262,7 @@ class TestGenerateCZML:
 
     async def test_regression_F289_propagate_satellites_extracted(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """F-289: _propagate_satellites builds cartographic arrays independently."""
         svc = Globe3DService(db=test_session, cache=cache)
         sat = _make_satellite()
@@ -281,7 +286,7 @@ class TestTryServeFromCache:
 
     async def test_returns_cached_response_for_category_only(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         precomputed = [{"id": "document"}, {"id": "sat_25544"}]
         await cache.set(
@@ -303,7 +308,7 @@ class TestTryServeFromCache:
 
     async def test_returns_none_when_norad_ids_present(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
 
         result = await svc._try_serve_from_cache(
@@ -319,7 +324,7 @@ class TestTryServeFromCache:
 
     async def test_returns_none_when_filters_present(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
 
         result = await svc._try_serve_from_cache(
@@ -335,7 +340,7 @@ class TestTryServeFromCache:
 
     async def test_returns_none_when_cache_miss(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
 
         result = await svc._try_serve_from_cache(
@@ -351,7 +356,7 @@ class TestTryServeFromCache:
 
     async def test_returns_none_when_count_exceeds_max_objects(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         await cache.set(
             "czml_precomputed",
@@ -434,7 +439,9 @@ class TestApplyFilters:
 class TestFetchSatellitesFromDB:
     """#308: _fetch_satellites reads from local PostgreSQL catalog."""
 
-    async def test_fetch_by_category_uses_repo(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_fetch_by_category_uses_repo(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry(25544, "ISS")]
         mock_repo = _patch_repo(svc, entries)
@@ -447,7 +454,7 @@ class TestFetchSatellitesFromDB:
 
     async def test_fetch_by_norad_ids_uses_repo(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry(25544, "ISS")]
         mock_repo = _patch_repo(svc, entries)
@@ -457,7 +464,9 @@ class TestFetchSatellitesFromDB:
         assert len(result) == 1
         mock_repo.get_by_norad_ids.assert_awaited_once_with([25544])
 
-    async def test_fetch_empty_returns_empty(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_fetch_empty_returns_empty(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
 
         result = await svc._fetch_satellites()
@@ -469,7 +478,7 @@ class TestSilentErrorHandling:
 
     async def test_altitude_filter_logs_warning(
         self, test_session: AsyncSession, cache: RedisCache, caplog
-    ):
+    ) -> None:
         """Altitude filter exceptions must log at WARNING, not DEBUG."""
         import logging
 
@@ -488,7 +497,9 @@ class TestSilentErrorHandling:
         assert result == []
         assert any("Altitude filter failed" in r.message for r in caplog.records)
 
-    async def test_propagation_all_fail_raises(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_propagation_all_fail_raises(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         """If all propagations fail, _propagate_satellites raises ServiceUnavailableError."""
         svc = Globe3DService(db=test_session, cache=cache)
         sats = [_make_satellite(i, f"SAT-{i}") for i in range(3)]
@@ -504,7 +515,7 @@ class TestSilentErrorHandling:
 
     async def test_propagation_all_fail_logs_error(
         self, test_session: AsyncSession, cache: RedisCache, caplog
-    ):
+    ) -> None:
         """When all propagations fail, an ERROR is logged before raising."""
         import logging
 
@@ -529,7 +540,7 @@ class TestSilentErrorHandling:
 
     async def test_propagation_partial_fail_returns_count(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """_propagate_satellites returns the count of failed satellites."""
         svc = Globe3DService(db=test_session, cache=cache)
         sats = [_make_satellite(i, f"SAT-{i}") for i in range(3)]
@@ -552,7 +563,7 @@ class TestSilentErrorHandling:
 
     async def test_propagation_majority_fail_logs_warning(
         self, test_session: AsyncSession, cache: RedisCache, caplog
-    ):
+    ) -> None:
         """When >50% of propagations fail, a WARNING is logged."""
         import logging
 
@@ -582,7 +593,7 @@ class TestSilentErrorHandling:
 
     async def test_generate_czml_propagation_failure_returns_empty(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """generate_czml catches propagation failure and returns empty CZML with warnings."""
         svc = Globe3DService(db=test_session, cache=cache)
         _patch_repo(svc, [_make_catalog_entry()])
@@ -601,7 +612,7 @@ class TestSilentErrorHandling:
 
     async def test_generate_czml_partial_failure_populates_warnings(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """generate_czml populates warnings when some propagations fail."""
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry(i, f"SAT-{i}") for i in range(3)]
@@ -629,7 +640,7 @@ class TestSilentErrorHandling:
 
     async def test_generate_czml_no_failure_no_warnings(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """generate_czml returns empty warnings when all propagations succeed."""
         svc = Globe3DService(db=test_session, cache=cache)
         entries = [_make_catalog_entry()]
@@ -651,7 +662,9 @@ class TestSilentErrorHandling:
 
 
 class TestGetGroundTrack:
-    async def test_ground_track_returns_points(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_ground_track_returns_points(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         _patch_repo(svc, [_make_catalog_entry()])
 
@@ -681,7 +694,9 @@ class TestGetGroundTrack:
         assert len(resp.points) == 2
         assert resp.points[0].lat == 10.0
 
-    async def test_ground_track_not_found(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_ground_track_not_found(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         _patch_repo(svc, [])
 
@@ -690,7 +705,9 @@ class TestGetGroundTrack:
 
 
 class TestCheckVisibility:
-    async def test_visibility_returns_result(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_visibility_returns_result(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         _patch_repo(svc, [_make_catalog_entry()])
 
@@ -713,7 +730,7 @@ class TestCheckVisibility:
 
     async def test_regression_F144_sgp4_error_raises_service_unavailable(
         self, test_session: AsyncSession, cache: RedisCache
-    ):
+    ) -> None:
         """F-144: check_satellite_visibility must handle SGP4 error dict."""
         from backend.core.exceptions import ServiceUnavailableError
 
@@ -732,7 +749,9 @@ class TestCheckVisibility:
 
 
 class TestGetOrbitalInfo:
-    async def test_orbital_info_returns_params(self, test_session: AsyncSession, cache: RedisCache):
+    async def test_orbital_info_returns_params(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         _patch_repo(svc, [_make_catalog_entry()])
 
@@ -761,7 +780,7 @@ class TestGetOrbitalInfo:
 class TestSavedViewsCRUD:
     async def test_create_view(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate
 
@@ -771,7 +790,9 @@ class TestSavedViewsCRUD:
         assert view.name == "My View"
         assert view.id is not None
 
-    async def test_list_views(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+    async def test_list_views(
+        self, test_session: AsyncSession, cache: RedisCache, test_user: User
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate
 
@@ -781,7 +802,9 @@ class TestSavedViewsCRUD:
         views = await svc.list_views(test_user.id)
         assert len(views) == 2
 
-    async def test_get_view(self, test_session: AsyncSession, cache: RedisCache, test_user: User):
+    async def test_get_view(
+        self, test_session: AsyncSession, cache: RedisCache, test_user: User
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate
 
@@ -793,7 +816,7 @@ class TestSavedViewsCRUD:
 
     async def test_get_view_wrong_user(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate
 
@@ -807,7 +830,7 @@ class TestSavedViewsCRUD:
 
     async def test_update_view(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate, SavedViewUpdate
 
@@ -819,7 +842,7 @@ class TestSavedViewsCRUD:
 
     async def test_delete_view(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate
 
@@ -833,7 +856,7 @@ class TestSavedViewsCRUD:
 
     async def test_create_duplicate_name_raises(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate
 
@@ -845,7 +868,7 @@ class TestSavedViewsCRUD:
 
     async def test_set_default_view(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import SavedViewCreate, SavedViewUpdate
 
@@ -872,7 +895,7 @@ class TestSavedViewsCRUD:
 class TestTrackedObjectsCRUD:
     async def test_track_object(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
 
@@ -881,7 +904,7 @@ class TestTrackedObjectsCRUD:
 
     async def test_list_tracked(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
 
@@ -893,7 +916,7 @@ class TestTrackedObjectsCRUD:
 
     async def test_update_tracked(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import TrackedObjectCreate, TrackedObjectUpdate
 
@@ -905,7 +928,7 @@ class TestTrackedObjectsCRUD:
 
     async def test_untrack_object(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
 
@@ -917,7 +940,7 @@ class TestTrackedObjectsCRUD:
 
     async def test_track_duplicate_norad_raises(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
 
@@ -927,7 +950,7 @@ class TestTrackedObjectsCRUD:
 
     async def test_get_tracked_czml(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
 
@@ -950,7 +973,7 @@ class TestTrackedObjectsCRUD:
 
     async def test_track_invalid_norad_raises_not_found(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         """GH-419: tracking an unknown NORAD ID raises NotFoundError when catalog is populated."""
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
@@ -972,7 +995,7 @@ class TestTrackedObjectsCRUD:
 
     async def test_track_unknown_norad_passes_when_catalog_empty(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         """GH-419: tracking an unknown NORAD ID is allowed when catalog is empty (bootstrap)."""
         svc = Globe3DService(db=test_session, cache=cache)
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
@@ -1001,7 +1024,7 @@ class TestRegressionISSUE24A:
 
     async def test_create_view_integrity_error_raises_conflict(
         self, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         """If a concurrent insert causes IntegrityError on create_view,
         the service re-SELECTs and raises ConflictError (not IntegrityError)."""
         from unittest.mock import AsyncMock as _AsyncMock
@@ -1038,7 +1061,7 @@ class TestRegressionISSUE24A:
 
     async def test_track_object_integrity_error_raises_conflict(
         self, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         """If a concurrent insert causes IntegrityError on track_object,
         the service re-SELECTs and raises ConflictError (not IntegrityError)."""
         from unittest.mock import AsyncMock as _AsyncMock
@@ -1079,7 +1102,7 @@ class TestRegressionISSUE24C:
 
     async def test_regression_ISSUE24C_list_views_pagination(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         """list_views must respect limit/offset parameters."""
         from backend.modules.globe_3d.schemas import SavedViewCreate
 
@@ -1099,7 +1122,7 @@ class TestRegressionISSUE24C:
 
     async def test_regression_ISSUE24C_list_tracked_pagination(
         self, test_session: AsyncSession, cache: RedisCache, test_user: User
-    ):
+    ) -> None:
         """list_tracked must respect limit/offset parameters."""
         from backend.modules.globe_3d.schemas import TrackedObjectCreate
 

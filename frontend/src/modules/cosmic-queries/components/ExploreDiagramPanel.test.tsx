@@ -33,7 +33,7 @@ describe("ExploreDiagramPanel", () => {
   });
 
   it("shows empty state when results have no data", () => {
-    const results = { success: true, count: 0, data: [] };
+    const results = { success: true, count: 0, total_fetched: 0, is_truncated: false, has_more: false, data: [] };
     render(
       <ExploreDiagramPanel
         searchResults={results}
@@ -48,6 +48,9 @@ describe("ExploreDiagramPanel", () => {
     const results = {
       success: true,
       count: 2,
+      total_fetched: 2,
+      is_truncated: false,
+      has_more: false,
       data: [
         { source_id: "s1", ra: 10, dec: 20 },
         { source_id: "s2", ra: 11, dec: 21 },
@@ -67,6 +70,9 @@ describe("ExploreDiagramPanel", () => {
     const results = {
       success: true,
       count: 3,
+      total_fetched: 3,
+      is_truncated: false,
+      has_more: false,
       data: [
         { source_id: "s1", phot_g_mean_mag: 12.5, parallax: 5.0, bp_rp: 1.2 },
         { source_id: "s2", phot_g_mean_mag: 10.0, parallax: 10.0, bp_rp: 0.8 },
@@ -89,6 +95,9 @@ describe("ExploreDiagramPanel", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [
         { source_id: "s1", phot_g_mean_mag: 12.5, parallax: 5.0, phot_bp_mean_mag: 13.5, phot_rp_mean_mag: 11.5 },
       ],
@@ -107,6 +116,9 @@ describe("ExploreDiagramPanel", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "s1", phot_g_mean_mag: 12.5, parallax: 5.0, bp_rp: 1.0 }],
     };
     render(
@@ -125,6 +137,9 @@ describe("ExploreDiagramPanel", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "s1", phot_g_mean_mag: 12.5, parallax: 5.0, bp_rp: 1.0 }],
     };
     render(
@@ -142,6 +157,9 @@ describe("ExploreDiagramPanel", () => {
     const results = {
       success: true,
       count: 5,
+      total_fetched: 5,
+      is_truncated: false,
+      has_more: false,
       data: [
         { source_id: "s1", phot_g_mean_mag: 12.5, parallax: 5.0, bp_rp: 1.2 },
         { source_id: "s2", phot_g_mean_mag: 10.0, parallax: 10.0, bp_rp: 0.8 },
@@ -165,6 +183,9 @@ describe("ExploreDiagramPanel", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "star-1", phot_g_mean_mag: 12, parallax: 5, bp_rp: 1 }],
     };
     const anomalyResult = {

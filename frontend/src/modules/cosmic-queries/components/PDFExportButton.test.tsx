@@ -9,15 +9,15 @@ import PDFExportButton from "./PDFExportButton";
 // -- Mocks ------------------------------------------------------------------
 
 const mockToBlob = vi.fn();
-const mockPdf = vi.fn(() => ({ toBlob: mockToBlob }));
-const mockReportDocument = vi.fn(() => <div>report</div>);
+const mockPdf = vi.fn((_arg: unknown) => ({ toBlob: mockToBlob }));
+const mockReportDocument = vi.fn((_arg: unknown) => <div>report</div>);
 
 vi.mock("@react-pdf/renderer", () => ({
-  pdf: (...args: unknown[]) => mockPdf(...args),
+  pdf: (arg: unknown) => mockPdf(arg),
 }));
 
 vi.mock("./pdf/ReportDocument", () => ({
-  default: (...args: unknown[]) => mockReportDocument(...args),
+  default: (arg: unknown) => mockReportDocument(arg),
 }));
 
 vi.mock("@/shared/utils/errorReporter", () => ({

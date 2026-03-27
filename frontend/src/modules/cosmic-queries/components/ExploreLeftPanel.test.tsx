@@ -44,6 +44,9 @@ describe("ExploreLeftPanel", () => {
     const results = {
       success: true,
       count: 42,
+      total_fetched: 42,
+      is_truncated: false,
+      has_more: false,
       data: Array.from({ length: 42 }, (_, i) => ({
         source_id: `s${i}`,
         ra: 83 + i * 0.01,
@@ -64,10 +67,13 @@ describe("ExploreLeftPanel", () => {
   });
 
   it("prefers crossmatch results over search results", () => {
-    const search = { success: true, count: 10, data: [], catalog: "Gaia" };
+    const search = { success: true, count: 10, total_fetched: 10, is_truncated: false, has_more: false, data: [], catalog: "Gaia" };
     const crossmatch = {
       success: true,
       count: 5,
+      total_fetched: 5,
+      is_truncated: false,
+      has_more: false,
       data: [
         { source_id: "x1", ra: 10, dec: 20 },
         { source_id: "x2", ra: 11, dec: 21 },
@@ -89,6 +95,9 @@ describe("ExploreLeftPanel", () => {
     const results = {
       success: true,
       count: 2,
+      total_fetched: 2,
+      is_truncated: false,
+      has_more: false,
       data: [
         { source_id: "s1", ra: 83.82, dec: -5.39 },
         { source_id: "s2", ra: 83.85, dec: -5.40 },
@@ -110,6 +119,9 @@ describe("ExploreLeftPanel", () => {
     const results = {
       success: true,
       count: 3,
+      total_fetched: 3,
+      is_truncated: false,
+      has_more: false,
       data: [
         { source_id: "s1", ra: 10, dec: 20 },
         { source_id: "s2", ra: 11, dec: 21 },
@@ -133,6 +145,9 @@ describe("ExploreLeftPanel", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "star-1", ra: 10, dec: 20 }],
     };
     const anomalyResult = {
@@ -164,6 +179,9 @@ describe("ExploreLeftPanel", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "s1", RA: "83.82", Dec: "-5.39" }],
     };
     render(

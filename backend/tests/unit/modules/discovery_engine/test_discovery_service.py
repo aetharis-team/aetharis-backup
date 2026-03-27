@@ -44,7 +44,7 @@ def _make_batch_item(**overrides) -> BatchPOIItem:
         "anomalies": [],
     }
     defaults.update(overrides)
-    return BatchPOIItem(**defaults)
+    return BatchPOIItem.model_validate(defaults)
 
 
 def _setup_persist_mocks(svc: DiscoveryService) -> None:
@@ -349,6 +349,7 @@ class TestResolveCoordinates:
     async def test_resolve_simbad_error_returns_503(self):
         """SimbadError from resolve_object_name -> ServiceUnavailableError."""
         svc, _, _, _ = _build_svc()
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name = AsyncMock(side_effect=SimbadError("connection refused"))
 
         with pytest.raises(ServiceUnavailableError, match="SIMBAD service unavailable"):
@@ -358,6 +359,7 @@ class TestResolveCoordinates:
     async def test_resolve_object_not_found_returns_404(self):
         """resolve_object_name returns None -> NotFoundError (non-regression)."""
         svc, _, _, _ = _build_svc()
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name = AsyncMock(return_value=None)
 
         with pytest.raises(NotFoundError, match="Object 'FakeObject' not found"):
@@ -367,6 +369,7 @@ class TestResolveCoordinates:
     async def test_resolve_unexpected_error_returns_503(self):
         """#231: non-SimbadError from resolve_object_name -> ServiceUnavailableError, not 500."""
         svc, _, _, _ = _build_svc()
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name = AsyncMock(
             side_effect=RuntimeError("unexpected astroquery failure")
         )
@@ -380,18 +383,21 @@ class TestResolveCoordinates:
     async def test_resolve_with_explicit_coords_skips_simbad(self):
         """When ra/dec are provided, SIMBAD is not called even if target is given."""
         svc, _, _, _ = _build_svc()
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name = AsyncMock()
 
         ra, dec = await svc._resolve_coordinates(ra=10.68, dec=41.27, target="M31")
 
         assert ra == 10.68
         assert dec == 41.27
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name.assert_not_awaited()
 
     @pytest.mark.asyncio
     async def test_resolve_successful_name_resolution(self):
         """Target name is resolved to coordinates via SIMBAD."""
         svc, _, _, _ = _build_svc()
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name = AsyncMock(
             return_value={"ra": 10.68, "dec": 41.27, "name": "M31"}
         )
@@ -400,6 +406,7 @@ class TestResolveCoordinates:
 
         assert ra == 10.68
         assert dec == 41.27
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name.assert_awaited_once_with("M31")
 
 
@@ -483,7 +490,9 @@ class TestExternalMatchingWiring:
 
         import pandas as pd
 
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name = AsyncMock(return_value={"ra": 180.0, "dec": 45.0})
+        assert svc._vizier is not None
         svc._vizier.query_catalog = AsyncMock(
             return_value=pd.DataFrame([{"source_id": "s1", "ra": 180.0, "dec": 45.0}])
         )
@@ -522,7 +531,9 @@ class TestExternalMatchingWiring:
 
         import pandas as pd
 
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name = AsyncMock(return_value={"ra": 180.0, "dec": 45.0})
+        assert svc._vizier is not None
         svc._vizier.query_catalog = AsyncMock(
             return_value=pd.DataFrame([{"source_id": "s1", "ra": 180.0, "dec": 45.0}])
         )
@@ -1256,6 +1267,7 @@ class TestQueryGaia:
     async def test_exception_raises_service_unavailable(self):
         """Si query_catalog lève une exception, ServiceUnavailableError est levée."""
         svc, _, _, _ = _build_svc()
+        assert svc._vizier is not None
         svc._vizier.query_catalog = AsyncMock(side_effect=RuntimeError("catalog down"))
 
         with pytest.raises(ServiceUnavailableError, match="Catalog query temporarily unavailable"):
@@ -1267,6 +1279,7 @@ class TestQueryGaia:
         import pandas as pd
 
         svc, _, _, _ = _build_svc()
+        assert svc._vizier is not None
         svc._vizier.query_catalog = AsyncMock(return_value=pd.DataFrame())
 
         result = await svc._query_gaia(180.0, 45.0, 0.1)
@@ -1550,10 +1563,12 @@ class TestScanRegion:
         svc, _, _, _ = _build_svc()
         user_id = uuid.uuid4()
 
+        assert svc._vizier is not None
         svc._vizier.resolve_object_name = AsyncMock(return_value={"ra": 180.0, "dec": 45.0})
 
         import pandas as pd
 
+        assert svc._vizier is not None
         svc._vizier.query_catalog = AsyncMock(return_value=pd.DataFrame())
 
         result = await svc.scan_region(

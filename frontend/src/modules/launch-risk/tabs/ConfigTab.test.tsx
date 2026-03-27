@@ -22,7 +22,7 @@ const mockSites: LaunchSite[] = [
 ];
 
 const mockOrbits: TargetOrbit[] = [
-  { name: "LEO (400km)", alt_min: 350, alt_max: 450, typical_inc: 51.6, description: "Low Earth Orbit", use_cases: ["ISS"] },
+  { name: "LEO (400km)", alt_min: 350, alt_max: 450, typical_inc: 51.6, description: "Low Earth Orbit", use_cases: ["ISS"], requires_equatorial: false },
 ];
 
 function createWrapper() {

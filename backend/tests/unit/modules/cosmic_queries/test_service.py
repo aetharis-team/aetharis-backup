@@ -115,17 +115,17 @@ def _make_hipparcos_df(n: int = 2, ra: float = 10.0, dec: float = 41.0) -> pd.Da
 
 
 class TestSanitization:
-    def test_sanitize_object_name(self, service: CatalogService):
+    def test_sanitize_object_name(self, service: CatalogService) -> None:
         assert service._sanitize_object_name("M 31") == "M 31"
 
-    def test_sanitize_control_chars(self, service: CatalogService):
+    def test_sanitize_control_chars(self, service: CatalogService) -> None:
         assert service._sanitize_object_name("M\x0031") == "M31"
 
-    def test_sanitize_too_long(self, service: CatalogService):
+    def test_sanitize_too_long(self, service: CatalogService) -> None:
         long_name = "x" * 300
         assert len(service._sanitize_object_name(long_name)) == 200
 
-    def test_sanitize_whitespace(self, service: CatalogService):
+    def test_sanitize_whitespace(self, service: CatalogService) -> None:
         assert service._sanitize_object_name("  M  31  ") == "M 31"
 
 
@@ -133,14 +133,14 @@ class TestSanitization:
 
 
 class TestBuildSED:
-    def test_build_sed_delegates_to_calculator(self, service: CatalogService):
+    def test_build_sed_delegates_to_calculator(self, service: CatalogService) -> None:
         magnitudes = [{"band": "phot_g_mean_mag", "value": 10.0}]
         result = service.build_sed(magnitudes)
         assert "wavelengths_um" in result
         assert "fluxes_jy" in result
         assert len(result["wavelengths_um"]) == 1
 
-    def test_build_sed_with_teff(self, service: CatalogService):
+    def test_build_sed_with_teff(self, service: CatalogService) -> None:
         magnitudes = [
             {"band": "phot_g_mean_mag", "value": 10.0},
             {"band": "j_mag", "value": 9.0},
@@ -153,13 +153,13 @@ class TestBuildSED:
 
 
 class TestListCatalogs:
-    async def test_returns_dict(self, service: CatalogService):
+    async def test_returns_dict(self, service: CatalogService) -> None:
         catalogs = await service.list_catalogs()
         assert isinstance(catalogs, dict)
         assert "gaia" in catalogs
         assert len(catalogs) == 9
 
-    async def test_catalog_has_name_field(self, service: CatalogService):
+    async def test_catalog_has_name_field(self, service: CatalogService) -> None:
         catalogs = await service.list_catalogs()
         for cat_info in catalogs.values():
             assert hasattr(cat_info, "name")
@@ -169,7 +169,7 @@ class TestListCatalogs:
 
 
 class TestResolveObject:
-    async def test_resolve_known_object(self, service: CatalogService, mock_vizier):
+    async def test_resolve_known_object(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.resolve_object_name.return_value = {
             "name": "M31",
             "ra": 10.6847,
@@ -179,12 +179,12 @@ class TestResolveObject:
         assert result is not None
         assert result["name"] == "M31"
 
-    async def test_resolve_unknown_returns_none(self, service: CatalogService, mock_vizier):
+    async def test_resolve_unknown_returns_none(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.resolve_object_name.return_value = None
         result = await service.resolve_object("nonexistent_xyz")
         assert result is None
 
-    async def test_resolve_sanitizes_name(self, service: CatalogService, mock_vizier):
+    async def test_resolve_sanitizes_name(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.resolve_object_name.return_value = None
         await service.resolve_object("M\x0031")
         mock_vizier.resolve_object_name.assert_called_once_with("M31")
@@ -194,7 +194,7 @@ class TestResolveObject:
 
 
 class TestQueryCatalog:
-    async def test_query_gaia(self, service: CatalogService, mock_vizier):
+    async def test_query_gaia(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = _make_gaia_df()
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0)
         assert result["success"] is True
@@ -204,7 +204,7 @@ class TestQueryCatalog:
         assert result["has_more"] is False
         assert result["catalog"] == "gaia"
 
-    async def test_query_2mass(self, service: CatalogService, mock_vizier):
+    async def test_query_2mass(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = _make_2mass_df()
         result = await service.query_catalog("2mass", ra=10.0, dec=41.0)
         assert result["success"] is True
@@ -212,56 +212,56 @@ class TestQueryCatalog:
         assert result["is_truncated"] is False
         assert result["has_more"] is False
 
-    async def test_query_sdss(self, service: CatalogService, mock_vizier):
+    async def test_query_sdss(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "sdss_g": [15.0], "catalog": ["sdss"]}
         )
         result = await service.query_catalog("sdss", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    async def test_query_allwise(self, service: CatalogService, mock_vizier):
+    async def test_query_allwise(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "w1_mag": [12.0], "catalog": ["allwise"]}
         )
         result = await service.query_catalog("allwise", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    async def test_query_panstarrs(self, service: CatalogService, mock_vizier):
+    async def test_query_panstarrs(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "ps_g": [14.0], "catalog": ["panstarrs"]}
         )
         result = await service.query_catalog("panstarrs", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    async def test_query_galex(self, service: CatalogService, mock_vizier):
+    async def test_query_galex(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "fuv_mag": [18.0], "catalog": ["galex"]}
         )
         result = await service.query_catalog("galex", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    async def test_query_apass(self, service: CatalogService, mock_vizier):
+    async def test_query_apass(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "apass_v": [11.0], "catalog": ["apass"]}
         )
         result = await service.query_catalog("apass", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    async def test_query_hipparcos(self, service: CatalogService, mock_vizier):
+    async def test_query_hipparcos(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "hip_vmag": [5.0], "catalog": ["hipparcos"]}
         )
         result = await service.query_catalog("hipparcos", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    async def test_query_rosat(self, service: CatalogService, mock_vizier):
+    async def test_query_rosat(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame(
             {"ra": [10.0], "dec": [41.0], "xray_count": [0.5], "catalog": ["rosat"]}
         )
         result = await service.query_catalog("rosat", ra=10.0, dec=41.0)
         assert result["success"] is True
 
-    async def test_query_empty_result(self, service: CatalogService, mock_vizier):
+    async def test_query_empty_result(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame()
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0)
         assert result["success"] is True
@@ -270,11 +270,11 @@ class TestQueryCatalog:
         assert result["is_truncated"] is False
         assert result["has_more"] is False
 
-    async def test_query_invalid_catalog(self, service: CatalogService):
+    async def test_query_invalid_catalog(self, service: CatalogService) -> None:
         with pytest.raises(NotFoundError, match="Unknown catalog"):
             await service.query_catalog("invalid_cat", ra=10.0, dec=41.0)
 
-    async def test_query_with_offset(self, service: CatalogService, mock_vizier):
+    async def test_query_with_offset(self, service: CatalogService, mock_vizier) -> None:
         df = _make_gaia_df(n=10)
         mock_vizier.query_catalog.return_value = df
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0, offset=5)
@@ -284,13 +284,15 @@ class TestQueryCatalog:
         assert result["has_more"] is False
         assert len(result["data"]) == 5
 
-    async def test_nan_replaced_in_response(self, service: CatalogService, mock_vizier):
+    async def test_nan_replaced_in_response(self, service: CatalogService, mock_vizier) -> None:
         df = pd.DataFrame({"ra": [10.0], "dec": [float("nan")], "catalog": ["gaia"]})
         mock_vizier.query_catalog.return_value = df
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0)
         assert result["data"][0]["dec"] is None
 
-    async def test_is_truncated_when_at_max_fetch_limit(self, service: CatalogService, mock_vizier):
+    async def test_is_truncated_when_at_max_fetch_limit(
+        self, service: CatalogService, mock_vizier
+    ) -> None:
         """#376: is_truncated=True when VizieR returns exactly MAX_FETCH_LIMIT rows."""
         from backend.modules.cosmic_queries.service import MAX_FETCH_LIMIT
 
@@ -301,7 +303,9 @@ class TestQueryCatalog:
         assert result["total_fetched"] == MAX_FETCH_LIMIT
         assert result["has_more"] is True
 
-    async def test_not_truncated_below_max_fetch_limit(self, service: CatalogService, mock_vizier):
+    async def test_not_truncated_below_max_fetch_limit(
+        self, service: CatalogService, mock_vizier
+    ) -> None:
         """#376: is_truncated=False when VizieR returns fewer than MAX_FETCH_LIMIT rows."""
         mock_vizier.query_catalog.return_value = _make_gaia_df(n=100)
         result = await service.query_catalog("gaia", ra=10.0, dec=41.0)
@@ -313,7 +317,7 @@ class TestQueryCatalog:
 
 
 class TestQueryMulti:
-    async def test_multi_returns_merged(self, service: CatalogService, mock_vizier):
+    async def test_multi_returns_merged(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_multiple_catalogs.return_value = {
             "gaia": _make_gaia_df(3),
             "2mass": _make_2mass_df(2),
@@ -327,7 +331,7 @@ class TestQueryMulti:
 
     async def test_multi_with_offset_returns_correct_total(
         self, service: CatalogService, mock_vizier
-    ):
+    ) -> None:
         """#373: total_fetched must reflect real total, not capped by offset+limit."""
         mock_vizier.query_multiple_catalogs.return_value = {
             "gaia": _make_gaia_df(8),
@@ -342,7 +346,7 @@ class TestQueryMulti:
         assert result["has_more"] is True
         assert len(result["data"]) == 5
 
-    async def test_multi_fetches_with_max_limit(self, service: CatalogService, mock_vizier):
+    async def test_multi_fetches_with_max_limit(self, service: CatalogService, mock_vizier) -> None:
         """#373: VizieR must receive MAX_FETCH_LIMIT, not offset+limit."""
         from backend.modules.cosmic_queries.service import MAX_FETCH_LIMIT
 
@@ -353,7 +357,7 @@ class TestQueryMulti:
         call_args = mock_vizier.query_multiple_catalogs.call_args
         assert call_args[0][4] == MAX_FETCH_LIMIT
 
-    async def test_multi_empty(self, service: CatalogService, mock_vizier):
+    async def test_multi_empty(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_multiple_catalogs.return_value = {}
         result = await service.query_multi(catalogs=["gaia"], ra=10.0, dec=41.0)
         assert result["count"] == 0
@@ -361,7 +365,7 @@ class TestQueryMulti:
         assert result["is_truncated"] is False
         assert result["has_more"] is False
 
-    async def test_multi_no_parasitic_columns(self, service: CatalogService, mock_vizier):
+    async def test_multi_no_parasitic_columns(self, service: CatalogService, mock_vizier) -> None:
         """#488: each record must only contain columns from its own catalog."""
         mock_vizier.query_multiple_catalogs.return_value = {
             "gaia": _make_gaia_df(2),
@@ -381,7 +385,7 @@ class TestQueryMulti:
 
     async def test_multi_no_nan_or_null_from_other_catalogs(
         self, service: CatalogService, mock_vizier
-    ):
+    ) -> None:
         """#488: records must not contain NaN/None values leaked from concat."""
         mock_vizier.query_multiple_catalogs.return_value = {
             "gaia": _make_gaia_df(3),
@@ -394,7 +398,9 @@ class TestQueryMulti:
                 if isinstance(val, float):
                     assert val == val, f"NaN found in key={key}"
 
-    async def test_multi_nan_in_own_catalog_replaced(self, service: CatalogService, mock_vizier):
+    async def test_multi_nan_in_own_catalog_replaced(
+        self, service: CatalogService, mock_vizier
+    ) -> None:
         """#488: NaN values within a catalog's own data are replaced with None."""
         df = pd.DataFrame({"ra": [10.0], "dec": [float("nan")], "catalog": ["gaia"]})
         mock_vizier.query_multiple_catalogs.return_value = {"gaia": df}
@@ -406,12 +412,12 @@ class TestQueryMulti:
 
 
 class TestCrossmatch:
-    async def test_crossmatch_calls_vizier(self, service: CatalogService, mock_vizier):
+    async def test_crossmatch_calls_vizier(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = _make_gaia_df(3)
         result = await service.crossmatch(ra=10.0, dec=41.0, include_2mass=True)
         assert result["success"] is True
 
-    async def test_crossmatch_empty_base(self, service: CatalogService, mock_vizier):
+    async def test_crossmatch_empty_base(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.return_value = pd.DataFrame()
         result = await service.crossmatch(ra=10.0, dec=41.0)
         assert result["count"] == 0
@@ -419,7 +425,7 @@ class TestCrossmatch:
         assert result["is_truncated"] is False
         assert result["has_more"] is False
 
-    async def test_crossmatch_hipparcos(self, service: CatalogService, mock_vizier):
+    async def test_crossmatch_hipparcos(self, service: CatalogService, mock_vizier) -> None:
         """#249: Crossmatch with Hipparcos must not crash."""
         gaia = _make_gaia_df(3)
         hip = _make_hipparcos_df(2)
@@ -437,18 +443,18 @@ class TestCrossmatch:
 
 
 class TestLLMStatus:
-    async def test_llm_available(self, service: CatalogService):
+    async def test_llm_available(self, service: CatalogService) -> None:
         status = await service.get_llm_status()
         assert status["available"] is True
         assert status["provider"] == "local"
 
-    async def test_llm_not_configured(self, service_no_llm: CatalogService):
+    async def test_llm_not_configured(self, service_no_llm: CatalogService) -> None:
         status = await service_no_llm.get_llm_status()
         assert status["available"] is False
 
 
 class TestInterpretAnomaly:
-    async def test_interpret_calls_llm(self, service: CatalogService, mock_llm):
+    async def test_interpret_calls_llm(self, service: CatalogService, mock_llm) -> None:
         anomaly = {"type": "photometric", "sigma": 5.0, "source_id": "123"}
         with patch(
             "backend.modules.cosmic_queries.catalog_intelligence_service.llm_interpret_anomaly",
@@ -459,11 +465,11 @@ class TestInterpretAnomaly:
             assert result["success"] is True
             assert result["interpretation"] == "Possible variable star"
 
-    async def test_interpret_no_llm(self, service_no_llm: CatalogService):
+    async def test_interpret_no_llm(self, service_no_llm: CatalogService) -> None:
         result = await service_no_llm.interpret_anomaly({"type": "test"})
         assert result["success"] is False
 
-    async def test_interpret_empty_returns_failure(self, service: CatalogService, mock_llm):
+    async def test_interpret_empty_returns_failure(self, service: CatalogService, mock_llm) -> None:
         """#227: Empty LLM result must return success=False."""
         anomaly = {"type": "photometric", "sigma": 5.0}
         with patch(
@@ -475,7 +481,9 @@ class TestInterpretAnomaly:
             assert result["success"] is False
             assert "empty" in result["error"].lower()
 
-    async def test_interpret_whitespace_returns_failure(self, service: CatalogService, mock_llm):
+    async def test_interpret_whitespace_returns_failure(
+        self, service: CatalogService, mock_llm
+    ) -> None:
         """#227: Whitespace-only LLM result must return success=False."""
         anomaly = {"type": "photometric", "sigma": 5.0}
         with patch(
@@ -492,7 +500,7 @@ class TestInterpretAnomaly:
 
 
 class TestDetectAnomalies:
-    async def test_detect_anomalies_returns_result(self, service: CatalogService):
+    async def test_detect_anomalies_returns_result(self, service: CatalogService) -> None:
         expected = {"success": True, "anomalies": [], "statistics": {}}
         service._anomaly_factory.mock_service.analyze_crossmatch_data.return_value = expected
 
@@ -501,7 +509,7 @@ class TestDetectAnomalies:
         )
         assert result == expected
 
-    async def test_detect_anomalies_passes_parameters(self, service: CatalogService):
+    async def test_detect_anomalies_passes_parameters(self, service: CatalogService) -> None:
         mock_analyze = service._anomaly_factory.mock_service.analyze_crossmatch_data
         mock_analyze.return_value = {"success": True}
 
@@ -524,7 +532,7 @@ class TestDetectAnomalies:
             detect_missing=True,
         )
 
-    async def test_detect_anomalies_calls_factory(self, service: CatalogService):
+    async def test_detect_anomalies_calls_factory(self, service: CatalogService) -> None:
         service._anomaly_factory.mock_service.analyze_crossmatch_data.return_value = {}
 
         await service.detect_anomalies([{"source_id": "s1"}])
@@ -553,7 +561,7 @@ class TestDetectAnomalies:
 
 
 class TestInterpretQuery:
-    async def test_interpret_object_query(self, service: CatalogService, mock_vizier):
+    async def test_interpret_object_query(self, service: CatalogService, mock_vizier) -> None:
         """LLM parses an object query and SIMBAD resolves coords."""
         mock_vizier.resolve_object_name.return_value = {
             "name": "M31",
@@ -580,7 +588,7 @@ class TestInterpretQuery:
             assert result["dec"] == pytest.approx(41.2687)
             assert result["resolved_coords"] is not None
 
-    async def test_interpret_coords_query(self, service: CatalogService):
+    async def test_interpret_coords_query(self, service: CatalogService) -> None:
         """LLM parses a coordinate-based query."""
         with patch(
             "backend.modules.cosmic_queries.catalog_intelligence_service.parse_user_intent",
@@ -602,14 +610,14 @@ class TestInterpretQuery:
             assert result["radius_deg"] == 0.5
             assert result["resolved_coords"] is None
 
-    async def test_interpret_llm_unavailable_fallback(self, service_no_llm: CatalogService):
+    async def test_interpret_llm_unavailable_fallback(self, service_no_llm: CatalogService) -> None:
         """Without LLM, falls back to regex parsing."""
         result = await service_no_llm.interpret_query("Show me NGC 224")
         assert result["success"] is True
         assert result["intent"] == "search_object"
         assert result["object_name"] == "NGC224"
 
-    async def test_interpret_resolve_failure(self, service: CatalogService, mock_vizier):
+    async def test_interpret_resolve_failure(self, service: CatalogService, mock_vizier) -> None:
         """SIMBAD returns None for unknown objects."""
         mock_vizier.resolve_object_name.return_value = None
         with patch(
@@ -634,17 +642,17 @@ class TestInterpretQuery:
 
 
 class TestErrors:
-    async def test_timeout_error(self, service: CatalogService, mock_vizier):
+    async def test_timeout_error(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.side_effect = TimeoutError("timed out")
         with pytest.raises(TimeoutError):
             await service.query_catalog("gaia", ra=10.0, dec=41.0)
 
-    async def test_connection_error(self, service: CatalogService, mock_vizier):
+    async def test_connection_error(self, service: CatalogService, mock_vizier) -> None:
         mock_vizier.query_catalog.side_effect = ConnectionError("refused")
         with pytest.raises(ConnectionError):
             await service.query_catalog("gaia", ra=10.0, dec=41.0)
 
-    async def test_simbad_error(self, service: CatalogService, mock_vizier):
+    async def test_simbad_error(self, service: CatalogService, mock_vizier) -> None:
         from backend.shared.data_sources.vizier import SimbadError
 
         mock_vizier.resolve_object_name.side_effect = SimbadError("unavailable")
@@ -658,7 +666,7 @@ class TestErrors:
 class TestSaveHistory:
     async def test_save_single_query_history(
         self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
-    ):
+    ) -> None:
         svc = CatalogService(
             vizier=mock_vizier,
             cache=mock_cache,
@@ -680,7 +688,7 @@ class TestSaveHistory:
 
     async def test_save_multi_query_history(
         self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
-    ):
+    ) -> None:
         svc = CatalogService(
             vizier=mock_vizier,
             cache=mock_cache,
@@ -700,7 +708,7 @@ class TestSaveHistory:
 
     async def test_save_crossmatch_history(
         self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
-    ):
+    ) -> None:
         svc = CatalogService(
             vizier=mock_vizier,
             cache=mock_cache,
@@ -727,7 +735,7 @@ class TestFIFOArchival:
 
     async def test_insert_under_limit(
         self, test_session: AsyncSession, mock_vizier, mock_cache, user_id: uuid.UUID
-    ):
+    ) -> None:
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
         entry = await svc.save_single_query_history(
             user_id=user_id,
@@ -745,7 +753,7 @@ class TestFIFOArchival:
         mock_vizier,
         mock_cache,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
         base_time = datetime(2025, 1, 1, tzinfo=UTC)
 
@@ -790,7 +798,7 @@ class TestFIFOArchival:
         mock_vizier,
         mock_cache,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
         base_time = datetime(2025, 1, 1, tzinfo=UTC)
 
@@ -835,7 +843,7 @@ class TestFIFOArchival:
         mock_vizier,
         mock_cache,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
         base_time = datetime(2025, 1, 1, tzinfo=UTC)
 
@@ -870,7 +878,7 @@ class TestFIFOArchival:
         mock_vizier,
         mock_cache,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         svc = CatalogService(vizier=mock_vizier, cache=mock_cache, db=test_session)
         base_time = datetime(2025, 1, 1, tzinfo=UTC)
 

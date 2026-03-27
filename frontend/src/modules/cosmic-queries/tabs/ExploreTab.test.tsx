@@ -42,6 +42,9 @@ describe("ExploreTab", () => {
     const results = {
       success: true,
       count: 2,
+      total_fetched: 2,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "s1" }, { source_id: "s2" }],
     };
     render(
@@ -60,6 +63,9 @@ describe("ExploreTab", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "s1" }],
     };
     render(
@@ -77,6 +83,9 @@ describe("ExploreTab", () => {
     const results = {
       success: true,
       count: 3,
+      total_fetched: 3,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "s1" }, { source_id: "s2" }, { source_id: "s3" }],
     };
     act(() => useCosmicSelectionStore.getState().selectSources(["s1"]));

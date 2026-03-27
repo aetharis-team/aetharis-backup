@@ -104,7 +104,7 @@ def regular_pipe_headers(regular_user_pipe: User) -> dict[str, str]:
 class TestPipelineStatus:
     async def test_admin_200_no_scheduler(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.get(
             f"{MODULE_PREFIX}/pipeline/status", headers=admin_pipe_headers
         )
@@ -117,7 +117,7 @@ class TestPipelineStatus:
         pipeline_client: AsyncClient,
         admin_pipe_headers,
         admin_user_pipe,
-    ):
+    ) -> None:
         mock_scheduler = MagicMock()
         mock_scheduler.get_jobs_info.return_value = [
             {"job_id": "refresh_satellites", "name": "TLE", "next_run_time": "2026-02-15T12:00:00"},
@@ -134,7 +134,7 @@ class TestPipelineStatus:
 
     async def test_non_admin_403(
         self, pipeline_client: AsyncClient, regular_pipe_headers, regular_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.get(
             f"{MODULE_PREFIX}/pipeline/status", headers=regular_pipe_headers
         )
@@ -147,7 +147,7 @@ class TestPipelineStatus:
 class TestPipelineHistory:
     async def test_admin_200_empty(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.get(
             f"{MODULE_PREFIX}/pipeline/history", headers=admin_pipe_headers
         )
@@ -158,7 +158,7 @@ class TestPipelineHistory:
 
     async def test_admin_200_with_runs(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe, test_session
-    ):
+    ) -> None:
         run = PipelineRun(source="tle", status=PipelineStatus.SUCCESS, triggered_by="scheduler")
         test_session.add(run)
         await test_session.commit()
@@ -173,7 +173,7 @@ class TestPipelineHistory:
 
     async def test_filter_by_source(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe, test_session
-    ):
+    ) -> None:
         run1 = PipelineRun(source="tle", status=PipelineStatus.SUCCESS, triggered_by="scheduler")
         run2 = PipelineRun(source="vizier", status=PipelineStatus.SUCCESS, triggered_by="scheduler")
         test_session.add_all([run1, run2])
@@ -188,7 +188,7 @@ class TestPipelineHistory:
 
     async def test_pagination(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe, test_session
-    ):
+    ) -> None:
         for _ in range(5):
             test_session.add(
                 PipelineRun(source="tle", status=PipelineStatus.SUCCESS, triggered_by="scheduler")
@@ -204,7 +204,7 @@ class TestPipelineHistory:
 
     async def test_non_admin_403(
         self, pipeline_client: AsyncClient, regular_pipe_headers, regular_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.get(
             f"{MODULE_PREFIX}/pipeline/history", headers=regular_pipe_headers
         )
@@ -221,7 +221,7 @@ class TestPipelineTrigger:
         pipeline_client: AsyncClient,
         admin_pipe_headers,
         admin_user_pipe,
-    ):
+    ) -> None:
         mock_run = MagicMock(spec=PipelineRun)
         mock_run.id = "00000000-0000-0000-0000-000000000001"
         mock_run.source = "tle"
@@ -248,7 +248,7 @@ class TestPipelineTrigger:
         pipeline_client: AsyncClient,
         admin_pipe_headers,
         admin_user_pipe,
-    ):
+    ) -> None:
         mock_scheduler = AsyncMock()
         mock_scheduler.run_job_now.side_effect = ValueError("Unknown job")
         admin_pipeline_app.state.scheduler = mock_scheduler
@@ -260,7 +260,7 @@ class TestPipelineTrigger:
 
     async def test_trigger_no_scheduler_503(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.post(
             f"{MODULE_PREFIX}/pipeline/trigger/refresh_satellites", headers=admin_pipe_headers
         )
@@ -268,7 +268,7 @@ class TestPipelineTrigger:
 
     async def test_non_admin_403(
         self, pipeline_client: AsyncClient, regular_pipe_headers, regular_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.post(
             f"{MODULE_PREFIX}/pipeline/trigger/refresh_satellites", headers=regular_pipe_headers
         )
@@ -282,7 +282,7 @@ class TestHealthSources:
     @patch("backend.api.v1.admin.DataSourceHealthChecker")
     async def test_admin_200(
         self, mock_checker_cls, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
-    ):
+    ) -> None:
         from datetime import UTC, datetime
 
         mock_checker = AsyncMock()
@@ -322,7 +322,7 @@ class TestHealthSources:
 
     async def test_non_admin_403(
         self, pipeline_client: AsyncClient, regular_pipe_headers, regular_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.get(
             f"{MODULE_PREFIX}/health/sources", headers=regular_pipe_headers
         )
@@ -335,7 +335,7 @@ class TestHealthSources:
 class TestCacheStats:
     async def test_admin_200(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.get(f"{MODULE_PREFIX}/cache/stats", headers=admin_pipe_headers)
         assert resp.status_code == 200
         data = resp.json()
@@ -346,7 +346,7 @@ class TestCacheStats:
 
     async def test_non_admin_403(
         self, pipeline_client: AsyncClient, regular_pipe_headers, regular_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.get(
             f"{MODULE_PREFIX}/cache/stats", headers=regular_pipe_headers
         )
@@ -359,7 +359,7 @@ class TestCacheStats:
 class TestCacheClear:
     async def test_admin_204(
         self, pipeline_client: AsyncClient, admin_pipe_headers, admin_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.post(
             f"{MODULE_PREFIX}/cache/clear/spacetrack", headers=admin_pipe_headers
         )
@@ -367,7 +367,7 @@ class TestCacheClear:
 
     async def test_non_admin_403(
         self, pipeline_client: AsyncClient, regular_pipe_headers, regular_user_pipe
-    ):
+    ) -> None:
         resp = await pipeline_client.post(
             f"{MODULE_PREFIX}/cache/clear/spacetrack", headers=regular_pipe_headers
         )

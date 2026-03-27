@@ -338,7 +338,7 @@ class TestVizierIntegrity:
         gaia_df = _make_gaia_dataframe(5)
         tmass_df = _make_2mass_dataframe(5)
 
-        async def mock_query_catalog(catalog_name: str, *args, **kwargs):
+        async def mock_query_catalog(catalog_name: str, *args, **kwargs) -> pd.DataFrame:
             if catalog_name == "gaia":
                 return gaia_df
             return tmass_df
@@ -360,7 +360,7 @@ class TestVizierIntegrity:
             assert "source_id" in row or "ra" in row
             # Should have 2MASS columns (if crossmatch found matches)
             # Note: crossmatch may not match all rows, so we check the structure
-            all_keys = set()
+            all_keys: set[str] = set()
             for r in result.data:
                 all_keys.update(r.keys())
             assert "ra" in all_keys

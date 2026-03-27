@@ -1,6 +1,7 @@
 """Tests for discovery_engine database schema -- tables, FK, constraints."""
 
 import uuid
+from collections.abc import AsyncGenerator
 
 import pytest
 from sqlalchemy import inspect
@@ -10,7 +11,7 @@ import backend.modules.discovery_engine.models as _  # noqa: F401  register tabl
 
 
 @pytest.fixture
-async def inspector(test_engine: AsyncEngine):
+async def inspector(test_engine: AsyncEngine) -> AsyncGenerator[object, None]:
     """Return a SQLAlchemy inspector bound to the test engine."""
     async with test_engine.connect() as conn:
         insp = await conn.run_sync(lambda sync_conn: inspect(sync_conn))
@@ -20,12 +21,12 @@ async def inspector(test_engine: AsyncEngine):
 class TestDiscoveryRulesTable:
     """de_discovery_rules table structure."""
 
-    async def test_table_exists(self, test_engine: AsyncEngine):
+    async def test_table_exists(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_discovery_rules" in tables
 
-    async def test_columns(self, test_engine: AsyncEngine):
+    async def test_columns(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
                 lambda sync_conn: {
@@ -47,7 +48,7 @@ class TestDiscoveryRulesTable:
         }
         assert expected.issubset(cols)
 
-    async def test_default_enabled_true(self, test_session: AsyncSession):
+    async def test_default_enabled_true(self, test_session: AsyncSession) -> None:
         from backend.modules.discovery_engine.models import DiscoveryRule
 
         rule = DiscoveryRule(
@@ -60,7 +61,7 @@ class TestDiscoveryRulesTable:
         assert rule.enabled is True
         assert rule.is_preset is False
 
-    async def test_user_id_nullable_for_presets(self, test_session: AsyncSession):
+    async def test_user_id_nullable_for_presets(self, test_session: AsyncSession) -> None:
         from backend.modules.discovery_engine.models import DiscoveryRule
 
         rule = DiscoveryRule(
@@ -78,12 +79,12 @@ class TestDiscoveryRulesTable:
 class TestPOIsTable:
     """de_pois table structure."""
 
-    async def test_table_exists(self, test_engine: AsyncEngine):
+    async def test_table_exists(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_pois" in tables
 
-    async def test_columns(self, test_engine: AsyncEngine):
+    async def test_columns(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
                 lambda sync_conn: {c["name"] for c in inspect(sync_conn).get_columns("de_pois")}
@@ -108,7 +109,7 @@ class TestPOIsTable:
         }
         assert expected.issubset(cols)
 
-    async def test_default_status_new(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_default_status_new(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         from backend.modules.discovery_engine.models import POI, DiscoveryRule
 
         rule = DiscoveryRule(name="r", conditions=[])
@@ -134,12 +135,12 @@ class TestPOIsTable:
 class TestExternalPOIsTable:
     """de_external_pois table structure."""
 
-    async def test_table_exists(self, test_engine: AsyncEngine):
+    async def test_table_exists(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_external_pois" in tables
 
-    async def test_columns(self, test_engine: AsyncEngine):
+    async def test_columns(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
                 lambda sync_conn: {
@@ -169,12 +170,12 @@ class TestExternalPOIsTable:
 class TestPOIExternalMatchesTable:
     """de_poi_external_matches table structure."""
 
-    async def test_table_exists(self, test_engine: AsyncEngine):
+    async def test_table_exists(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "de_poi_external_matches" in tables
 
-    async def test_columns(self, test_engine: AsyncEngine):
+    async def test_columns(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
                 lambda sync_conn: {
@@ -195,7 +196,7 @@ class TestPOIExternalMatchesTable:
 class TestForeignKeys:
     """FK constraints."""
 
-    async def test_rules_fk_user(self, test_engine: AsyncEngine):
+    async def test_rules_fk_user(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
                 lambda sync_conn: inspect(sync_conn).get_foreign_keys("de_discovery_rules")
@@ -203,7 +204,7 @@ class TestForeignKeys:
         user_fks = [fk for fk in fks if fk["referred_table"] == "users"]
         assert len(user_fks) == 1
 
-    async def test_pois_fk_user(self, test_engine: AsyncEngine):
+    async def test_pois_fk_user(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
                 lambda sync_conn: inspect(sync_conn).get_foreign_keys("de_pois")
@@ -211,7 +212,7 @@ class TestForeignKeys:
         user_fks = [fk for fk in fks if fk["referred_table"] == "users"]
         assert len(user_fks) == 1
 
-    async def test_pois_fk_rule(self, test_engine: AsyncEngine):
+    async def test_pois_fk_rule(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
                 lambda sync_conn: inspect(sync_conn).get_foreign_keys("de_pois")
@@ -219,7 +220,7 @@ class TestForeignKeys:
         rule_fks = [fk for fk in fks if fk["referred_table"] == "de_discovery_rules"]
         assert len(rule_fks) == 1
 
-    async def test_matches_fk_poi(self, test_engine: AsyncEngine):
+    async def test_matches_fk_poi(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
                 lambda sync_conn: inspect(sync_conn).get_foreign_keys("de_poi_external_matches")
@@ -227,7 +228,7 @@ class TestForeignKeys:
         poi_fks = [fk for fk in fks if fk["referred_table"] == "de_pois"]
         assert len(poi_fks) == 1
 
-    async def test_matches_fk_external_poi(self, test_engine: AsyncEngine):
+    async def test_matches_fk_external_poi(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
                 lambda sync_conn: inspect(sync_conn).get_foreign_keys("de_poi_external_matches")

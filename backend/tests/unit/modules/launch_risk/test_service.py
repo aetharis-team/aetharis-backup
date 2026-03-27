@@ -173,6 +173,8 @@ class TestCalculateOrbitalDensity:
         narrow = RiskService.calculate_orbital_density(objects, 350, 450, margin_km=0)
         wide = RiskService.calculate_orbital_density(objects, 350, 450, margin_km=150)
         # Volume ratio is the key metric (density = count / volume * 1000)
+        assert wide.shell_volume_km3 is not None
+        assert narrow.shell_volume_km3 is not None
         volume_ratio = wide.shell_volume_km3 / narrow.shell_volume_km3
         assert 3.5 < volume_ratio < 4.5  # ~4x for 100km band + 300km margin
 
@@ -614,7 +616,7 @@ class TestAssessLaunchRisk:
 class TestSaveAssessment:
     """Persistence."""
 
-    async def test_save_assessment(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_save_assessment(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         svc = RiskService(db=test_session, cache=AsyncMock())
         result = {
             "overall_risk_score": 25.0,
@@ -640,7 +642,7 @@ class TestSaveAssessment:
 
     async def test_F268_roundtrip_with_high_risk_objects(
         self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    ) -> None:
         """F-268: save + get assessment with non-empty high_risk_objects validates via Pydantic."""
         from backend.modules.launch_risk.schemas import AssessmentDetailResponse
 
@@ -709,7 +711,7 @@ class TestSaveAssessment:
 
     async def test_F268_get_assessment_normalizes_legacy_object_name(
         self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    ) -> None:
         """F-268: historical data with 'object_name' key is normalized to 'name'."""
         from backend.modules.launch_risk.schemas import AssessmentDetailResponse
 
@@ -1313,7 +1315,9 @@ class TestDataWarningsPersistence:
             "density_analysis": {},
         }
 
-    async def test_data_warnings_roundtrip(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_data_warnings_roundtrip(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         """#165: data_warnings saved with assessment are returned on get."""
         svc = RiskService(db=test_session, cache=AsyncMock())
         warnings = [
@@ -1332,7 +1336,7 @@ class TestDataWarningsPersistence:
 
     async def test_data_warnings_empty_default(
         self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    ) -> None:
         """#165: assessment saved without data_warnings returns empty list."""
         svc = RiskService(db=test_session, cache=AsyncMock())
         ra = await svc.save_assessment(
@@ -1399,7 +1403,9 @@ class TestListOrbits:
 class TestListAssessmentsResponse:
     """#416: list_assessments returns AssessmentHistoryResponse directly."""
 
-    async def test_returns_typed_response(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_returns_typed_response(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         from backend.modules.launch_risk.schemas import AssessmentHistoryResponse
 
         svc = RiskService(db=test_session, cache=AsyncMock())

@@ -64,7 +64,7 @@ describe("HRDiagram", () => {
       { wrapper: createWrapper() },
     );
     const circles = container.querySelectorAll("circle");
-    fireEvent.click(circles[0]);
+    fireEvent.click(circles[0]!);
     expect(onClick).toHaveBeenCalledWith("star1");
   });
 

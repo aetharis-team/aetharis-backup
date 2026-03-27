@@ -10,6 +10,9 @@ import type { QueryResponse } from "@/api/types";
 const mockResponse: QueryResponse = {
   success: true,
   count: 2,
+  total_fetched: 2,
+  is_truncated: false,
+  has_more: false,
   data: [
     { ra: 83.63, dec: 22.01, mag: 5.2 },
     { ra: 10.68, dec: 41.27, mag: 3.4 },

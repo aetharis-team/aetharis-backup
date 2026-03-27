@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { apiClient, sessionHandler } from "./client";
 import { useAuthStore } from "@/store/auth";
@@ -34,12 +34,12 @@ describe("apiClient -- baseline", () => {
 describe("apiClient -- refresh 401 handling (Fix 1)", () => {
   let savedAdapter: AxiosAdapter | undefined;
   let savedOnExpired: () => void;
-  let sessionExpiredMock: ReturnType<typeof vi.fn>;
+  let sessionExpiredMock: MockInstance<() => void> & (() => void);
 
   beforeEach(() => {
     savedAdapter = apiClient.defaults.adapter as AxiosAdapter | undefined;
     savedOnExpired = sessionHandler.onExpired;
-    sessionExpiredMock = vi.fn();
+    sessionExpiredMock = vi.fn() as MockInstance<() => void> & (() => void);
     sessionHandler.onExpired = sessionExpiredMock;
     useAuthStore.setState({ accessToken: "current-token", user: null });
   });

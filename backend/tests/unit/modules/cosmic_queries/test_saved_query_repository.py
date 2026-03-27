@@ -16,11 +16,13 @@ def repo(test_session: AsyncSession) -> SavedQueryRepository:
 
 
 class TestList:
-    async def test_list_empty(self, repo: SavedQueryRepository, user_id: uuid.UUID):
+    async def test_list_empty(self, repo: SavedQueryRepository, user_id: uuid.UUID) -> None:
         result = await repo.list(user_id)
         assert result == []
 
-    async def test_list_returns_user_queries(self, repo: SavedQueryRepository, user_id: uuid.UUID):
+    async def test_list_returns_user_queries(
+        self, repo: SavedQueryRepository, user_id: uuid.UUID
+    ) -> None:
         await repo.create(
             user_id=user_id,
             name="query1",
@@ -38,7 +40,7 @@ class TestList:
 
     async def test_list_ordered_by_created_at_desc(
         self, repo: SavedQueryRepository, user_id: uuid.UUID
-    ):
+    ) -> None:
         await repo.create(
             user_id=user_id,
             name="first",
@@ -57,7 +59,7 @@ class TestList:
 
 
 class TestCreate:
-    async def test_create_query(self, repo: SavedQueryRepository, user_id: uuid.UUID):
+    async def test_create_query(self, repo: SavedQueryRepository, user_id: uuid.UUID) -> None:
         sq = await repo.create(
             user_id=user_id,
             name="bright stars",
@@ -69,7 +71,9 @@ class TestCreate:
         assert sq.description == "Stars with mag < 10"
         assert sq.query_params == {"ra": 10.0, "dec": 41.0}
 
-    async def test_create_without_description(self, repo: SavedQueryRepository, user_id: uuid.UUID):
+    async def test_create_without_description(
+        self, repo: SavedQueryRepository, user_id: uuid.UUID
+    ) -> None:
         sq = await repo.create(
             user_id=user_id,
             name="no desc",
@@ -80,7 +84,7 @@ class TestCreate:
 
 
 class TestDelete:
-    async def test_delete_query(self, repo: SavedQueryRepository, user_id: uuid.UUID):
+    async def test_delete_query(self, repo: SavedQueryRepository, user_id: uuid.UUID) -> None:
         sq = await repo.create(
             user_id=user_id,
             name="to_delete",
@@ -91,7 +95,7 @@ class TestDelete:
         result = await repo.list(user_id)
         assert len(result) == 0
 
-    async def test_delete_not_found(self, repo: SavedQueryRepository, user_id: uuid.UUID):
+    async def test_delete_not_found(self, repo: SavedQueryRepository, user_id: uuid.UUID) -> None:
         with pytest.raises(NotFoundError):
             await repo.delete(uuid.uuid4(), user_id)
 
@@ -100,7 +104,7 @@ class TestDelete:
         repo: SavedQueryRepository,
         user_id: uuid.UUID,
         make_user,
-    ):
+    ) -> None:
         sq = await repo.create(
             user_id=user_id,
             name="owned_by_user",

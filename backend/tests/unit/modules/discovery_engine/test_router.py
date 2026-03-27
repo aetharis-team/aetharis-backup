@@ -72,27 +72,27 @@ class TestModuleRegistration:
 
 
 class TestAuthRequired:
-    async def test_rules_no_auth_401(self, de_client: AsyncClient):
+    async def test_rules_no_auth_401(self, de_client: AsyncClient) -> None:
         resp = await de_client.get(f"{MODULE_PREFIX}/rules")
         assert resp.status_code == 401
 
-    async def test_pois_no_auth_401(self, de_client: AsyncClient):
+    async def test_pois_no_auth_401(self, de_client: AsyncClient) -> None:
         resp = await de_client.get(f"{MODULE_PREFIX}/pois")
         assert resp.status_code == 401
 
-    async def test_scan_no_auth_401(self, de_client: AsyncClient):
+    async def test_scan_no_auth_401(self, de_client: AsyncClient) -> None:
         resp = await de_client.post(f"{MODULE_PREFIX}/scan", json={"target": "M31"})
         assert resp.status_code == 401
 
-    async def test_stats_no_auth_401(self, de_client: AsyncClient):
+    async def test_stats_no_auth_401(self, de_client: AsyncClient) -> None:
         resp = await de_client.get(f"{MODULE_PREFIX}/stats")
         assert resp.status_code == 401
 
-    async def test_create_rule_no_auth_401(self, de_client: AsyncClient):
+    async def test_create_rule_no_auth_401(self, de_client: AsyncClient) -> None:
         resp = await de_client.post(f"{MODULE_PREFIX}/rules", json={})
         assert resp.status_code == 401
 
-    async def test_delete_poi_no_auth_401(self, de_client: AsyncClient):
+    async def test_delete_poi_no_auth_401(self, de_client: AsyncClient) -> None:
         resp = await de_client.delete(f"{MODULE_PREFIX}/pois/00000000-0000-0000-0000-000000000001")
         assert resp.status_code == 401
 
@@ -101,12 +101,12 @@ class TestAuthRequired:
 
 
 class TestRulesEndpoints:
-    async def test_list_rules_empty(self, de_client: AsyncClient, de_auth_headers):
+    async def test_list_rules_empty(self, de_client: AsyncClient, de_auth_headers) -> None:
         resp = await de_client.get(f"{MODULE_PREFIX}/rules", headers=de_auth_headers)
         assert resp.status_code == 200
         assert resp.json() == []
 
-    async def test_create_rule(self, de_client: AsyncClient, de_auth_headers):
+    async def test_create_rule(self, de_client: AsyncClient, de_auth_headers) -> None:
         resp = await de_client.post(
             f"{MODULE_PREFIX}/rules",
             json={
@@ -126,7 +126,7 @@ class TestRulesEndpoints:
         assert data["enabled"] is True
         assert data["is_preset"] is False
 
-    async def test_create_and_list_rule(self, de_client: AsyncClient, de_auth_headers):
+    async def test_create_and_list_rule(self, de_client: AsyncClient, de_auth_headers) -> None:
         await de_client.post(
             f"{MODULE_PREFIX}/rules",
             json={
@@ -142,7 +142,7 @@ class TestRulesEndpoints:
         assert len(rules) == 1
         assert rules[0]["name"] == "my_rule"
 
-    async def test_toggle_rule(self, de_client: AsyncClient, de_auth_headers):
+    async def test_toggle_rule(self, de_client: AsyncClient, de_auth_headers) -> None:
         create_resp = await de_client.post(
             f"{MODULE_PREFIX}/rules",
             json={
@@ -161,7 +161,9 @@ class TestRulesEndpoints:
         assert resp.status_code == 200
         assert resp.json()["enabled"] is False
 
-    async def test_toggle_nonexistent_rule_404(self, de_client: AsyncClient, de_auth_headers):
+    async def test_toggle_nonexistent_rule_404(
+        self, de_client: AsyncClient, de_auth_headers
+    ) -> None:
         fake_id = "00000000-0000-0000-0000-000000000099"
         resp = await de_client.post(
             f"{MODULE_PREFIX}/rules/{fake_id}/toggle",
@@ -169,7 +171,7 @@ class TestRulesEndpoints:
         )
         assert resp.status_code == 404
 
-    async def test_delete_rule(self, de_client: AsyncClient, de_auth_headers):
+    async def test_delete_rule(self, de_client: AsyncClient, de_auth_headers) -> None:
         create_resp = await de_client.post(
             f"{MODULE_PREFIX}/rules",
             json={
@@ -187,7 +189,9 @@ class TestRulesEndpoints:
         )
         assert resp.status_code == 204
 
-    async def test_delete_nonexistent_rule_404(self, de_client: AsyncClient, de_auth_headers):
+    async def test_delete_nonexistent_rule_404(
+        self, de_client: AsyncClient, de_auth_headers
+    ) -> None:
         fake_id = "00000000-0000-0000-0000-000000000099"
         resp = await de_client.delete(
             f"{MODULE_PREFIX}/rules/{fake_id}",
@@ -200,14 +204,14 @@ class TestRulesEndpoints:
 
 
 class TestPOIEndpoints:
-    async def test_list_pois_empty(self, de_client: AsyncClient, de_auth_headers):
+    async def test_list_pois_empty(self, de_client: AsyncClient, de_auth_headers) -> None:
         resp = await de_client.get(f"{MODULE_PREFIX}/pois", headers=de_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["total"] == 0
         assert data["pois"] == []
 
-    async def test_get_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
+    async def test_get_poi_not_found(self, de_client: AsyncClient, de_auth_headers) -> None:
         fake_id = "00000000-0000-0000-0000-000000000001"
         resp = await de_client.get(
             f"{MODULE_PREFIX}/pois/{fake_id}",
@@ -215,7 +219,7 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
-    async def test_delete_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
+    async def test_delete_poi_not_found(self, de_client: AsyncClient, de_auth_headers) -> None:
         fake_id = "00000000-0000-0000-0000-000000000001"
         resp = await de_client.delete(
             f"{MODULE_PREFIX}/pois/{fake_id}",
@@ -223,7 +227,7 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
-    async def test_update_status_not_found(self, de_client: AsyncClient, de_auth_headers):
+    async def test_update_status_not_found(self, de_client: AsyncClient, de_auth_headers) -> None:
         fake_id = "00000000-0000-0000-0000-000000000001"
         resp = await de_client.post(
             f"{MODULE_PREFIX}/pois/{fake_id}/status",
@@ -232,7 +236,7 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
-    async def test_interpret_poi_not_found(self, de_client: AsyncClient, de_auth_headers):
+    async def test_interpret_poi_not_found(self, de_client: AsyncClient, de_auth_headers) -> None:
         fake_id = "00000000-0000-0000-0000-000000000001"
         resp = await de_client.post(
             f"{MODULE_PREFIX}/pois/{fake_id}/interpret",
@@ -240,7 +244,7 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
-    async def test_batch_create_pois(self, de_client: AsyncClient, de_auth_headers):
+    async def test_batch_create_pois(self, de_client: AsyncClient, de_auth_headers) -> None:
         # First create a rule so we have a valid rule_id
         rule_resp = await de_client.post(
             f"{MODULE_PREFIX}/rules",
@@ -282,7 +286,7 @@ class TestPOIEndpoints:
 
 
 class TestScanEndpoint:
-    async def test_scan_target_not_found(self, de_client: AsyncClient, de_auth_headers):
+    async def test_scan_target_not_found(self, de_client: AsyncClient, de_auth_headers) -> None:
         with patch(
             "backend.modules.discovery_engine.factory.VizierSource",
         ) as MockVizier:
@@ -299,7 +303,7 @@ class TestScanEndpoint:
 
     async def test_scan_simbad_unexpected_error_returns_503(
         self, de_client: AsyncClient, de_auth_headers
-    ):
+    ) -> None:
         """#231: unexpected exception during name resolution -> 503, not 500."""
         with patch(
             "backend.modules.discovery_engine.factory.VizierSource",
@@ -317,7 +321,7 @@ class TestScanEndpoint:
             )
             assert resp.status_code == 503
 
-    async def test_scan_empty_region(self, de_client: AsyncClient, de_auth_headers):
+    async def test_scan_empty_region(self, de_client: AsyncClient, de_auth_headers) -> None:
         with patch(
             "backend.modules.discovery_engine.factory.VizierSource",
         ) as MockVizier:
@@ -340,7 +344,7 @@ class TestScanEndpoint:
 
     async def test_anomaly_detection_failure_degrades_gracefully(
         self, de_client: AsyncClient, de_auth_headers
-    ):
+    ) -> None:
         """Anomaly detection failure degrades gracefully -- scan continues without anomalies."""
         import pandas as pd
 
@@ -370,7 +374,7 @@ class TestScanEndpoint:
 
     async def test_regression_issue25_a_ensure_rule_failure_degrades_gracefully(
         self, de_client: AsyncClient, de_auth_headers
-    ):
+    ) -> None:
         """ISSUE-25-A: _ensure_rule_in_db failure skips the POI gracefully (no hard 500)."""
         import pandas as pd
 
@@ -429,7 +433,7 @@ class TestScanEndpoint:
 
 
 class TestStatsEndpoint:
-    async def test_stats_empty(self, de_client: AsyncClient, de_auth_headers):
+    async def test_stats_empty(self, de_client: AsyncClient, de_auth_headers) -> None:
         resp = await de_client.get(f"{MODULE_PREFIX}/stats", headers=de_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
@@ -537,7 +541,7 @@ class TestRegressionF178PresetToggle:
 
     async def test_regression_f178_toggle_preset_hidden_for_non_admin(
         self, de_client: AsyncClient, de_auth_headers, de_admin_headers
-    ):
+    ) -> None:
         """Non-admin user must get 404 when toggling a preset rule (ownership check hides existence)."""
         preset = await self._create_preset_rule(de_client, de_admin_headers)
         resp = await de_client.post(
@@ -548,7 +552,7 @@ class TestRegressionF178PresetToggle:
 
     async def test_regression_f178_toggle_preset_forbidden_for_admin(
         self, de_client: AsyncClient, de_admin_headers
-    ):
+    ) -> None:
         """Admin user must NOT be able to toggle a preset rule (consistent with PUT/DELETE)."""
         preset = await self._create_preset_rule(de_client, de_admin_headers)
         resp = await de_client.post(
@@ -566,7 +570,7 @@ class TestRegressionF179InterpretLeak:
 
     async def test_regression_f179_interpret_error_returns_generic_message(
         self, de_app: FastAPI, de_client: AsyncClient, de_auth_headers, test_user
-    ):
+    ) -> None:
         """When LLM raises an exception, the response must not contain internal details."""
         from backend.core.deps import get_current_user
 
@@ -611,7 +615,7 @@ class TestRegressionF180ScanLeak:
 
     async def test_regression_f180_scan_anomaly_error_no_leak(
         self, de_client: AsyncClient, de_auth_headers
-    ):
+    ) -> None:
         """When analyze_crossmatch_data raises, scan degrades -- no internal detail leaked."""
         import pandas as pd
 

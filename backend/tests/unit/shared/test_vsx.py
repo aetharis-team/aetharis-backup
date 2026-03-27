@@ -55,7 +55,7 @@ def _make_row(data: dict):
 
 
 class TestSourceName:
-    def test_source_name(self, vsx: VSXCatalogSource):
+    def test_source_name(self, vsx: VSXCatalogSource) -> None:
         assert vsx.source_name == "vsx"
 
 
@@ -64,7 +64,9 @@ class TestSourceName:
 
 class TestQueryRegion:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_query_region_returns_matches(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_query_region_returns_matches(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ) -> None:
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
                 {
@@ -92,7 +94,7 @@ class TestQueryRegion:
         assert results[0].extra_data["variability_type"] == "RRAB"
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_query_region_empty(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_query_region_empty(self, mock_vizier_cls, vsx: VSXCatalogSource) -> None:
         mock_vizier_cls.return_value.query_region.return_value = None
 
         results = await vsx.query_region(180.0, 45.0)
@@ -101,7 +103,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
     async def test_query_region_empty_is_cached(
         self, mock_vizier_cls, vsx: VSXCatalogSource, cache: RedisCache
-    ):
+    ) -> None:
         mock_vizier_cls.return_value.query_region.return_value = None
 
         results = await vsx.query_region(180.0, 45.0, 0.05, 100)
@@ -112,7 +114,9 @@ class TestQueryRegion:
         assert cached == []
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_query_region_magnitude_from_min(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_query_region_magnitude_from_min(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ) -> None:
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
                 {
@@ -133,7 +137,9 @@ class TestQueryRegion:
         assert results[0].magnitude == 9.5
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_period_days_surfaced_in_extra_data(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_period_days_surfaced_in_extra_data(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ) -> None:
         """#485: Period from VizieR row should be stored as period_days in extra_data."""
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
@@ -158,7 +164,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
     async def test_magnitude_max_min_surfaced_in_extra_data(
         self, mock_vizier_cls, vsx: VSXCatalogSource
-    ):
+    ) -> None:
         """#485: Individual max/min magnitudes should be in extra_data."""
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
@@ -182,7 +188,9 @@ class TestQueryRegion:
         assert results[0].extra_data["magnitude_min"] == 8.12
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_nan_period_not_in_extra_data(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_nan_period_not_in_extra_data(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ) -> None:
         """#485: NaN Period should not appear in extra_data."""
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
@@ -201,10 +209,11 @@ class TestQueryRegion:
         )
 
         results = await vsx.query_region(100.0, 30.0)
+        assert results[0].extra_data is not None
         assert "period_days" not in results[0].extra_data
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_nan_max_not_in_extra_data(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_nan_max_not_in_extra_data(self, mock_vizier_cls, vsx: VSXCatalogSource) -> None:
         """#485: NaN magnitude max should not appear in extra_data."""
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
@@ -223,6 +232,7 @@ class TestQueryRegion:
         )
 
         results = await vsx.query_region(100.0, 30.0)
+        assert results[0].extra_data is not None
         assert "magnitude_max" not in results[0].extra_data
         assert results[0].extra_data["magnitude_min"] == 9.5
         assert results[0].extra_data["period_days"] == 1.2
@@ -230,7 +240,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
     async def test_absent_period_column_not_in_extra_data(
         self, mock_vizier_cls, vsx: VSXCatalogSource
-    ):
+    ) -> None:
         """#495: When Period column is absent from VizieR result, period_days must not appear."""
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
@@ -248,6 +258,7 @@ class TestQueryRegion:
         )
 
         results = await vsx.query_region(100.0, 30.0)
+        assert results[0].extra_data is not None
         assert "period_days" not in results[0].extra_data
         assert results[0].extra_data["magnitude_max"] == 10.0
         assert results[0].extra_data["magnitude_min"] == 11.0
@@ -255,7 +266,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
     async def test_absent_mag_columns_not_in_extra_data(
         self, mock_vizier_cls, vsx: VSXCatalogSource
-    ):
+    ) -> None:
         """#495: When max/min columns are absent from VizieR result, magnitudes must not appear."""
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
@@ -272,12 +283,15 @@ class TestQueryRegion:
         )
 
         results = await vsx.query_region(100.0, 30.0)
+        assert results[0].extra_data is not None
         assert "magnitude_max" not in results[0].extra_data
         assert "magnitude_min" not in results[0].extra_data
         assert results[0].extra_data["period_days"] == 1.5
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_all_optional_columns_absent(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_all_optional_columns_absent(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ) -> None:
         """#495: When Period, max, min are all absent, only variability_type and external_id remain."""
         mock_vizier_cls.return_value.query_region.return_value = _make_vizier_table(
             [
@@ -304,7 +318,7 @@ class TestQueryRegion:
 
 class TestSearchByName:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_search_found(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_search_found(self, mock_vizier_cls, vsx: VSXCatalogSource) -> None:
         mock_vizier_cls.return_value.query_constraints.return_value = _make_vizier_table(
             [
                 {
@@ -325,7 +339,7 @@ class TestSearchByName:
         assert result.name == "RR Lyr"
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_search_not_found(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_search_not_found(self, mock_vizier_cls, vsx: VSXCatalogSource) -> None:
         mock_vizier_cls.return_value.query_constraints.return_value = None
 
         result = await vsx.search_by_name("FAKE_VAR")
@@ -337,7 +351,9 @@ class TestSearchByName:
 
 class TestVSXErrors:
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_network_error_raises_catalog_error(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_network_error_raises_catalog_error(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ) -> None:
         mock_vizier_cls.return_value.query_region.side_effect = ConnectionError(
             "connection refused"
         )
@@ -346,7 +362,9 @@ class TestVSXErrors:
             await vsx.query_region(180.0, 45.0)
 
     @patch("backend.shared.external_catalogs.vsx.Vizier")
-    async def test_non_network_error_propagates(self, mock_vizier_cls, vsx: VSXCatalogSource):
+    async def test_non_network_error_propagates(
+        self, mock_vizier_cls, vsx: VSXCatalogSource
+    ) -> None:
         mock_vizier_cls.return_value.query_region.side_effect = TypeError("unexpected type")
 
         with pytest.raises(TypeError, match="unexpected type"):

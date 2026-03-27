@@ -260,6 +260,7 @@ class TestCacheMechanics:
         # Manually expire the logical TTL by rewriting the envelope
         raw_key = "aetharis:test:key1"
         raw = await pipeline_cache._redis.get(raw_key)
+        assert raw is not None
         payload = json.loads(raw)
         payload["_expires_at"] = 0  # expired in the past
         await pipeline_cache._redis.set(raw_key, json.dumps(payload))

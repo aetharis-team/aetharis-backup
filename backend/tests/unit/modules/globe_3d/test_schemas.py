@@ -9,6 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from backend.modules.globe_3d.schemas import (
+    CameraPosition,
     CZMLGenerateRequest,
     CZMLResponse,
     GroundTrackParams,
@@ -30,7 +31,7 @@ class TestSavedViewCreate:
     def test_valid_minimal(self):
         sv = SavedViewCreate(
             name="Test",
-            camera_position={"longitude": 0.0, "latitude": 0.0, "height": 1000},
+            camera_position=CameraPosition(longitude=0.0, latitude=0.0, height=1000),
         )
         assert sv.name == "Test"
 
@@ -42,28 +43,34 @@ class TestSavedViewCreate:
         with pytest.raises(ValidationError):
             SavedViewCreate(
                 name="X",
-                camera_position={"longitude": 200, "latitude": 0, "height": 1000},
+                camera_position=CameraPosition.model_validate(
+                    {"longitude": 200, "latitude": 0, "height": 1000}
+                ),
             )
 
     def test_latitude_bounds(self):
         with pytest.raises(ValidationError):
             SavedViewCreate(
                 name="X",
-                camera_position={"longitude": 0, "latitude": -100, "height": 1000},
+                camera_position=CameraPosition.model_validate(
+                    {"longitude": 0, "latitude": -100, "height": 1000}
+                ),
             )
 
     def test_height_must_be_positive(self):
         with pytest.raises(ValidationError):
             SavedViewCreate(
                 name="X",
-                camera_position={"longitude": 0, "latitude": 0, "height": -1},
+                camera_position=CameraPosition.model_validate(
+                    {"longitude": 0, "latitude": 0, "height": -1}
+                ),
             )
 
     def test_optional_fields(self):
         sv = SavedViewCreate(
             name="Full",
             description="A view",
-            camera_position={"longitude": 2.35, "latitude": 48.86, "height": 10_000_000},
+            camera_position=CameraPosition(longitude=2.35, latitude=48.86, height=10_000_000),
             camera_orientation={"heading": 0, "pitch": -90, "roll": 0},
             tracked_object_ids=[25544, 48274],
             filters={"category": "stations"},
@@ -196,7 +203,7 @@ class TestSavedViewResponse:
             "is_default": False,
             "created_at": datetime.now(UTC),
         }
-        resp = SavedViewResponse(**data)
+        resp = SavedViewResponse.model_validate(data)
         assert resp.name == "Test"
 
 
@@ -209,7 +216,7 @@ class TestTrackedObjectResponse:
             "is_favorite": False,
             "created_at": datetime.now(UTC),
         }
-        resp = TrackedObjectResponse(**data)
+        resp = TrackedObjectResponse.model_validate(data)
         assert resp.norad_id == 25544
 
 

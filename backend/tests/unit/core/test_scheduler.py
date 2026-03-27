@@ -94,7 +94,9 @@ class TestSchedulerLifecycle:
 
     async def test_refresh_satellites_job_config(self, scheduler: PipelineScheduler) -> None:
         scheduler.start()
+        assert scheduler._scheduler is not None
         job = scheduler._scheduler.get_job(JOB_REFRESH_SATELLITES)
+        assert job is not None
         assert job.misfire_grace_time == 600
         assert job.coalesce is True
         assert job.max_instances == 1
@@ -102,7 +104,9 @@ class TestSchedulerLifecycle:
 
     async def test_purge_job_config(self, scheduler: PipelineScheduler) -> None:
         scheduler.start()
+        assert scheduler._scheduler is not None
         job = scheduler._scheduler.get_job("purge_deleted_users")
+        assert job is not None
         assert job.misfire_grace_time == 3600
         assert job.coalesce is True
         assert job.max_instances == 1
@@ -187,13 +191,13 @@ class TestRegressionF146:
 
     async def test_satellite_refresh_survives_db_failure_in_except(
         self, cache: RedisCache, settings: Settings
-    ) -> None:
+    ):
         """If DB commit fails in the except block, the original error
         must still be logged and the method must not raise."""
         mock_session = AsyncMock()
         commit_count = 0
 
-        async def _commit_side_effect() -> None:
+        async def _commit_side_effect():
             nonlocal commit_count
             commit_count += 1
             if commit_count == 1:

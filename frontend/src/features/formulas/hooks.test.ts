@@ -98,7 +98,7 @@ describe("useModuleFormulas", () => {
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
-    expect(result.current.data![0].key).toBe("test.f1");
+    expect(result.current.data![0]!.key).toBe("test.f1");
   });
 });
 
@@ -236,10 +236,10 @@ describe("useUpdateFormula", () => {
 
     const { result } = renderHook(() => useUpdateFormula(), { wrapper: createWrapper() });
 
-    result.current.mutate({ key: "test.f1", body: { expression: "x+2" } });
+    result.current.mutate({ key: "test.f1", body: { expression: "x+2", change_summary: "" } });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(mockUpdateFormula).toHaveBeenCalledWith("test.f1", { expression: "x+2" });
+    expect(mockUpdateFormula).toHaveBeenCalledWith("test.f1", { expression: "x+2", change_summary: "" });
   });
 });
 

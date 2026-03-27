@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.core.models import User
+from backend.core.models import User, UserRole
 from backend.core.schemas import RegisterRequest, UserResponse
 
 
@@ -136,7 +136,7 @@ class TestUserResponseRGPD:
         resp = UserResponse(
             id=uuid.uuid4(),
             email="u@example.com",
-            role="user",
+            role=UserRole.USER,
             is_active=True,
             created_at=datetime.now(),
             consented_at=datetime.now(),

@@ -47,7 +47,7 @@ import type { Viewer as CesiumViewer } from "cesium";
 function mockWebGLAvailable() {
   const original = HTMLCanvasElement.prototype.getContext;
   beforeEach(() => {
-    HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, contextId: string) {
       if (contextId === "webgl" || contextId === "experimental-webgl") {
         return {} as WebGLRenderingContext;
       }

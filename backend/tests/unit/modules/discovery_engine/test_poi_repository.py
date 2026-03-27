@@ -25,7 +25,7 @@ class TestPOICrud:
 
     async def test_create_poi(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         poi = await repo.create_poi(
             user_id=user_id,
             source_id="Gaia DR3 111",
@@ -40,7 +40,9 @@ class TestPOICrud:
         assert poi.status == "new"
         assert poi.score == 75.0
 
-    async def test_get_poi(self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID):
+    async def test_get_poi(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ) -> None:
         poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
@@ -54,12 +56,12 @@ class TestPOICrud:
         assert fetched is not None
         assert fetched.source_id == "s1"
 
-    async def test_get_poi_not_found(self, repo: POIRepository):
+    async def test_get_poi_not_found(self, repo: POIRepository) -> None:
         assert await repo.get_poi(uuid.uuid4()) is None
 
     async def test_update_status(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
@@ -72,16 +74,17 @@ class TestPOICrud:
         result = await repo.update_poi_status(poi.id, "reviewed", notes="OK")
         assert result is True
         updated = await repo.get_poi(poi.id)
+        assert updated is not None
         assert updated.status == "reviewed"
         assert updated.notes == "OK"
         assert updated.updated_at is not None
 
-    async def test_update_status_not_found(self, repo: POIRepository):
+    async def test_update_status_not_found(self, repo: POIRepository) -> None:
         assert await repo.update_poi_status(uuid.uuid4(), "reviewed") is False
 
     async def test_update_interpretation(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
@@ -94,14 +97,15 @@ class TestPOICrud:
         result = await repo.update_poi_interpretation(poi.id, "Likely white dwarf")
         assert result is True
         updated = await repo.get_poi(poi.id)
+        assert updated is not None
         assert updated.interpretation == "Likely white dwarf"
 
-    async def test_update_interpretation_not_found(self, repo: POIRepository):
+    async def test_update_interpretation_not_found(self, repo: POIRepository) -> None:
         assert await repo.update_poi_interpretation(uuid.uuid4(), "x") is False
 
     async def test_delete_poi(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
@@ -114,7 +118,7 @@ class TestPOICrud:
         assert await repo.delete_poi(poi.id) is True
         assert await repo.get_poi(poi.id) is None
 
-    async def test_delete_poi_not_found(self, repo: POIRepository):
+    async def test_delete_poi_not_found(self, repo: POIRepository) -> None:
         assert await repo.delete_poi(uuid.uuid4()) is False
 
 
@@ -126,7 +130,7 @@ class TestBatchCreation:
 
     async def test_batch_create(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         data = [
             {
                 "source_id": f"s{i}",
@@ -143,7 +147,7 @@ class TestBatchCreation:
 
     async def test_batch_skips_duplicates(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         data = [
             {
                 "source_id": "dup",
@@ -161,7 +165,7 @@ class TestBatchCreation:
 
     async def test_regression_issue20a_non_integrity_error_continues_batch(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         """ISSUE-20-A: non-IntegrityError SQLAlchemyError must not abort the whole batch.
 
         The second item should still be created even if the first flush raises DataError.
@@ -206,7 +210,7 @@ class TestBulkOperations:
 
     async def test_filter_existing_source_ids_returns_existing(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         await repo.create_poi(
             user_id=user_id,
             source_id="exists-1",
@@ -231,13 +235,13 @@ class TestBulkOperations:
 
     async def test_filter_existing_source_ids_empty_input(
         self, repo: POIRepository, user_id: uuid.UUID
-    ):
+    ) -> None:
         result = await repo.filter_existing_source_ids([], user_id)
         assert result == set()
 
     async def test_filter_existing_source_ids_different_user(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         await repo.create_poi(
             user_id=user_id,
             source_id="user-a-poi",
@@ -253,7 +257,7 @@ class TestBulkOperations:
 
     async def test_bulk_create_pois_creates_multiple(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         pois = [
             POI(
                 user_id=user_id,
@@ -271,7 +275,7 @@ class TestBulkOperations:
         assert len(result) == 3
         assert all(p.id is not None for p in result)
 
-    async def test_bulk_create_pois_empty_list(self, repo: POIRepository):
+    async def test_bulk_create_pois_empty_list(self, repo: POIRepository) -> None:
         result = await repo.bulk_create_pois([])
         assert result == []
 
@@ -282,7 +286,9 @@ class TestBulkOperations:
 class TestListAndFilter:
     """POI listing with filters."""
 
-    async def test_list_pois(self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID):
+    async def test_list_pois(
+        self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
+    ) -> None:
         for i in range(3):
             await repo.create_poi(
                 user_id=user_id,
@@ -301,7 +307,7 @@ class TestListAndFilter:
 
     async def test_list_filter_status(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
@@ -326,7 +332,7 @@ class TestListAndFilter:
 
     async def test_list_filter_min_score(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         await repo.create_poi(
             user_id=user_id,
             source_id="lo",
@@ -353,7 +359,7 @@ class TestListAndFilter:
 
     async def test_list_pagination(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         for i in range(5):
             await repo.create_poi(
                 user_id=user_id,
@@ -371,7 +377,7 @@ class TestListAndFilter:
 
     async def test_list_other_user_isolated(
         self, repo: POIRepository, db_rule: DiscoveryRule, make_user
-    ):
+    ) -> None:
         user1 = await make_user()
         user2 = await make_user()
         await repo.create_poi(
@@ -393,7 +399,7 @@ class TestListAndFilter:
 class TestStats:
     """POI statistics."""
 
-    async def test_stats_empty(self, repo: POIRepository, user_id: uuid.UUID):
+    async def test_stats_empty(self, repo: POIRepository, user_id: uuid.UUID) -> None:
         stats = await repo.get_poi_stats(user_id)
         assert stats["total"] == 0
         assert stats["avg_score"] == 0.0
@@ -401,7 +407,7 @@ class TestStats:
 
     async def test_stats_with_data(
         self, repo: POIRepository, db_rule: DiscoveryRule, user_id: uuid.UUID
-    ):
+    ) -> None:
         await repo.create_poi(
             user_id=user_id,
             source_id="s1",

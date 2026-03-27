@@ -59,7 +59,7 @@ def _make_row(data: dict, columns: list[str]):
 
 
 class TestSourceName:
-    def test_source_name(self, simbad: SimbadCatalogSource):
+    def test_source_name(self, simbad: SimbadCatalogSource) -> None:
         assert simbad.source_name == "simbad"
 
 
@@ -68,7 +68,9 @@ class TestSourceName:
 
 class TestQueryRegion:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_query_region_returns_matches(self, mock_simbad_cls, simbad: SimbadCatalogSource):
+    async def test_query_region_returns_matches(
+        self, mock_simbad_cls, simbad: SimbadCatalogSource
+    ) -> None:
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_region.return_value = _make_simbad_table(
@@ -93,7 +95,7 @@ class TestQueryRegion:
         assert results[0].magnitude == 0.97
 
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_query_region_empty(self, mock_simbad_cls, simbad: SimbadCatalogSource):
+    async def test_query_region_empty(self, mock_simbad_cls, simbad: SimbadCatalogSource) -> None:
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_region.return_value = None
@@ -104,7 +106,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
     async def test_query_region_uses_ra_fallback(
         self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    ) -> None:
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_region.return_value = _make_simbad_table(
@@ -120,7 +122,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
     async def test_query_region_magnitude_fallback_to_b(
         self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    ) -> None:
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_region.return_value = _make_simbad_table(
@@ -142,7 +144,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
     async def test_magnitude_band_v_when_flux_v_valid(
         self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    ) -> None:
         """#485: magnitude_band should be 'V' when FLUX_V is valid."""
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
@@ -168,7 +170,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
     async def test_magnitude_band_b_when_flux_v_nan(
         self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    ) -> None:
         """#485: magnitude_band should be 'B' when FLUX_V is NaN and FLUX_B is used."""
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
@@ -193,7 +195,7 @@ class TestQueryRegion:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
     async def test_no_extra_data_when_no_magnitude(
         self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    ) -> None:
         """#485: extra_data should be None when no magnitude available."""
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
@@ -212,7 +214,7 @@ class TestQueryRegion:
 
 class TestSearchByName:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_search_found(self, mock_simbad_cls, simbad: SimbadCatalogSource):
+    async def test_search_found(self, mock_simbad_cls, simbad: SimbadCatalogSource) -> None:
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_object.return_value = _make_simbad_table(
@@ -226,7 +228,7 @@ class TestSearchByName:
         assert result.ra == 83.822
 
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_search_not_found(self, mock_simbad_cls, simbad: SimbadCatalogSource):
+    async def test_search_not_found(self, mock_simbad_cls, simbad: SimbadCatalogSource) -> None:
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_object.return_value = None
@@ -239,7 +241,7 @@ class TestSearchByName:
 
 
 class TestSimbadCache:
-    async def test_cache_hit(self, simbad: SimbadCatalogSource):
+    async def test_cache_hit(self, simbad: SimbadCatalogSource) -> None:
         cached_data = [
             {
                 "name": "Cached",
@@ -266,7 +268,9 @@ class TestSimbadCache:
         mock_cls.assert_not_called()
 
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_stale_fallback_on_error(self, mock_simbad_cls, simbad: SimbadCatalogSource):
+    async def test_stale_fallback_on_error(
+        self, mock_simbad_cls, simbad: SimbadCatalogSource
+    ) -> None:
         # Pre-populate and expire
         await simbad._cache.set(
             CACHE_SOURCE,
@@ -286,6 +290,7 @@ class TestSimbadCache:
         )
         raw_key = "aetharis:simbad:region:1.0:2.0:0.05:100"
         raw = await simbad._cache._redis.get(raw_key)
+        assert raw is not None
         payload = json.loads(raw)
         payload["_expires_at"] = 0
         await simbad._cache._redis.set(raw_key, json.dumps(payload))
@@ -306,7 +311,7 @@ class TestSimbadErrors:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
     async def test_connection_error_raises_catalog_error(
         self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    ) -> None:
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
         mock_instance.query_region.side_effect = ConnectionError("refused")
@@ -315,7 +320,9 @@ class TestSimbadErrors:
             await simbad.query_region(180.0, 45.0)
 
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
-    async def test_non_network_error_propagates(self, mock_simbad_cls, simbad: SimbadCatalogSource):
+    async def test_non_network_error_propagates(
+        self, mock_simbad_cls, simbad: SimbadCatalogSource
+    ) -> None:
         """Non-network exceptions propagate instead of returning None (SM-5 fix)."""
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
@@ -327,7 +334,7 @@ class TestSimbadErrors:
     @patch("backend.shared.external_catalogs.simbad.SimbadQuery")
     async def test_network_error_no_stale_raises_catalog_error(
         self, mock_simbad_cls, simbad: SimbadCatalogSource
-    ):
+    ) -> None:
         """Network error with no stale cache raises CatalogError (SM-5 fix)."""
         mock_instance = MagicMock()
         mock_simbad_cls.return_value = mock_instance
@@ -336,7 +343,7 @@ class TestSimbadErrors:
         with pytest.raises(CatalogError, match="refused"):
             await simbad.search_by_name("M42")
 
-    async def test_network_error_stale_cache_fallback(self, simbad: SimbadCatalogSource):
+    async def test_network_error_stale_cache_fallback(self, simbad: SimbadCatalogSource) -> None:
         """Network error with stale cache returns stale result (SM-5 fix)."""
         await simbad._cache.set(
             CACHE_SOURCE,
@@ -354,6 +361,7 @@ class TestSimbadErrors:
         )
         raw_key = "aetharis:simbad:name:M42"
         raw = await simbad._cache._redis.get(raw_key)
+        assert raw is not None
         payload = json.loads(raw)
         payload["_expires_at"] = 0
         await simbad._cache._redis.set(raw_key, json.dumps(payload))

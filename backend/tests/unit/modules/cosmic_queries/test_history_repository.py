@@ -47,7 +47,7 @@ async def _seed_entries(
 
 
 class TestGetActiveCount:
-    async def test_empty(self, repo: HistoryRepository, user_id: uuid.UUID):
+    async def test_empty(self, repo: HistoryRepository, user_id: uuid.UUID) -> None:
         count = await repo.get_active_count(user_id)
         assert count == 0
 
@@ -56,7 +56,7 @@ class TestGetActiveCount:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 3)
         entries[0].is_archived = True
         await test_session.commit()
@@ -70,7 +70,7 @@ class TestGetOldestNonFavorite:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 3)
         oldest = await repo.get_oldest_non_favorite(user_id)
         assert oldest is not None
@@ -81,7 +81,7 @@ class TestGetOldestNonFavorite:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 3, first_favorite=True)
         oldest = await repo.get_oldest_non_favorite(user_id)
         assert oldest is not None
@@ -92,7 +92,7 @@ class TestGetOldestNonFavorite:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         await _seed_entries(test_session, user_id, 3, all_favorites=True)
         oldest = await repo.get_oldest_non_favorite(user_id)
         assert oldest is None
@@ -101,13 +101,13 @@ class TestGetOldestNonFavorite:
         self,
         repo: HistoryRepository,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         oldest = await repo.get_oldest_non_favorite(user_id)
         assert oldest is None
 
 
 class TestCreate:
-    async def test_create_entry(self, repo: HistoryRepository, user_id: uuid.UUID):
+    async def test_create_entry(self, repo: HistoryRepository, user_id: uuid.UUID) -> None:
         entry = await repo.create(
             user_id=user_id,
             catalog_type="single",
@@ -122,7 +122,7 @@ class TestCreate:
         assert entry.is_archived is False
         assert entry.is_favorite is False
 
-    async def test_create_with_summary(self, repo: HistoryRepository, user_id: uuid.UUID):
+    async def test_create_with_summary(self, repo: HistoryRepository, user_id: uuid.UUID) -> None:
         summary = {"count": 10, "catalog": "gaia"}
         entry = await repo.create(
             user_id=user_id,
@@ -142,13 +142,13 @@ class TestArchive:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 1)
         await repo.archive(entries[0].id, user_id)
         await test_session.refresh(entries[0])
         assert entries[0].is_archived is True
 
-    async def test_archive_not_found(self, repo: HistoryRepository, user_id: uuid.UUID):
+    async def test_archive_not_found(self, repo: HistoryRepository, user_id: uuid.UUID) -> None:
         with pytest.raises(NotFoundError):
             await repo.archive(uuid.uuid4(), user_id)
 
@@ -157,7 +157,7 @@ class TestArchive:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 1)
         entries[0].is_archived = True
         await test_session.commit()
@@ -171,13 +171,15 @@ class TestArchiveById:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 1)
         await repo.archive_by_id(entries[0].id)
         await test_session.refresh(entries[0])
         assert entries[0].is_archived is True
 
-    async def test_archive_by_id_not_found(self, repo: HistoryRepository, user_id: uuid.UUID):
+    async def test_archive_by_id_not_found(
+        self, repo: HistoryRepository, user_id: uuid.UUID
+    ) -> None:
         with pytest.raises(NotFoundError):
             await repo.archive_by_id(uuid.uuid4())
 
@@ -186,7 +188,7 @@ class TestArchiveById:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 1)
         entries[0].is_archived = True
         await test_session.commit()
@@ -195,7 +197,7 @@ class TestArchiveById:
 
 
 class TestList:
-    async def test_list_empty(self, repo: HistoryRepository, user_id: uuid.UUID):
+    async def test_list_empty(self, repo: HistoryRepository, user_id: uuid.UUID) -> None:
         result = await repo.list(user_id)
         assert result == []
 
@@ -204,7 +206,7 @@ class TestList:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 3)
         entries[0].is_archived = True
         await test_session.commit()
@@ -216,7 +218,7 @@ class TestList:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         await _seed_entries(test_session, user_id, 5)
         result = await repo.list(user_id, limit=2)
         assert len(result) == 2
@@ -226,7 +228,7 @@ class TestList:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         await _seed_entries(test_session, user_id, 5)
         result = await repo.list(user_id, offset=3)
         assert len(result) == 2
@@ -236,7 +238,7 @@ class TestList:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         await _seed_entries(test_session, user_id, 5)
         result = await repo.list(user_id, search="q2")
         assert len(result) == 1
@@ -247,7 +249,7 @@ class TestList:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         await _seed_entries(test_session, user_id, 3)
         result = await repo.list(user_id)
         assert result[0].display_label == "q2"  # newest first
@@ -260,7 +262,7 @@ class TestToggleFavorite:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 1)
         is_fav = await repo.toggle_favorite(entries[0].id, user_id)
         assert is_fav is True
@@ -270,13 +272,13 @@ class TestToggleFavorite:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 1)
         await repo.toggle_favorite(entries[0].id, user_id)  # on
         is_fav = await repo.toggle_favorite(entries[0].id, user_id)  # off
         assert is_fav is False
 
-    async def test_toggle_not_found(self, repo: HistoryRepository, user_id: uuid.UUID):
+    async def test_toggle_not_found(self, repo: HistoryRepository, user_id: uuid.UUID) -> None:
         with pytest.raises(NotFoundError):
             await repo.toggle_favorite(uuid.uuid4(), user_id)
 
@@ -287,11 +289,11 @@ class TestRename:
         repo: HistoryRepository,
         test_session: AsyncSession,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         entries = await _seed_entries(test_session, user_id, 1)
         updated = await repo.rename(entries[0].id, user_id, "new label")
         assert updated.display_label == "new label"
 
-    async def test_rename_not_found(self, repo: HistoryRepository, user_id: uuid.UUID):
+    async def test_rename_not_found(self, repo: HistoryRepository, user_id: uuid.UUID) -> None:
         with pytest.raises(NotFoundError):
             await repo.rename(uuid.uuid4(), user_id, "label")

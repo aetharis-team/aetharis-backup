@@ -206,7 +206,7 @@ describe("useTrackObject", () => {
     const { result } = renderHook(() => useTrackObject(), {
       wrapper: createWrapper(),
     });
-    const req = { norad_id: 25544, custom_label: "ISS" };
+    const req = { norad_id: 25544, custom_label: "ISS", is_favorite: false };
     result.current.mutate(req);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.post).toHaveBeenCalledWith("/modules/globe-3d/tracked", req);
@@ -275,12 +275,11 @@ describe("useCheckVisibility", () => {
       observer_lat: 48.8566,
       observer_lon: 2.3522,
       observer_alt: 0,
-      source: "celestrak",
     });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(apiClient.post).toHaveBeenCalledWith(
       "/modules/globe-3d/visibility",
-      { observer_lat: 48.8566, observer_lon: 2.3522, observer_alt: 0, source: "celestrak" },
+      { observer_lat: 48.8566, observer_lon: 2.3522, observer_alt: 0 },
       { params: { norad_id: 25544 } },
     );
     expect(result.current.data).toEqual(mockResponse);

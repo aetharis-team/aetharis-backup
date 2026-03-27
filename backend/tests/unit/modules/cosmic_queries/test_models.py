@@ -14,7 +14,7 @@ from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
 class TestQueryHistoryCRUD:
     """CRUD operations on QueryHistory."""
 
-    async def test_insert_and_read(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_insert_and_read(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         entry = QueryHistory(
             user_id=user_id,
             catalog_type="single",
@@ -32,7 +32,7 @@ class TestQueryHistoryCRUD:
         assert row.catalog_name == "gaia"
         assert row.result_count == 42
 
-    async def test_auto_uuid(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_auto_uuid(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         entry = QueryHistory(
             user_id=user_id,
             catalog_type="single",
@@ -46,7 +46,7 @@ class TestQueryHistoryCRUD:
         await test_session.refresh(entry)
         assert isinstance(entry.id, uuid.UUID)
 
-    async def test_auto_created_at(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_auto_created_at(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         entry = QueryHistory(
             user_id=user_id,
             catalog_type="single",
@@ -61,7 +61,7 @@ class TestQueryHistoryCRUD:
         assert entry.created_at is not None
         assert isinstance(entry.created_at, datetime)
 
-    async def test_json_params_stored(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_json_params_stored(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         params = {"ra": 180.0, "dec": -45.0, "radius": 0.5, "catalogs": ["gaia", "sdss"]}
         entry = QueryHistory(
             user_id=user_id,
@@ -77,7 +77,7 @@ class TestQueryHistoryCRUD:
         assert entry.query_params["ra"] == 180.0
         assert entry.query_params["catalogs"] == ["gaia", "sdss"]
 
-    async def test_filter_by_user(self, test_session: AsyncSession, make_user: Callable):
+    async def test_filter_by_user(self, test_session: AsyncSession, make_user: Callable) -> None:
         uid1 = await make_user()
         uid2 = await make_user()
         for uid, count in [(uid1, 3), (uid2, 1)]:
@@ -99,7 +99,7 @@ class TestQueryHistoryCRUD:
         )
         assert len(result.scalars().all()) == 3
 
-    async def test_filter_by_catalog(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_filter_by_catalog(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         for cat in ["gaia", "gaia", "sdss"]:
             test_session.add(
                 QueryHistory(
@@ -118,7 +118,9 @@ class TestQueryHistoryCRUD:
         )
         assert len(result.scalars().all()) == 2
 
-    async def test_result_summary_nullable(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_result_summary_nullable(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         entry = QueryHistory(
             user_id=user_id,
             catalog_type="single",
@@ -133,7 +135,9 @@ class TestQueryHistoryCRUD:
         await test_session.refresh(entry)
         assert entry.result_summary is None
 
-    async def test_is_archived_defaults_false(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_is_archived_defaults_false(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         entry = QueryHistory(
             user_id=user_id,
             catalog_type="single",
@@ -147,7 +151,9 @@ class TestQueryHistoryCRUD:
         await test_session.refresh(entry)
         assert entry.is_archived is False
 
-    async def test_is_archived_set_true(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_is_archived_set_true(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         entry = QueryHistory(
             user_id=user_id,
             catalog_type="single",
@@ -162,7 +168,7 @@ class TestQueryHistoryCRUD:
         await test_session.refresh(entry)
         assert entry.is_archived is True
 
-    async def test_filter_by_archived(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_filter_by_archived(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         test_session.add(
             QueryHistory(
                 user_id=user_id,
@@ -197,7 +203,7 @@ class TestQueryHistoryCRUD:
         assert len(active) == 1
         assert active[0].display_label == "active"
 
-    async def test_delete(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_delete(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         entry = QueryHistory(
             user_id=user_id,
             catalog_type="single",
@@ -219,7 +225,7 @@ class TestQueryHistoryCRUD:
 class TestSavedQueryCRUD:
     """CRUD operations on SavedQuery."""
 
-    async def test_insert_and_read(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_insert_and_read(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         sq = SavedQuery(
             user_id=user_id,
             name="bright_stars",
@@ -235,7 +241,9 @@ class TestSavedQueryCRUD:
         assert row.name == "bright_stars"
         assert row.description == "Stars brighter than mag 6"
 
-    async def test_unique_name_per_user(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_unique_name_per_user(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         sq1 = SavedQuery(user_id=user_id, name="dup", query_params={})
         test_session.add(sq1)
         await test_session.commit()
@@ -245,7 +253,9 @@ class TestSavedQueryCRUD:
         with pytest.raises(Exception):  # noqa: B017
             await test_session.flush()
 
-    async def test_same_name_different_users(self, test_session: AsyncSession, make_user: Callable):
+    async def test_same_name_different_users(
+        self, test_session: AsyncSession, make_user: Callable
+    ) -> None:
         uid1 = await make_user()
         uid2 = await make_user()
         for uid in [uid1, uid2]:
@@ -257,7 +267,7 @@ class TestSavedQueryCRUD:
         )
         assert len(result.scalars().all()) == 2
 
-    async def test_update(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_update(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         sq = SavedQuery(
             user_id=user_id,
             name="old_name",

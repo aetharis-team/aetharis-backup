@@ -33,7 +33,7 @@ def _make_assessment(user_id: uuid.UUID, **overrides) -> RiskAssessment:
 class TestCRUD:
     """Insert, read, delete operations."""
 
-    async def test_insert_and_read(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_insert_and_read(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         ra = _make_assessment(user_id)
         test_session.add(ra)
         await test_session.commit()
@@ -46,7 +46,7 @@ class TestCRUD:
         assert fetched.launch_site == "Cape Canaveral"
         assert fetched.overall_score == 25.0
 
-    async def test_delete(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_delete(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         ra = _make_assessment(user_id)
         test_session.add(ra)
         await test_session.commit()
@@ -60,14 +60,14 @@ class TestCRUD:
         )
         assert result.scalar_one_or_none() is None
 
-    async def test_auto_uuid(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_auto_uuid(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         ra = _make_assessment(user_id)
         test_session.add(ra)
         await test_session.commit()
         await test_session.refresh(ra)
         assert isinstance(ra.id, uuid.UUID)
 
-    async def test_auto_created_at(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_auto_created_at(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         ra = _make_assessment(user_id)
         test_session.add(ra)
         await test_session.commit()
@@ -78,7 +78,9 @@ class TestCRUD:
 class TestJSONColumns:
     """JSON column round-trip."""
 
-    async def test_risk_factors_roundtrip(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_risk_factors_roundtrip(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         factors = {
             "debris_density": 12.5,
             "collision_probability": 8.0,
@@ -92,7 +94,9 @@ class TestJSONColumns:
         await test_session.refresh(ra)
         assert ra.risk_factors == factors
 
-    async def test_recommendations_roundtrip(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_recommendations_roundtrip(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         recs = ["Avoid peak debris", "Monitor conjunction", "Prepare avoidance"]
         ra = _make_assessment(user_id, recommendations=recs)
         test_session.add(ra)
@@ -102,7 +106,7 @@ class TestJSONColumns:
 
     async def test_high_risk_objects_roundtrip(
         self, test_session: AsyncSession, user_id: uuid.UUID
-    ):
+    ) -> None:
         objects = [
             {"norad_id": 25544, "name": "ISS", "distance_km": 5.2},
             {"norad_id": 48274, "name": "STARLINK-2305", "distance_km": 12.1},
@@ -119,7 +123,7 @@ class TestFiltering:
 
     async def test_filter_by_user(
         self, test_session: AsyncSession, user_id: uuid.UUID, make_user: Callable
-    ):
+    ) -> None:
         other_uid = await make_user()
         test_session.add(_make_assessment(user_id, launch_site="Kourou (CSG)"))
         test_session.add(_make_assessment(user_id, launch_site="Vandenberg"))
@@ -132,7 +136,9 @@ class TestFiltering:
         rows = result.scalars().all()
         assert len(rows) == 2
 
-    async def test_filter_by_site_and_orbit(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_filter_by_site_and_orbit(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         test_session.add(_make_assessment(user_id, launch_site="Kourou (CSG)", target_orbit="GEO"))
         test_session.add(
             _make_assessment(user_id, launch_site="Kourou (CSG)", target_orbit="LEO (400km)")

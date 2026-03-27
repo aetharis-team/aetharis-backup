@@ -26,7 +26,7 @@ describe("SourcePicker", () => {
   });
 
   it("renders nothing when results have no data", () => {
-    const results = { success: true, count: 0, data: [] };
+    const results = { success: true, count: 0, total_fetched: 0, is_truncated: false, has_more: false, data: [] };
     render(<SourcePicker queryResults={results} />);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   });
@@ -35,6 +35,9 @@ describe("SourcePicker", () => {
     const results = {
       success: true,
       count: 2,
+      total_fetched: 2,
+      is_truncated: false,
+      has_more: false,
       data: [
         { source_id: "star-1", phot_g_mean_mag: 10.0, parallax: 50, bp_rp: 0.5 },
         { source_id: "star-2", phot_g_mean_mag: 12.0, parallax: 20, bp_rp: 1.2 },
@@ -51,6 +54,9 @@ describe("SourcePicker", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "star-42", phot_g_mean_mag: 10.0, parallax: 50, bp_rp: 0.5 }],
     };
     render(<SourcePicker queryResults={results} />);
@@ -66,6 +72,9 @@ describe("SourcePicker", () => {
     const crossmatch = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "x1", phot_g_mean_mag: 10, parallax: 50, bp_rp: 0.5 }],
     };
     render(<SourcePicker queryResults={crossmatch} />);
@@ -78,6 +87,9 @@ describe("SourcePicker", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ source_id: "s1", DESIGNATION: "HD 12345" }],
     };
     render(<SourcePicker queryResults={results} />);
@@ -90,6 +102,9 @@ describe("SourcePicker", () => {
     const results = {
       success: true,
       count: 1,
+      total_fetched: 1,
+      is_truncated: false,
+      has_more: false,
       data: [{ SOURCE_ID: "gaia-99" }],
     };
     render(<SourcePicker queryResults={results} />);

@@ -101,23 +101,25 @@ def regular_headers(regular_user_db: User) -> dict[str, str]:
 class TestListUsers:
     async def test_admin_200(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
-    ):
+    ) -> None:
         resp = await admin_client.get(f"{MODULE_PREFIX}/users", headers=admin_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert len(data["users"]) >= 2
 
-    async def test_non_admin_403(self, admin_client: AsyncClient, regular_headers, regular_user_db):
+    async def test_non_admin_403(
+        self, admin_client: AsyncClient, regular_headers, regular_user_db
+    ) -> None:
         resp = await admin_client.get(f"{MODULE_PREFIX}/users", headers=regular_headers)
         assert resp.status_code == 403
 
-    async def test_unauthenticated_401(self, admin_client: AsyncClient):
+    async def test_unauthenticated_401(self, admin_client: AsyncClient) -> None:
         resp = await admin_client.get(f"{MODULE_PREFIX}/users")
         assert resp.status_code == 401
 
     async def test_pagination(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
-    ):
+    ) -> None:
         resp = await admin_client.get(
             f"{MODULE_PREFIX}/users?limit=1&offset=0", headers=admin_headers
         )
@@ -128,7 +130,7 @@ class TestListUsers:
 
     async def test_filter_by_role(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
-    ):
+    ) -> None:
         resp = await admin_client.get(f"{MODULE_PREFIX}/users?role=admin", headers=admin_headers)
         assert resp.status_code == 200
         data = resp.json()
@@ -141,7 +143,7 @@ class TestListUsers:
 class TestUpdateRole:
     async def test_admin_update_200(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
-    ):
+    ) -> None:
         resp = await admin_client.patch(
             f"{MODULE_PREFIX}/users/{regular_user_db.id}/role",
             json={"role": "premium"},
@@ -150,7 +152,9 @@ class TestUpdateRole:
         assert resp.status_code == 200
         assert resp.json()["role"] == "premium"
 
-    async def test_non_admin_403(self, admin_client: AsyncClient, regular_headers, regular_user_db):
+    async def test_non_admin_403(
+        self, admin_client: AsyncClient, regular_headers, regular_user_db
+    ) -> None:
         resp = await admin_client.patch(
             f"{MODULE_PREFIX}/users/{regular_user_db.id}/role",
             json={"role": "premium"},
@@ -160,7 +164,7 @@ class TestUpdateRole:
 
     async def test_user_not_found_404(
         self, admin_client: AsyncClient, admin_headers, admin_user_db
-    ):
+    ) -> None:
         resp = await admin_client.patch(
             f"{MODULE_PREFIX}/users/00000000-0000-0000-0000-000000000099/role",
             json={"role": "premium"},
@@ -170,7 +174,7 @@ class TestUpdateRole:
 
     async def test_promote_to_premium(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
-    ):
+    ) -> None:
         resp = await admin_client.patch(
             f"{MODULE_PREFIX}/users/{regular_user_db.id}/role",
             json={"role": "premium"},
@@ -181,7 +185,7 @@ class TestUpdateRole:
 
     async def test_promote_to_admin(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
-    ):
+    ) -> None:
         resp = await admin_client.patch(
             f"{MODULE_PREFIX}/users/{regular_user_db.id}/role",
             json={"role": "admin"},
@@ -192,7 +196,7 @@ class TestUpdateRole:
 
     async def test_downgrade_to_user(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
-    ):
+    ) -> None:
         # First promote
         await admin_client.patch(
             f"{MODULE_PREFIX}/users/{regular_user_db.id}/role",
@@ -210,7 +214,7 @@ class TestUpdateRole:
 
     async def test_cannot_demote_self(
         self, admin_client: AsyncClient, admin_headers, admin_user_db
-    ):
+    ) -> None:
         resp = await admin_client.patch(
             f"{MODULE_PREFIX}/users/{admin_user_db.id}/role",
             json={"role": "user"},
@@ -225,7 +229,7 @@ class TestUpdateRole:
 class TestGetUsage:
     async def test_admin_200(
         self, admin_client: AsyncClient, admin_headers, admin_user_db, regular_user_db
-    ):
+    ) -> None:
         resp = await admin_client.get(
             f"{MODULE_PREFIX}/usage/{regular_user_db.id}", headers=admin_headers
         )
@@ -233,7 +237,9 @@ class TestGetUsage:
         data = resp.json()
         assert "modules" in data
 
-    async def test_non_admin_403(self, admin_client: AsyncClient, regular_headers, regular_user_db):
+    async def test_non_admin_403(
+        self, admin_client: AsyncClient, regular_headers, regular_user_db
+    ) -> None:
         resp = await admin_client.get(
             f"{MODULE_PREFIX}/usage/{regular_user_db.id}", headers=regular_headers
         )

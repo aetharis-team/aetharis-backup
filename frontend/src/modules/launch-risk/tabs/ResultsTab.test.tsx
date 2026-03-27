@@ -48,6 +48,7 @@ const mockResult: RiskAssessmentResponse = {
     shell_volume_km3: 1e9,
     density_per_1000km3: 0.5,
     risk_level: "moderate",
+    data_available: true,
   },
 };
 

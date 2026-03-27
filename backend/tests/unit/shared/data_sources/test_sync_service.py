@@ -94,7 +94,7 @@ class TestSyncCelesTrak:
         mock_fetch,
         sync_service: SatelliteSyncService,
         satellite_repo: SatelliteRepository,
-    ) -> None:
+    ):
         call_idx = [0]
 
         async def _fetch(cache, category, **kwargs):
@@ -111,9 +111,7 @@ class TestSyncCelesTrak:
         assert result.errors is None
 
     @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
-    async def test_partial_category_failure(
-        self, mock_fetch, sync_service: SatelliteSyncService
-    ) -> None:
+    async def test_partial_category_failure(self, mock_fetch, sync_service: SatelliteSyncService):
         call_idx = [0]
 
         async def _fetch(cache, category, **kwargs):
@@ -157,7 +155,7 @@ class TestSyncCelesTrak:
         sync_service: SatelliteSyncService,
         satellite_repo: SatelliteRepository,
         test_session: AsyncSession,
-    ) -> None:
+    ):
         """#478: ISS appears in 'stations' and 'active' -> categories = both."""
         iss = SatelliteFactory(norad_id=25544, name="ISS (ZARYA)")
 
@@ -184,7 +182,7 @@ class TestSyncCelesTrak:
         sync_service: SatelliteSyncService,
         satellite_repo: SatelliteRepository,
         test_session: AsyncSession,
-    ) -> None:
+    ):
         """#478 principal acceptance criterion: satellite that leaves a category loses its tag."""
         iss = SatelliteFactory(norad_id=25544, name="ISS (ZARYA)")
 
@@ -221,7 +219,7 @@ class TestSyncCelesTrak:
         sync_service: SatelliteSyncService,
         satellite_repo: SatelliteRepository,
         test_session: AsyncSession,
-    ) -> None:
+    ):
         """#478: when a category fetch fails, its tags must NOT be purged."""
         iss = SatelliteFactory(norad_id=25544, name="ISS (ZARYA)")
 
@@ -259,7 +257,7 @@ class TestSyncCelesTrak:
         sync_service: SatelliteSyncService,
         satellite_repo: SatelliteRepository,
         test_session: AsyncSession,
-    ) -> None:
+    ):
         """#478: 'spacetrack' category is never purged by CelesTrak sync."""
         from backend.shared.data_sources.models import SatelliteCatalog
 
@@ -313,7 +311,7 @@ class TestSyncAll:
         mock_fetch,
         sync_service: SatelliteSyncService,
         satellite_repo: SatelliteRepository,
-    ) -> None:
+    ):
         # SpaceTrack: 3 objects
         st_objects = SpaceObjectFactory.create_batch(3)
         mock_client = AsyncMock()
@@ -345,7 +343,7 @@ class TestSyncAll:
         mock_st_cls,
         mock_fetch,
         sync_service: SatelliteSyncService,
-    ) -> None:
+    ):
         # SpaceTrack fails
         mock_st_cls.return_value.__aenter__ = AsyncMock(side_effect=Exception("SpaceTrack down"))
 

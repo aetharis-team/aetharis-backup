@@ -18,19 +18,55 @@ const HomePageStub = () => <div data-testid="home-page">HomePage</div>;
 const LoginStub = () => <div data-testid="login-page">Login</div>;
 
 type AuthState = {
-  user: { email: string; role: string } | null;
+  user: {
+    id: string;
+    email: string;
+    role: "admin" | "user" | "premium";
+    is_active: boolean;
+    created_at: string;
+    newsletter_opt_in: boolean;
+    consented_at?: string | null;
+    deletion_requested_at?: string | null;
+  } | null;
+  accessToken: string | null;
   isAuthenticated: boolean;
   isInitializing: boolean;
-  checkSession: () => void;
-  logout: () => void;
+  isLoading: boolean;
+  error: string | null;
+  isPremium: boolean;
+  isAdmin: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string, consent: boolean, newsletterOptIn?: boolean) => Promise<void>;
+  fetchUser: () => Promise<void>;
+  logout: () => Promise<void>;
+  checkSession: () => Promise<void>;
+  clearAuth: () => void;
+  clearError: () => void;
 };
 
 const defaultAuthState: AuthState = {
-  user: { email: "user@example.com", role: "user" },
+  user: {
+    id: "test-uuid",
+    email: "user@example.com",
+    role: "user",
+    is_active: true,
+    created_at: "2026-01-01T00:00:00Z",
+    newsletter_opt_in: false,
+  },
+  accessToken: "fake-token",
   isAuthenticated: true,
   isInitializing: false,
-  checkSession: vi.fn(),
+  isLoading: false,
+  error: null,
+  isPremium: false,
+  isAdmin: false,
+  login: vi.fn(),
+  register: vi.fn(),
+  fetchUser: vi.fn(),
   logout: vi.fn(),
+  checkSession: vi.fn(),
+  clearAuth: vi.fn(),
+  clearError: vi.fn(),
 };
 
 vi.mock("@/store/auth", () => ({
@@ -96,10 +132,20 @@ describe("regression_ISSUE124_home_route", () => {
       (selector: (s: AuthState) => unknown) =>
         selector({
           user: null,
+          accessToken: null,
           isAuthenticated: false,
           isInitializing: false,
-          checkSession: vi.fn(),
+          isLoading: false,
+          error: null,
+          isPremium: false,
+          isAdmin: false,
+          login: vi.fn(),
+          register: vi.fn(),
+          fetchUser: vi.fn(),
           logout: vi.fn(),
+          checkSession: vi.fn(),
+          clearAuth: vi.fn(),
+          clearError: vi.fn(),
         }),
     );
 

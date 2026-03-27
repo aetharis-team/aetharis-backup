@@ -7,8 +7,8 @@ import OrbitSelector from "./OrbitSelector";
 import type { TargetOrbit } from "@/api/types";
 
 const mockOrbits: TargetOrbit[] = [
-  { name: "LEO (400km)", alt_min: 350, alt_max: 450, typical_inc: 51.6, description: "Low Earth Orbit - ISS altitude", use_cases: ["ISS resupply", "Crewed missions"] },
-  { name: "SSO (600km)", alt_min: 550, alt_max: 650, typical_inc: 97.8, description: "Sun-Synchronous Orbit", use_cases: ["Earth observation"] },
+  { name: "LEO (400km)", alt_min: 350, alt_max: 450, typical_inc: 51.6, description: "Low Earth Orbit - ISS altitude", use_cases: ["ISS resupply", "Crewed missions"], requires_equatorial: false },
+  { name: "SSO (600km)", alt_min: 550, alt_max: 650, typical_inc: 97.8, description: "Sun-Synchronous Orbit", use_cases: ["Earth observation"], requires_equatorial: false },
 ];
 
 describe("OrbitSelector", () => {

@@ -70,6 +70,7 @@ class TestGetWithProvenance:
         assert result.value == {"mag": 12.5}
         assert result.provenance is not None
         assert result.provenance.is_stale is True
+        assert result.provenance.cache_age_seconds is not None
         assert result.provenance.cache_age_seconds > 100
 
     async def test_provenance_fetched_at_is_computed_from_expires_at(
@@ -84,6 +85,7 @@ class TestGetWithProvenance:
 
         result = await cache.get_with_provenance("test", "key1", ttl=ttl)
         assert result.provenance is not None
+        assert result.provenance.fetched_at is not None
         # fetched_at should be approximately now
         delta = abs(result.provenance.fetched_at.timestamp() - now)
         assert delta < 2  # within 2 seconds tolerance
@@ -108,6 +110,7 @@ class TestGetOrSetWithProvenance:
         assert result.value == {"mag": 12.5}
         assert result.provenance is not None
         assert result.provenance.is_stale is False
+        assert result.provenance.cache_age_seconds is not None
         assert result.provenance.cache_age_seconds >= 0
         factory.assert_not_called()
 

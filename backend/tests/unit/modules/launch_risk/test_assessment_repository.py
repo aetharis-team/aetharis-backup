@@ -40,7 +40,7 @@ async def assessment_repo(test_session: AsyncSession) -> AssessmentRepository:
 class TestSaveAndList:
     async def test_save_returns_assessment(
         self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    ) -> None:
         ra = await assessment_repo.save(
             result=_sample_result(),
             user_id=user_id,
@@ -53,7 +53,7 @@ class TestSaveAndList:
 
     async def test_list_returns_paginated(
         self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    ) -> None:
         for _ in range(3):
             await assessment_repo.save(
                 result=_sample_result(),
@@ -65,7 +65,9 @@ class TestSaveAndList:
         assert total == 3
         assert len(rows) == 2
 
-    async def test_list_empty(self, assessment_repo: AssessmentRepository, user_id: uuid.UUID):
+    async def test_list_empty(
+        self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
+    ) -> None:
         rows, total = await assessment_repo.list(user_id)
         assert total == 0
         assert rows == []
@@ -75,7 +77,9 @@ class TestSaveAndList:
 
 
 class TestGet:
-    async def test_get_existing(self, assessment_repo: AssessmentRepository, user_id: uuid.UUID):
+    async def test_get_existing(
+        self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
+    ) -> None:
         saved = await assessment_repo.save(
             result=_sample_result(),
             user_id=user_id,
@@ -87,13 +91,13 @@ class TestGet:
 
     async def test_get_invalid_uuid_raises_not_found(
         self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    ) -> None:
         with pytest.raises(NotFoundError, match="Invalid assessment ID"):
             await assessment_repo.get("not-a-uuid", user_id)
 
     async def test_get_nonexistent_raises_not_found(
         self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    ) -> None:
         with pytest.raises(NotFoundError, match="Assessment not found"):
             await assessment_repo.get(str(uuid.uuid4()), user_id)
 
@@ -102,7 +106,9 @@ class TestGet:
 
 
 class TestDelete:
-    async def test_delete_existing(self, assessment_repo: AssessmentRepository, user_id: uuid.UUID):
+    async def test_delete_existing(
+        self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
+    ) -> None:
         saved = await assessment_repo.save(
             result=_sample_result(),
             user_id=user_id,
@@ -116,19 +122,19 @@ class TestDelete:
 
     async def test_delete_invalid_uuid_raises_not_found(
         self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    ) -> None:
         with pytest.raises(NotFoundError, match="Invalid assessment ID"):
             await assessment_repo.delete("garbage", user_id)
 
     async def test_delete_nonexistent_raises_not_found(
         self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    ) -> None:
         with pytest.raises(NotFoundError, match="Assessment not found"):
             await assessment_repo.delete(str(uuid.uuid4()), user_id)
 
     async def test_delete_other_user_raises_not_found(
         self, assessment_repo: AssessmentRepository, user_id: uuid.UUID, make_user
-    ):
+    ) -> None:
         """Cannot delete another user's assessment."""
         saved = await assessment_repo.save(
             result=_sample_result(),

@@ -25,7 +25,9 @@ async def repo(test_session: AsyncSession) -> POIRepository:
 class TestExternalPOI:
     """External POI CRUD and matching."""
 
-    async def test_create_external_poi(self, ext_repo: ExternalPOIRepository, user_id: uuid.UUID):
+    async def test_create_external_poi(
+        self, ext_repo: ExternalPOIRepository, user_id: uuid.UUID
+    ) -> None:
         epoi = await ext_repo.create_external_poi(
             user_id=user_id,
             external_id="SIMBAD:HD 123",
@@ -39,7 +41,9 @@ class TestExternalPOI:
         assert epoi.id is not None
         assert epoi.external_id == "SIMBAD:HD 123"
 
-    async def test_batch_create_external(self, ext_repo: ExternalPOIRepository, user_id: uuid.UUID):
+    async def test_batch_create_external(
+        self, ext_repo: ExternalPOIRepository, user_id: uuid.UUID
+    ) -> None:
         data = [
             {
                 "external_id": f"SIMBAD:X{i}",
@@ -53,7 +57,7 @@ class TestExternalPOI:
         count = await ext_repo.create_external_pois_batch(data, user_id=user_id)
         assert count == 3
 
-    async def test_find_nearby(self, ext_repo: ExternalPOIRepository, user_id: uuid.UUID):
+    async def test_find_nearby(self, ext_repo: ExternalPOIRepository, user_id: uuid.UUID) -> None:
         await ext_repo.create_external_poi(
             user_id=user_id,
             external_id="NEAR",
@@ -82,7 +86,7 @@ class TestExternalPOI:
         ext_repo: ExternalPOIRepository,
         db_rule: DiscoveryRule,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",
@@ -114,7 +118,7 @@ class TestExternalPOI:
         ext_repo: ExternalPOIRepository,
         db_rule: DiscoveryRule,
         user_id: uuid.UUID,
-    ):
+    ) -> None:
         poi = await repo.create_poi(
             user_id=user_id,
             source_id="s1",

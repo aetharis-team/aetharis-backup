@@ -178,6 +178,7 @@ class TestCelestrakAuditGaps:
         # Expire logically (but keep physically)
         raw_key = "aetharis:celestrak:stations"
         raw = await pipeline_cache._redis.get(raw_key)
+        assert raw is not None
         payload = json.loads(raw)
         payload["_expires_at"] = 0
         await pipeline_cache._redis.set(raw_key, json.dumps(payload))
@@ -232,6 +233,7 @@ class TestCelestrakErrorPaths:
         # Expire logically
         raw_key = "aetharis:celestrak:stations"
         raw = await pipeline_cache._redis.get(raw_key)
+        assert raw is not None
         payload = json.loads(raw)
         payload["_expires_at"] = 0
         await pipeline_cache._redis.set(raw_key, json.dumps(payload))

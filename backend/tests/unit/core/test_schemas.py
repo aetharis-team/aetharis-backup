@@ -6,6 +6,7 @@ from datetime import datetime
 import pytest
 from pydantic import ValidationError
 
+from backend.core.models import UserRole
 from backend.core.schemas import (
     LoginRequest,
     RegisterRequest,
@@ -68,7 +69,7 @@ class TestUserResponse:
         resp = UserResponse(
             id=uuid.uuid4(),
             email="user@example.com",
-            role="user",
+            role=UserRole.USER,
             is_active=True,
             created_at=datetime.now(),
         )

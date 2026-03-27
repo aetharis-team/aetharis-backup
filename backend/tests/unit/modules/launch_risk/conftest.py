@@ -18,7 +18,7 @@ from backend.shared.cache import RedisCache
 from backend.tests.conftest import HASHED_TEST_PASSWORD
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncGenerator
+    from collections.abc import AsyncGenerator, Generator
 
 
 @pytest.fixture
@@ -109,7 +109,7 @@ def lr_admin_headers(admin_user) -> dict[str, str]:
 
 
 @pytest.fixture(autouse=True)
-def _no_bootstrap():
+def _no_bootstrap() -> Generator[None, None, None]:
     """Prevent bootstrap from making real HTTP calls during tests."""
     with (
         patch(

@@ -80,7 +80,7 @@ def cq_auth_headers(test_user) -> dict[str, str]:
 
 
 class TestModuleManifest:
-    def test_manifest_name(self):
+    def test_manifest_name(self) -> None:
         from backend.modules.cosmic_queries import CosmicQueriesModule
 
         m = CosmicQueriesModule()
@@ -120,19 +120,19 @@ class TestModuleRegistration:
 
 
 class TestAuthRequired:
-    async def test_catalogs_no_auth_401(self, cq_client: AsyncClient):
+    async def test_catalogs_no_auth_401(self, cq_client: AsyncClient) -> None:
         resp = await cq_client.get(f"{MODULE_PREFIX}/catalogs")
         assert resp.status_code == 401
 
-    async def test_resolve_no_auth_401(self, cq_client: AsyncClient):
+    async def test_resolve_no_auth_401(self, cq_client: AsyncClient) -> None:
         resp = await cq_client.get(f"{MODULE_PREFIX}/resolve/M31")
         assert resp.status_code == 401
 
-    async def test_query_no_auth_401(self, cq_client: AsyncClient):
+    async def test_query_no_auth_401(self, cq_client: AsyncClient) -> None:
         resp = await cq_client.get(f"{MODULE_PREFIX}/query/gaia?ra=10&dec=41")
         assert resp.status_code == 401
 
-    async def test_anomalies_no_auth_401(self, cq_client: AsyncClient):
+    async def test_anomalies_no_auth_401(self, cq_client: AsyncClient) -> None:
         resp = await cq_client.post(f"{MODULE_PREFIX}/anomalies", json={"data": []})
         assert resp.status_code == 401
 
@@ -141,14 +141,14 @@ class TestAuthRequired:
 
 
 class TestCatalogEndpoints:
-    async def test_list_catalogs(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_list_catalogs(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(f"{MODULE_PREFIX}/catalogs", headers=cq_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert "catalogs" in data
         assert "gaia" in data["catalogs"]
 
-    async def test_resolve_object(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_resolve_object(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         with patch.object(
             __import__(
                 "backend.shared.data_sources.vizier", fromlist=["VizierSource"]
@@ -163,7 +163,7 @@ class TestCatalogEndpoints:
             )
             assert resp.status_code == 404
 
-    async def test_query_catalog(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_query_catalog(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/query/gaia?ra=10&dec=41",
             headers=cq_auth_headers,
@@ -171,7 +171,9 @@ class TestCatalogEndpoints:
         # Returns 200 with data (may be empty from mock)
         assert resp.status_code == 200
 
-    async def test_query_catalog_saves_history(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_query_catalog_saves_history(
+        self, cq_client: AsyncClient, cq_auth_headers
+    ) -> None:
         """CQ-4 regression: queries must save to history."""
         await cq_client.get(
             f"{MODULE_PREFIX}/query/gaia?ra=10&dec=41",
@@ -186,7 +188,7 @@ class TestCatalogEndpoints:
         assert len(history) >= 1
         assert history[0]["catalog_type"] == "single"
 
-    async def test_query_invalid_catalog(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_query_invalid_catalog(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/query/invalid_xyz?ra=10&dec=41",
             headers=cq_auth_headers,
@@ -194,14 +196,14 @@ class TestCatalogEndpoints:
         assert resp.status_code == 404
         assert "Unknown catalog" in resp.json()["detail"]
 
-    async def test_query_multi(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_query_multi(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/query/multi?ra=10&dec=41&catalogs=gaia&catalogs=2mass",
             headers=cq_auth_headers,
         )
         assert resp.status_code == 200
 
-    async def test_crossmatch(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_crossmatch(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/crossmatch?ra=10&dec=41",
             headers=cq_auth_headers,
@@ -213,14 +215,14 @@ class TestCatalogEndpoints:
 
 
 class TestInterpretQueryEndpoint:
-    async def test_interpret_no_auth_401(self, cq_client: AsyncClient):
+    async def test_interpret_no_auth_401(self, cq_client: AsyncClient) -> None:
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/query/interpret",
             json={"query": "bright stars near M31"},
         )
         assert resp.status_code == 401
 
-    async def test_interpret_valid_200(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_interpret_valid_200(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/query/interpret",
             json={"query": "stars near M31"},
@@ -231,7 +233,9 @@ class TestInterpretQueryEndpoint:
         assert "success" in data
         assert "intent" in data
 
-    async def test_interpret_empty_string_422(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_interpret_empty_string_422(
+        self, cq_client: AsyncClient, cq_auth_headers
+    ) -> None:
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/query/interpret",
             json={"query": ""},
@@ -244,7 +248,7 @@ class TestInterpretQueryEndpoint:
 
 
 class TestAnomalyEndpoints:
-    async def test_detect_anomalies(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_detect_anomalies(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/anomalies",
             json={
@@ -259,7 +263,7 @@ class TestAnomalyEndpoints:
         data = resp.json()
         assert data["success"] is True
 
-    async def test_interpret_anomaly(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_interpret_anomaly(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/anomalies/interpret",
             json={"anomaly": {"type": "photometric", "sigma": 5.0}},
@@ -273,7 +277,7 @@ class TestAnomalyEndpoints:
 
 
 class TestLLMEndpoints:
-    async def test_llm_status(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_llm_status(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/llm/status",
             headers=cq_auth_headers,
@@ -287,7 +291,7 @@ class TestLLMEndpoints:
 
 
 class TestHistoryEndpoints:
-    async def test_get_history_empty(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_get_history_empty(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/history",
             headers=cq_auth_headers,
@@ -295,7 +299,7 @@ class TestHistoryEndpoints:
         assert resp.status_code == 200
         assert resp.json() == []
 
-    async def test_saved_queries_empty(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_saved_queries_empty(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/saved-queries",
             headers=cq_auth_headers,
@@ -303,7 +307,7 @@ class TestHistoryEndpoints:
         assert resp.status_code == 200
         assert resp.json() == []
 
-    async def test_create_saved_query(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_create_saved_query(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/saved-queries",
             json={"name": "bright stars", "query_params": {"ra": 10.0}},
@@ -313,7 +317,7 @@ class TestHistoryEndpoints:
         data = resp.json()
         assert data["name"] == "bright stars"
 
-    async def test_delete_saved_query(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_delete_saved_query(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         # Create first
         resp = await cq_client.post(
             f"{MODULE_PREFIX}/saved-queries",
@@ -335,7 +339,7 @@ class TestHistoryEndpoints:
         cq_auth_headers,
         test_user,
         test_session: AsyncSession,
-    ):
+    ) -> None:
         # Insert active + archived entries directly in DB
         test_session.add(
             QueryHistory(
@@ -376,7 +380,7 @@ class TestHistoryEndpoints:
         cq_auth_headers,
         test_user,
         test_session: AsyncSession,
-    ):
+    ) -> None:
         entry = QueryHistory(
             user_id=test_user.id,
             catalog_type="single",
@@ -402,7 +406,7 @@ class TestHistoryEndpoints:
         cq_auth_headers,
         test_user,
         test_session: AsyncSession,
-    ):
+    ) -> None:
         """ISSUE-24-B: GET /history must accept limit and offset query params."""
         for i in range(5):
             test_session.add(
@@ -444,13 +448,13 @@ class TestHistoryEndpoints:
 
 
 class TestExportEndpoints:
-    async def test_export_no_auth_401(self, cq_client: AsyncClient):
+    async def test_export_no_auth_401(self, cq_client: AsyncClient) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/export/csv?catalog_name=gaia&ra=10&dec=41&radius=0.1",
         )
         assert resp.status_code == 401
 
-    async def test_export_csv(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_export_csv(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/export/csv?catalog_name=gaia&ra=10&dec=41&radius=0.1",
             headers=cq_auth_headers,
@@ -462,7 +466,7 @@ class TestExportEndpoints:
         text = resp.text
         assert text.startswith("#")
 
-    async def test_export_votable(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_export_votable(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/export/votable?catalog_name=gaia&ra=10&dec=41&radius=0.1",
             headers=cq_auth_headers,
@@ -471,14 +475,14 @@ class TestExportEndpoints:
         assert "votable" in resp.headers["content-type"]
         assert "attachment" in resp.headers.get("content-disposition", "")
 
-    async def test_export_invalid_format(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_export_invalid_format(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/export/json?catalog_name=gaia&ra=10&dec=41&radius=0.1",
             headers=cq_auth_headers,
         )
         assert resp.status_code == 422
 
-    async def test_export_invalid_catalog(self, cq_client: AsyncClient, cq_auth_headers):
+    async def test_export_invalid_catalog(self, cq_client: AsyncClient, cq_auth_headers) -> None:
         resp = await cq_client.get(
             f"{MODULE_PREFIX}/export/csv?catalog_name=invalid_xyz&ra=10&dec=41&radius=0.1",
             headers=cq_auth_headers,

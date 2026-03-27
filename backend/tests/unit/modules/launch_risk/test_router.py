@@ -121,50 +121,50 @@ class TestModuleRegistration:
 
 
 class TestAuthRequired:
-    async def test_sites_no_auth(self, lr_client: AsyncClient):
+    async def test_sites_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites")
         assert resp.status_code == 401
 
-    async def test_orbits_no_auth(self, lr_client: AsyncClient):
+    async def test_orbits_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits")
         assert resp.status_code == 401
 
-    async def test_tle_categories_no_auth(self, lr_client: AsyncClient):
+    async def test_tle_categories_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/categories")
         assert resp.status_code == 401
 
-    async def test_tle_category_no_auth(self, lr_client: AsyncClient):
+    async def test_tle_category_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/active")
         assert resp.status_code == 401
 
-    async def test_spacetrack_status_no_auth(self, lr_client: AsyncClient):
+    async def test_spacetrack_status_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/status")
         assert resp.status_code == 401
 
-    async def test_spacetrack_objects_no_auth(self, lr_client: AsyncClient):
+    async def test_spacetrack_objects_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/objects")
         assert resp.status_code == 401
 
-    async def test_orbital_data_no_auth(self, lr_client: AsyncClient):
+    async def test_orbital_data_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbital-data")
         assert resp.status_code == 401
 
-    async def test_data_sources_status_no_auth(self, lr_client: AsyncClient):
+    async def test_data_sources_status_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/data-sources/status")
         assert resp.status_code == 401
 
-    async def test_assess_no_auth(self, lr_client: AsyncClient):
+    async def test_assess_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
             json={"launch_site": "Cape Canaveral", "target_orbit": "LEO (400km)"},
         )
         assert resp.status_code == 401
 
-    async def test_sites_detail_no_auth(self, lr_client: AsyncClient):
+    async def test_sites_detail_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites/Cape Canaveral")
         assert resp.status_code == 401
 
-    async def test_orbits_detail_no_auth(self, lr_client: AsyncClient):
+    async def test_orbits_detail_no_auth(self, lr_client: AsyncClient) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits/GEO")
         assert resp.status_code == 401
 
@@ -173,40 +173,40 @@ class TestAuthRequired:
 
 
 class TestSitesEndpoints:
-    async def test_list_sites(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_list_sites(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["count"] == 10
         assert len(data["sites"]) == 10
 
-    async def test_get_site_detail(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_get_site_detail(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites/Cape Canaveral", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["name"] == "Cape Canaveral"
         assert data["lat"] == 28.396
 
-    async def test_get_site_404(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_get_site_404(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/sites/Nonexistent", headers=lr_auth_headers)
         assert resp.status_code == 404
 
 
 class TestOrbitsEndpoints:
-    async def test_list_orbits(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_list_orbits(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["count"] == 6
         assert len(data["orbits"]) == 6
 
-    async def test_get_orbit_detail(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_get_orbit_detail(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits/GEO", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["name"] == "GEO"
 
-    async def test_get_orbit_404(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_get_orbit_404(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/orbits/Nonexistent", headers=lr_auth_headers)
         assert resp.status_code == 404
 
@@ -215,7 +215,7 @@ class TestOrbitsEndpoints:
 
 
 class TestTLEEndpoints:
-    async def test_categories(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_categories(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/categories", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
@@ -223,7 +223,9 @@ class TestTLEEndpoints:
         assert len(data["categories"]) > 0
 
     @patch.object(RiskService, "get_tle_by_category", new_callable=AsyncMock)
-    async def test_tle_by_category(self, mock_method, lr_client: AsyncClient, lr_auth_headers):
+    async def test_tle_by_category(
+        self, mock_method, lr_client: AsyncClient, lr_auth_headers
+    ) -> None:
         mock_method.return_value = {
             "category": "active",
             "count": 1,
@@ -236,12 +238,14 @@ class TestTLEEndpoints:
         assert data["category"] == "active"
         assert data["count"] == 1
 
-    async def test_tle_unknown_category(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_tle_unknown_category(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/tle/nonexistent", headers=lr_auth_headers)
         assert resp.status_code == 404
 
     @patch.object(RiskService, "get_tle_by_category", new_callable=AsyncMock)
-    async def test_tle_fetch_error(self, mock_method, lr_client: AsyncClient, lr_auth_headers):
+    async def test_tle_fetch_error(
+        self, mock_method, lr_client: AsyncClient, lr_auth_headers
+    ) -> None:
         from backend.core.exceptions import ServiceUnavailableError
 
         mock_method.side_effect = ServiceUnavailableError("TLE data temporarily unavailable")
@@ -253,14 +257,16 @@ class TestTLEEndpoints:
 
 
 class TestSpaceTrackEndpoints:
-    async def test_status(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_status(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/spacetrack/status", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
         assert "available" in data
 
     @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
-    async def test_objects_not_configured(self, mock_cls, lr_client: AsyncClient, lr_auth_headers):
+    async def test_objects_not_configured(
+        self, mock_cls, lr_client: AsyncClient, lr_auth_headers
+    ) -> None:
         mock_client = AsyncMock()
         mock_client.is_configured = MagicMock(return_value=False)
         mock_client.__aenter__.return_value = mock_client
@@ -270,7 +276,7 @@ class TestSpaceTrackEndpoints:
         assert resp.status_code == 503
 
     @patch("backend.modules.launch_risk.orbital_data.SpaceTrackClient")
-    async def test_objects_success(self, mock_cls, lr_client: AsyncClient, lr_auth_headers):
+    async def test_objects_success(self, mock_cls, lr_client: AsyncClient, lr_auth_headers) -> None:
         mock_obj = MagicMock()
         mock_obj.to_dict.return_value = {"name": "OBJ", "norad_id": 12345}
         mock_client = AsyncMock()
@@ -296,7 +302,7 @@ class TestDataEndpoints:
     @patch.object(OrbitalDataService, "get_satellite_position", return_value=(51.6, -0.1, 410.0))
     async def test_orbital_data(
         self, _mock_pos, mock_repo_get, lr_client: AsyncClient, lr_auth_headers
-    ):
+    ) -> None:
         mock_sat = MagicMock()
         mock_sat.to_dict.return_value = {"name": "SAT1", "norad_id": 11111}
         mock_sat.name = "SAT1"
@@ -314,7 +320,7 @@ class TestDataEndpoints:
         assert data["success"] is True
         assert data["filtered_count"] >= 0
 
-    async def test_data_sources_status(self, lr_client: AsyncClient, lr_auth_headers):
+    async def test_data_sources_status(self, lr_client: AsyncClient, lr_auth_headers) -> None:
         resp = await lr_client.get(f"{MODULE_PREFIX}/data-sources/status", headers=lr_auth_headers)
         assert resp.status_code == 200
         data = resp.json()
@@ -329,7 +335,7 @@ class TestAssessEndpoint:
     @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_premium_user_success(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
-    ):
+    ) -> None:
         mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
@@ -344,7 +350,9 @@ class TestAssessEndpoint:
         assert data["risk_level"] in {"Low", "Medium", "High", "Critical"}
 
     @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
-    async def test_admin_user_bypass(self, mock_fetch, lr_client: AsyncClient, lr_admin_headers):
+    async def test_admin_user_bypass(
+        self, mock_fetch, lr_client: AsyncClient, lr_admin_headers
+    ) -> None:
         mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
@@ -354,7 +362,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 201
 
-    async def test_unknown_site_404(self, lr_client: AsyncClient, lr_premium_headers):
+    async def test_unknown_site_404(self, lr_client: AsyncClient, lr_premium_headers) -> None:
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
             json={"launch_site": "Unknown Site", "target_orbit": "LEO (400km)"},
@@ -362,7 +370,7 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 404
 
-    async def test_unknown_orbit_404(self, lr_client: AsyncClient, lr_premium_headers):
+    async def test_unknown_orbit_404(self, lr_client: AsyncClient, lr_premium_headers) -> None:
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
             json={"launch_site": "Cape Canaveral", "target_orbit": "Unknown"},
@@ -373,7 +381,7 @@ class TestAssessEndpoint:
     @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_with_launch_datetime(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
-    ):
+    ) -> None:
         mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
@@ -388,7 +396,9 @@ class TestAssessEndpoint:
         assert resp.status_code == 201
 
     @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
-    async def test_assess_saves_to_db(self, mock_fetch, lr_client: AsyncClient, lr_premium_headers):
+    async def test_assess_saves_to_db(
+        self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
+    ) -> None:
         mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
@@ -407,7 +417,7 @@ class TestAssessEndpoint:
     )
     async def test_assess_uses_real_positions(
         self, mock_repo_get, lr_client: AsyncClient, lr_premium_headers
-    ):
+    ) -> None:
         mock_sat = MagicMock()
         mock_sat.name = "ISS (ZARYA)"
         mock_sat.norad_id = 25544
@@ -440,7 +450,7 @@ class TestAssessEndpoint:
     )
     async def test_assess_data_warnings_on_db_failure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
-    ):
+    ) -> None:
         """#163: DB failure returns 503 instead of misleading low-risk score."""
         mock_fetch.side_effect = OSError("DB connection lost")
 
@@ -454,7 +464,7 @@ class TestAssessEndpoint:
     @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_assess_response_structure(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
-    ):
+    ) -> None:
         mock_fetch.return_value = ([], [])
 
         resp = await lr_client.post(
@@ -480,7 +490,7 @@ class TestAssessEndpoint:
     @patch.object(RiskService, "fetch_and_filter_orbital_data", new_callable=AsyncMock)
     async def test_assess_custom_orbit(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
-    ):
+    ) -> None:
         """Issue #110: custom orbit with altitude/inclination."""
         mock_fetch.return_value = ([], [])
 
@@ -500,7 +510,7 @@ class TestAssessEndpoint:
 
     async def test_assess_custom_orbit_missing_params(
         self, lr_client: AsyncClient, lr_premium_headers
-    ):
+    ) -> None:
         """Custom orbit without required params returns 422."""
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -512,7 +522,9 @@ class TestAssessEndpoint:
         )
         assert resp.status_code == 422
 
-    async def test_assess_custom_orbit_validation(self, lr_client: AsyncClient, lr_premium_headers):
+    async def test_assess_custom_orbit_validation(
+        self, lr_client: AsyncClient, lr_premium_headers
+    ) -> None:
         """Custom altitude/inclination out of bounds returns 422."""
         resp = await lr_client.post(
             f"{MODULE_PREFIX}/assess",
@@ -532,7 +544,7 @@ class TestAssessEndpoint:
     )
     async def test_F268_assess_with_close_approaches(
         self, mock_fetch, lr_client: AsyncClient, lr_premium_headers
-    ):
+    ) -> None:
         """F-268: POST /assess with OMM data generating close approaches returns valid high_risk_objects."""
         mock_sats = []
         for name, norad_id in [

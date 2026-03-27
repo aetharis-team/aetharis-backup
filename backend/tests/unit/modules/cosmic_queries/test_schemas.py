@@ -24,6 +24,7 @@ from backend.modules.cosmic_queries.schemas import (
     SavedQueryResponse,
     SavedQueryUpdate,
 )
+from backend.shared.data_sources.vizier_catalogs import CatalogInfoSchema
 
 pytestmark = pytest.mark.unit
 
@@ -191,13 +192,13 @@ class TestResponseSchemas:
     def test_catalogs_response(self):
         cr = CatalogsResponse(
             catalogs={
-                "gaia": {
-                    "name": "Gaia DR3",
-                    "description": "ESA Gaia",
-                    "bands": ["G", "BP", "RP"],
-                    "wavelength": "optical",
-                    "coverage": "all-sky",
-                }
+                "gaia": CatalogInfoSchema(
+                    name="Gaia DR3",
+                    description="ESA Gaia",
+                    bands=["G", "BP", "RP"],
+                    wavelength="optical",
+                    coverage="all-sky",
+                )
             }
         )
         assert "gaia" in cr.catalogs

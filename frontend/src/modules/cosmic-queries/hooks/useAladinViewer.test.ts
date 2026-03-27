@@ -32,7 +32,7 @@ import { useAladinViewer } from "./useAladinViewer";
 // jsdom does not implement WebGL -- mock getContext to simulate WebGL2 presence by default
 function mockWebGL2Available() {
   const original = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, contextId: string) {
     if (contextId === "webgl2") return {} as WebGL2RenderingContext;
     return original.call(this, contextId as never);
   } as typeof HTMLCanvasElement.prototype.getContext;
@@ -43,7 +43,7 @@ function mockWebGL2Available() {
 
 function mockWebGL2Unavailable() {
   const original = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, contextId: string) {
     if (contextId === "webgl2") return null;
     return original.call(this, contextId as never);
   } as typeof HTMLCanvasElement.prototype.getContext;

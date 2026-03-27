@@ -36,7 +36,7 @@ vi.mock("@/api/client", () => ({
 // Mock WebGL as available so CesiumGlobe renders the viewer (not the fallback)
 const originalGetContext = HTMLCanvasElement.prototype.getContext;
 beforeEach(() => {
-  HTMLCanvasElement.prototype.getContext = function (contextId: string) {
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, contextId: string) {
     if (contextId === "webgl" || contextId === "experimental-webgl") {
       return {} as WebGLRenderingContext;
     }

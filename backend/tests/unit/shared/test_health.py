@@ -110,6 +110,7 @@ class TestCheckSpaceTrack:
                 result = await checker.check_spacetrack()
 
         assert result.healthy is False
+        assert result.error is not None
         assert "timed out" in result.error
 
     async def test_regression_issue34_empty_credentials_no_http_request(
@@ -232,6 +233,7 @@ class TestCheckCelestrak:
             result = await checker.check_celestrak()
 
         assert result.healthy is False
+        assert result.error is not None
         assert "503" in result.error
 
     async def test_connection_error(self, checker: DataSourceHealthChecker) -> None:
@@ -244,6 +246,7 @@ class TestCheckCelestrak:
             result = await checker.check_celestrak()
 
         assert result.healthy is False
+        assert result.error is not None
         assert "connection refused" in result.error
 
     async def test_healthy_from_data_cache(
@@ -366,6 +369,7 @@ class TestCheckVizier:
             result = await checker.check_vizier()
 
         assert result.healthy is False
+        assert result.error is not None
         assert "timed out" in result.error
 
     async def test_uses_vizier_specific_timeout_above_10s(

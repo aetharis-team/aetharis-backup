@@ -1,6 +1,7 @@
 """Tests for launch_risk database schema -- table, columns, FK, indexes."""
 
 import uuid
+from collections.abc import AsyncGenerator
 
 import pytest
 from sqlalchemy import inspect
@@ -10,7 +11,7 @@ import backend.modules.launch_risk.models as _  # noqa: F401  register tables
 
 
 @pytest.fixture
-async def inspector(test_engine: AsyncEngine):
+async def inspector(test_engine: AsyncEngine) -> AsyncGenerator[object, None]:
     """Return a SQLAlchemy inspector bound to the test engine."""
     async with test_engine.connect() as conn:
         insp = await conn.run_sync(lambda sync_conn: inspect(sync_conn))
@@ -20,12 +21,12 @@ async def inspector(test_engine: AsyncEngine):
 class TestRiskAssessmentsTable:
     """lr_risk_assessments table structure."""
 
-    async def test_table_exists(self, test_engine: AsyncEngine):
+    async def test_table_exists(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             tables = await conn.run_sync(lambda sync_conn: inspect(sync_conn).get_table_names())
         assert "lr_risk_assessments" in tables
 
-    async def test_columns(self, test_engine: AsyncEngine):
+    async def test_columns(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             cols = await conn.run_sync(
                 lambda sync_conn: {
@@ -52,7 +53,7 @@ class TestRiskAssessmentsTable:
         }
         assert expected.issubset(cols)
 
-    async def test_auto_uuid(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_auto_uuid(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         from backend.modules.launch_risk.models import RiskAssessment
 
         ra = RiskAssessment(
@@ -76,7 +77,7 @@ class TestRiskAssessmentsTable:
         assert ra.id is not None
         assert isinstance(ra.id, uuid.UUID)
 
-    async def test_auto_created_at(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_auto_created_at(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         from backend.modules.launch_risk.models import RiskAssessment
 
         ra = RiskAssessment(
@@ -99,7 +100,9 @@ class TestRiskAssessmentsTable:
         await test_session.refresh(ra)
         assert ra.created_at is not None
 
-    async def test_launch_datetime_nullable(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_launch_datetime_nullable(
+        self, test_session: AsyncSession, user_id: uuid.UUID
+    ) -> None:
         from backend.modules.launch_risk.models import RiskAssessment
 
         ra = RiskAssessment(
@@ -123,7 +126,7 @@ class TestRiskAssessmentsTable:
         await test_session.refresh(ra)
         assert ra.launch_datetime is None
 
-    async def test_json_columns(self, test_session: AsyncSession, user_id: uuid.UUID):
+    async def test_json_columns(self, test_session: AsyncSession, user_id: uuid.UUID) -> None:
         from backend.modules.launch_risk.models import RiskAssessment
 
         factors = {"debris_density": 12.0, "collision_probability": 8.0}
@@ -153,7 +156,7 @@ class TestRiskAssessmentsTable:
 class TestForeignKeys:
     """FK constraints."""
 
-    async def test_fk_users(self, test_engine: AsyncEngine):
+    async def test_fk_users(self, test_engine: AsyncEngine) -> None:
         async with test_engine.connect() as conn:
             fks = await conn.run_sync(
                 lambda sync_conn: inspect(sync_conn).get_foreign_keys("lr_risk_assessments")
@@ -161,7 +164,7 @@ class TestForeignKeys:
         user_fks = [fk for fk in fks if fk["referred_table"] == "users"]
         assert len(user_fks) == 1
 
-    async def test_fk_cascade_configured(self, test_engine: AsyncEngine):
+    async def test_fk_cascade_configured(self, test_engine: AsyncEngine) -> None:
         """Verify ON DELETE CASCADE is declared on the FK (SQLite skips enforcement)."""
         from backend.modules.launch_risk.models import RiskAssessment
 
