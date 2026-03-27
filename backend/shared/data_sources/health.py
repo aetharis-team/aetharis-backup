@@ -21,6 +21,9 @@ logger = logging.getLogger(__name__)
 
 HEALTH_CACHE_SOURCE = "health"
 HEALTH_CACHE_TTL = 300  # 5 minutes
+CELESTRAK_HEALTH_TTL = 1800  # 30 minutes -- évite les requêtes abusives
+CELESTRAK_DATA_SOURCE = "celestrak"
+CELESTRAK_DATA_KEY = "stations"
 
 SPACETRACK_LOGIN_URL = "https://www.space-track.org/ajaxauth/login"  # SpaceTrack login endpoint
 CELESTRAK_BASE_URL = "https://celestrak.org/NORAD/elements/gp.php"  # Celestrak GP data
@@ -123,11 +126,31 @@ class DataSourceHealthChecker:
         return result
 
     async def check_celestrak(self) -> HealthStatus:
-        """Check Celestrak with a real GET request and validate GP JSON content."""
+        """Check Celestrak -- cache-first : données Redis, puis fallback HTTP.
+
+        1. Si le health cache est peuplé (30min), le retourner directement.
+        2. Si le cache données CelesTrak (6h) est peuplé, CelesTrak est up
+           sans nécessiter de requête HTTP.
+        3. Sinon, faire un GET HTTP et valider le contenu GP JSON.
+        """
         cached = await self._get_cached("celestrak")
         if cached is not None:
             return cached
 
+        # Cache-first : données Redis déjà présentes -> CelesTrak est opérationnel
+        data_cached = await self._cache.get(CELESTRAK_DATA_SOURCE, CELESTRAK_DATA_KEY)
+        if data_cached is not None:
+            result = HealthStatus(
+                source="celestrak",
+                healthy=True,
+                latency_ms=None,
+                last_checked=datetime.now(UTC),
+                error=None,
+            )
+            await self._set_cached("celestrak", result, ttl=CELESTRAK_HEALTH_TTL)
+            return result
+
+        # Fallback HTTP
         start = time.monotonic()
         try:
             url = f"{CELESTRAK_BASE_URL}?GROUP=stations&FORMAT=json"
@@ -166,7 +189,7 @@ class DataSourceHealthChecker:
             last_checked=datetime.now(UTC),
             error=error,
         )
-        await self._set_cached("celestrak", result)
+        await self._set_cached("celestrak", result, ttl=CELESTRAK_HEALTH_TTL)
         return result
 
     async def check_vizier(self) -> HealthStatus:
@@ -224,5 +247,7 @@ class DataSourceHealthChecker:
             return HealthStatus.from_dict(data)
         return None
 
-    async def _set_cached(self, source: str, status: HealthStatus) -> None:
-        await self._cache.set(HEALTH_CACHE_SOURCE, source, status.to_dict(), ttl=HEALTH_CACHE_TTL)
+    async def _set_cached(
+        self, source: str, status: HealthStatus, ttl: int = HEALTH_CACHE_TTL
+    ) -> None:
+        await self._cache.set(HEALTH_CACHE_SOURCE, source, status.to_dict(), ttl=ttl)

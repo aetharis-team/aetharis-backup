@@ -11,6 +11,9 @@ from fakeredis.aioredis import FakeRedis
 
 from backend.shared.cache import RedisCache
 from backend.shared.data_sources.health import (
+    CELESTRAK_DATA_KEY,
+    CELESTRAK_DATA_SOURCE,
+    CELESTRAK_HEALTH_TTL,
     VIZIER_TIMEOUT,
     DataSourceHealthChecker,
     HealthStatus,
@@ -242,6 +245,96 @@ class TestCheckCelestrak:
 
         assert result.healthy is False
         assert "connection refused" in result.error
+
+    async def test_healthy_from_data_cache(
+        self, checker: DataSourceHealthChecker, cache: RedisCache
+    ) -> None:
+        """Cache données peuplé -> healthy=True sans requête HTTP."""
+        # Peupler le cache données CelesTrak (source="celestrak", key="stations", TTL 6h)
+        await cache.set(CELESTRAK_DATA_SOURCE, CELESTRAK_DATA_KEY, [{"NORAD_CAT_ID": 25544}], ttl=21600)
+
+        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+            result = await checker.check_celestrak()
+            mock_cls.assert_not_called()
+
+        assert result.source == "celestrak"
+        assert result.healthy is True
+        assert result.error is None
+        # latency_ms est None : pas de requête HTTP effectuée
+        assert result.latency_ms is None
+
+    async def test_fallback_http_when_no_data_cache(
+        self, checker: DataSourceHealthChecker
+    ) -> None:
+        """Cache données vide -> fallback vers GET HTTP (comportement actuel)."""
+        mock_resp = AsyncMock()
+        mock_resp.status_code = 200
+        mock_resp.text = '[{"NORAD_CAT_ID": 25544, "OBJECT_NAME": "ISS (ZARYA)"}]'
+
+        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+            mock_client = AsyncMock()
+            mock_client.get.return_value = mock_resp
+            mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            result = await checker.check_celestrak()
+
+            mock_cls.assert_called_once()
+
+        assert result.healthy is True
+        assert result.latency_ms is not None
+
+    async def test_rate_limited_429(self, checker: DataSourceHealthChecker) -> None:
+        """HTTP 429 -> healthy=False, error='rate_limited'."""
+        mock_resp = AsyncMock()
+        mock_resp.status_code = 429
+
+        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+            mock_client = AsyncMock()
+            mock_client.get.return_value = mock_resp
+            mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            result = await checker.check_celestrak()
+
+        assert result.healthy is False
+        assert result.error == "rate_limited"
+
+    async def test_access_denied_403(self, checker: DataSourceHealthChecker) -> None:
+        """HTTP 403 -> healthy=False, error='access_denied'."""
+        mock_resp = AsyncMock()
+        mock_resp.status_code = 403
+
+        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+            mock_client = AsyncMock()
+            mock_client.get.return_value = mock_resp
+            mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            result = await checker.check_celestrak()
+
+        assert result.healthy is False
+        assert result.error == "access_denied"
+
+    async def test_unauthorized_401(self, checker: DataSourceHealthChecker) -> None:
+        """HTTP 401 -> healthy=False, error='unauthorized'."""
+        mock_resp = AsyncMock()
+        mock_resp.status_code = 401
+
+        with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
+            mock_client = AsyncMock()
+            mock_client.get.return_value = mock_resp
+            mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            result = await checker.check_celestrak()
+
+        assert result.healthy is False
+        assert result.error == "unauthorized"
+
+    async def test_celestrak_health_ttl_is_30min(self) -> None:
+        """TTL health CelesTrak doit être 1800 secondes (30 minutes)."""
+        assert CELESTRAK_HEALTH_TTL == 1800
 
 
 # -- VizieR --------------------------------------------------------------------
