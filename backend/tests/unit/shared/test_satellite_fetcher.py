@@ -310,3 +310,273 @@ class TestSpaceTrackNotConfigured:
 
         result = await fetch_satellites(cache, "active", source="spacetrack")
         assert result == []
+
+
+# -- _fetch_from_spacetrack (internal function, L69-87) -----------------------
+
+
+class TestFetchFromSpacetrack:
+    """Cover the SpaceTrackClient context manager and method routing."""
+
+    @patch("backend.shared.data_sources.satellite_fetcher.SpaceTrackClient")
+    async def test_method_type(self, mock_cls, cache):
+        """method='type' calls fetch_tle_by_type."""
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.fetch_tle_by_type = AsyncMock(return_value=[_make_spaceobject()])
+        mock_cls.return_value = mock_client
+
+        from backend.shared.data_sources.satellite_fetcher import _fetch_from_spacetrack
+
+        result = await _fetch_from_spacetrack(cache, "active", 100)
+        assert len(result) == 1
+        assert isinstance(result[0], Satellite)
+        mock_client.fetch_tle_by_type.assert_awaited_once_with("PAYLOAD", limit=100)
+
+    @patch("backend.shared.data_sources.satellite_fetcher.SpaceTrackClient")
+    async def test_method_name(self, mock_cls, cache):
+        """method='name' calls fetch_by_name_pattern for each pattern."""
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.fetch_by_name_pattern = AsyncMock(return_value=[_make_spaceobject()])
+        mock_cls.return_value = mock_client
+
+        from backend.shared.data_sources.satellite_fetcher import _fetch_from_spacetrack
+
+        result = await _fetch_from_spacetrack(cache, "starlink", 100)
+        assert len(result) == 1
+        mock_client.fetch_by_name_pattern.assert_awaited_once_with("STARLINK~~", limit=100)
+
+    @patch("backend.shared.data_sources.satellite_fetcher.SpaceTrackClient")
+    async def test_method_name_multiple_patterns(self, mock_cls, cache):
+        """GPS has multiple comma-separated patterns."""
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.fetch_by_name_pattern = AsyncMock(return_value=[_make_spaceobject()])
+        mock_cls.return_value = mock_client
+
+        from backend.shared.data_sources.satellite_fetcher import _fetch_from_spacetrack
+
+        result = await _fetch_from_spacetrack(cache, "gps-ops", 100)
+        assert len(result) <= 100
+        assert mock_client.fetch_by_name_pattern.await_count == 2
+
+    @patch("backend.shared.data_sources.satellite_fetcher.SpaceTrackClient")
+    async def test_method_norad_ids(self, mock_cls, cache):
+        """method='norad_ids' calls fetch_by_norad_ids with parsed IDs."""
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.fetch_by_norad_ids = AsyncMock(
+            return_value=[_make_spaceobject("ISS", 25544), _make_spaceobject("CSS", 48274)]
+        )
+        mock_cls.return_value = mock_client
+
+        from backend.shared.data_sources.satellite_fetcher import _fetch_from_spacetrack
+
+        result = await _fetch_from_spacetrack(cache, "stations", 100)
+        assert len(result) == 2
+        mock_client.fetch_by_norad_ids.assert_awaited_once_with([25544, 48274])
+
+    @patch("backend.shared.data_sources.satellite_fetcher.SpaceTrackClient")
+    async def test_not_configured_returns_empty(self, mock_cls, cache):
+        """SpaceTrack not configured -> empty list, no fetch calls."""
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=False)
+        mock_client.__aenter__.return_value = mock_client
+        mock_cls.return_value = mock_client
+
+        from backend.shared.data_sources.satellite_fetcher import _fetch_from_spacetrack
+
+        result = await _fetch_from_spacetrack(cache, "active", 100)
+        assert result == []
+
+
+# -- _fetch_from_spacetrack_catalog (L90-100) ---------------------------------
+
+
+class TestFetchFromSpacetrackCatalog:
+    @patch("backend.shared.data_sources.satellite_fetcher.SpaceTrackClient")
+    async def test_catalog_success(self, mock_cls, cache):
+        """Successful catalog fetch converts SpaceObjects to Satellites."""
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.fetch_comprehensive_catalog = AsyncMock(
+            return_value=[_make_spaceobject("SAT-1", 1), _make_spaceobject("SAT-2", 2)]
+        )
+        mock_cls.return_value = mock_client
+
+        from backend.shared.data_sources.satellite_fetcher import _fetch_from_spacetrack_catalog
+
+        result = await _fetch_from_spacetrack_catalog(cache, 10)
+        assert len(result) == 2
+        assert all(isinstance(s, Satellite) for s in result)
+
+    @patch("backend.shared.data_sources.satellite_fetcher.SpaceTrackClient")
+    async def test_catalog_respects_limit(self, mock_cls, cache):
+        """Result is truncated to limit."""
+        mock_client = AsyncMock()
+        mock_client.is_configured = MagicMock(return_value=True)
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.fetch_comprehensive_catalog = AsyncMock(
+            return_value=[_make_spaceobject(f"SAT-{i}", i) for i in range(20)]
+        )
+        mock_cls.return_value = mock_client
+
+        from backend.shared.data_sources.satellite_fetcher import _fetch_from_spacetrack_catalog
+
+        result = await _fetch_from_spacetrack_catalog(cache, 5)
+        assert len(result) == 5
+
+
+# -- ensure_catalog_populated (L205-252) --------------------------------------
+
+
+class TestEnsureCatalogPopulated:
+    """Bootstrap function that populates DB from external APIs."""
+
+    _REPO_PATH = "backend.shared.data_sources.satellite_repository.SatelliteRepository"
+    _CATALOG_PATH = "backend.shared.data_sources.models.SatelliteCatalog"
+    _CZML_PATH = "backend.shared.orbital.czml_precomputer.CZMLPrecomputer"
+    _FETCH_PATH = "backend.shared.data_sources.satellite_fetcher.fetch_celestrak"
+    _CATS_PATH = "backend.shared.data_sources.satellite_fetcher.SATELLITE_CATEGORIES"
+
+    @patch(_FETCH_PATH)
+    async def test_skips_when_catalog_not_empty(self, mock_fetch):
+        """If repo.count() > 0, skip bootstrap entirely."""
+        mock_db = AsyncMock()
+        mock_cache = MagicMock()
+
+        with patch(self._REPO_PATH) as MockRepo:
+            mock_repo = AsyncMock()
+            mock_repo.count = AsyncMock(return_value=500)
+            MockRepo.return_value = mock_repo
+
+            from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
+
+            await ensure_catalog_populated(mock_db, mock_cache)
+
+        mock_fetch.assert_not_awaited()
+
+    @patch(_CATS_PATH, ["stations"])
+    @patch(_FETCH_PATH)
+    async def test_bootstraps_empty_catalog(self, mock_fetch):
+        """Empty catalog triggers fetch + upsert for each category."""
+        mock_db = AsyncMock()
+        mock_cache = MagicMock()
+        sat = _make_satellite()
+
+        mock_fetch.return_value = [sat]
+
+        with (
+            patch(self._REPO_PATH) as MockRepo,
+            patch(self._CATALOG_PATH) as MockCatalog,
+            patch(self._CZML_PATH) as MockPrecomputer,
+        ):
+            mock_repo = AsyncMock()
+            mock_repo.count = AsyncMock(side_effect=[0, 0])
+            mock_repo.upsert_batch = AsyncMock(return_value=1)
+            MockRepo.return_value = mock_repo
+
+            mock_entry = MagicMock()
+            MockCatalog.from_satellite = MagicMock(return_value=mock_entry)
+
+            mock_precomputer = AsyncMock()
+            mock_precomputer.precompute_all = AsyncMock(return_value=[])
+            MockPrecomputer.return_value = mock_precomputer
+
+            from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
+
+            await ensure_catalog_populated(mock_db, mock_cache)
+
+        mock_fetch.assert_awaited_once()
+        mock_repo.upsert_batch.assert_awaited_once()
+        mock_db.commit.assert_awaited_once()
+
+    @patch(_CATS_PATH, ["stations"])
+    @patch(_FETCH_PATH)
+    async def test_bootstrap_all_fetches_fail(self, mock_fetch):
+        """When all category fetches fail, log warning (0 satellites)."""
+        mock_db = AsyncMock()
+        mock_cache = MagicMock()
+
+        mock_fetch.side_effect = ConnectionError("offline")
+
+        with patch(self._REPO_PATH) as MockRepo:
+            mock_repo = AsyncMock()
+            mock_repo.count = AsyncMock(side_effect=[0, 0])
+            MockRepo.return_value = mock_repo
+
+            from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
+
+            await ensure_catalog_populated(mock_db, mock_cache)
+
+        mock_db.commit.assert_not_awaited()
+
+    @patch(_CATS_PATH, ["stations"])
+    @patch(_FETCH_PATH)
+    async def test_bootstrap_czml_precompute_errors(self, mock_fetch):
+        """CZML precompute errors are logged but don't fail bootstrap."""
+        mock_db = AsyncMock()
+        mock_cache = MagicMock()
+        sat = _make_satellite()
+
+        mock_fetch.return_value = [sat]
+
+        with (
+            patch(self._REPO_PATH) as MockRepo,
+            patch(self._CATALOG_PATH) as MockCatalog,
+            patch(self._CZML_PATH) as MockPrecomputer,
+        ):
+            mock_repo = AsyncMock()
+            mock_repo.count = AsyncMock(side_effect=[0, 0])
+            mock_repo.upsert_batch = AsyncMock(return_value=1)
+            MockRepo.return_value = mock_repo
+
+            MockCatalog.from_satellite = MagicMock(return_value=MagicMock())
+
+            mock_precomputer = AsyncMock()
+            mock_precomputer.precompute_all = AsyncMock(return_value=["error1", "error2"])
+            MockPrecomputer.return_value = mock_precomputer
+
+            from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
+
+            await ensure_catalog_populated(mock_db, mock_cache)
+
+        mock_db.commit.assert_awaited_once()
+
+    @patch(_CATS_PATH, ["stations"])
+    @patch(_FETCH_PATH)
+    async def test_bootstrap_czml_precompute_exception(self, mock_fetch):
+        """CZML precompute exception is caught and logged."""
+        mock_db = AsyncMock()
+        mock_cache = MagicMock()
+        sat = _make_satellite()
+
+        mock_fetch.return_value = [sat]
+
+        with (
+            patch(self._REPO_PATH) as MockRepo,
+            patch(self._CATALOG_PATH) as MockCatalog,
+            patch(self._CZML_PATH) as MockPrecomputer,
+        ):
+            mock_repo = AsyncMock()
+            mock_repo.count = AsyncMock(side_effect=[0, 0])
+            mock_repo.upsert_batch = AsyncMock(return_value=1)
+            MockRepo.return_value = mock_repo
+
+            MockCatalog.from_satellite = MagicMock(return_value=MagicMock())
+
+            mock_precomputer = AsyncMock()
+            mock_precomputer.precompute_all = AsyncMock(side_effect=RuntimeError("CZML boom"))
+            MockPrecomputer.return_value = mock_precomputer
+
+            from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
+
+            await ensure_catalog_populated(mock_db, mock_cache)
+
+        mock_db.commit.assert_awaited_once()

@@ -127,3 +127,104 @@ class TestRegressionISSUE24D:
         assert len(page1) == 2
         assert len(page2) == 2
         assert len(all_rules) == 5
+
+
+# -- list_rules filters -------------------------------------------------------
+
+
+class TestListRulesFilters:
+    """Cover list_rules filter branches (user_id=None, include_disabled)."""
+
+    async def test_list_all_rules_no_user_filter(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        """list_rules without user_id returns all rules."""
+        await rule_repo.save_rule(user_id=user_id, name="user_rule", conditions=[])
+        await rule_repo.save_rule(name="preset", conditions=[], is_preset=True)
+        rules = await rule_repo.list_rules()
+        assert len(rules) == 2
+
+    async def test_list_enabled_only(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        """include_disabled=False filters out disabled rules."""
+        await rule_repo.save_rule(user_id=user_id, name="active", conditions=[])
+        rule_b = await rule_repo.save_rule(user_id=user_id, name="inactive", conditions=[])
+        await rule_repo.toggle_rule(rule_b.id)  # disable rule_b
+
+        enabled_rules = await rule_repo.list_rules(user_id=user_id, include_disabled=False)
+        all_rules = await rule_repo.list_rules(user_id=user_id, include_disabled=True)
+
+        assert len(enabled_rules) == 1
+        assert enabled_rules[0].name == "active"
+        assert len(all_rules) == 2
+
+
+# -- update_rule ---------------------------------------------------------------
+
+
+class TestUpdateRule:
+    """Cover partial update of rules (lines 103-133)."""
+
+    async def test_update_name(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        rule = await rule_repo.save_rule(
+            user_id=user_id, name="original", conditions=[], description="desc"
+        )
+        updated = await rule_repo.update_rule(rule.id, name="renamed")
+        assert updated is not None
+        assert updated.name == "renamed"
+        assert updated.description == "desc"  # unchanged
+
+    async def test_update_description(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        rule = await rule_repo.save_rule(user_id=user_id, name="r1", conditions=[])
+        updated = await rule_repo.update_rule(rule.id, description="new desc")
+        assert updated.description == "new desc"
+
+    async def test_update_conditions(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        rule = await rule_repo.save_rule(user_id=user_id, name="r1", conditions=[])
+        new_conditions = [{"field": "bp_rp", "operator": ">", "value": 3.0}]
+        updated = await rule_repo.update_rule(rule.id, conditions=new_conditions)
+        assert updated.conditions == new_conditions
+
+    async def test_update_priority(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        rule = await rule_repo.save_rule(user_id=user_id, name="r1", conditions=[])
+        updated = await rule_repo.update_rule(rule.id, priority="critical")
+        assert updated.priority == "critical"
+
+    async def test_update_enabled(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        rule = await rule_repo.save_rule(user_id=user_id, name="r1", conditions=[])
+        updated = await rule_repo.update_rule(rule.id, enabled=False)
+        assert updated.enabled is False
+
+    async def test_update_tags(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        rule = await rule_repo.save_rule(user_id=user_id, name="r1", conditions=[])
+        updated = await rule_repo.update_rule(rule.id, tags=["tag1", "tag2"])
+        assert updated.tags == ["tag1", "tag2"]
+
+    async def test_update_not_found(self, rule_repo: RuleRepository):
+        result = await rule_repo.update_rule(uuid.uuid4(), name="nope")
+        assert result is None
+
+    async def test_update_sets_updated_at(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        rule = await rule_repo.save_rule(user_id=user_id, name="r1", conditions=[])
+        original_updated = rule.updated_at
+        updated = await rule_repo.update_rule(rule.id, name="changed")
+        assert updated.updated_at is not None
+        if original_updated is not None:
+            assert updated.updated_at >= original_updated
+
+
+# -- find_preset_by_name ------------------------------------------------------
+
+
+class TestFindPresetByName:
+    async def test_find_existing_preset(self, rule_repo: RuleRepository):
+        await rule_repo.save_rule(name="Variable Stars", conditions=[], is_preset=True)
+        found = await rule_repo.find_preset_by_name("Variable Stars")
+        assert found is not None
+        assert found.name == "Variable Stars"
+        assert found.is_preset is True
+
+    async def test_find_nonexistent_preset(self, rule_repo: RuleRepository):
+        assert await rule_repo.find_preset_by_name("Nonexistent") is None
+
+    async def test_find_ignores_user_rules(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+        """find_preset_by_name only matches preset rules (user_id IS NULL)."""
+        await rule_repo.save_rule(user_id=user_id, name="My Rule", conditions=[])
+        assert await rule_repo.find_preset_by_name("My Rule") is None
