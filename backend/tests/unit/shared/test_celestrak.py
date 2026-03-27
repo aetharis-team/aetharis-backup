@@ -21,6 +21,7 @@ from backend.shared.data_sources.celestrak import (
     Satellite,
     _parse_gp_json,
     _reconstruct_satellites,
+    _record_success,
     _request_with_retry,
     fetch_all_categories,
     fetch_celestrak,
@@ -552,18 +553,120 @@ class TestCircuitBreaker:
         result = await fetch_celestrak(cache, "stations")
         assert len(result) == 1
 
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_successful_fetch_resets_circuit_breaker(self, mock_req, cache):
+        """GH-514: Successful fetch must reset health cache to healthy=True."""
+        await self._set_health_unhealthy(cache)
+
+        # Verify circuit breaker is open
+        health_before = await cache.get(HEALTH_CACHE_SOURCE, "celestrak")
+        assert health_before is not None
+        assert health_before["healthy"] is False
+
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = [_make_gp_entry()]
+        mock_req.return_value = mock_resp
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_client_cls:
+            mock_client_cls.return_value.__aenter__ = AsyncMock()
+            mock_client_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+            # force_refresh bypasses fresh cache check, but circuit breaker
+            # check sees healthy=False and would normally short-circuit.
+            # However, if no stale data exists for the category, it raises.
+            # So we need the circuit breaker to NOT be open for this to work.
+            # Instead, test with a category that bypasses the breaker
+            # (breaker only blocks when healthy is False AND stale is available
+            # OR raises if no stale). We first clear the health cache so the
+            # fetch proceeds, then verify _record_success was called.
+            await cache.delete(HEALTH_CACHE_SOURCE, "celestrak")
+            result = await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        assert len(result) == 1
+        # After success, health cache must be set to healthy=True
+        health_after = await cache.get(HEALTH_CACHE_SOURCE, "celestrak")
+        assert health_after is not None
+        assert health_after["healthy"] is True
+        assert health_after["source"] == "celestrak"
+        assert health_after["error"] is None
+
+    async def test_record_success_writes_healthy_status(self, cache):
+        """GH-514: _record_success() must write healthy=True to health:celestrak."""
+        # Set unhealthy first
+        await self._set_health_unhealthy(cache)
+        health = await cache.get(HEALTH_CACHE_SOURCE, "celestrak")
+        assert health["healthy"] is False
+
+        # Call _record_success
+        await _record_success(cache)
+
+        # Verify health is now healthy
+        health = await cache.get(HEALTH_CACHE_SOURCE, "celestrak")
+        assert health is not None
+        assert health["healthy"] is True
+        assert health["source"] == "celestrak"
+        assert health["error"] is None
+        assert health["last_checked"] is not None
+
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_circuit_breaker_closes_after_recovery(self, mock_req, cache):
+        """GH-514: After Celestrak recovers, next fetch closes the circuit breaker.
+
+        Scenario: Celestrak was down (unhealthy), then recovers. The first
+        successful fetch must reset the breaker so subsequent fetches don't
+        need to wait for TTL expiry.
+        """
+        # 1. Mark unhealthy and put stale data
+        sat_data = [_make_sat().to_dict()]
+        await cache.set("celestrak", "stations", sat_data, ttl=1)
+        raw_key = "aetharis:celestrak:stations"
+        raw = await cache._redis.get(raw_key)
+        payload = json.loads(raw)
+        payload["_expires_at"] = 0
+        await cache._redis.set(raw_key, json.dumps(payload))
+        await self._set_health_unhealthy(cache)
+
+        # 2. First fetch hits circuit breaker -> returns stale
+        result_stale = await fetch_celestrak(cache, "stations", force_refresh=True)
+        assert len(result_stale) == 1
+
+        # 3. Simulate recovery: clear health cache (TTL expired or manual)
+        await cache.delete(HEALTH_CACHE_SOURCE, "celestrak")
+
+        # 4. Next fetch succeeds -> should call _record_success
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = [_make_gp_entry()]
+        mock_req.return_value = mock_resp
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_client_cls:
+            mock_client_cls.return_value.__aenter__ = AsyncMock()
+            mock_client_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+            result_fresh = await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        assert len(result_fresh) == 1
+        assert result_fresh[0].name == "ISS (ZARYA)"
+
+        # 5. Health cache is now healthy
+        health = await cache.get(HEALTH_CACHE_SOURCE, "celestrak")
+        assert health is not None
+        assert health["healthy"] is True
+
 
 # -- Constants (GH-254-275) --------------------------------------------------
 
 
 class TestReducedTimeoutAndRetries:
-    def test_max_retries_reduced(self):
-        """_MAX_RETRIES should be 1 (total 2 attempts)."""
-        assert _MAX_RETRIES == 1
+    def test_max_retries_aligned_with_spacetrack(self):
+        """_MAX_RETRIES should be 2 (total 3 attempts), aligned with SpaceTrack (GH-515)."""
+        assert _MAX_RETRIES == 2
 
-    def test_request_with_retry_default_timeout(self):
-        """Default timeout in _request_with_retry should be 10s."""
+    def test_request_with_retry_no_hardcoded_timeout(self):
+        """_request_with_retry should not accept a timeout parameter (GH-515).
+
+        Timeout is now configured on the AsyncClient via httpx.Timeout,
+        using settings.external_api_timeout instead of a hardcoded 10s.
+        """
         import inspect
 
         sig = inspect.signature(_request_with_retry)
-        assert sig.parameters["timeout"].default == 10.0
+        assert "timeout" not in sig.parameters

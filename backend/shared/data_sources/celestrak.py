@@ -12,10 +12,12 @@ import asyncio
 import contextlib
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 import httpx
+
+from backend.shared.data_sources import HTTP_DEFAULT_HEADERS
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -36,10 +38,11 @@ CACHE_SOURCE = "celestrak"
 DEFAULT_CACHE_TTL = 21600  # 6h in seconds
 
 _RETRYABLE_STATUS = (502, 503, 504)
-_MAX_RETRIES = 1
+_MAX_RETRIES = 2
 _RETRY_DELAY = 1.0
 
 HEALTH_CACHE_SOURCE = "health"
+HEALTH_CACHE_TTL = 300  # 5 minutes, aligned with health.py
 
 SATELLITE_CATEGORIES: dict[str, str] = {
     "stations": "Stations spatiales (ISS, Tiangong)",
@@ -116,26 +119,28 @@ _OMM_REQUIRED_FIELDS = frozenset(
 )
 
 
-async def _request_with_retry(
-    client: httpx.AsyncClient, url: str, timeout: float = 10.0
-) -> httpx.Response:
-    """Async GET with retry on transient errors."""
+async def _request_with_retry(client: httpx.AsyncClient, url: str) -> httpx.Response:
+    """Async GET with retry on transient errors and exponential backoff."""
     for attempt in range(_MAX_RETRIES + 1):
         try:
-            resp = await client.get(url, timeout=timeout)
+            resp = await client.get(url)
             if resp.status_code not in _RETRYABLE_STATUS or attempt == _MAX_RETRIES:
                 resp.raise_for_status()
                 return resp
+            delay = _RETRY_DELAY * 2**attempt
             logger.warning(
-                f"Celestrak returned {resp.status_code}, retrying ({attempt + 1}/{_MAX_RETRIES})"
+                f"Celestrak returned {resp.status_code}, "
+                f"retrying ({attempt + 1}/{_MAX_RETRIES}) in {delay}s"
             )
         except (httpx.ConnectError, httpx.TimeoutException) as e:
             if attempt == _MAX_RETRIES:
                 raise
+            delay = _RETRY_DELAY * 2**attempt
             logger.warning(
-                f"Celestrak request failed: {e}, retrying ({attempt + 1}/{_MAX_RETRIES})"
+                f"Celestrak request failed: {e}, "
+                f"retrying ({attempt + 1}/{_MAX_RETRIES}) in {delay}s"
             )
-        await asyncio.sleep(_RETRY_DELAY * (attempt + 1))
+        await asyncio.sleep(delay)
 
     raise RuntimeError(f"Celestrak request failed after {_MAX_RETRIES + 1} attempts")
 
@@ -196,6 +201,26 @@ def _reconstruct_satellites(data: list[dict[str, Any]] | None) -> list[Satellite
     return result
 
 
+async def _record_success(cache: RedisCache) -> None:
+    """Reset circuit breaker on successful fetch: write healthy status to health cache.
+
+    Mirrors SpaceTrackClient._record_success() to ensure the circuit breaker
+    closes immediately after a successful request instead of waiting for TTL expiry.
+    """
+    await cache.set(
+        HEALTH_CACHE_SOURCE,
+        "celestrak",
+        {
+            "source": "celestrak",
+            "healthy": True,
+            "latency_ms": None,
+            "last_checked": datetime.now(UTC).isoformat(),
+            "error": None,
+        },
+        ttl=HEALTH_CACHE_TTL,
+    )
+
+
 async def fetch_celestrak(
     cache: RedisCache,
     category: str = "stations",
@@ -249,14 +274,17 @@ async def fetch_celestrak(
 
         from backend.core.config import get_settings
 
-        base_url = get_settings().celestrak_base_url
+        settings = get_settings()
+        base_url = settings.celestrak_base_url
         url = f"{base_url}?GROUP={group}&FORMAT=json"
+        timeout = httpx.Timeout(float(settings.external_api_timeout), connect=5.0)
 
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=timeout, headers=HTTP_DEFAULT_HEADERS) as client:
                 resp = await _request_with_retry(client, url)
             satellites = _parse_gp_json(resp.json())
 
+            await _record_success(cache)
             await cache.set(
                 CACHE_SOURCE,
                 category,

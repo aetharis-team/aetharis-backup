@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 import httpx
 
 from backend.core.config import get_settings
+from backend.shared.data_sources import HTTP_DEFAULT_HEADERS
 from backend.shared.data_sources.celestrak import _OMM_REQUIRED_FIELDS
 from backend.shared.data_sources.health import HEALTH_CACHE_SOURCE
 
@@ -107,7 +108,7 @@ class SpaceTrackClient:
 
     async def _get_client(self) -> httpx.AsyncClient:
         if self._client is None or self._client.is_closed:
-            self._client = httpx.AsyncClient(timeout=60.0)
+            self._client = httpx.AsyncClient(timeout=60.0, headers=HTTP_DEFAULT_HEADERS)
         return self._client
 
     async def login(self) -> bool:
@@ -225,7 +226,7 @@ class SpaceTrackClient:
 
         if raw_ts is not None:
             last_ts = float(raw_ts)
-            elapsed = time.monotonic() - last_ts
+            elapsed = time.time() - last_ts
             remaining = self._MIN_REQUEST_INTERVAL - elapsed
             if remaining > 0:
                 logger.info(
@@ -239,7 +240,7 @@ class SpaceTrackClient:
         last_key = "spacetrack:rate:last_request"
         try:
             await self._cache._redis.set(
-                last_key, str(time.monotonic()), ex=int(self._MIN_REQUEST_INTERVAL * 2)
+                last_key, str(time.time()), ex=int(self._MIN_REQUEST_INTERVAL * 2)
             )
         except Exception:
             logger.warning("SpaceTrack rate limiter: failed to update last request timestamp")

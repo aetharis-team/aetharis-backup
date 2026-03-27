@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 import httpx
 
 from backend.core.config import get_settings
+from backend.shared.data_sources import HTTP_DEFAULT_HEADERS
 
 if TYPE_CHECKING:
     from backend.shared.cache import RedisCache
@@ -85,7 +86,9 @@ class DataSourceHealthChecker:
 
         start = time.monotonic()
         try:
-            async with httpx.AsyncClient(timeout=CHECK_TIMEOUT) as client:
+            async with httpx.AsyncClient(
+                timeout=CHECK_TIMEOUT, headers=HTTP_DEFAULT_HEADERS
+            ) as client:
                 resp = await client.post(
                     SPACETRACK_LOGIN_URL,
                     data={
@@ -128,10 +131,21 @@ class DataSourceHealthChecker:
         start = time.monotonic()
         try:
             url = f"{CELESTRAK_BASE_URL}?GROUP=stations&FORMAT=json"
-            async with httpx.AsyncClient(timeout=CHECK_TIMEOUT) as client:
+            async with httpx.AsyncClient(
+                timeout=CHECK_TIMEOUT, headers=HTTP_DEFAULT_HEADERS
+            ) as client:
                 resp = await client.get(url)
                 latency = (time.monotonic() - start) * 1000
-                if resp.status_code >= 500:
+                if resp.status_code == 429:
+                    healthy = False
+                    error = "rate_limited"
+                elif resp.status_code == 403:
+                    healthy = False
+                    error = "access_denied"
+                elif resp.status_code == 401:
+                    healthy = False
+                    error = "unauthorized"
+                elif resp.status_code >= 500:
                     healthy = False
                     error = f"HTTP {resp.status_code}"
                 elif "NORAD_CAT_ID" not in resp.text:
@@ -163,7 +177,9 @@ class DataSourceHealthChecker:
 
         start = time.monotonic()
         try:
-            async with httpx.AsyncClient(timeout=VIZIER_TIMEOUT) as client:
+            async with httpx.AsyncClient(
+                timeout=VIZIER_TIMEOUT, headers=HTTP_DEFAULT_HEADERS
+            ) as client:
                 resp = await client.get(
                     VIZIER_TAP_URL,
                     params={

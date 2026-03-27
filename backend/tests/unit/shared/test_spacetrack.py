@@ -777,7 +777,7 @@ class TestRateLimiting:
 
         # Set last_request timestamp to "just now"
         last_key = "spacetrack:rate:last_request"
-        await client._cache._redis.set(last_key, str(time.monotonic()), ex=600)
+        await client._cache._redis.set(last_key, str(time.time()), ex=600)
 
         with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
             await client._request("https://example.com")
@@ -798,7 +798,7 @@ class TestRateLimiting:
 
         # Set last_request timestamp to well in the past (> 5 min ago)
         last_key = "spacetrack:rate:last_request"
-        await client._cache._redis.set(last_key, str(time.monotonic() - 400), ex=600)
+        await client._cache._redis.set(last_key, str(time.time() - 400), ex=600)
 
         with patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
             await client._request("https://example.com")
