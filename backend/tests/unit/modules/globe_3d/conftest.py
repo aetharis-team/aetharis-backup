@@ -104,7 +104,7 @@ def mock_czml_response():
 
     def _factory(object_count: int = 1) -> MagicMock:
         czml = [{"id": "document"}] + [{"id": f"sat_{i}"} for i in range(object_count)]
-        return _make_mock(czml=czml, object_count=object_count)
+        return _make_mock(czml=czml, object_count=object_count, warnings=[], provenance=None)
 
     return _factory
 

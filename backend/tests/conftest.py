@@ -20,7 +20,12 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 from testcontainers.postgres import PostgresContainer
 
-import backend.core.pipeline_models  # noqa: F401  -- register model before create_all
+import backend.core.pipeline_models  # register models before create_all
+import backend.modules.cosmic_queries.models
+import backend.modules.discovery_engine.models
+import backend.modules.globe_3d.models
+import backend.modules.launch_risk.models
+import backend.shared.data_sources.models  # noqa: F401
 from backend.core.database import Base
 from backend.core.models import User
 from backend.shared.cache import RedisCache
