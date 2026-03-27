@@ -9,7 +9,7 @@ from __future__ import annotations
 import csv
 import io
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from astropy.io.votable import tree as vot
@@ -102,8 +102,8 @@ def build_votable(df: pd.DataFrame, catalog_name: str) -> bytes:
         n_rows = len(df)
 
         # Build data arrays column by column
-        col_arrays = []
-        mask_arrays = []
+        col_arrays: list[np.ndarray[Any, Any]] = []
+        mask_arrays: list[np.ndarray[Any, Any]] = []
         for col_name, field in zip(df.columns, fields, strict=True):
             series = df[col_name]
             if field.datatype in ("double", "float"):
