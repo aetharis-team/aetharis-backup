@@ -1,0 +1,129 @@
+# Aetharis -- Architecture Overview
+# Render with: d2 architecture.d2 architecture.svg
+
+direction: right
+
+# --- External services ---
+
+external: External Services {
+  celestrak: CelesTrak API
+  spacetrack: Space-Track API
+  postgres: PostgreSQL 16\n+ PostGIS {
+    shape: cylinder
+  }
+  redis: Redis 7 {
+    shape: cylinder
+  }
+}
+
+# --- Backend ---
+
+backend: Backend (FastAPI) {
+  direction: down
+
+  layers: 4-Layer Architecture {
+    direction: down
+    router: Router {
+      tooltip: "Thin adapter: DI, call service, return schema"
+    }
+    service: Service {
+      tooltip: "Orchestration, transactions"
+    }
+    logic: Logic {
+      tooltip: "Pure stateless functions (no I/O)"
+    }
+    repository: Repository {
+      tooltip: "All I/O: SQL, external APIs, cache"
+    }
+
+    router -> service: calls
+    service -> logic: delegates
+    service -> repository: delegates
+  }
+
+  modules: Modules {
+    direction: right
+    cosmic-queries: Cosmic Queries
+    discovery-engine: Discovery Engine
+    launch-risk: Launch Risk
+    globe-3d: Globe 3D
+    formulas: Formulas
+  }
+
+  core: Core {
+    auth: Auth
+    config: Config
+    middleware: Middleware
+  }
+
+  shared: Shared {
+    cache: Cache
+    orbital: Orbital
+    data-sources: Data Sources
+    llm: LLM Client
+  }
+}
+
+# --- Frontend ---
+
+frontend: Frontend (React / TypeScript) {
+  direction: down
+
+  pattern: Module Pattern {
+    direction: down
+    api: "api.ts" {
+      tooltip: "Pure async functions via apiClient"
+    }
+    keys: "keys.ts" {
+      tooltip: "Query key factory (tuples as const)"
+    }
+    hooks: "hooks.ts" {
+      tooltip: "React Query wrappers"
+    }
+    components: "Components (*.tsx)"
+
+    api -> keys: referenced by
+    keys -> hooks: consumed by
+    hooks -> components: consumed by
+  }
+
+  fe-modules: Modules {
+    direction: right
+    fe-cosmic-queries: Cosmic Queries
+    fe-discovery-engine: Discovery Engine
+    fe-launch-risk: Launch Risk
+    fe-globe-3d: Globe 3D
+    fe-formulas: Formulas
+  }
+}
+
+# --- Data flow ---
+
+frontend -> backend: REST API\n(OpenAPI contract) {
+  style.stroke-dash: 3
+}
+
+backend.shared.data-sources -> external.celestrak: HTTPS {
+  style.stroke: "#2196F3"
+}
+backend.shared.data-sources -> external.spacetrack: HTTPS {
+  style.stroke: "#2196F3"
+}
+backend.layers.repository -> external.postgres: asyncpg {
+  style.stroke: "#4CAF50"
+}
+backend.shared.cache -> external.redis: redis-py {
+  style.stroke: "#F44336"
+}
+
+# --- Deployment ---
+
+deployment: Deployment {
+  docker: Docker Compose {
+    shape: cloud
+  }
+  cosmic: Server "cosmic" {
+    shape: rectangle
+  }
+  docker -> cosmic: runs on
+}

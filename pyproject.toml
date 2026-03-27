@@ -159,6 +159,7 @@ select = [
     "SIM",    # flake8-simplify
     "TCH",    # flake8-type-checking
     "RUF",    # ruff-specific rules
+    "G004",   # flake8-logging-format: f-string in logging
 ]
 ignore = [
     "E501",   # line too long (handled by formatter)

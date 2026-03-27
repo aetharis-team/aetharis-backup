@@ -129,16 +129,22 @@ async def _request_with_retry(client: httpx.AsyncClient, url: str) -> httpx.Resp
                 return resp
             delay = _RETRY_DELAY * 2**attempt
             logger.warning(
-                f"Celestrak returned {resp.status_code}, "
-                f"retrying ({attempt + 1}/{_MAX_RETRIES}) in {delay}s"
+                "Celestrak returned %s, retrying (%s/%s) in %ss",
+                resp.status_code,
+                attempt + 1,
+                _MAX_RETRIES,
+                delay,
             )
         except (httpx.ConnectError, httpx.TimeoutException) as e:
             if attempt == _MAX_RETRIES:
                 raise
             delay = _RETRY_DELAY * 2**attempt
             logger.warning(
-                f"Celestrak request failed: {e}, "
-                f"retrying ({attempt + 1}/{_MAX_RETRIES}) in {delay}s"
+                "Celestrak request failed: %s, retrying (%s/%s) in %ss",
+                e,
+                attempt + 1,
+                _MAX_RETRIES,
+                delay,
             )
         await asyncio.sleep(delay)
 
@@ -269,7 +275,7 @@ async def fetch_celestrak(
 
         group = _CATEGORY_MAP.get(category)
         if group is None:
-            logger.warning(f"Unknown satellite category: {category!r}")
+            logger.warning("Unknown satellite category: %r", category)
             return []
 
         from backend.core.config import get_settings
@@ -291,11 +297,11 @@ async def fetch_celestrak(
                 [sat.to_dict() for sat in satellites],
                 ttl=DEFAULT_CACHE_TTL,
             )
-            logger.info(f"Cached Celestrak {category}: {len(satellites)} satellites")
+            logger.info("Cached Celestrak %s: %d satellites", category, len(satellites))
             return satellites[:limit]
 
         except (httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException) as e:
-            logger.error(f"Celestrak fetch failed: {e}")
+            logger.error("Celestrak fetch failed: %s", e)
             stale = await cache.get(CACHE_SOURCE, category, allow_stale=True)
             if stale:
                 return _reconstruct_satellites(stale)[:limit]
@@ -332,7 +338,7 @@ async def fetch_all_categories(
             sats = await fetch_celestrak(cache, cat, limit=limit_per_category)
             satellites_dict.update({sat.norad_id: sat for sat in sats})
         except Exception as e:
-            logger.warning(f"Failed to fetch category '{cat}': {e}")
+            logger.warning("Failed to fetch category '%s': %s", cat, e)
             continue
 
     return list(satellites_dict.values())

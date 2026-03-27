@@ -54,6 +54,9 @@ class AuthService:
 
         Raises AuthenticationError on failure (invalid credentials, lockout, inactive).
         """
+        # GDPR note: These AUDIT logs intentionally include email addresses for
+        # security traceability (login attempts, account lockouts). Ensure log
+        # retention policy complies with data protection regulations.
         if await self._token_repo.is_locked_out(email):
             logger.warning("AUDIT: action=login_locked email=%s", email)
             raise AuthenticationError("Account temporarily locked. Try again later.")

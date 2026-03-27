@@ -49,6 +49,57 @@ python3 -m mypy backend/
 cd frontend && npm run tsc
 ```
 
+## Running CI Locally
+
+You can run the same checks as CI before pushing. Make sure Docker services
+are running (`docker compose up -d`).
+
+### Backend
+
+```bash
+# Lint
+ruff check backend/
+ruff format --check backend/
+
+# Type checking
+mypy backend/ --exclude 'backend/tests'
+
+# Architecture enforcement
+lint-imports
+
+# OpenAPI contract check
+python3 scripts/export-openapi.py /tmp/openapi.check.json
+diff <(python3 -m json.tool frontend/openapi.json) <(python3 -m json.tool /tmp/openapi.check.json)
+
+# Tests
+pytest backend/tests/ -x --tb=short -q
+```
+
+### Frontend
+
+```bash
+cd frontend
+
+# Install dependencies
+npm ci
+
+# OpenAPI types check
+npx openapi-typescript openapi.json -o /tmp/types.check.ts
+diff src/api/types.generated.ts /tmp/types.check.ts
+
+# Tests with coverage
+npx vitest run --coverage
+
+# Dependency rules
+npx depcruise src --config .dependency-cruiser.cjs
+
+# Build
+npm run build
+
+# Lint
+npx eslint src/ --max-warnings=0
+```
+
 ## Commit Conventions
 
 We use [Conventional Commits](https://www.conventionalcommits.org/) with

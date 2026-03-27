@@ -298,8 +298,11 @@ class SpaceTrackClient:
                 if resp.status_code in self._RETRYABLE_STATUS and attempt < self._MAX_RETRIES:
                     delay = self._RETRY_DELAY * 2**attempt
                     logger.warning(
-                        f"Space-Track returned {resp.status_code}, "
-                        f"retrying ({attempt + 1}/{self._MAX_RETRIES}) in {delay}s"
+                        "Space-Track returned %s, retrying (%s/%s) in %ss",
+                        resp.status_code,
+                        attempt + 1,
+                        self._MAX_RETRIES,
+                        delay,
                     )
                     await asyncio.sleep(delay)
                     continue
@@ -315,8 +318,11 @@ class SpaceTrackClient:
                     raise
                 delay = self._RETRY_DELAY * 2**attempt
                 logger.warning(
-                    f"Space-Track request failed: {e}, "
-                    f"retrying ({attempt + 1}/{self._MAX_RETRIES}) in {delay}s"
+                    "Space-Track request failed: %s, retrying (%s/%s) in %ss",
+                    e,
+                    attempt + 1,
+                    self._MAX_RETRIES,
+                    delay,
                 )
                 await asyncio.sleep(delay)
 
@@ -347,10 +353,10 @@ class SpaceTrackClient:
             resp = await self._request(query_url)
             return self._parse_gp_response(resp.json())
         except (httpx.HTTPError, RuntimeError) as e:
-            logger.error(f"Space-Track API request failed for type {object_type}: {e}")
+            logger.error("Space-Track API request failed for type %s: %s", object_type, e)
             return []
         except (json.JSONDecodeError, KeyError) as e:
-            logger.error(f"Failed to parse Space-Track response: {e}")
+            logger.error("Failed to parse Space-Track response: %s", e)
             return []
 
     async def fetch_by_name_pattern(
@@ -382,10 +388,10 @@ class SpaceTrackClient:
             resp = await self._request(query_url)
             return self._parse_gp_response(resp.json())
         except (httpx.HTTPError, RuntimeError) as e:
-            logger.error(f"Space-Track name pattern query failed for '{name_pattern}': {e}")
+            logger.error("Space-Track name pattern query failed for '%s': %s", name_pattern, e)
             return []
         except (json.JSONDecodeError, KeyError) as e:
-            logger.error(f"Failed to parse Space-Track name pattern response: {e}")
+            logger.error("Failed to parse Space-Track name pattern response: %s", e)
             return []
 
     async def fetch_debris(self, limit: int = 1000) -> list[SpaceObject]:
@@ -491,9 +497,9 @@ class SpaceTrackClient:
                 resp = await self._request(query_url, timeout=30.0)
                 all_objects.extend(self._parse_gp_response(resp.json()))
             except (httpx.HTTPError, RuntimeError) as e:
-                logger.error(f"Space-Track fetch by NORAD IDs failed (batch {i}): {e}")
+                logger.error("Space-Track fetch by NORAD IDs failed (batch %s): %s", i, e)
             except (json.JSONDecodeError, KeyError) as e:
-                logger.error(f"Failed to parse NORAD IDs response: {e}")
+                logger.error("Failed to parse NORAD IDs response: %s", e)
 
         return all_objects
 
