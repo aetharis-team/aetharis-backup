@@ -112,7 +112,7 @@ export default function CesiumGlobe({
 
       if (import.meta.env.DEV) {
         // dev: expose viewer for console debugging
-        (window as unknown as Record<string, unknown>).__cesiumViewer = viewer;
+        (window as unknown as Record<string, unknown>).__cesiumViewer = viewer; // Window n'est pas directement assignable à Record<string, unknown> -- passage par unknown comme pont de cast
       }
 
       viewer.camera.moveEnd.addEventListener(handleCameraMoveEnd);
