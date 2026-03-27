@@ -65,9 +65,7 @@ class TestSaveAndList:
         assert total == 3
         assert len(rows) == 2
 
-    async def test_list_empty(
-        self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    async def test_list_empty(self, assessment_repo: AssessmentRepository, user_id: uuid.UUID):
         rows, total = await assessment_repo.list(user_id)
         assert total == 0
         assert rows == []
@@ -77,9 +75,7 @@ class TestSaveAndList:
 
 
 class TestGet:
-    async def test_get_existing(
-        self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    async def test_get_existing(self, assessment_repo: AssessmentRepository, user_id: uuid.UUID):
         saved = await assessment_repo.save(
             result=_sample_result(),
             user_id=user_id,
@@ -106,9 +102,7 @@ class TestGet:
 
 
 class TestDelete:
-    async def test_delete_existing(
-        self, assessment_repo: AssessmentRepository, user_id: uuid.UUID
-    ):
+    async def test_delete_existing(self, assessment_repo: AssessmentRepository, user_id: uuid.UUID):
         saved = await assessment_repo.save(
             result=_sample_result(),
             user_id=user_id,

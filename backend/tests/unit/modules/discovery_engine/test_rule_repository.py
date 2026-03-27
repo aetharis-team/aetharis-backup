@@ -135,7 +135,9 @@ class TestRegressionISSUE24D:
 class TestListRulesFilters:
     """Cover list_rules filter branches (user_id=None, include_disabled)."""
 
-    async def test_list_all_rules_no_user_filter(self, rule_repo: RuleRepository, user_id: uuid.UUID):
+    async def test_list_all_rules_no_user_filter(
+        self, rule_repo: RuleRepository, user_id: uuid.UUID
+    ):
         """list_rules without user_id returns all rules."""
         await rule_repo.save_rule(user_id=user_id, name="user_rule", conditions=[])
         await rule_repo.save_rule(name="preset", conditions=[], is_preset=True)
