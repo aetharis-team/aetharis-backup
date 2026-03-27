@@ -37,6 +37,11 @@ def satellite_repo(test_session: AsyncSession) -> SatelliteRepository:
     return SatelliteRepository(test_session)
 
 
+@pytest.fixture(autouse=True)
+def _no_sleep(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("backend.shared.data_sources.sync_service.asyncio.sleep", AsyncMock())
+
+
 class TestSyncSpaceTrack:
     @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
     async def test_success(

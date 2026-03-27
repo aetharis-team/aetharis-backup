@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -135,7 +136,10 @@ class SatelliteSyncService:
         satellite_map: dict[int, Satellite] = {}  # norad_id -> best Satellite
         fetched_categories: set[str] = set()
 
-        for category in SATELLITE_CATEGORIES:
+        for i, category in enumerate(SATELLITE_CATEGORIES):
+            if i > 0:
+                logger.debug("CelesTrak: politeness delay 2.0s before [%s]", category)
+                await asyncio.sleep(2.0)
             try:
                 satellites: list[Satellite] = await fetch_celestrak(
                     self._cache, category, limit=10_000, force_refresh=True
