@@ -116,7 +116,7 @@ export default function PDFExportButton({
     } finally {
       setIsExporting(false);
     }
-  }, [queryResults, anomalyResult]);
+  }, [queryResults, anomalyResult, t]);
 
   return (
     <Button

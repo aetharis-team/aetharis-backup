@@ -261,7 +261,7 @@ describe("SkyViewPanel", () => {
 
   describe("drag-to-resize", () => {
     it("mouseDown + mouseMove: height updates within bounds", async () => {
-      const user = userEvent.setup();
+      const _user = userEvent.setup();
       localStorage.setItem("aetharis:skyview", JSON.stringify({ isOpen: true, height: 350 }));
       renderPanel();
 
