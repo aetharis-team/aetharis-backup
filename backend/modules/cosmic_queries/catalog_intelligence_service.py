@@ -106,7 +106,7 @@ class CatalogIntelligenceService:
                 return {"success": False, "error": "LLM returned empty interpretation"}
             return {"success": True, "interpretation": result}
         except (OSError, ValueError, RuntimeError) as e:
-            logger.error("LLM interpretation failed: %s", e, exc_info=True)
+            logger.exception("LLM interpretation failed: %s", e)
             return {"success": False, "error": "LLM interpretation failed"}
 
     # -- Anomaly detection -----------------------------------------------------

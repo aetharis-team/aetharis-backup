@@ -105,11 +105,10 @@ class LLMClient:
                     )
                     await asyncio.sleep(delay)
                 else:
-                    logger.error(
+                    logger.exception(
                         "LLM chat completion failed after %d attempts: %s",
                         max_retries,
                         e,
-                        exc_info=True,
                     )
                     return None
             except TimeoutError:
@@ -121,10 +120,9 @@ class LLMClient:
                 )
                 return None
             except Exception as e:
-                logger.error(
+                logger.exception(
                     "LLM chat completion failed (non-transient): %s",
                     e,
-                    exc_info=True,
                 )
                 return None
         return None  # pragma: no cover

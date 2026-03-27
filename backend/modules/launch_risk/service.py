@@ -278,12 +278,11 @@ class RiskService:
                 data_warnings=data_warnings,
             )
         except Exception:
-            logger.error(
+            logger.exception(
                 "Failed to persist risk assessment: user=%s site=%s orbit=%s (result still returned)",
                 user_id,
                 launch_site,
                 target_orbit,
-                exc_info=True,
             )
 
         from backend.shared.schemas import DataProvenance

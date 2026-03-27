@@ -202,7 +202,7 @@ class DiscoveryService:
         except (NotFoundError, ServiceUnavailableError, DomainValidationError):
             raise
         except Exception as exc:
-            logger.error("Scan failed: %s", exc, exc_info=True)
+            logger.exception("Scan failed: %s", exc)
             raise ServiceUnavailableError("Scan region temporarily unavailable") from exc
 
     async def _scan_region_pipeline(
@@ -339,7 +339,7 @@ class DiscoveryService:
             except SimbadError as exc:
                 raise ServiceUnavailableError(f"SIMBAD service unavailable: {exc}") from exc
             except Exception as exc:
-                logger.error("Unexpected error resolving '%s': %s", target, exc, exc_info=True)
+                logger.exception("Unexpected error resolving '%s': %s", target, exc)
                 raise ServiceUnavailableError("Name resolution temporarily unavailable") from exc
             if resolved is None:
                 raise NotFoundError(f"Object '{target}' not found")
@@ -356,7 +356,7 @@ class DiscoveryService:
                 "gaia", ra=ra, dec=dec, radius_deg=radius_deg, limit=500
             )
         except Exception as exc:
-            logger.error("Gaia catalog query failed: %s", exc, exc_info=True)
+            logger.exception("Gaia catalog query failed: %s", exc)
             raise ServiceUnavailableError("Catalog query temporarily unavailable") from exc
         return gaia_result.to_dict(orient="records") if not gaia_result.empty else []
 
@@ -405,7 +405,7 @@ class DiscoveryService:
                     rule_cache[pr.rule_name] = db_rule
                 resolved.append((pr, rule_cache[pr.rule_name]))
             except Exception as exc:
-                logger.error("Failed to ensure rule %s in DB: %s", pr.rule_id, exc, exc_info=True)
+                logger.exception("Failed to ensure rule %s in DB: %s", pr.rule_id, exc)
                 await self._db.rollback()
 
         if not resolved:
@@ -438,7 +438,7 @@ class DiscoveryService:
             return await self._poi_repo.bulk_create_pois(new_pois)
         except Exception as exc:
             await self._db.rollback()
-            logger.error("Failed to bulk create %d POIs: %s", len(new_pois), exc, exc_info=True)
+            logger.exception("Failed to bulk create %d POIs: %s", len(new_pois), exc)
             return []
 
     async def batch_create_pois(
@@ -524,7 +524,7 @@ class DiscoveryService:
             created_pois = await self._poi_repo.bulk_create_pois(new_pois)
         except Exception as exc:
             await self._db.rollback()
-            logger.error("Failed to bulk create POIs: %s", exc, exc_info=True)
+            logger.exception("Failed to bulk create POIs: %s", exc)
             return {
                 "success": False,
                 "created": 0,
