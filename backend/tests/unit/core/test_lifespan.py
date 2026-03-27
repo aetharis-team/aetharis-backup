@@ -37,7 +37,7 @@ def base_settings():
 
 
 @pytest.fixture
-def patch_core(mock_engine, base_settings):
+def _patch_core(mock_engine, base_settings):
     """Apply core patches (engine, settings, seed_formulas) for lifespan tests."""
     with ExitStack() as stack:
         stack.enter_context(patch("backend.main.get_settings", return_value=base_settings))
@@ -62,7 +62,7 @@ class TestLifespanLmsUnavailable:
 
     @pytest.mark.asyncio
     async def test_regression_F229_lifespan_lms_unavailable(
-        self, mock_app, mock_engine, base_settings, patch_core
+        self, mock_app, mock_engine, base_settings, _patch_core
     ):
         """When lms.AsyncClient.__aenter__ raises, the app must still start
         with app.state.lms_client = None instead of crashing."""
@@ -72,7 +72,7 @@ class TestLifespanLmsUnavailable:
         base_settings.llm_local_url = "http://unreachable:1234"
         base_settings.scheduler_enabled = False
 
-        mock_seed = patch_core  # noqa: F841 -- garde le context manager actif
+        mock_seed = _patch_core  # noqa: F841 -- garde le context manager actif
 
         with (
             patch(
@@ -97,7 +97,7 @@ class TestLifespanSatelliteBootstrap:
 
     @pytest.mark.asyncio
     async def test_bootstrap_called_at_startup(
-        self, mock_app, mock_engine, base_settings, patch_core
+        self, mock_app, mock_engine, base_settings, _patch_core
     ):
         """Startup calls ensure_catalog_populated via _startup_satellite_bootstrap."""
         from backend.main import lifespan
@@ -121,7 +121,7 @@ class TestLifespanSatelliteBootstrap:
 
     @pytest.mark.asyncio
     async def test_bootstrap_failure_does_not_crash_startup(
-        self, mock_app, mock_engine, base_settings, patch_core
+        self, mock_app, mock_engine, base_settings, _patch_core
     ):
         """When ensure_catalog_populated raises, the app still starts."""
         from backend.main import lifespan
@@ -140,7 +140,7 @@ class TestLifespanSatelliteBootstrap:
 
     @pytest.mark.asyncio
     async def test_bootstrap_db_error_does_not_crash_startup(
-        self, mock_app, mock_engine, base_settings, patch_core
+        self, mock_app, mock_engine, base_settings, _patch_core
     ):
         """When the DB session fails during bootstrap, the app still starts."""
         from backend.main import lifespan

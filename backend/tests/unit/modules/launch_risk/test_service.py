@@ -1065,7 +1065,7 @@ class TestRunAssessment:
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_happy_path(
-        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+        self, mock_site, mock_orbit, mock_load, mock_fetch, _mock_assess, mock_save
     ):
         """Full valid assessment returns complete dict."""
         mock_site.return_value = _site()
@@ -1135,7 +1135,7 @@ class TestRunAssessment:
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_custom_orbit_success(
-        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+        self, mock_site, mock_orbit, mock_load, mock_fetch, _mock_assess, mock_save
     ):
         """Custom orbit with valid params succeeds."""
         mock_site.return_value = _site()
@@ -1177,7 +1177,7 @@ class TestRunAssessment:
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_no_datetime_uses_now(
-        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+        self, mock_site, mock_orbit, mock_load, mock_fetch, _mock_assess, mock_save
     ):
         """No datetime param uses current time (no error)."""
         mock_site.return_value = _site()
@@ -1201,7 +1201,7 @@ class TestRunAssessment:
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_save_failure_graceful(
-        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+        self, mock_site, mock_orbit, mock_load, mock_fetch, _mock_assess, mock_save
     ):
         """Save failure does not prevent result from being returned."""
         mock_site.return_value = _site()
@@ -1226,7 +1226,7 @@ class TestRunAssessment:
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_response_key_mapping(
-        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+        self, mock_site, mock_orbit, mock_load, mock_fetch, _mock_assess, mock_save
     ):
         """overall_risk_score maps to overall_score in response."""
         mock_site.return_value = _site()
@@ -1251,7 +1251,7 @@ class TestRunAssessment:
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_source_not_passed_to_fetch(
-        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+        self, mock_site, mock_orbit, mock_load, mock_fetch, _mock_assess, mock_save
     ):
         """#308: source param removed from run_assessment -> fetch pipeline."""
         mock_site.return_value = _site()
@@ -1276,7 +1276,7 @@ class TestRunAssessment:
     @patch("backend.modules.launch_risk.config.resolve_orbit_details")
     @patch("backend.modules.launch_risk.config.get_site_details")
     async def test_run_assessment_calls_fetch(
-        self, mock_site, mock_orbit, mock_load, mock_fetch, mock_assess, mock_save
+        self, mock_site, mock_orbit, mock_load, mock_fetch, _mock_assess, mock_save
     ):
         """#308: run_assessment calls fetch_and_filter_orbital_data (no source param)."""
         mock_site.return_value = _site()

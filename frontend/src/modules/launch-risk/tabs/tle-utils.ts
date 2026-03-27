@@ -3,7 +3,7 @@ import type { TLESatellite } from "../types-tle";
 export type SortField = "name" | "norad_id" | "epoch" | "inclination" | "period" | "eccentricity";
 export type SortDir = "asc" | "desc";
 
-export function getOmm(sat: TLESatellite, key: string): unknown {
+function getOmm(sat: TLESatellite, key: string): unknown {
   return (sat.omm as unknown as Record<string, unknown>)[key];
 }
 

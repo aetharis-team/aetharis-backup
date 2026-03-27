@@ -4,7 +4,6 @@ import {
   fetchFormula,
   fetchFormulaVersions,
   fetchModuleFormulas,
-  fetchUserOverride,
   fetchUserOverrides,
   updateUserOverride,
   deleteUserOverride,
@@ -24,14 +23,6 @@ export function useModuleFormulas(module: string) {
     queryKey: formulaKeys.module(module),
     queryFn: () => fetchModuleFormulas(module),
     select: (data) => data.formulas,
-  });
-}
-
-export function useUserOverride(key: string) {
-  return useQuery({
-    queryKey: formulaKeys.override(key),
-    queryFn: () => fetchUserOverride(key),
-    enabled: key !== "",
   });
 }
 

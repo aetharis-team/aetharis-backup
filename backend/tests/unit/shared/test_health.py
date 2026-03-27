@@ -251,7 +251,9 @@ class TestCheckCelestrak:
     ) -> None:
         """Cache données peuplé -> healthy=True sans requête HTTP."""
         # Peupler le cache données CelesTrak (source="celestrak", key="stations", TTL 6h)
-        await cache.set(CELESTRAK_DATA_SOURCE, CELESTRAK_DATA_KEY, [{"NORAD_CAT_ID": 25544}], ttl=21600)
+        await cache.set(
+            CELESTRAK_DATA_SOURCE, CELESTRAK_DATA_KEY, [{"NORAD_CAT_ID": 25544}], ttl=21600
+        )
 
         with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
             result = await checker.check_celestrak()
@@ -263,9 +265,7 @@ class TestCheckCelestrak:
         # latency_ms est None : pas de requête HTTP effectuée
         assert result.latency_ms is None
 
-    async def test_fallback_http_when_no_data_cache(
-        self, checker: DataSourceHealthChecker
-    ) -> None:
+    async def test_fallback_http_when_no_data_cache(self, checker: DataSourceHealthChecker) -> None:
         """Cache données vide -> fallback vers GET HTTP (comportement actuel)."""
         mock_resp = AsyncMock()
         mock_resp.status_code = 200

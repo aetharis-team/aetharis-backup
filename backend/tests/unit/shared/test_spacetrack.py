@@ -440,6 +440,7 @@ class TestFetchWrappers:
 
     async def test_fetch_all_objects_timeout(self, client):
         """fetch_all_objects returns [] on timeout."""
+
         async def slow_catalog(use_cache=True):
             await asyncio.sleep(10)
             return []

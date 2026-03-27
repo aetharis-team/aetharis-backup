@@ -574,7 +574,7 @@ class TestCrossmatchMatching:
         "backend.shared.data_sources.vizier.match_coordinates_sky",
         side_effect=ModuleNotFoundError("No module named 'scipy'"),
     )
-    def test_scipy_missing_raises(self, mock_mcs):
+    def test_scipy_missing_raises(self, _mock_mcs):
         df1 = pd.DataFrame({"ra": [10.0], "dec": [45.0]})
         df2 = pd.DataFrame({"ra": [10.0001], "dec": [45.0001]})
         from backend.core.exceptions import ServiceUnavailableError
