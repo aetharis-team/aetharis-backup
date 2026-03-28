@@ -9,20 +9,80 @@ from typing import Any
 
 from backend.shared.llm.client import LLMClient, extract_code_block, extract_json
 from backend.shared.llm.prompts import (
-    SYSTEM_PROMPT_ADQL,
-    SYSTEM_PROMPT_ANOMALY,
-    SYSTEM_PROMPT_INTENT,
-    SYSTEM_PROMPT_SYNTHESIS,
+    get_system_prompt_adql,
+    get_system_prompt_anomaly,
+    get_system_prompt_intent,
+    get_system_prompt_synthesis,
 )
 
 logger = logging.getLogger(__name__)
+
+# -- i18n labels for agent-level strings ---------------------------------------
+
+_AGENT_LABELS: dict[str, dict[str, str]] = {
+    "fr": {
+        "coords_ref": "Coordonnees de reference",
+        "radius_label": "rayon",
+        "radius_unit": "degres",
+        "original_question": "Question originale",
+        "data_summary": "Resume des donnees",
+        "num_sources": "Nombre de sources",
+        "mag_range": "Plage de magnitude G",
+        "parallax_range": "Plage de parallaxe",
+        "anomaly_analysis": "Analyse des anomalies",
+        "sources_with_anomalies": "Sources avec anomalies",
+        "by_type": "Par type",
+        "by_severity": "Par severite",
+        "top_anomalies": "Top 3 anomalies",
+        "analyze_instruction": "Analyse ces resultats et produis une synthese utile",
+        "interpret_instruction": "Donne ton interpretation structuree en francais",
+        "fallback_unavailable": "LLM non configure. Voir les donnees brutes ci-dessus.",
+        "fallback_unavailable_short": "LLM non configure.",
+        "fallback_error": "Erreur lors de la synthese",
+        "default_anomaly_type": "Anomalie",
+        "default_source": "inconnu",
+    },
+    "en": {
+        "coords_ref": "Reference coordinates",
+        "radius_label": "radius",
+        "radius_unit": "degrees",
+        "original_question": "Original question",
+        "data_summary": "Data summary",
+        "num_sources": "Number of sources",
+        "mag_range": "G magnitude range",
+        "parallax_range": "Parallax range",
+        "anomaly_analysis": "Anomaly analysis",
+        "sources_with_anomalies": "Sources with anomalies",
+        "by_type": "By type",
+        "by_severity": "By severity",
+        "top_anomalies": "Top 3 anomalies",
+        "analyze_instruction": "Analyze these results and produce a useful synthesis",
+        "interpret_instruction": "Give your structured interpretation in English",
+        "fallback_unavailable": "LLM not configured. See raw data above.",
+        "fallback_unavailable_short": "LLM not configured.",
+        "fallback_error": "Error during synthesis",
+        "default_anomaly_type": "Anomaly",
+        "default_source": "unknown",
+    },
+}
+
+_SUPPORTED_LANGS = ("fr", "en")
+
+
+def _lang_or_default(lang: str) -> str:
+    return lang if lang in _SUPPORTED_LANGS else "fr"
 
 
 async def natural_language_to_adql(
     client: LLMClient,
     query: str,
     context: dict | None = None,
+    *,
+    lang: str = "fr",
 ) -> str | None:
+    lang = _lang_or_default(lang)
+    lb = _AGENT_LABELS[lang]
+
     user_message = "<user_query>" + html_escape(query) + "</user_query>"
     if context:
         ra = context.get("ra")
@@ -34,15 +94,15 @@ async def natural_language_to_adql(
                 raise ValueError(f"RA must be between 0 and 360, got {ra_f}")
             if not (-90 <= dec_f <= 90):
                 raise ValueError(f"Dec must be between -90 and 90, got {dec_f}")
-            user_message += f"\n\nCoordonnees de reference : RA={ra_f}, Dec={dec_f}"
+            user_message += f"\n\n{lb['coords_ref']} : RA={ra_f}, Dec={dec_f}"
         radius = context.get("radius")
         if radius is not None:
             radius_f = float(radius)
-            user_message += f", rayon={radius_f} degres"
+            user_message += f", {lb['radius_label']}={radius_f} {lb['radius_unit']}"
 
     result = await client.chat_completion(
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT_ADQL},
+            {"role": "system", "content": get_system_prompt_adql(lang)},
             {"role": "user", "content": user_message},
         ],
         temperature=0,
@@ -59,38 +119,43 @@ async def synthesize_results(
     query: str,
     data_summary: dict[str, Any],
     anomalies: dict[str, Any] | None = None,
+    *,
+    lang: str = "fr",
 ) -> str:
+    lang = _lang_or_default(lang)
+    lb = _AGENT_LABELS[lang]
+
     if not client.is_available:
-        return "LLM non configure. Voir les donnees brutes ci-dessus."
+        return lb["fallback_unavailable"]
 
     context_parts = [
-        f"Question originale : {html_escape(query)}",
-        "\nResume des donnees :",
-        f"- Nombre de sources : {html_escape(str(data_summary.get('total_sources', 'N/A')))}",
+        f"{lb['original_question']} : {html_escape(query)}",
+        f"\n{lb['data_summary']} :",
+        f"- {lb['num_sources']} : {html_escape(str(data_summary.get('total_sources', 'N/A')))}",
     ]
 
     if "magnitude_range" in data_summary:
         context_parts.append(
-            f"- Plage de magnitude G : {html_escape(str(data_summary['magnitude_range']))}",
+            f"- {lb['mag_range']} : {html_escape(str(data_summary['magnitude_range']))}",
         )
 
     if "parallax_range" in data_summary:
         context_parts.append(
-            f"- Plage de parallaxe : {html_escape(str(data_summary['parallax_range']))}"
+            f"- {lb['parallax_range']} : {html_escape(str(data_summary['parallax_range']))}"
         )
 
     if anomalies:
         context_parts.extend(
             [
-                "\nAnalyse des anomalies :",
-                f"- Sources avec anomalies : {anomalies.get('sources_with_anomalies', 0)} ({anomalies.get('anomaly_rate', 0):.1f}%)",
-                f"- Par type : {anomalies.get('by_type', {})}",
-                f"- Par severite : {anomalies.get('by_severity', {})}",
+                f"\n{lb['anomaly_analysis']} :",
+                f"- {lb['sources_with_anomalies']} : {anomalies.get('sources_with_anomalies', 0)} ({anomalies.get('anomaly_rate', 0):.1f}%)",
+                f"- {lb['by_type']} : {anomalies.get('by_type', {})}",
+                f"- {lb['by_severity']} : {anomalies.get('by_severity', {})}",
             ]
         )
 
         if anomalies.get("top_anomalies"):
-            context_parts.append("\nTop 3 anomalies :")
+            context_parts.append(f"\n{lb['top_anomalies']} :")
             for i, anom in enumerate(anomalies["top_anomalies"][:3], 1):
                 context_parts.append(
                     f"  {i}. Source {anom['source_id']} (score: {anom['score']:.0f})",
@@ -101,30 +166,38 @@ async def synthesize_results(
 
     result = await client.chat_completion(
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT_SYNTHESIS},
+            {"role": "system", "content": get_system_prompt_synthesis(lang)},
             {
                 "role": "user",
-                "content": f"Analyse ces resultats et produis une synthese utile :\n\n{context}",
+                "content": f"{lb['analyze_instruction']} :\n\n{context}",
             },
         ],
         temperature=0.3,
     )
 
-    return result or "Erreur lors de la synthese"
+    return result or lb["fallback_error"]
 
 
-async def interpret_anomaly(client: LLMClient, anomaly: dict[str, Any]) -> str:
+async def interpret_anomaly(
+    client: LLMClient,
+    anomaly: dict[str, Any],
+    *,
+    lang: str = "fr",
+) -> str:
+    lang = _lang_or_default(lang)
+    lb = _AGENT_LABELS[lang]
+
     if not client.is_available:
-        return "LLM non configure."
+        return lb["fallback_unavailable_short"]
 
     known_keys = {"type", "severity", "sigma", "description", "source_id"}
 
-    anom_type = html_escape(str(anomaly.get("type", "Anomalie")))
+    anom_type = html_escape(str(anomaly.get("type", lb["default_anomaly_type"])))
     severity = html_escape(str(anomaly.get("severity", "?")))
     sigma_val = anomaly.get("sigma", 0)
     sigma_str = f"{sigma_val:.1f}" if isinstance(sigma_val, (int, float)) else "?"
     description = html_escape(str(anomaly.get("description", "")))
-    source_id = html_escape(str(anomaly.get("source_id", "inconnu")))
+    source_id = html_escape(str(anomaly.get("source_id", lb["default_source"])))
 
     details = {k: v for k, v in anomaly.items() if k not in known_keys}
 
@@ -139,12 +212,12 @@ async def interpret_anomaly(client: LLMClient, anomaly: dict[str, Any]) -> str:
         )
         prompt_parts.append(f"Donnees: {detail_str}")
 
-    prompt_parts.append("\nDonne ton interpretation structuree en francais :")
+    prompt_parts.append(f"\n{lb['interpret_instruction']} :")
     prompt = "\n".join(prompt_parts)
 
     result = await client.chat_completion(
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT_ANOMALY},
+            {"role": "system", "content": get_system_prompt_anomaly(lang)},
             {"role": "user", "content": prompt},
         ],
         temperature=0.3,
@@ -154,13 +227,20 @@ async def interpret_anomaly(client: LLMClient, anomaly: dict[str, Any]) -> str:
     return result or ""
 
 
-async def parse_user_intent(client: LLMClient, query: str) -> dict[str, Any]:
+async def parse_user_intent(
+    client: LLMClient,
+    query: str,
+    *,
+    lang: str = "fr",
+) -> dict[str, Any]:
+    lang = _lang_or_default(lang)
+
     if not client.is_available:
-        return basic_intent_parsing(query)
+        return basic_intent_parsing(query, lang=lang)
 
     result = await client.chat_completion(
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT_INTENT},
+            {"role": "system", "content": get_system_prompt_intent(lang)},
             {"role": "user", "content": "<user_query>" + html_escape(query) + "</user_query>"},
         ],
         temperature=0,
@@ -172,10 +252,10 @@ async def parse_user_intent(client: LLMClient, query: str) -> dict[str, Any]:
             return parsed
 
     logger.warning("LLM intent parsing failed, falling back to regex")
-    return basic_intent_parsing(query)
+    return basic_intent_parsing(query, lang=lang)
 
 
-def basic_intent_parsing(query: str) -> dict[str, Any]:
+def basic_intent_parsing(query: str, *, lang: str = "fr") -> dict[str, Any]:  # noqa: ARG001
     """Regex fallback when LLM unavailable or fails."""
     query_lower = query.lower()
 
@@ -200,7 +280,8 @@ def basic_intent_parsing(query: str) -> dict[str, Any]:
         result["ra"] = float(ra_match.group(1))
         result["dec"] = float(dec_match.group(1))
 
-    radius_match = re.search(r"rayon?\s*[=:]\s*([\d.]+)", query_lower)
+    # Match both FR "rayon" and EN "radius"
+    radius_match = re.search(r"(?:rayon|radius)\s*[=:]\s*([\d.]+)", query_lower)
     if radius_match:
         result["radius_deg"] = float(radius_match.group(1))
 

@@ -318,7 +318,41 @@ def create_llm_client(
 # -- Helpers -------------------------------------------------------------------
 
 
-def extract_response_content(content: str | None) -> str:
+_SECTION_HEADERS: dict[str, list[str]] = {
+    "fr": [
+        "Hypothese principale",
+        "Contexte scientifique",
+        "Verification recommandee",
+        "Interet scientifique",
+        "Resume",
+        "Points cles",
+        "Recommandations",
+    ],
+    "en": [
+        "Main hypothesis",
+        "Scientific context",
+        "Recommended verification",
+        "Scientific interest",
+        "Summary",
+        "Key points",
+        "Recommendations",
+    ],
+}
+
+
+def _build_section_regex() -> re.Pattern[str]:
+    """Build a compiled regex matching all known section headers (FR + EN)."""
+    all_headers: list[str] = []
+    for headers in _SECTION_HEADERS.values():
+        all_headers.extend(headers)
+    pattern = "|".join(re.escape(h) for h in all_headers)
+    return re.compile(rf"^({pattern})\s*:", re.MULTILINE)
+
+
+_SECTION_RE = _build_section_regex()
+
+
+def extract_response_content(content: str | None, *, lang: str = "fr") -> str:  # noqa: ARG001
     if content is None:
         return ""
 
@@ -330,13 +364,8 @@ def extract_response_content(content: str | None) -> str:
     if "</think>" in content:
         content = content.split("</think>")[-1].strip()
 
-    # Strip numbered reasoning blocks before known section headers
-    section_match = re.search(
-        r"^(Hypothese principale|Contexte scientifique|Verification recommandee"
-        r"|Interet scientifique|Resume|Points cles|Recommandations)\s*:",
-        content,
-        re.MULTILINE,
-    )
+    # Strip numbered reasoning blocks before known section headers (FR + EN)
+    section_match = _SECTION_RE.search(content)
     if section_match and section_match.start() > 0:
         content = content[section_match.start() :].strip()
 

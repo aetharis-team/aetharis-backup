@@ -1,4 +1,4 @@
-"""Tests for backend.shared.llm.agents -- LLM agent functions."""
+"""Tests for backend.shared.llm.agents -- LLM agent functions (bilingual)."""
 
 from __future__ import annotations
 
@@ -72,6 +72,13 @@ class TestNaturalLanguageToAdql:
         result = await natural_language_to_adql(llm, "find stars")
         assert result is None
 
+    @pytest.mark.parametrize("lang", ["fr", "en"])
+    async def test_lang_parameter_accepted(self, lang):
+        llm = _make_llm(response="```sql\nSELECT * FROM gaia\n```")
+        result = await natural_language_to_adql(llm, "find stars", lang=lang)
+        assert result is not None
+        assert "SELECT" in result
+
 
 # -- synthesize_results --------------------------------------------------------
 
@@ -109,6 +116,24 @@ class TestSynthesizeResults:
         llm = _make_llm(available=False)
         result = await synthesize_results(llm, "query", {"total_sources": 50})
         assert "LLM" in result or "non configure" in result
+
+    @pytest.mark.parametrize("lang", ["fr", "en"])
+    async def test_unavailable_fallback_per_lang(self, lang):
+        llm = _make_llm(available=False)
+        result = await synthesize_results(llm, "query", {"total_sources": 50}, lang=lang)
+        if lang == "fr":
+            assert "non configure" in result
+        else:
+            assert "not configured" in result
+
+    @pytest.mark.parametrize("lang", ["fr", "en"])
+    async def test_error_fallback_per_lang(self, lang):
+        llm = _make_llm(response=None)
+        result = await synthesize_results(llm, "query", {"total_sources": 50}, lang=lang)
+        if lang == "fr":
+            assert "Erreur" in result
+        else:
+            assert "Error" in result
 
 
 # -- interpret_anomaly ---------------------------------------------------------
@@ -150,6 +175,23 @@ class TestInterpretAnomaly:
         result = await interpret_anomaly(llm, {"type": "test"})
         assert "LLM" in result or "non configure" in result
 
+    @pytest.mark.parametrize("lang", ["fr", "en"])
+    async def test_unavailable_fallback_per_lang(self, lang):
+        llm = _make_llm(available=False)
+        result = await interpret_anomaly(llm, {"type": "test"}, lang=lang)
+        if lang == "fr":
+            assert "non configure" in result
+        else:
+            assert "not configured" in result
+
+    @pytest.mark.parametrize("lang", ["fr", "en"])
+    async def test_lang_parameter_accepted(self, lang):
+        llm = _make_llm(response="Interpretation")
+        result = await interpret_anomaly(
+            llm, {"type": "photometric", "sigma": 3.0}, lang=lang
+        )
+        assert result == "Interpretation"
+
 
 # -- parse_user_intent ---------------------------------------------------------
 
@@ -168,6 +210,14 @@ class TestParseUserIntent:
         result = await parse_user_intent(llm, "etoiles autour de M31")
         assert result["intent"] == "search_object"
         assert result["object_name"] is not None
+
+    @pytest.mark.parametrize("lang", ["fr", "en"])
+    async def test_lang_parameter_accepted(self, lang):
+        llm = _make_llm(
+            response='{"intent": "search_object", "object_name": "M31"}',
+        )
+        result = await parse_user_intent(llm, "stars around M31", lang=lang)
+        assert result["intent"] == "search_object"
 
 
 # -- basic_intent_parsing -----------------------------------------------------
@@ -190,3 +240,21 @@ class TestBasicIntentParsing:
         result = basic_intent_parsing("crossmatch gaia 2mass")
         assert result["intent"] == "crossmatch"
         assert "2mass" in result["catalogs"]
+
+    def test_radius_matches_french_rayon(self):
+        result = basic_intent_parsing("ra=180 dec=45 rayon=0.5")
+        assert result["radius_deg"] == 0.5
+
+    def test_radius_matches_english_radius(self):
+        result = basic_intent_parsing("ra=180 dec=45 radius=0.5")
+        assert result["radius_deg"] == 0.5
+
+    @pytest.mark.parametrize("lang", ["fr", "en"])
+    def test_lang_parameter_accepted(self, lang):
+        result = basic_intent_parsing("etoiles autour de M31", lang=lang)
+        assert result["intent"] == "search_object"
+        assert result["object_name"] == "M31"
+
+    def test_default_lang_is_fr(self):
+        """Calling without lang is equivalent to lang='fr'."""
+        assert basic_intent_parsing("M31") == basic_intent_parsing("M31", lang="fr")
