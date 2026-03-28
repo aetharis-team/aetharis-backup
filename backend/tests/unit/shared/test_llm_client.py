@@ -43,7 +43,7 @@ class TestGetLmsClient:
 class TestCreateLLMClient:
     """Test create_llm_client factory."""
 
-    def test_local_llm_creates_client(self):
+    def test_local_llm_without_client_is_unavailable(self):
         settings = MagicMock()
         settings.use_local_llm = True
         settings.llm_local_url = "ws://localhost:1234"
@@ -51,7 +51,7 @@ class TestCreateLLMClient:
         settings.llm_timeout = 60
 
         client = create_llm_client(settings)
-        assert client.is_available
+        assert not client.is_available
         assert client._model == "test-model"
         assert client._provider == "lmstudio"
 

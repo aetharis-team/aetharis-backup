@@ -189,12 +189,11 @@ def create_llm_client(
 ) -> LLMClient:
     """Factory: creates LLMClient from Settings.
 
-    If lms_client is provided, it will be used directly.
-    Otherwise, a new AsyncClient is created (caller manages lifecycle).
+    If lms_client is provided (initialized via async context manager), it will
+    be used directly.  If None, LLMClient is created without a backing client
+    (is_available=False) so callers degrade gracefully.
     """
     if settings.use_local_llm:
-        if lms_client is None:
-            lms_client = lms.AsyncClient(api_host=settings.llm_local_url)
         llm = LLMClient(
             client=lms_client,
             model=settings.llm_local_model,
