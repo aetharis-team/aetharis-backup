@@ -1508,7 +1508,7 @@ class TestInterpretPoi:
             "backend.shared.llm.agents.interpret_anomaly",
             new_callable=AsyncMock,
             return_value="Cet objet présente une variabilité remarquable.",
-        ):
+        ) as mock_interpret:
             result = await svc.interpret_poi(poi_id, user_id)
 
         assert result["success"] is True
@@ -1516,6 +1516,46 @@ class TestInterpretPoi:
         svc._poi_repo.update_poi_interpretation.assert_awaited_once_with(
             poi_id, "Cet objet présente une variabilité remarquable."
         )
+        # Default lang is "en" when not specified
+        mock_interpret.assert_awaited_once()
+        _, kwargs = mock_interpret.call_args
+        assert kwargs.get("lang") == "en"
+
+    @pytest.mark.asyncio
+    async def test_interpret_propagates_lang(self):
+        """#541: interpret_poi passes lang to the LLM agent."""
+        db = AsyncMock()
+        llm = MagicMock()
+        llm.is_available = True
+        svc = DiscoveryService(db=db, llm=llm)
+        poi_id = uuid.uuid4()
+        user_id = uuid.uuid4()
+
+        fake_poi = MagicMock(
+            user_id=user_id,
+            source_id="s1",
+            rule_name="r",
+            score=80.0,
+            ra=0.0,
+            dec=0.0,
+            anomalies=[],
+            source_data={},
+        )
+        svc._poi_repo = MagicMock()
+        svc._poi_repo.get_poi = AsyncMock(return_value=fake_poi)
+        svc._poi_repo.update_poi_interpretation = AsyncMock()
+
+        with patch(
+            "backend.shared.llm.agents.interpret_anomaly",
+            new_callable=AsyncMock,
+            return_value="Interprétation en français.",
+        ) as mock_interpret:
+            result = await svc.interpret_poi(poi_id, user_id, lang="fr")
+
+        assert result["success"] is True
+        mock_interpret.assert_awaited_once()
+        _, kwargs = mock_interpret.call_args
+        assert kwargs["lang"] == "fr"
 
     @pytest.mark.asyncio
     async def test_interpret_exception_raises_service_unavailable(self):

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import type { AxiosAdapter, AxiosResponse, InternalAxiosRequestConfig } from "axios";
+import i18n from "@/core/i18n/i18n";
 import { apiClient, sessionHandler } from "./client";
 import { useAuthStore } from "@/store/auth";
 
@@ -28,6 +29,50 @@ describe("apiClient -- baseline", () => {
 
   it("sends cookies with requests (withCredentials)", () => {
     expect(apiClient.defaults.withCredentials).toBe(true);
+  });
+});
+
+describe("apiClient -- Accept-Language header (#541)", () => {
+  let savedAdapter: AxiosAdapter | undefined;
+
+  beforeEach(() => {
+    savedAdapter = apiClient.defaults.adapter as AxiosAdapter | undefined;
+    useAuthStore.setState({ accessToken: "tok", user: null });
+  });
+
+  afterEach(() => {
+    apiClient.defaults.adapter = savedAdapter;
+    useAuthStore.setState({ accessToken: null, user: null });
+  });
+
+  it("sends Accept-Language from i18n.language", async () => {
+    let capturedLang: string | undefined;
+
+    apiClient.defaults.adapter = makeAdapter(async (config) => {
+      capturedLang = config.headers?.["Accept-Language"] as string | undefined;
+      return { data: {}, status: 200, statusText: "OK", headers: {}, config };
+    });
+
+    // i18n.language defaults to "en" in test env (fallbackLng)
+    await apiClient.get("/test");
+    expect(capturedLang).toBe(i18n.language?.substring(0, 2) ?? "en");
+  });
+
+  it("sends 'fr' when i18n.language is 'fr'", async () => {
+    let capturedLang: string | undefined;
+    const originalLang = i18n.language;
+
+    apiClient.defaults.adapter = makeAdapter(async (config) => {
+      capturedLang = config.headers?.["Accept-Language"] as string | undefined;
+      return { data: {}, status: 200, statusText: "OK", headers: {}, config };
+    });
+
+    await i18n.changeLanguage("fr");
+    await apiClient.get("/test");
+    expect(capturedLang).toBe("fr");
+
+    // Restore
+    await i18n.changeLanguage(originalLang);
   });
 });
 

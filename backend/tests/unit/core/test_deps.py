@@ -6,7 +6,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from backend.core.deps import get_current_user, get_db, require_role
+from backend.core.deps import get_current_user, get_db, get_language, require_role
 from backend.core.exceptions import AuthenticationError, ForbiddenError
 from backend.core.models import ApiKey, User, UserRole
 from backend.core.security import (
@@ -134,3 +134,37 @@ class TestRequireRole:
         with pytest.raises(ForbiddenError) as exc_info:
             checker(user)
         assert exc_info.value.status_code == 403
+
+
+class TestGetLanguage:
+    """get_language extracts a supported language from the Accept-Language header."""
+
+    def test_fr_header(self) -> None:
+        assert get_language("fr") == "fr"
+
+    def test_fr_fr_header(self) -> None:
+        assert get_language("fr-FR") == "fr"
+
+    def test_en_header(self) -> None:
+        assert get_language("en") == "en"
+
+    def test_en_us_header(self) -> None:
+        assert get_language("en-US") == "en"
+
+    def test_none_falls_back_to_en(self) -> None:
+        assert get_language(None) == "en"
+
+    def test_empty_string_falls_back_to_en(self) -> None:
+        assert get_language("") == "en"
+
+    def test_unsupported_lang_falls_back_to_en(self) -> None:
+        assert get_language("de") == "en"
+
+    def test_whitespace_only_falls_back_to_en(self) -> None:
+        assert get_language("   ") == "en"
+
+    def test_case_insensitive_fr(self) -> None:
+        assert get_language("FR") == "fr"
+
+    def test_case_insensitive_en(self) -> None:
+        assert get_language("EN") == "en"

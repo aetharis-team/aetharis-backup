@@ -247,6 +247,31 @@ class TestInterpretQueryEndpoint:
         )
         assert resp.status_code == 422
 
+    async def test_interpret_with_accept_language_fr(
+        self, cq_client: AsyncClient, cq_auth_headers
+    ) -> None:
+        """#541: Accept-Language header is accepted and does not break the endpoint."""
+        headers = {**cq_auth_headers, "Accept-Language": "fr"}
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/query/interpret",
+            json={"query": "stars near M31"},
+            headers=headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json()["success"] is True
+
+    async def test_interpret_without_accept_language_defaults_to_en(
+        self, cq_client: AsyncClient, cq_auth_headers
+    ) -> None:
+        """#541: Missing Accept-Language falls back to 'en' (no error)."""
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/query/interpret",
+            json={"query": "stars near M31"},
+            headers=cq_auth_headers,
+        )
+        assert resp.status_code == 200
+        assert resp.json()["success"] is True
+
 
 # -- Anomaly endpoints -------------------------------------------------------
 
@@ -274,6 +299,18 @@ class TestAnomalyEndpoints:
             headers=cq_auth_headers,
         )
         # May succeed or fail depending on LLM config
+        assert resp.status_code == 200
+
+    async def test_interpret_anomaly_with_accept_language_fr(
+        self, cq_client: AsyncClient, cq_auth_headers
+    ) -> None:
+        """#541: Accept-Language header is forwarded to the anomaly interpret endpoint."""
+        headers = {**cq_auth_headers, "Accept-Language": "fr"}
+        resp = await cq_client.post(
+            f"{MODULE_PREFIX}/anomalies/interpret",
+            json={"anomaly": {"type": "photometric", "sigma": 5.0}},
+            headers=headers,
+        )
         assert resp.status_code == 200
 
 

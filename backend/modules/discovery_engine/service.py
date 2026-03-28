@@ -568,7 +568,9 @@ class DiscoveryService:
 
     # -- Interpret pipeline ----------------------------------------------------
 
-    async def interpret_poi(self, poi_id: uuid.UUID, user_id: uuid.UUID) -> dict[str, Any]:
+    async def interpret_poi(
+        self, poi_id: uuid.UUID, user_id: uuid.UUID, *, lang: str = "en"
+    ) -> dict[str, Any]:
         """Generate LLM interpretation for a POI."""
         poi = await self._verify_ownership(poi_id, user_id)
 
@@ -587,7 +589,7 @@ class DiscoveryService:
                 "anomalies": poi.anomalies,
                 "source_data": poi.source_data,
             }
-            interpretation = await interpret_anomaly(self._llm, anomaly_data)
+            interpretation = await interpret_anomaly(self._llm, anomaly_data, lang=lang)
             await self._poi_repo.update_poi_interpretation(poi_id, interpretation)
             return {"success": True, "interpretation": interpretation}
         except ServiceUnavailableError:

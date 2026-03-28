@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi import APIRouter, Depends, Query
 
-from backend.core.deps import get_cache, get_current_user, get_db
+from backend.core.deps import get_cache, get_current_user, get_db, get_language
 from backend.modules.discovery_engine.factory import build_discovery_service
 from backend.modules.discovery_engine.rule_crud_service import RuleCRUDService
 from backend.modules.discovery_engine.schemas import (
@@ -210,10 +210,11 @@ async def interpret_poi(
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
     on_client_lost: Callable[[], None] = Depends(get_on_client_lost),
+    lang: str = Depends(get_language),
 ) -> InterpretResponse:
     """Generate LLM interpretation for a POI."""
     svc = build_discovery_service(db, cache, lms_client=lms_client, on_client_lost=on_client_lost)
-    result = await svc.interpret_poi(poi_id, user.id)
+    result = await svc.interpret_poi(poi_id, user.id, lang=lang)
     return InterpretResponse(**result)
 
 

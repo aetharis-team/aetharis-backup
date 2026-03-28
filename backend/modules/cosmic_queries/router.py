@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 
-from backend.core.deps import get_cache, get_current_user, get_db
+from backend.core.deps import get_cache, get_current_user, get_db, get_language
 from backend.core.exceptions import ConflictError, DomainValidationError, NotFoundError
 from backend.core.middleware import RateLimitDep
 from backend.modules.cosmic_queries.factory import build_catalog_service
@@ -95,9 +95,10 @@ async def interpret_query(
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
     on_client_lost: Callable[[], None] = Depends(get_on_client_lost),
+    lang: str = Depends(get_language),
 ) -> InterpretQueryResponse:
     svc = build_catalog_service(db, cache, lms_client=lms_client, on_client_lost=on_client_lost)
-    result = await svc.interpret_query(req.query, req.context)
+    result = await svc.interpret_query(req.query, req.context, lang=lang)
     return InterpretQueryResponse(**result)
 
 
@@ -335,9 +336,10 @@ async def interpret_anomaly(
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
     on_client_lost: Callable[[], None] = Depends(get_on_client_lost),
+    lang: str = Depends(get_language),
 ) -> InterpretAnomalyResponse:
     svc = build_catalog_service(db, cache, lms_client=lms_client, on_client_lost=on_client_lost)
-    result = await svc.interpret_anomaly(req.anomaly)
+    result = await svc.interpret_anomaly(req.anomaly, lang=lang)
     return InterpretAnomalyResponse(**result)
 
 

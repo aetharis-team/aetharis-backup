@@ -244,6 +244,19 @@ class TestPOIEndpoints:
         )
         assert resp.status_code == 404
 
+    async def test_interpret_poi_with_accept_language_fr(
+        self, de_client: AsyncClient, de_auth_headers
+    ) -> None:
+        """#541: Accept-Language header is accepted and does not break interpret endpoint."""
+        fake_id = "00000000-0000-0000-0000-000000000001"
+        headers = {**de_auth_headers, "Accept-Language": "fr"}
+        resp = await de_client.post(
+            f"{MODULE_PREFIX}/pois/{fake_id}/interpret",
+            headers=headers,
+        )
+        # 404 because POI doesn't exist, but no 422/500 from the lang dependency
+        assert resp.status_code == 404
+
     async def test_batch_create_pois(self, de_client: AsyncClient, de_auth_headers) -> None:
         # First create a rule so we have a valid rule_id
         rule_resp = await de_client.post(

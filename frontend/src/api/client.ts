@@ -1,5 +1,6 @@
 import axios from "axios";
 import type { AxiosError, InternalAxiosRequestConfig } from "axios";
+import i18n from "@/core/i18n/i18n";
 import { useAuthStore } from "@/store/auth";
 
 const AUTH_URLS = ["/auth/login", "/auth/register", "/auth/refresh"];
@@ -16,12 +17,14 @@ export const apiClient = axios.create({
   withCredentials: true,
 });
 
-// Request interceptor: inject Bearer token from memory
+// Request interceptor: inject Bearer token and Accept-Language from i18n
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const { accessToken } = useAuthStore.getState();
   if (accessToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
+  const lang = i18n.language?.substring(0, 2) ?? "en";
+  config.headers["Accept-Language"] = lang;
   return config;
 });
 

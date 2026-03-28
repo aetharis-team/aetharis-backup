@@ -144,17 +144,19 @@ class CatalogService:
     # -- CatalogIntelligenceService delegates -----------------------------------
 
     async def interpret_query(
-        self, query: str, _context: dict[str, Any] | None = None
+        self, query: str, _context: dict[str, Any] | None = None, *, lang: str = "en"
     ) -> dict[str, Any]:
         return await self._intelligence.interpret_query(
-            query, _context, resolve_object=self.resolve_object
+            query, _context, resolve_object=self.resolve_object, lang=lang
         )
 
     async def get_llm_status(self) -> dict[str, Any]:
         return await self._intelligence.get_llm_status()
 
-    async def interpret_anomaly(self, anomaly: dict[str, Any]) -> dict[str, Any]:
-        return await self._intelligence.interpret_anomaly(anomaly)
+    async def interpret_anomaly(
+        self, anomaly: dict[str, Any], *, lang: str = "en"
+    ) -> dict[str, Any]:
+        return await self._intelligence.interpret_anomaly(anomaly, lang=lang)
 
     async def detect_anomalies(
         self,

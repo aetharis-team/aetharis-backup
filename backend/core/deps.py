@@ -14,6 +14,22 @@ from backend.core.models import User, UserRole
 from backend.core.security import decode_token, hash_api_key
 from backend.shared.cache import RedisCache
 
+_SUPPORTED_LANGS = ("fr", "en")
+
+
+def get_language(accept_language: str | None = Header(None, alias="Accept-Language")) -> str:
+    """Extract the user's preferred language from the Accept-Language header.
+
+    Returns ``"fr"`` when the header starts with ``"fr"``, otherwise falls back
+    to ``"en"``.  Only the two languages supported by the LLM prompts are
+    recognised.
+    """
+    if accept_language:
+        tag = accept_language.strip().lower()[:2]
+        if tag in _SUPPORTED_LANGS:
+            return tag
+    return "en"
+
 
 async def get_db(
     engine: AsyncEngine = Depends(lambda: _get_engine()),

@@ -41,14 +41,15 @@ class CatalogIntelligenceService:
         _context: dict[str, Any] | None = None,
         *,
         resolve_object: Callable[[str], Awaitable[dict[str, Any] | None]],
+        lang: str = "en",
     ) -> dict[str, Any]:
         """Parse a natural-language query into structured search parameters."""
         if self._llm is None:
             from backend.shared.llm.agents import basic_intent_parsing
 
-            intent_data = basic_intent_parsing(query)
+            intent_data = basic_intent_parsing(query, lang=lang)
         else:
-            intent_data = await parse_user_intent(self._llm, query)
+            intent_data = await parse_user_intent(self._llm, query, lang=lang)
 
         result: dict[str, Any] = {
             "success": True,
@@ -94,14 +95,16 @@ class CatalogIntelligenceService:
             }
         return await self._llm.get_status()
 
-    async def interpret_anomaly(self, anomaly: dict[str, Any]) -> dict[str, Any]:
+    async def interpret_anomaly(
+        self, anomaly: dict[str, Any], *, lang: str = "en"
+    ) -> dict[str, Any]:
         if self._llm is None or not self._llm.is_available:
             return {
                 "success": False,
                 "error": "LLM not available",
             }
         try:
-            result = await llm_interpret_anomaly(self._llm, anomaly)
+            result = await llm_interpret_anomaly(self._llm, anomaly, lang=lang)
             if not result or not result.strip():
                 return {"success": False, "error": "LLM returned empty interpretation"}
             return {"success": True, "interpretation": result}
