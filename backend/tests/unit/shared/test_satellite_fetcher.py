@@ -10,9 +10,12 @@ import pytest
 
 from backend.shared.data_sources.celestrak import Satellite
 from backend.shared.data_sources.satellite_fetcher import (
+    _RECATEGORIZE_SQL,
     _SPACETRACK_FALLBACK,
     _dedup_by_norad_id,
+    _needs_recategorization,
     fetch_satellites,
+    recategorize_spacetrack_entries,
     spaceobject_to_satellite,
 )
 from backend.shared.data_sources.spacetrack import SpaceObject
@@ -445,13 +448,19 @@ class TestEnsureCatalogPopulated:
     _FETCH_PATH = "backend.shared.data_sources.satellite_fetcher.fetch_celestrak"
     _CATS_PATH = "backend.shared.data_sources.satellite_fetcher.SATELLITE_CATEGORIES"
 
+    _NEEDS_RECAT_PATH = "backend.shared.data_sources.satellite_fetcher._needs_recategorization"
+    _RECAT_PATH = "backend.shared.data_sources.satellite_fetcher.recategorize_spacetrack_entries"
+
     @patch(_FETCH_PATH)
-    async def test_skips_when_catalog_not_empty(self, mock_fetch):
-        """If repo.count() > 0, skip bootstrap entirely."""
+    async def test_skips_when_catalog_not_empty_and_no_recategorization_needed(self, mock_fetch):
+        """If repo.count() > 0 and no recategorization needed, skip entirely."""
         mock_db = AsyncMock()
         mock_cache = MagicMock()
 
-        with patch(self._REPO_PATH) as MockRepo:
+        with (
+            patch(self._REPO_PATH) as MockRepo,
+            patch(self._NEEDS_RECAT_PATH, return_value=False),
+        ):
             mock_repo = AsyncMock()
             mock_repo.count = AsyncMock(return_value=500)
             MockRepo.return_value = mock_repo
@@ -461,6 +470,29 @@ class TestEnsureCatalogPopulated:
             await ensure_catalog_populated(mock_db, mock_cache)
 
         mock_fetch.assert_not_awaited()
+
+    @patch(_FETCH_PATH)
+    async def test_recategorizes_when_catalog_populated_but_needs_fix(self, mock_fetch):
+        """GH-528: if catalog is populated but has uncategorized SpaceTrack entries, fix them."""
+        mock_db = AsyncMock()
+        mock_cache = MagicMock()
+
+        with (
+            patch(self._REPO_PATH) as MockRepo,
+            patch(self._NEEDS_RECAT_PATH, return_value=True),
+            patch(self._RECAT_PATH, return_value=500) as mock_recat,
+        ):
+            mock_repo = AsyncMock()
+            mock_repo.count = AsyncMock(return_value=30000)
+            MockRepo.return_value = mock_repo
+
+            from backend.shared.data_sources.satellite_fetcher import ensure_catalog_populated
+
+            await ensure_catalog_populated(mock_db, mock_cache)
+
+        mock_fetch.assert_not_awaited()
+        mock_recat.assert_awaited_once_with(mock_db)
+        mock_db.commit.assert_awaited_once()
 
     @patch(_CATS_PATH, ["stations"])
     @patch(_FETCH_PATH)
@@ -580,3 +612,55 @@ class TestEnsureCatalogPopulated:
             await ensure_catalog_populated(mock_db, mock_cache)
 
         mock_db.commit.assert_awaited_once()
+
+
+# -- recategorize_spacetrack_entries (GH-528) ---------------------------------
+
+
+class TestRecategorizeSpacetrackEntries:
+    """GH-528: SQL-based recategorization of SpaceTrack entries."""
+
+    async def test_executes_sql_and_returns_rowcount(self):
+        """recategorize_spacetrack_entries executes SQL and returns rowcount."""
+        mock_db = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.rowcount = 29846
+        mock_db.execute = AsyncMock(return_value=mock_result)
+
+        count = await recategorize_spacetrack_entries(mock_db)
+
+        assert count == 29846
+        mock_db.execute.assert_awaited_once_with(_RECATEGORIZE_SQL)
+
+    async def test_returns_zero_when_no_rows_affected(self):
+        """Returns 0 when no rows match (already categorized)."""
+        mock_db = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.rowcount = 0
+        mock_db.execute = AsyncMock(return_value=mock_result)
+
+        count = await recategorize_spacetrack_entries(mock_db)
+
+        assert count == 0
+
+
+class TestNeedsRecategorization:
+    """GH-528: detection of SpaceTrack entries missing Celestrak categories."""
+
+    async def test_returns_true_when_uncategorized_payloads_exist(self):
+        """Returns True when PAYLOAD entries have only ['spacetrack']."""
+        mock_db = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.scalar = MagicMock(return_value=True)
+        mock_db.execute = AsyncMock(return_value=mock_result)
+
+        assert await _needs_recategorization(mock_db) is True
+
+    async def test_returns_false_when_all_categorized(self):
+        """Returns False when no PAYLOAD entries are missing categories."""
+        mock_db = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.scalar = MagicMock(return_value=False)
+        mock_db.execute = AsyncMock(return_value=mock_result)
+
+        assert await _needs_recategorization(mock_db) is False

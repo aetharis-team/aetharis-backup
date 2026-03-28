@@ -15,6 +15,8 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Literal
 
+from sqlalchemy import text
+
 from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES, Satellite, fetch_celestrak
 from backend.shared.data_sources.spacetrack import SpaceObject, SpaceTrackClient
 
@@ -192,11 +194,77 @@ async def fetch_satellites(
     return []
 
 
+# SQL statement that recategorizes SpaceTrack entries based on object_name
+# and object_type, mirroring the logic in sync_service._map_spacetrack_categories.
+# Uses array_cat + ARRAY[...] and then deduplicates via DISTINCT unnest.
+_RECATEGORIZE_SQL = text("""
+    UPDATE shared_satellite_catalog
+    SET categories = (
+        SELECT ARRAY(SELECT DISTINCT unnest(
+            ARRAY['spacetrack']
+            || CASE WHEN object_name LIKE 'ISS (%' OR object_name LIKE 'ZARYA%'
+                         OR object_name LIKE 'TIANGONG%' OR object_name LIKE 'CSS (%'
+                    THEN ARRAY['stations'] ELSE ARRAY[]::text[] END
+            || CASE WHEN object_name LIKE 'STARLINK%'
+                    THEN ARRAY['starlink'] ELSE ARRAY[]::text[] END
+            || CASE WHEN object_name LIKE 'ONEWEB%'
+                    THEN ARRAY['oneweb'] ELSE ARRAY[]::text[] END
+            || CASE WHEN object_type = 'DEBRIS'
+                    THEN ARRAY['debris'] ELSE ARRAY[]::text[] END
+            || CASE WHEN object_type = 'PAYLOAD'
+                    THEN ARRAY['active'] ELSE ARRAY[]::text[] END
+        ))
+    ),
+    updated_at = now()
+    WHERE 'spacetrack' = ANY(categories)
+""")
+
+
+async def recategorize_spacetrack_entries(db: AsyncSession) -> int:
+    """Re-categorize existing SpaceTrack entries using name/type-based mapping.
+
+    Applies category mapping (stations, starlink, oneweb, debris, active) to all
+    rows tagged 'spacetrack', based on object_name patterns and object_type.
+    This mirrors the logic of sync_service._map_spacetrack_categories but operates
+    directly in SQL for efficiency on large catalogs.
+
+    Returns the number of rows updated.
+    """
+    result = await db.execute(_RECATEGORIZE_SQL)
+    count = result.rowcount  # type: ignore[union-attr]
+    logger.info("Recategorized %d SpaceTrack entries", count)
+    return count
+
+
+async def _needs_recategorization(db: AsyncSession) -> bool:
+    """Check if SpaceTrack entries exist without Celestrak category mappings.
+
+    Returns True if there are rows tagged 'spacetrack' but missing expected
+    categories like 'active', 'stations', etc. -- indicating they were imported
+    before the category mapping was applied.
+    """
+    result = await db.execute(
+        text(
+            "SELECT EXISTS("
+            "  SELECT 1 FROM shared_satellite_catalog"
+            "  WHERE 'spacetrack' = ANY(categories)"
+            "  AND categories = ARRAY['spacetrack']"
+            "  AND object_type = 'PAYLOAD'"
+            "  LIMIT 1"
+            ")"
+        )
+    )
+    return bool(result.scalar())
+
+
 async def ensure_catalog_populated(db: AsyncSession, cache: RedisCache) -> None:
     """One-time bootstrap: if the local catalog is empty, populate from external APIs.
 
     Fetches from CelesTrak for each known category, upserts into PostgreSQL,
     then triggers CZML pre-computation so the cache is warm for immediate use.
+
+    Also re-categorizes existing SpaceTrack entries that are missing Celestrak
+    category mappings (GH-528).
 
     Uses ``_bootstrap_lock`` to prevent concurrent bootstrap from multiple callers
     (lifespan + first requests). Double-checked: re-verifies count after acquiring
@@ -208,13 +276,28 @@ async def ensure_catalog_populated(db: AsyncSession, cache: RedisCache) -> None:
 
     repo = SatelliteRepository(db)
     count = await repo.count()
+
+    # GH-528: even if catalog is populated, fix SpaceTrack entries missing categories
     if count > 0:
+        if await _needs_recategorization(db):
+            logger.info("GH-528: recategorizing SpaceTrack entries missing Celestrak categories")
+            updated = await recategorize_spacetrack_entries(db)
+            if updated > 0:
+                await db.commit()
+                logger.info("GH-528: recategorized %d entries", updated)
         return
 
     async with _bootstrap_lock:
         # Re-check after acquiring lock (another coroutine may have finished bootstrap)
         count = await repo.count()
         if count > 0:
+            if await _needs_recategorization(db):
+                logger.info(
+                    "GH-528: recategorizing SpaceTrack entries missing Celestrak categories"
+                )
+                updated = await recategorize_spacetrack_entries(db)
+                if updated > 0:
+                    await db.commit()
             return
 
         logger.info("Local catalog empty -- bootstrapping from external APIs")
