@@ -81,6 +81,26 @@ class RiskService:
         self._orbital = OrbitalDataService(db, cache)
         self._assessments = AssessmentRepository(db)
 
+    # -- Sync metadata (provenance) --------------------------------------------
+
+    async def _read_last_sync_timestamp(self, source: str) -> datetime | None:
+        """Read last successful sync timestamp from Redis metadata (#534).
+
+        Returns the parsed UTC datetime, or None if no metadata is available.
+        """
+        from backend.shared.data_sources.sync_service import SYNC_METADATA_SOURCE
+
+        try:
+            metadata = await self._cache.get(SYNC_METADATA_SOURCE, f"last_sync:{source}")
+            if metadata and isinstance(metadata, dict) and metadata.get("timestamp"):
+                ts = metadata["timestamp"]
+                from datetime import datetime as dt
+
+                return dt.fromisoformat(ts)
+        except Exception:
+            logger.warning("Failed to read sync metadata for %s", source, exc_info=True)
+        return None
+
     # -- Re-exports: calculation functions (backward compat) ------------------
 
     get_risk_level = staticmethod(get_risk_level)
@@ -182,9 +202,10 @@ class RiskService:
 
         filtered = await self.filter_orbital_objects(alt_min=min_alt, alt_max=max_alt, limit=limit)
 
+        fetched_at = await self._read_last_sync_timestamp("celestrak")
         provenance = DataProvenance(
             source="celestrak",
-            fetched_at=None,
+            fetched_at=fetched_at,
             cache_age_seconds=None,
             is_stale=False,
         )

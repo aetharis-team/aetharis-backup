@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from backend.shared.data_sources.celestrak import (
@@ -25,6 +26,9 @@ if TYPE_CHECKING:
     from backend.shared.orbital.czml_precomputer import CZMLPrecomputer
 
 logger = logging.getLogger(__name__)
+
+SYNC_METADATA_SOURCE = "sync_metadata"
+SYNC_METADATA_TTL = 86400  # 24h -- survive between scheduled syncs
 
 _STATION_PATTERNS = ("ISS (", "ZARYA", "TIANGONG", "CSS (")
 
@@ -98,6 +102,8 @@ class SatelliteSyncService:
         """
         total = 0
         errors: list[str] = []
+        st_synced = 0
+        ct_synced = 0
 
         # SpaceTrack first (comprehensive catalog)
         if await self._is_circuit_breaker_open("spacetrack"):
@@ -106,7 +112,8 @@ class SatelliteSyncService:
             errors.append(msg)
         else:
             st_result = await self.sync_spacetrack()
-            total += st_result.records_synced
+            st_synced = st_result.records_synced
+            total += st_synced
             if st_result.errors:
                 errors.extend(st_result.errors)
 
@@ -117,12 +124,16 @@ class SatelliteSyncService:
             errors.append(msg)
         else:
             ct_result = await self.sync_celestrak()
-            total += ct_result.records_synced
+            ct_synced = ct_result.records_synced
+            total += ct_synced
             if ct_result.errors:
                 errors.extend(ct_result.errors)
 
         # Invalidate Redis satellite caches so endpoints serve fresh data
         await self._invalidate_caches()
+
+        # Write sync metadata for provenance tracking (#534)
+        await self._write_sync_metadata(st_records=st_synced, ct_records=ct_synced)
 
         # Pre-compute CZML per category (#307)
         if self._precomputer is not None:
@@ -248,6 +259,38 @@ class SatelliteSyncService:
         if errors:
             result.errors = errors
         return result
+
+    async def _write_sync_metadata(self, *, st_records: int, ct_records: int) -> None:
+        """Write last-sync timestamps to Redis for provenance tracking (#534).
+
+        Only writes metadata for sources that actually synced (record_count > 0).
+        """
+        now_iso = datetime.now(UTC).isoformat()
+        try:
+            if ct_records > 0:
+                await self._cache.set(
+                    SYNC_METADATA_SOURCE,
+                    "last_sync:celestrak",
+                    {
+                        "timestamp": now_iso,
+                        "source": "celestrak",
+                        "record_count": ct_records,
+                    },
+                    ttl=SYNC_METADATA_TTL,
+                )
+            if st_records > 0:
+                await self._cache.set(
+                    SYNC_METADATA_SOURCE,
+                    "last_sync:spacetrack",
+                    {
+                        "timestamp": now_iso,
+                        "source": "spacetrack",
+                        "record_count": st_records,
+                    },
+                    ttl=SYNC_METADATA_TTL,
+                )
+        except Exception:
+            logger.warning("Failed to write sync metadata", exc_info=True)
 
     async def _invalidate_caches(self) -> None:
         """Invalidate Redis satellite caches after DB sync."""

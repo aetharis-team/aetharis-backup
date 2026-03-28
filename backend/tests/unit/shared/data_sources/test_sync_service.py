@@ -13,6 +13,7 @@ from backend.shared.cache import RedisCache
 from backend.shared.data_sources.health import HEALTH_CACHE_SOURCE
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
 from backend.shared.data_sources.sync_service import (
+    SYNC_METADATA_SOURCE,
     SatelliteSyncService,
     _map_spacetrack_categories,
 )
@@ -694,6 +695,107 @@ class TestCircuitBreakerSkip:
 
         assert total > 0
         assert not any("skipped" in e for e in errors)
+
+
+class TestSyncMetadata:
+    """#534: sync_all writes last-sync timestamps to Redis for provenance."""
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_writes_metadata_after_successful_sync(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        cache: RedisCache,
+    ) -> None:
+        """After a successful sync, metadata keys must exist in Redis."""
+        st_objects = SpaceObjectFactory.create_batch(3)
+        mock_client = AsyncMock()
+        mock_client.fetch_comprehensive_catalog.return_value = st_objects
+        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+
+        idx = [0]
+
+        async def _fetch(c, category, **kwargs):
+            i = idx[0]
+            idx[0] += 1
+            return [SatelliteFactory(norad_id=95000 + i)]
+
+        mock_fetch.side_effect = _fetch
+
+        await sync_service.sync_all()
+
+        ct_meta = await cache.get(SYNC_METADATA_SOURCE, "last_sync:celestrak")
+        assert ct_meta is not None
+        assert ct_meta["source"] == "celestrak"
+        assert ct_meta["record_count"] == 10
+        assert "timestamp" in ct_meta
+
+        st_meta = await cache.get(SYNC_METADATA_SOURCE, "last_sync:spacetrack")
+        assert st_meta is not None
+        assert st_meta["source"] == "spacetrack"
+        assert st_meta["record_count"] == 3
+        assert "timestamp" in st_meta
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_skipped_source_does_not_write_metadata(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        cache: RedisCache,
+    ) -> None:
+        """When a source is skipped (CB open), no metadata is written for it."""
+        # Open SpaceTrack circuit breaker
+        await cache.set(HEALTH_CACHE_SOURCE, "spacetrack", {"healthy": False}, ttl=300)
+
+        idx = [0]
+
+        async def _fetch(c, category, **kwargs):
+            i = idx[0]
+            idx[0] += 1
+            return [SatelliteFactory(norad_id=96000 + i)]
+
+        mock_fetch.side_effect = _fetch
+
+        await sync_service.sync_all()
+
+        # SpaceTrack was skipped -> no metadata
+        st_meta = await cache.get(SYNC_METADATA_SOURCE, "last_sync:spacetrack")
+        assert st_meta is None
+
+        # CelesTrak succeeded -> metadata written
+        ct_meta = await cache.get(SYNC_METADATA_SOURCE, "last_sync:celestrak")
+        assert ct_meta is not None
+        assert ct_meta["record_count"] == 10
+
+    @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
+    @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
+    async def test_metadata_timestamp_is_iso_format(
+        self,
+        mock_st_cls,
+        mock_fetch,
+        sync_service: SatelliteSyncService,
+        cache: RedisCache,
+    ) -> None:
+        """Metadata timestamp must be a parseable ISO 8601 string."""
+        from datetime import datetime as dt
+
+        mock_client = AsyncMock()
+        mock_client.fetch_comprehensive_catalog.return_value = SpaceObjectFactory.create_batch(1)
+        mock_st_cls.return_value.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_st_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        mock_fetch.return_value = [SatelliteFactory(norad_id=97000)]
+
+        await sync_service.sync_all()
+
+        ct_meta = await cache.get(SYNC_METADATA_SOURCE, "last_sync:celestrak")
+        assert ct_meta is not None
+        parsed = dt.fromisoformat(ct_meta["timestamp"])
+        assert parsed.tzinfo is not None  # must be timezone-aware
 
 
 class TestMapSpacetrackCategories:

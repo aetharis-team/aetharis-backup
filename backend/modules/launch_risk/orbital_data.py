@@ -142,10 +142,9 @@ class OrbitalDataService:
         try:
             catalog_entries = await self._repo.get_by_category("active", limit=limit)
         except (ServiceUnavailableError, KeyError, OSError) as exc:
-            logger.exception(
-                "Failed to fetch satellite data: alt=[%s,%s] error=%s",
-                alt_min,
-                alt_max,
+            logger.warning(
+                "orbital_data filter returned empty: %s: %s",
+                type(exc).__name__,
                 exc,
             )
             return []

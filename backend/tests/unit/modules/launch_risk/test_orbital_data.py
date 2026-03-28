@@ -254,6 +254,60 @@ class TestObjectTypeFallback:
         assert objects[0]["object_type"] == "ROCKET BODY"
 
 
+class TestFilterOrbitalObjectsLogging:
+    """#534: filter_orbital_objects must log warning (not exception) when returning []."""
+
+    async def test_logs_warning_on_service_unavailable(self, caplog):
+        """ServiceUnavailableError should produce a WARNING, not an ERROR traceback."""
+        import logging
+
+        svc = _build_svc()
+        svc._repo.get_by_category = AsyncMock(
+            side_effect=ServiceUnavailableError("db connection lost")
+        )
+
+        with caplog.at_level(logging.WARNING, logger="backend.modules.launch_risk.orbital_data"):
+            result = await svc.filter_orbital_objects(alt_min=200, alt_max=600)
+
+        assert result == []
+        warning_records = [r for r in caplog.records if r.levelno == logging.WARNING]
+        assert any("orbital_data filter returned empty" in r.message for r in warning_records)
+        assert any("ServiceUnavailableError" in r.message for r in warning_records)
+        # Must NOT produce ERROR-level records for this expected degradation
+        error_records = [r for r in caplog.records if r.levelno >= logging.ERROR]
+        assert not error_records, (
+            f"Expected WARNING, not ERROR for data unavailability: {error_records}"
+        )
+
+    async def test_logs_warning_on_key_error(self, caplog):
+        """KeyError should produce a WARNING with the exception type name."""
+        import logging
+
+        svc = _build_svc()
+        svc._repo.get_by_category = AsyncMock(side_effect=KeyError("missing_key"))
+
+        with caplog.at_level(logging.WARNING, logger="backend.modules.launch_risk.orbital_data"):
+            result = await svc.filter_orbital_objects(alt_min=200, alt_max=600)
+
+        assert result == []
+        warning_records = [r for r in caplog.records if r.levelno == logging.WARNING]
+        assert any("KeyError" in r.message for r in warning_records)
+
+    async def test_logs_warning_on_os_error(self, caplog):
+        """OSError should produce a WARNING with the exception type name."""
+        import logging
+
+        svc = _build_svc()
+        svc._repo.get_by_category = AsyncMock(side_effect=OSError("disk failure"))
+
+        with caplog.at_level(logging.WARNING, logger="backend.modules.launch_risk.orbital_data"):
+            result = await svc.filter_orbital_objects(alt_min=200, alt_max=600)
+
+        assert result == []
+        warning_records = [r for r in caplog.records if r.levelno == logging.WARNING]
+        assert any("OSError" in r.message for r in warning_records)
+
+
 class TestGetTleByCategory:
     """#308: get_tle_by_category reads from local DB."""
 

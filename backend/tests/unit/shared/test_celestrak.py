@@ -17,6 +17,8 @@ from backend.shared.data_sources.celestrak import (
     _MAX_RETRIES,
     _OMM_REQUIRED_FIELDS,
     HEALTH_CACHE_SOURCE,
+    HEALTH_CACHE_TTL,
+    HEALTH_CACHE_TTL_BANNED,
     CelestrakFetchError,
     Satellite,
     _parse_gp_json,
@@ -843,3 +845,45 @@ class TestHttp403CircuitBreaker:
                 mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
                 with pytest.raises(CelestrakFetchError, match="no stale cache"):
                     await fetch_celestrak(cache, "stations", force_refresh=True)
+
+    async def test_403_uses_banned_ttl(self, cache: RedisCache) -> None:
+        """#534: HTTP 403 must use HEALTH_CACHE_TTL_BANNED (1h), not the standard 5min TTL."""
+        sat_data = [_make_sat().to_dict()]
+        await cache.set("celestrak", "stations", sat_data, ttl=1)
+        raw_key = "aetharis:celestrak:stations"
+        raw = await cache._redis.get(raw_key)
+        payload = json.loads(raw)
+        payload["_expires_at"] = 0
+        await cache._redis.set(raw_key, json.dumps(payload))
+
+        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp.status_code = 403
+        mock_resp.request = MagicMock()
+
+        with patch("backend.shared.data_sources.celestrak._request_with_retry") as mock_req:
+            mock_req.side_effect = httpx.HTTPStatusError(
+                "403 Forbidden",
+                request=MagicMock(),
+                response=mock_resp,
+            )
+            with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_cls:
+                mock_cls.return_value.__aenter__ = AsyncMock()
+                mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+                await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        # Read the raw Redis key to check the physical TTL
+        health_key = "aetharis:health:celestrak"
+        raw_health = await cache._redis.get(health_key)
+        assert raw_health is not None
+        # The Redis physical TTL should be 2x the logical TTL (see RedisCache.set)
+        redis_ttl = await cache._redis.ttl(health_key)
+        # TTL should be close to 2 * HEALTH_CACHE_TTL_BANNED (7200s), not 2 * 300 (600s)
+        assert redis_ttl > HEALTH_CACHE_TTL * 2, (
+            f"Redis TTL {redis_ttl}s is too short -- expected >600s "
+            f"(should be ~{HEALTH_CACHE_TTL_BANNED * 2}s for banned TTL)"
+        )
+
+    def test_banned_ttl_constant_value(self) -> None:
+        """#534: HEALTH_CACHE_TTL_BANNED must be 3600s (1 hour)."""
+        assert HEALTH_CACHE_TTL_BANNED == 3600
+        assert HEALTH_CACHE_TTL_BANNED > HEALTH_CACHE_TTL

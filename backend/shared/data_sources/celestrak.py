@@ -44,6 +44,7 @@ _RETRY_DELAY = 1.0
 
 HEALTH_CACHE_SOURCE = "health"
 HEALTH_CACHE_TTL = 300  # 5 minutes, aligned with health.py
+HEALTH_CACHE_TTL_BANNED = 3600  # 1 hour: IP ban (403) needs longer cooldown
 
 SATELLITE_CATEGORIES: dict[str, str] = {
     "stations": "Stations spatiales (ISS, Tiangong)",
@@ -396,7 +397,7 @@ async def fetch_celestrak(
                         "last_checked": datetime.now(UTC).isoformat(),
                         "error": "access_denied_403",
                     },
-                    ttl=HEALTH_CACHE_TTL,
+                    ttl=HEALTH_CACHE_TTL_BANNED,
                 )
             else:
                 logger.error("Celestrak fetch failed: %s", e)

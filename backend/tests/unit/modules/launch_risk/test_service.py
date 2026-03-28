@@ -1413,3 +1413,88 @@ class TestListAssessmentsResponse:
         assert isinstance(result, AssessmentHistoryResponse)
         assert result.total == 0
         assert result.items == []
+
+
+class TestProvenanceFetchedAt:
+    """#534: get_orbital_data populates provenance.fetched_at from sync metadata."""
+
+    @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
+    async def test_fetched_at_populated_from_redis(self, mock_filter):
+        """When sync metadata exists in Redis, fetched_at is populated."""
+        from fakeredis.aioredis import FakeRedis
+
+        from backend.shared.cache import RedisCache
+        from backend.shared.data_sources.sync_service import SYNC_METADATA_SOURCE
+
+        mock_filter.return_value = [_space_object()]
+
+        redis = FakeRedis()
+        cache = RedisCache(redis=redis, prefix="test")
+        # Write sync metadata (simulating what sync_all() does)
+        await cache.set(
+            SYNC_METADATA_SOURCE,
+            "last_sync:celestrak",
+            {
+                "timestamp": "2026-03-28T10:30:00+00:00",
+                "source": "celestrak",
+                "record_count": 5000,
+            },
+            ttl=86400,
+        )
+
+        svc = RiskService(db=AsyncMock(), cache=cache)
+        result = await svc.get_orbital_data()
+
+        provenance = result["provenance"]
+        assert provenance["fetched_at"] is not None
+        assert "2026-03-28" in provenance["fetched_at"]
+        await redis.aclose()
+
+    @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
+    async def test_fetched_at_none_when_no_metadata(self, mock_filter):
+        """When no sync metadata exists, fetched_at remains None (backward compat)."""
+        from fakeredis.aioredis import FakeRedis
+
+        from backend.shared.cache import RedisCache
+
+        mock_filter.return_value = [_space_object()]
+
+        redis = FakeRedis()
+        cache = RedisCache(redis=redis, prefix="test")
+
+        svc = RiskService(db=AsyncMock(), cache=cache)
+        result = await svc.get_orbital_data()
+
+        provenance = result["provenance"]
+        assert provenance["fetched_at"] is None
+        await redis.aclose()
+
+    @patch.object(RiskService, "filter_orbital_objects", new_callable=AsyncMock)
+    async def test_fetched_at_none_on_empty_results(self, mock_filter):
+        """When no objects returned, provenance still has fetched_at from metadata."""
+        from fakeredis.aioredis import FakeRedis
+
+        from backend.shared.cache import RedisCache
+        from backend.shared.data_sources.sync_service import SYNC_METADATA_SOURCE
+
+        mock_filter.return_value = []
+
+        redis = FakeRedis()
+        cache = RedisCache(redis=redis, prefix="test")
+        await cache.set(
+            SYNC_METADATA_SOURCE,
+            "last_sync:celestrak",
+            {
+                "timestamp": "2026-03-28T10:30:00+00:00",
+                "source": "celestrak",
+                "record_count": 5000,
+            },
+            ttl=86400,
+        )
+
+        svc = RiskService(db=AsyncMock(), cache=cache)
+        result = await svc.get_orbital_data()
+
+        provenance = result["provenance"]
+        assert provenance["fetched_at"] is not None
+        await redis.aclose()
