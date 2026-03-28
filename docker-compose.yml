@@ -29,6 +29,7 @@ services:
       POSTGRES_USER: aetharis
       POSTGRES_PASSWORD: aetharis
     ports:
+      - "127.0.0.1:5432:5432"
       - "100.121.238.46:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
