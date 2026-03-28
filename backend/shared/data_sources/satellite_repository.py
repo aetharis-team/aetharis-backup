@@ -162,3 +162,13 @@ class SatelliteRepository:
         stmt = select(func.count()).select_from(SatelliteCatalog)
         result = await self._db.execute(stmt)
         return result.scalar() or 0
+
+    async def count_by_category(self, category: str) -> int:
+        """Count satellites that have *category* in their categories array."""
+        stmt = (
+            select(func.count())
+            .select_from(SatelliteCatalog)
+            .where(SatelliteCatalog.categories.op("@>")(sql_cast([category], ARRAY(Text))))
+        )
+        result = await self._db.execute(stmt)
+        return result.scalar() or 0

@@ -20,10 +20,15 @@ from sqlalchemy import text
 from backend.shared.data_sources.celestrak import SATELLITE_CATEGORIES, Satellite, fetch_celestrak
 from backend.shared.data_sources.spacetrack import SpaceObject, SpaceTrackClient
 
+# Categories that MUST be present for the catalog to be considered populated.
+# If any of these has 0 entries, bootstrap will fetch the missing ones.
+ESSENTIAL_CATEGORIES: tuple[str, ...] = ("active", "stations")
+
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
     from backend.shared.cache import RedisCache
+    from backend.shared.data_sources.satellite_repository import SatelliteRepository
 
 logger = logging.getLogger(__name__)
 
@@ -257,17 +262,30 @@ async def _needs_recategorization(db: AsyncSession) -> bool:
     return bool(result.scalar())
 
 
-async def ensure_catalog_populated(db: AsyncSession, cache: RedisCache) -> None:
-    """One-time bootstrap: if the local catalog is empty, populate from external APIs.
+async def _find_missing_essential_categories(
+    repo: SatelliteRepository,
+) -> list[str]:
+    """Return essential categories that have 0 entries in the catalog."""
+    missing: list[str] = []
+    for category in ESSENTIAL_CATEGORIES:
+        if await repo.count_by_category(category) == 0:
+            missing.append(category)
+    return missing
 
-    Fetches from CelesTrak for each known category, upserts into PostgreSQL,
-    then triggers CZML pre-computation so the cache is warm for immediate use.
+
+async def ensure_catalog_populated(db: AsyncSession, cache: RedisCache) -> None:
+    """Bootstrap: populate missing essential categories from external APIs.
+
+    Checks that each essential category (active, stations, ...) has at least
+    one entry.  If any are missing, fetches them from CelesTrak and upserts
+    into PostgreSQL.  When the catalog is completely empty, fetches *all*
+    known categories (full bootstrap).
 
     Also re-categorizes existing SpaceTrack entries that are missing Celestrak
     category mappings (GH-528).
 
     Uses ``_bootstrap_lock`` to prevent concurrent bootstrap from multiple callers
-    (lifespan + first requests). Double-checked: re-verifies count after acquiring
+    (lifespan + first requests). Double-checked: re-verifies after acquiring
     the lock in case another coroutine completed the bootstrap while waiting.
     """
     from backend.shared.data_sources.models import SatelliteCatalog
@@ -278,32 +296,39 @@ async def ensure_catalog_populated(db: AsyncSession, cache: RedisCache) -> None:
     count = await repo.count()
 
     # GH-528: even if catalog is populated, fix SpaceTrack entries missing categories
-    if count > 0:
-        if await _needs_recategorization(db):
-            logger.info("GH-528: recategorizing SpaceTrack entries missing Celestrak categories")
-            updated = await recategorize_spacetrack_entries(db)
-            if updated > 0:
-                await db.commit()
-                logger.info("GH-528: recategorized %d entries", updated)
+    if count > 0 and await _needs_recategorization(db):
+        logger.info("GH-528: recategorizing SpaceTrack entries missing Celestrak categories")
+        updated = await recategorize_spacetrack_entries(db)
+        if updated > 0:
+            await db.commit()
+            logger.info("GH-528: recategorized %d entries", updated)
+
+    # GH-529: check essential categories instead of just count > 0
+    missing = await _find_missing_essential_categories(repo)
+    if count > 0 and not missing:
         return
+
+    # Determine which categories to bootstrap
+    if count == 0:
+        categories_to_fetch = list(SATELLITE_CATEGORIES)
+        logger.info("Local catalog empty -- bootstrapping all categories from external APIs")
+    else:
+        categories_to_fetch = missing
+        logger.info(
+            "GH-529: essential categories missing: %s -- bootstrapping them",
+            ", ".join(missing),
+        )
 
     async with _bootstrap_lock:
         # Re-check after acquiring lock (another coroutine may have finished bootstrap)
         count = await repo.count()
-        if count > 0:
-            if await _needs_recategorization(db):
-                logger.info(
-                    "GH-528: recategorizing SpaceTrack entries missing Celestrak categories"
-                )
-                updated = await recategorize_spacetrack_entries(db)
-                if updated > 0:
-                    await db.commit()
+        missing = await _find_missing_essential_categories(repo)
+        if count > 0 and not missing:
             return
-
-        logger.info("Local catalog empty -- bootstrapping from external APIs")
+        categories_to_fetch = list(SATELLITE_CATEGORIES) if count == 0 else missing
 
         total_upserted = 0
-        for category in SATELLITE_CATEGORIES:
+        for category in categories_to_fetch:
             try:
                 satellites = await fetch_celestrak(cache, category, limit=10_000)
                 if not satellites:
