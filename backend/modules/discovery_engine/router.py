@@ -29,9 +29,11 @@ from backend.modules.discovery_engine.schemas import (
     ToggleResponse,
 )
 from backend.modules.discovery_engine.service import DiscoveryService
-from backend.shared.llm.client import get_lms_client
+from backend.shared.llm.client import get_lms_client, get_on_client_lost
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     import lmstudio as lms
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -207,9 +209,10 @@ async def interpret_poi(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
+    on_client_lost: Callable[[], None] = Depends(get_on_client_lost),
 ) -> InterpretResponse:
     """Generate LLM interpretation for a POI."""
-    svc = build_discovery_service(db, cache, lms_client=lms_client)
+    svc = build_discovery_service(db, cache, lms_client=lms_client, on_client_lost=on_client_lost)
     result = await svc.interpret_poi(poi_id, user.id)
     return InterpretResponse(**result)
 

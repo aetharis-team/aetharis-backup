@@ -16,6 +16,8 @@ from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.formula_provider import FormulaProvider
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     import lmstudio as lms
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +30,7 @@ def build_catalog_service(
     db: AsyncSession,
     cache: RedisCache,
     lms_client: lms.AsyncClient | None = None,
+    on_client_lost: Callable[[], None] | None = None,
 ) -> CatalogService:
     """Build a CatalogService with real dependencies."""
     vizier = VizierSource(cache=cache)
@@ -36,7 +39,7 @@ def build_catalog_service(
         from backend.shared.llm.client import create_llm_client
 
         settings = get_settings()
-        llm = create_llm_client(settings, lms_client=lms_client)
+        llm = create_llm_client(settings, lms_client=lms_client, on_client_lost=on_client_lost)
     except (ImportError, OSError, ValueError, RuntimeError) as exc:
         logger.warning("LLM client init failed: %s", exc, exc_info=True)
         llm = None

@@ -34,9 +34,11 @@ from backend.modules.cosmic_queries.schemas import (
     SEDRequest,
     SEDResponse,
 )
-from backend.shared.llm.client import get_lms_client
+from backend.shared.llm.client import get_lms_client, get_on_client_lost
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     import lmstudio as lms
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -92,8 +94,9 @@ async def interpret_query(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
+    on_client_lost: Callable[[], None] = Depends(get_on_client_lost),
 ) -> InterpretQueryResponse:
-    svc = build_catalog_service(db, cache, lms_client=lms_client)
+    svc = build_catalog_service(db, cache, lms_client=lms_client, on_client_lost=on_client_lost)
     result = await svc.interpret_query(req.query, req.context)
     return InterpretQueryResponse(**result)
 
@@ -331,8 +334,9 @@ async def interpret_anomaly(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
+    on_client_lost: Callable[[], None] = Depends(get_on_client_lost),
 ) -> InterpretAnomalyResponse:
-    svc = build_catalog_service(db, cache, lms_client=lms_client)
+    svc = build_catalog_service(db, cache, lms_client=lms_client, on_client_lost=on_client_lost)
     result = await svc.interpret_anomaly(req.anomaly)
     return InterpretAnomalyResponse(**result)
 
@@ -364,8 +368,9 @@ async def llm_status(
     db: AsyncSession = Depends(get_db),
     cache: RedisCache = Depends(get_cache),
     lms_client: lms.AsyncClient | None = Depends(get_lms_client),
+    on_client_lost: Callable[[], None] = Depends(get_on_client_lost),
 ) -> LLMStatusResponse:
-    svc = build_catalog_service(db, cache, lms_client=lms_client)
+    svc = build_catalog_service(db, cache, lms_client=lms_client, on_client_lost=on_client_lost)
     status = await svc.get_llm_status()
     return LLMStatusResponse(**status)
 

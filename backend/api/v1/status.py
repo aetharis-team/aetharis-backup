@@ -67,7 +67,13 @@ async def get_status_summary(
     # LLM -- delegate to LLMClient (no direct SDK calls in router)
     lms_client = getattr(request.app.state, "lms_client", None)
     if lms_client is not None:
-        llm_client = create_llm_client(settings, lms_client=lms_client)
+
+        def _invalidate_lms() -> None:
+            request.app.state.lms_client = None
+
+        llm_client = create_llm_client(
+            settings, lms_client=lms_client, on_client_lost=_invalidate_lms
+        )
         llm_status = await llm_client.get_status()
         llm_available = llm_status.get("available", False)
         llm_model: str | None = llm_status.get("model")

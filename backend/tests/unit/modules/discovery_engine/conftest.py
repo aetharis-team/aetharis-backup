@@ -46,8 +46,18 @@ def de_app(test_engine: AsyncEngine, _truncate_tables: None) -> FastAPI:
     async def override_get_cache():
         return test_cache
 
+    from backend.shared.llm.client import get_lms_client, get_on_client_lost
+
+    async def override_get_lms_client():
+        return None
+
+    def override_get_on_client_lost():
+        return lambda: None
+
     app.dependency_overrides[get_db] = override_get_db
     app.dependency_overrides[get_cache] = override_get_cache
+    app.dependency_overrides[get_lms_client] = override_get_lms_client
+    app.dependency_overrides[get_on_client_lost] = override_get_on_client_lost
 
     return app
 

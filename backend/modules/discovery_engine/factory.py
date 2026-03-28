@@ -18,6 +18,8 @@ from backend.shared.external_catalogs.simbad import SimbadCatalogSource
 from backend.shared.external_catalogs.vsx import VSXCatalogSource
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     import lmstudio as lms
     from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,6 +32,7 @@ def build_discovery_service(
     db: AsyncSession,
     cache: RedisCache,
     lms_client: lms.AsyncClient | None = None,
+    on_client_lost: Callable[[], None] | None = None,
 ) -> DiscoveryService:
     """Build a DiscoveryService with real dependencies."""
     vizier = VizierSource(cache=cache)
@@ -38,7 +41,7 @@ def build_discovery_service(
         from backend.shared.llm.client import create_llm_client
 
         settings = get_settings()
-        llm = create_llm_client(settings, lms_client=lms_client)
+        llm = create_llm_client(settings, lms_client=lms_client, on_client_lost=on_client_lost)
     except (ImportError, OSError, ValueError, RuntimeError) as exc:
         logger.warning("LLM client init failed: %s", exc, exc_info=True)
         llm = None

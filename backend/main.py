@@ -8,7 +8,6 @@ from collections.abc import AsyncGenerator  # noqa: TC003 - needed at runtime
 from contextlib import asynccontextmanager
 from typing import Any
 
-import lmstudio as lms
 from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession  # noqa: TC002 - needed at runtime by FastAPI
@@ -51,24 +50,36 @@ async def _startup_formulas(session_maker: Any, logger: logging.Logger) -> None:
 
 
 async def _startup_llm(settings: Any, app: FastAPI, logger: logging.Logger) -> None:
-    """Initialize LLM client (fail-soft)."""
+    """Initialize LLM client (fail-soft) avec support reconnexion lazy.
+
+    Initialise les attributs de reconnexion sur app.state quel que soit le
+    résultat de la première tentative de connexion.
+    """
+    import asyncio
+
+    from backend.shared.llm.client import _connect_lms
+
+    # Initialiser les attributs de reconnexion (toujours, même si LLM désactivé)
+    app.state._lms_reconnect_lock = asyncio.Lock()
+    app.state._lms_last_reconnect_attempt = 0.0
+    app.state._lms_settings = settings
+
     if not settings.use_local_llm:
         app.state.lms_client = None
         return
     try:
-        lms_client = lms.AsyncClient(api_host=settings.llm_local_url)
-        await lms_client.__aenter__()
-        app.state.lms_client = lms_client
-        logger.info("LLM client connected to %s", settings.llm_local_url)
+        client = await _connect_lms(settings.llm_local_url)
+        app.state.lms_client = client
+        if client:
+            logger.info("LLM client connected to %s", settings.llm_local_url)
+        else:
+            logger.warning(
+                "Cannot reach LM Studio at %s (reconnexion lazy activée)",
+                settings.llm_local_url,
+            )
     except (ImportError, ModuleNotFoundError):
         app.state.lms_client = None
         logger.error("lmstudio SDK not installed -- run: pip install 'lmstudio>=1.5.0,<2'")
-    except (ConnectionError, OSError):
-        app.state.lms_client = None
-        logger.warning("Cannot reach LM Studio at %s", settings.llm_local_url)
-    except Exception:
-        app.state.lms_client = None
-        logger.warning("LLM client connection failed", exc_info=True)
 
 
 async def _startup_satellite_bootstrap(session_maker: Any, logger: logging.Logger) -> None:
