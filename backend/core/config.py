@@ -62,6 +62,12 @@ class Settings(BaseSettings):
     celestrak_bw_warn_mb: int = 80
     celestrak_bw_error_mb: int = 95
 
+    # CelesTrak rate limiting
+    celestrak_cache_ttl: int = 21600  # 6h data cache
+    celestrak_cooldown_ttl: int = 7200  # 2h min between HTTP requests per category
+    celestrak_health_check_ttl: int = 1800  # 30 min health check cache
+    celestrak_admin_trigger_cooldown: int = 1800  # 30 min between admin triggers
+
     # Scheduler
     scheduler_enabled: bool = True
     satellite_sync_interval_hours: int = 2

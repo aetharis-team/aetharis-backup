@@ -24,6 +24,7 @@ from backend.core.exceptions import (
     DomainValidationError,
     ForbiddenError,
     NotFoundError,
+    RateLimitError,
     ServiceUnavailableError,
 )
 from backend.core.models import User, UserRole
@@ -199,16 +200,37 @@ async def get_pipeline_history(
     )
 
 
+_TRIGGER_COOLDOWN_KEY = "aetharis:admin:trigger_cooldown"
+_SATELLITE_JOBS = frozenset({"refresh_satellites"})
+
+
 @router.post("/pipeline/trigger/{job_id}", response_model=PipelineRunResponse)
 async def trigger_pipeline(
     request: Request,
     job_id: str = Path(max_length=50, pattern=r"^[a-z_]+$"),
     admin: User = Depends(_require_admin),
+    cache: RedisCache = Depends(get_cache),
 ) -> PipelineRunResponse:
-    """Manually trigger a pipeline job."""
+    """Manually trigger a pipeline job (with cooldown for satellite refresh)."""
     scheduler = getattr(request.app.state, "scheduler", None)
     if scheduler is None:
         raise ServiceUnavailableError("Scheduler not running")
+
+    # (C) Cooldown for satellite jobs to prevent Celestrak rate limit abuse
+    if job_id in _SATELLITE_JOBS:
+        from backend.core.config import get_settings
+
+        cooldown_ttl = get_settings().celestrak_admin_trigger_cooldown
+        cooldown_key = f"{_TRIGGER_COOLDOWN_KEY}:{job_id}"
+        existing = await cache._redis.get(cooldown_key)
+        if existing is not None:
+            ttl_remaining = await cache._redis.ttl(cooldown_key)
+            raise RateLimitError(
+                f"Satellite refresh triggered recently, retry in {ttl_remaining}s "
+                f"(cooldown: {cooldown_ttl}s)"
+            )
+        await cache._redis.setex(cooldown_key, cooldown_ttl, "1")
+
     try:
         run = await scheduler.run_job_now(job_id, triggered_by=f"admin:{admin.email}")
     except ValueError:

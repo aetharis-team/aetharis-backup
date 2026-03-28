@@ -35,7 +35,8 @@ CELESTRAK_BASE_URL: str = (
     "https://celestrak.org/NORAD/elements/gp.php"  # fallback, overridden by Settings
 )
 CACHE_SOURCE = "celestrak"
-DEFAULT_CACHE_TTL = 21600  # 6h in seconds
+DEFAULT_CACHE_TTL = 21600  # 6h in seconds -- fallback, prefer settings.celestrak_cache_ttl
+COOLDOWN_PREFIX = "aetharis:celestrak:cooldown"
 
 _RETRYABLE_STATUS = (502, 503, 504)
 _MAX_RETRIES = 2
@@ -257,6 +258,58 @@ async def fetch_celestrak(
             f"Celestrak circuit breaker open for category '{category}' and no stale cache available"
         )
 
+    from backend.core.config import get_settings
+
+    settings = get_settings()
+
+    # (A) Bandwidth hard-stop: block HTTP when approaching daily limit
+    try:
+        from backend.shared.data_sources.bandwidth import BandwidthTracker
+
+        bw_tracker = BandwidthTracker(
+            redis=cache._redis,
+            warn_mb=settings.celestrak_bw_warn_mb,
+            error_mb=settings.celestrak_bw_error_mb,
+        )
+        today_mb = await bw_tracker.get_today_mb()
+        if today_mb >= settings.celestrak_bw_error_mb:
+            logger.error(
+                "Bandwidth hard-stop: %.1f MB today >= %s MB limit, blocking HTTP for %s",
+                today_mb,
+                settings.celestrak_bw_error_mb,
+                category,
+            )
+            stale = await cache.get(CACHE_SOURCE, category, allow_stale=True)
+            if stale:
+                return _reconstruct_satellites(stale)[:limit]
+            raise CelestrakFetchError(
+                f"Bandwidth limit reached ({today_mb:.1f} MB) for '{category}' and no stale cache"
+            )
+    except CelestrakFetchError:
+        raise
+    except Exception:
+        logger.warning("Bandwidth pre-check failed, proceeding with fetch")
+
+    # (B) Request cooldown: max 1 HTTP request per category per cooldown period
+    cooldown_key = f"{COOLDOWN_PREFIX}:{category}"
+    try:
+        cooldown_active = await cache._redis.get(cooldown_key)
+        if cooldown_active is not None:
+            stale = await cache.get(CACHE_SOURCE, category, allow_stale=True)
+            if stale:
+                logger.info(
+                    "Cooldown active for %s (max 1 req/%ss), serving stale cache",
+                    category,
+                    settings.celestrak_cooldown_ttl,
+                )
+                return _reconstruct_satellites(stale)[:limit]
+            logger.warning(
+                "Cooldown active for %s but no stale cache, allowing fetch as safety valve",
+                category,
+            )
+    except Exception:
+        logger.warning("Cooldown check failed for %s, proceeding with fetch", category)
+
     # Single-flight: only one request per category at a time
     global _flight_lock
     if _flight_lock is None:
@@ -278,12 +331,10 @@ async def fetch_celestrak(
             logger.warning("Unknown satellite category: %r", category)
             return []
 
-        from backend.core.config import get_settings
-
-        settings = get_settings()
         base_url = settings.celestrak_base_url
         url = f"{base_url}?GROUP={group}&FORMAT=json"
         timeout = httpx.Timeout(float(settings.external_api_timeout), connect=5.0)
+        cache_ttl = settings.celestrak_cache_ttl
 
         try:
             async with httpx.AsyncClient(
@@ -297,9 +348,9 @@ async def fetch_celestrak(
             resp_bytes = len(resp.content)
             logger.debug("CelesTrak %s response: %d bytes", category, resp_bytes)
             try:
-                from backend.shared.data_sources.bandwidth import BandwidthTracker
+                from backend.shared.data_sources.bandwidth import BandwidthTracker as BWT
 
-                tracker = BandwidthTracker(
+                tracker = BWT(
                     redis=cache._redis,
                     warn_mb=settings.celestrak_bw_warn_mb,
                     error_mb=settings.celestrak_bw_error_mb,
@@ -316,12 +367,46 @@ async def fetch_celestrak(
                 CACHE_SOURCE,
                 category,
                 [sat.to_dict() for sat in satellites],
-                ttl=DEFAULT_CACHE_TTL,
+                ttl=cache_ttl,
             )
+
+            # (B) Set cooldown after successful fetch
+            try:
+                await cache._redis.setex(cooldown_key, settings.celestrak_cooldown_ttl, "1")
+            except Exception:
+                logger.warning("Failed to set cooldown for %s", category)
+
             logger.info("Cached Celestrak %s: %d satellites", category, len(satellites))
             return satellites[:limit]
 
-        except (httpx.HTTPStatusError, httpx.ConnectError, httpx.TimeoutException) as e:
+        except httpx.HTTPStatusError as e:
+            # (D) On HTTP 403, open circuit breaker immediately (Celestrak ban signal)
+            if e.response.status_code == 403:
+                logger.error(
+                    "Celestrak returned 403 (likely IP ban) for %s, opening circuit breaker",
+                    category,
+                )
+                await cache.set(
+                    HEALTH_CACHE_SOURCE,
+                    "celestrak",
+                    {
+                        "source": "celestrak",
+                        "healthy": False,
+                        "latency_ms": None,
+                        "last_checked": datetime.now(UTC).isoformat(),
+                        "error": "access_denied_403",
+                    },
+                    ttl=HEALTH_CACHE_TTL,
+                )
+            else:
+                logger.error("Celestrak fetch failed: %s", e)
+            stale = await cache.get(CACHE_SOURCE, category, allow_stale=True)
+            if stale:
+                return _reconstruct_satellites(stale)[:limit]
+            raise CelestrakFetchError(
+                f"Celestrak fetch failed for category '{category}' and no stale cache available"
+            ) from e
+        except (httpx.ConnectError, httpx.TimeoutException) as e:
             logger.error("Celestrak fetch failed: %s", e)
             stale = await cache.get(CACHE_SOURCE, category, allow_stale=True)
             if stale:

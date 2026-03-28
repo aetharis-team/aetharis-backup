@@ -670,3 +670,176 @@ class TestReducedTimeoutAndRetries:
 
         sig = inspect.signature(_request_with_retry)
         assert "timeout" not in sig.parameters
+
+
+# -- Bandwidth hard-stop (GH-530-A) -------------------------------------------
+
+
+class TestBandwidthHardStop:
+    """(A) fetch_celestrak must block HTTP when daily bandwidth exceeds the error threshold."""
+
+    async def test_blocks_when_bandwidth_exceeded(self, cache: RedisCache) -> None:
+        """When bandwidth >= error_mb, return stale cache instead of fetching."""
+        # Put stale data
+        sat_data = [_make_sat().to_dict()]
+        await cache.set("celestrak", "stations", sat_data, ttl=1)
+        raw_key = "aetharis:celestrak:stations"
+        raw = await cache._redis.get(raw_key)
+        payload = json.loads(raw)
+        payload["_expires_at"] = 0
+        await cache._redis.set(raw_key, json.dumps(payload))
+
+        # Simulate bandwidth over error threshold (95 MB = 99614720 bytes)
+        bw_key = f"aetharis:bandwidth:celestrak:{datetime.now().strftime('%Y-%m-%d')}"
+        await cache._redis.set(bw_key, str(100 * 1024 * 1024))  # 100 MB
+
+        result = await fetch_celestrak(cache, "stations", force_refresh=True)
+        assert len(result) == 1
+        assert result[0].norad_id == 25544
+
+    async def test_raises_when_exceeded_and_no_stale(self, cache: RedisCache) -> None:
+        """When bandwidth exceeded and no stale cache, raise CelestrakFetchError."""
+        bw_key = f"aetharis:bandwidth:celestrak:{datetime.now().strftime('%Y-%m-%d')}"
+        await cache._redis.set(bw_key, str(100 * 1024 * 1024))
+
+        with pytest.raises(CelestrakFetchError, match="Bandwidth limit"):
+            await fetch_celestrak(cache, "stations", force_refresh=True)
+
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_allows_when_below_threshold(self, mock_req, cache: RedisCache) -> None:
+        """When bandwidth < error_mb, proceed with normal fetch."""
+        bw_key = f"aetharis:bandwidth:celestrak:{datetime.now().strftime('%Y-%m-%d')}"
+        await cache._redis.set(bw_key, str(50 * 1024 * 1024))  # 50 MB < 95 MB
+
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = [_make_gp_entry()]
+        mock_resp.content = b"x" * 1000
+        mock_req.return_value = mock_resp
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_cls:
+            mock_cls.return_value.__aenter__ = AsyncMock()
+            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+            result = await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        assert len(result) == 1
+        mock_req.assert_called_once()
+
+
+# -- Request cooldown (GH-530-B) ----------------------------------------------
+
+
+class TestRequestCooldown:
+    """(B) fetch_celestrak must respect a per-category cooldown between HTTP requests."""
+
+    async def test_cooldown_serves_stale_cache(self, cache: RedisCache) -> None:
+        """When cooldown is active, serve stale data without HTTP request."""
+        sat_data = [_make_sat().to_dict()]
+        await cache.set("celestrak", "stations", sat_data, ttl=1)
+        raw_key = "aetharis:celestrak:stations"
+        raw = await cache._redis.get(raw_key)
+        payload = json.loads(raw)
+        payload["_expires_at"] = 0
+        await cache._redis.set(raw_key, json.dumps(payload))
+
+        # Set cooldown key
+        await cache._redis.setex("aetharis:celestrak:cooldown:stations", 7200, "1")
+
+        result = await fetch_celestrak(cache, "stations", force_refresh=True)
+        assert len(result) == 1
+        assert result[0].norad_id == 25544
+
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_cooldown_safety_valve_when_no_stale(self, mock_req, cache: RedisCache) -> None:
+        """When cooldown active but no stale cache, allow fetch as safety valve."""
+        await cache._redis.setex("aetharis:celestrak:cooldown:stations", 7200, "1")
+
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = [_make_gp_entry()]
+        mock_resp.content = b"x" * 1000
+        mock_req.return_value = mock_resp
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_cls:
+            mock_cls.return_value.__aenter__ = AsyncMock()
+            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+            result = await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        assert len(result) == 1
+        mock_req.assert_called_once()
+
+    @patch("backend.shared.data_sources.celestrak._request_with_retry")
+    async def test_successful_fetch_sets_cooldown(self, mock_req, cache: RedisCache) -> None:
+        """After a successful fetch, a cooldown key must be set in Redis."""
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = [_make_gp_entry()]
+        mock_resp.content = b"x" * 1000
+        mock_req.return_value = mock_resp
+
+        with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_cls:
+            mock_cls.return_value.__aenter__ = AsyncMock()
+            mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+            await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        cooldown_val = await cache._redis.get("aetharis:celestrak:cooldown:stations")
+        assert cooldown_val is not None
+
+
+# -- HTTP 403 circuit breaker (GH-530-D) --------------------------------------
+
+
+class TestHttp403CircuitBreaker:
+    """(D) HTTP 403 from Celestrak must open the circuit breaker immediately."""
+
+    async def test_403_opens_circuit_breaker(self, cache: RedisCache) -> None:
+        """HTTP 403 must set health:celestrak to unhealthy."""
+        # Put stale data so the error handler can return something
+        sat_data = [_make_sat().to_dict()]
+        await cache.set("celestrak", "stations", sat_data, ttl=1)
+        raw_key = "aetharis:celestrak:stations"
+        raw = await cache._redis.get(raw_key)
+        payload = json.loads(raw)
+        payload["_expires_at"] = 0
+        await cache._redis.set(raw_key, json.dumps(payload))
+
+        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp.status_code = 403
+        mock_resp.text = "Banned"
+        mock_resp.headers = {}
+        mock_resp.request = MagicMock()
+
+        with patch("backend.shared.data_sources.celestrak._request_with_retry") as mock_req:
+            mock_req.side_effect = httpx.HTTPStatusError(
+                "403 Forbidden",
+                request=MagicMock(),
+                response=mock_resp,
+            )
+            with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_cls:
+                mock_cls.return_value.__aenter__ = AsyncMock()
+                mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+                result = await fetch_celestrak(cache, "stations", force_refresh=True)
+
+        # Should return stale data
+        assert len(result) == 1
+
+        # Circuit breaker should now be open
+        health = await cache.get(HEALTH_CACHE_SOURCE, "celestrak")
+        assert health is not None
+        assert health["healthy"] is False
+        assert health["error"] == "access_denied_403"
+
+    async def test_403_raises_when_no_stale(self, cache: RedisCache) -> None:
+        """HTTP 403 with no stale cache must raise CelestrakFetchError."""
+        mock_resp = MagicMock(spec=httpx.Response)
+        mock_resp.status_code = 403
+        mock_resp.request = MagicMock()
+
+        with patch("backend.shared.data_sources.celestrak._request_with_retry") as mock_req:
+            mock_req.side_effect = httpx.HTTPStatusError(
+                "403 Forbidden",
+                request=MagicMock(),
+                response=mock_resp,
+            )
+            with patch("backend.shared.data_sources.celestrak.httpx.AsyncClient") as mock_cls:
+                mock_cls.return_value.__aenter__ = AsyncMock()
+                mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+                with pytest.raises(CelestrakFetchError, match="no stale cache"):
+                    await fetch_celestrak(cache, "stations", force_refresh=True)

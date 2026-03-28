@@ -436,6 +436,8 @@ class TestCheckAll:
         with patch("backend.shared.data_sources.health.get_settings") as mock_settings:
             mock_settings.return_value.spacetrack_user = "user@example.com"
             mock_settings.return_value.spacetrack_password = "secret"
+            mock_settings.return_value.celestrak_health_check_ttl = 1800
+            mock_settings.return_value.celestrak_proxy_url = None
             with patch("backend.shared.data_sources.health.httpx.AsyncClient") as mock_cls:
                 mock_client = AsyncMock()
                 mock_client.post.return_value = mock_post_resp

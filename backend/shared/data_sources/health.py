@@ -21,7 +21,9 @@ logger = logging.getLogger(__name__)
 
 HEALTH_CACHE_SOURCE = "health"
 HEALTH_CACHE_TTL = 300  # 5 minutes
-CELESTRAK_HEALTH_TTL = 1800  # 30 minutes -- évite les requêtes abusives
+CELESTRAK_HEALTH_TTL = (
+    1800  # 30 minutes default -- overridden by settings.celestrak_health_check_ttl
+)
 CELESTRAK_DATA_SOURCE = "celestrak"
 CELESTRAK_DATA_KEY = "stations"
 
@@ -173,7 +175,8 @@ class DataSourceHealthChecker:
                 error=None,
                 bandwidth_today_mb=await self._get_bandwidth_mb(),
             )
-            await self._set_cached("celestrak", result, ttl=CELESTRAK_HEALTH_TTL)
+            health_ttl = get_settings().celestrak_health_check_ttl
+            await self._set_cached("celestrak", result, ttl=health_ttl)
             return result
 
         # Fallback HTTP
@@ -219,7 +222,8 @@ class DataSourceHealthChecker:
             error=error,
             bandwidth_today_mb=await self._get_bandwidth_mb(),
         )
-        await self._set_cached("celestrak", result, ttl=CELESTRAK_HEALTH_TTL)
+        health_ttl = get_settings().celestrak_health_check_ttl
+        await self._set_cached("celestrak", result, ttl=health_ttl)
         return result
 
     async def check_vizier(self) -> HealthStatus:
