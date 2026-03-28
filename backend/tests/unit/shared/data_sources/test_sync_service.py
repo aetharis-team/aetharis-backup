@@ -12,7 +12,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.shared.cache import RedisCache
 from backend.shared.data_sources.health import HEALTH_CACHE_SOURCE
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
-from backend.shared.data_sources.sync_service import SatelliteSyncService
+from backend.shared.data_sources.sync_service import (
+    SatelliteSyncService,
+    _map_spacetrack_categories,
+)
 from backend.tests.factories.astronomical import SatelliteFactory, SpaceObjectFactory
 
 
@@ -691,3 +694,72 @@ class TestCircuitBreakerSkip:
 
         assert total > 0
         assert not any("skipped" in e for e in errors)
+
+
+class TestMapSpacetrackCategories:
+    """#531 : tests unitaires pour _map_spacetrack_categories."""
+
+    def test_payload_maps_to_active(self) -> None:
+        obj = SpaceObjectFactory(name="GENERIC-SAT", object_type="PAYLOAD")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack", "active"]
+
+    def test_debris_maps_to_debris(self) -> None:
+        obj = SpaceObjectFactory(name="DEB-1234", object_type="DEBRIS")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack", "debris"]
+
+    def test_starlink_payload_maps_to_starlink_and_active(self) -> None:
+        obj = SpaceObjectFactory(name="STARLINK-1484", object_type="PAYLOAD")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack", "starlink", "active"]
+
+    def test_iss_zarya_payload_maps_to_stations_and_active(self) -> None:
+        obj = SpaceObjectFactory(name="ISS (ZARYA)", object_type="PAYLOAD")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack", "stations", "active"]
+
+    def test_oneweb_payload_maps_to_oneweb_and_active(self) -> None:
+        obj = SpaceObjectFactory(name="ONEWEB-0012", object_type="PAYLOAD")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack", "oneweb", "active"]
+
+    def test_tiangong_payload_maps_to_stations_and_active(self) -> None:
+        obj = SpaceObjectFactory(name="TIANGONG", object_type="PAYLOAD")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack", "stations", "active"]
+
+    def test_rocket_body_maps_to_spacetrack_only(self) -> None:
+        obj = SpaceObjectFactory(name="FALCON-9-R-B", object_type="ROCKET BODY")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack"]
+
+    def test_unknown_type_maps_to_spacetrack_only(self) -> None:
+        obj = SpaceObjectFactory(name="UNKNOWN-OBJ", object_type="UNKNOWN")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack"]
+
+    def test_css_station_maps_to_stations(self) -> None:
+        """CSS ( pattern doit matcher la station spatiale chinoise."""
+        obj = SpaceObjectFactory(name="CSS (TIANHE)", object_type="PAYLOAD")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack", "stations", "active"]
+
+    def test_zarya_standalone_maps_to_stations(self) -> None:
+        obj = SpaceObjectFactory(name="ZARYA", object_type="PAYLOAD")
+        result = _map_spacetrack_categories(obj)
+        assert result == ["spacetrack", "stations", "active"]
+
+    def test_spacetrack_always_present(self) -> None:
+        """La source 'spacetrack' doit toujours être dans les catégories."""
+        for obj_type in ("PAYLOAD", "DEBRIS", "ROCKET BODY", "UNKNOWN"):
+            obj = SpaceObjectFactory(name="ANY-OBJ", object_type=obj_type)
+            result = _map_spacetrack_categories(obj)
+            assert "spacetrack" in result, f"'spacetrack' absent pour object_type={obj_type}"
+
+    def test_mission_extension_vehicle_not_station(self) -> None:
+        """Régression #531 : 'MISSION' contient 'ISS' en sous-chaîne."""
+        obj = SpaceObjectFactory(name="MISSION EXTENSION VEHICLE 1", object_type="PAYLOAD")
+        result = _map_spacetrack_categories(obj)
+        assert "stations" not in result
+        assert result == ["spacetrack", "active"]

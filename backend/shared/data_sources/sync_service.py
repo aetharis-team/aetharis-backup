@@ -16,7 +16,7 @@ from backend.shared.data_sources.health import HEALTH_CACHE_SOURCE
 from backend.shared.data_sources.models import SatelliteCatalog
 from backend.shared.data_sources.satellite_fetcher import spaceobject_to_satellite
 from backend.shared.data_sources.satellite_repository import SatelliteRepository
-from backend.shared.data_sources.spacetrack import SpaceTrackClient
+from backend.shared.data_sources.spacetrack import SpaceObject, SpaceTrackClient
 
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +25,31 @@ if TYPE_CHECKING:
     from backend.shared.orbital.czml_precomputer import CZMLPrecomputer
 
 logger = logging.getLogger(__name__)
+
+_STATION_PATTERNS = ("ISS (", "ZARYA", "TIANGONG", "CSS (")
+
+
+def _map_spacetrack_categories(obj: SpaceObject) -> list[str]:
+    """Mappe un SpaceObject vers les catégories Celestrak équivalentes."""
+    cats = ["spacetrack"]  # toujours garder la source
+    obj_type = obj.object_type or ""
+    obj_name = obj.name or ""
+
+    # Stations spatiales (pattern sur nom)
+    if any(p in obj_name for p in _STATION_PATTERNS):
+        cats.append("stations")
+    # Constellations (prefix sur nom)
+    if obj_name.startswith("STARLINK"):
+        cats.append("starlink")
+    if obj_name.startswith("ONEWEB"):
+        cats.append("oneweb")
+    # Type d'objet SpaceTrack
+    if obj_type == "DEBRIS":
+        cats.append("debris")
+    if obj_type == "PAYLOAD":
+        cats.append("active")
+    # ROCKET BODY et UNKNOWN -> pas de mapping additionnel
+    return cats
 
 
 @dataclass
@@ -121,7 +146,7 @@ class SatelliteSyncService:
                 SatelliteCatalog.from_satellite(
                     spaceobject_to_satellite(obj),
                     source="spacetrack",
-                    categories=["spacetrack"],
+                    categories=_map_spacetrack_categories(obj),
                 )
                 for obj in objects
             ]
