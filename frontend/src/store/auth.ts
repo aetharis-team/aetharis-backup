@@ -107,7 +107,14 @@ export const useAuthStore = create<AuthStore>()(
       try {
         const { data: user } = await apiClient.get<UserResponse>("/auth/me");
         set({ user });
-      } catch {
+      } catch (err: unknown) {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        if (status !== 401) {
+          console.error("[auth] fetchUser failed:", err);
+          const detail = (err as { response?: { data?: { detail?: unknown } } })
+            ?.response?.data?.detail;
+          set({ error: detail ? extractErrorMessage(detail) : "Failed to fetch user profile" });
+        }
         get().clearAuth();
       }
     },
@@ -127,8 +134,16 @@ export const useAuthStore = create<AuthStore>()(
         set({ accessToken: data.access_token });
         const { data: user } = await apiClient.get<UserResponse>("/auth/me");
         set({ user, isInitializing: false });
-      } catch {
-        set({ isInitializing: false });
+      } catch (err: unknown) {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        if (status !== 401) {
+          console.error("[auth] checkSession failed:", err);
+          const detail = (err as { response?: { data?: { detail?: unknown } } })
+            ?.response?.data?.detail;
+          set({ isInitializing: false, error: detail ? extractErrorMessage(detail) : "Session check failed" });
+        } else {
+          set({ isInitializing: false });
+        }
       }
     },
 
