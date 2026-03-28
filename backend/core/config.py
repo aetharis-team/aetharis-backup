@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     # Rate limiting
     rate_limit_default: str = "100/minute"
     rate_limit_application: str = "5000/hour"
-    rate_limit_auth_login: str = "5/minute"
+    rate_limit_auth_login: str = "15/minute"
     rate_limit_auth_register: str = "3/minute"
 
     # CelesTrak bandwidth monitoring (Mo/day)
