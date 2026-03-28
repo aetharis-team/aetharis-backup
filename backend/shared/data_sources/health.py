@@ -180,8 +180,11 @@ class DataSourceHealthChecker:
         start = time.monotonic()
         try:
             url = f"{CELESTRAK_BASE_URL}?GROUP=stations&FORMAT=json"
+            settings = get_settings()
             async with httpx.AsyncClient(
-                timeout=CHECK_TIMEOUT, headers=HTTP_DEFAULT_HEADERS
+                timeout=CHECK_TIMEOUT,
+                headers=HTTP_DEFAULT_HEADERS,
+                proxy=settings.celestrak_proxy_url,
             ) as client:
                 resp = await client.get(url)
                 latency = (time.monotonic() - start) * 1000

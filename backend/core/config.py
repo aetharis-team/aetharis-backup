@@ -46,6 +46,7 @@ class Settings(BaseSettings):
     spacetrack_password: str | None = None
     spacetrack_base_url: str = "https://www.space-track.org"
     celestrak_base_url: str = "https://celestrak.org/NORAD/elements/gp.php"
+    celestrak_proxy_url: str | None = None
     external_api_timeout: int = 120
 
     # Trusted proxies (CIDR list for X-Forwarded-For validation)

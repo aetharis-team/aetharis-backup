@@ -286,7 +286,11 @@ async def fetch_celestrak(
         timeout = httpx.Timeout(float(settings.external_api_timeout), connect=5.0)
 
         try:
-            async with httpx.AsyncClient(timeout=timeout, headers=HTTP_DEFAULT_HEADERS) as client:
+            async with httpx.AsyncClient(
+                timeout=timeout,
+                headers=HTTP_DEFAULT_HEADERS,
+                proxy=settings.celestrak_proxy_url,
+            ) as client:
                 resp = await _request_with_retry(client, url)
 
             # Track bandwidth (best-effort, never blocks the fetch pipeline)
