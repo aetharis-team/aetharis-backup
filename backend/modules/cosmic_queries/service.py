@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from backend.modules.cosmic_queries.models import QueryHistory, SavedQuery
     from backend.shared.anomaly import AnomalyService
     from backend.shared.cache import RedisCache
+    from backend.shared.data_sources.satellite_repository import SatelliteRepository
     from backend.shared.data_sources.vizier import VizierSource
     from backend.shared.data_sources.vizier_catalogs import CatalogInfoSchema
     from backend.shared.llm.client import LLMClient
@@ -39,8 +40,9 @@ class CatalogService:
         db: AsyncSession,
         llm: LLMClient | None = None,
         anomaly_factory: AnomalyServiceFactory | None = None,
+        satellite_repo: SatelliteRepository | None = None,
     ) -> None:
-        self._query = CatalogQueryService(vizier, cache)
+        self._query = CatalogQueryService(vizier, cache, satellite_repo=satellite_repo)
         self._intelligence = CatalogIntelligenceService(llm, anomaly_factory, vizier)
         self._history = CatalogHistoryService(db)
 

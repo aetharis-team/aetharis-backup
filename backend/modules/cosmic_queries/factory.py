@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from backend.modules.cosmic_queries.service import CatalogService
 from backend.shared.anomaly import AnomalyService
+from backend.shared.data_sources.satellite_repository import SatelliteRepository
 from backend.shared.data_sources.vizier import VizierSource
 from backend.shared.formula_provider import FormulaProvider
 
@@ -49,10 +50,13 @@ def build_catalog_service(
         await provider.load("cosmic_queries")
         return AnomalyService(formulas=provider)
 
+    satellite_repo = SatelliteRepository(db)
+
     return CatalogService(
         vizier=vizier,
         cache=cache,
         db=db,
         llm=llm,
         anomaly_factory=_make_anomaly_service,
+        satellite_repo=satellite_repo,
     )

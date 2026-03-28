@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from backend.core.exceptions import (
@@ -14,7 +16,7 @@ from backend.modules.cosmic_queries.response_builder import paginate_dataframe
 from backend.modules.cosmic_queries.sed_calculator import compute_sed
 from backend.shared.data_sources.vizier import CACHE_SOURCE as VIZIER_CACHE_SOURCE
 from backend.shared.data_sources.vizier import DEFAULT_CACHE_TTL as VIZIER_CACHE_TTL
-from backend.shared.data_sources.vizier import crossmatch_catalogs
+from backend.shared.data_sources.vizier import SimbadError, crossmatch_catalogs
 from backend.shared.data_sources.vizier_catalogs import (
     CATALOG_CONFIGS,
     CATALOGS,
@@ -26,6 +28,7 @@ if TYPE_CHECKING:
     import pandas as pd
 
     from backend.shared.cache import RedisCache
+    from backend.shared.data_sources.satellite_repository import SatelliteRepository
     from backend.shared.data_sources.vizier import VizierSource
     from backend.shared.schemas import DataProvenance
 
@@ -35,12 +38,49 @@ VALID_CATALOGS = set(CATALOGS.keys())
 MAX_FETCH_LIMIT = 50_000
 
 
+def _sgp4_to_icrs_radec(omm_fields: dict[str, Any]) -> tuple[float, float]:
+    """Propagate satellite to *now* and return (RA, Dec) in ICRS degrees.
+
+    Uses SGP4 to get the TEME position, then astropy to convert TEME -> ICRS.
+    This is a sync function meant to run in a thread executor.
+    """
+    from astropy import units as u
+    from astropy.coordinates import ICRS, TEME, CartesianRepresentation
+    from astropy.time import Time
+
+    from backend.shared.orbital.propagator import _create_satrec, datetime_to_jd
+
+    now = datetime.now(UTC)
+    sat = _create_satrec(omm_fields)
+    jd, fr = datetime_to_jd(now)
+    error_code, r, _v = sat.sgp4(jd, fr)
+    if error_code != 0:
+        logger.warning("SGP4 error code %d for satellite resolve", error_code)
+        # Return 0, 0 as a degraded fallback rather than failing entirely
+        return 0.0, 0.0
+
+    t = Time(now)
+    teme_cart = CartesianRepresentation(r[0] * u.km, r[1] * u.km, r[2] * u.km)
+    teme_coord = TEME(teme_cart, obstime=t)
+    icrs_coord = teme_coord.transform_to(ICRS())
+
+    ra_deg = float(icrs_coord.ra.deg)
+    dec_deg = float(icrs_coord.dec.deg)
+    return round(ra_deg, 6), round(dec_deg, 6)
+
+
 class CatalogQueryService:
     """Sub-service for astronomical catalog queries, crossmatch, and SED."""
 
-    def __init__(self, vizier: VizierSource, cache: RedisCache) -> None:
+    def __init__(
+        self,
+        vizier: VizierSource,
+        cache: RedisCache,
+        satellite_repo: SatelliteRepository | None = None,
+    ) -> None:
         self._vizier = vizier
         self._cache = cache
+        self._satellite_repo = satellite_repo
 
     # -- Helpers ---------------------------------------------------------------
 
@@ -98,8 +138,63 @@ class CatalogQueryService:
     # -- Object resolution -----------------------------------------------------
 
     async def resolve_object(self, name: str) -> dict[str, Any] | None:
+        """Resolve an object name via SIMBAD, with satellite DB fallback.
+
+        Flow:
+        1. Try SIMBAD.  If found -> return astronomical result.
+        2. If SIMBAD returns None (not found) -> try satellite DB.
+        3. If SIMBAD raises SimbadError (503) -> try satellite DB first.
+           - If satellite found -> return it.
+           - If not found -> re-raise the SimbadError (503).
+        """
         clean_name = self._sanitize_object_name(name)
-        return await self._vizier.resolve_object_name(clean_name)
+
+        simbad_error: SimbadError | None = None
+        try:
+            simbad_result = await self._vizier.resolve_object_name(clean_name)
+        except SimbadError as exc:
+            simbad_result = None
+            simbad_error = exc
+
+        if simbad_result is not None:
+            # SIMBAD found an astronomical object -- return as-is with type
+            simbad_result.setdefault("type", "astronomical")
+            return simbad_result
+
+        # SIMBAD returned nothing or is down -- try satellite DB
+        satellite_result = await self._resolve_satellite(clean_name)
+        if satellite_result is not None:
+            return satellite_result
+
+        # No satellite match either
+        if simbad_error is not None:
+            raise simbad_error
+        return None
+
+    async def _resolve_satellite(self, name: str) -> dict[str, Any] | None:
+        """Look up a satellite by name/NORAD ID and compute instantaneous RA/Dec."""
+        if self._satellite_repo is None:
+            return None
+
+        sat = await self._satellite_repo.search_by_name(name)
+        if sat is None:
+            return None
+
+        ra, dec = await self._compute_satellite_radec(sat.omm_fields)
+
+        return {
+            "name": sat.object_name,
+            "ra": ra,
+            "dec": dec,
+            "type": "satellite",
+            "norad_id": sat.norad_id,
+        }
+
+    @staticmethod
+    async def _compute_satellite_radec(omm_fields: dict[str, Any]) -> tuple[float, float]:
+        """Propagate satellite to current epoch and convert TEME position to RA/Dec ICRS."""
+        loop = asyncio.get_running_loop()
+        return await loop.run_in_executor(None, _sgp4_to_icrs_radec, omm_fields)
 
     # -- Catalog export (raw DataFrame) ----------------------------------------
 

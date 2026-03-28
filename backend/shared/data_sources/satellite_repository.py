@@ -172,3 +172,47 @@ class SatelliteRepository:
         )
         result = await self._db.execute(stmt)
         return result.scalar() or 0
+
+    async def search_by_name(self, name: str) -> SatelliteCatalog | None:
+        """Search satellite by name or NORAD ID.
+
+        Resolution order:
+        1. If *name* is a pure integer, look up by norad_id (exact).
+        2. Exact match on object_name (case-insensitive).
+        3. ILIKE substring match, preferring PAYLOAD type and most recent epoch.
+
+        Returns the best single match, or ``None`` if nothing matches.
+        """
+        # -- 1. NORAD ID lookup (numeric input) --
+        stripped = name.strip()
+        if stripped.isdigit():
+            norad_id = int(stripped)
+            stmt = select(SatelliteCatalog).where(SatelliteCatalog.norad_id == norad_id)
+            result = await self._db.execute(stmt)
+            sat = result.scalars().first()
+            if sat is not None:
+                return sat
+
+        # -- 2. Exact match (case-insensitive) --
+        stmt = select(SatelliteCatalog).where(
+            func.upper(SatelliteCatalog.object_name) == func.upper(stripped)
+        )
+        result = await self._db.execute(stmt)
+        sat = result.scalars().first()
+        if sat is not None:
+            return sat
+
+        # -- 3. ILIKE substring, prefer PAYLOAD, most recent epoch --
+        escaped = stripped.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        stmt = (
+            select(SatelliteCatalog)
+            .where(SatelliteCatalog.object_name.ilike(f"%{escaped}%"))
+            .order_by(
+                # PAYLOAD first (true sorts after false, so we negate)
+                (SatelliteCatalog.object_type == "PAYLOAD").desc(),
+                SatelliteCatalog.epoch.desc().nulls_last(),
+            )
+            .limit(1)
+        )
+        result = await self._db.execute(stmt)
+        return result.scalars().first()

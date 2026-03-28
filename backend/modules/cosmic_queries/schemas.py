@@ -222,6 +222,14 @@ class ObjectResolveResponse(BaseModel):
     dec: float = Field(
         description="Declination of the resolved object in degrees (J2000 epoch). UCD: pos.eq.dec;meta.main"
     )
+    type: str = Field(
+        default="astronomical",
+        description="Object type: 'astronomical' for SIMBAD objects, 'satellite' for Earth-orbiting satellites",
+    )
+    norad_id: int | None = Field(
+        default=None,
+        description="NORAD catalog ID for satellites; null for astronomical objects",
+    )
 
 
 class AnomalyResponse(BaseModel):

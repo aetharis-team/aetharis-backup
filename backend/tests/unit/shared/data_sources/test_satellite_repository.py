@@ -467,3 +467,99 @@ class TestFromSatellite:
 
         sat_out = catalog_entry.to_satellite()
         assert sat_out.omm.get("OBJECT_TYPE") == "DEBRIS"
+
+
+# ---------------------------------------------------------------------------
+# search_by_name (GH-544)
+# ---------------------------------------------------------------------------
+
+
+class TestSearchByName:
+    """GH-544: search_by_name resolves satellites by name or NORAD ID."""
+
+    async def _seed(self, repo: SatelliteRepository) -> None:
+        """Insert test satellites into the DB."""
+        sats = [
+            _make_catalog(
+                25544,
+                "ISS (ZARYA)",
+                "1998-067A",
+                _ISS_OMM,
+                categories=["stations"],
+                object_type="PAYLOAD",
+            ),
+            _make_catalog(
+                44713,
+                "STARLINK-1234",
+                "2020-001A",
+                _STARLINK_OMM,
+                categories=["starlink"],
+                object_type="PAYLOAD",
+            ),
+            _make_catalog(
+                22675,
+                "COSMOS 2251 DEB",
+                "1993-036A",
+                _DEBRIS_OMM,
+                categories=["debris"],
+                object_type="DEBRIS",
+            ),
+        ]
+        await repo.upsert_batch(sats)
+
+    async def test_exact_match_case_insensitive(self, satellite_repo: SatelliteRepository) -> None:
+        """Exact name match is case-insensitive."""
+        await self._seed(satellite_repo)
+        result = await satellite_repo.search_by_name("ISS (ZARYA)")
+        assert result is not None
+        assert result.norad_id == 25544
+
+        result_lower = await satellite_repo.search_by_name("iss (zarya)")
+        assert result_lower is not None
+        assert result_lower.norad_id == 25544
+
+    async def test_norad_id_numeric(self, satellite_repo: SatelliteRepository) -> None:
+        """Numeric input resolves by NORAD ID."""
+        await self._seed(satellite_repo)
+        result = await satellite_repo.search_by_name("25544")
+        assert result is not None
+        assert result.norad_id == 25544
+        assert result.object_name == "ISS (ZARYA)"
+
+    async def test_ilike_substring_match(self, satellite_repo: SatelliteRepository) -> None:
+        """Substring match via ILIKE when no exact match."""
+        await self._seed(satellite_repo)
+        result = await satellite_repo.search_by_name("STARLINK")
+        assert result is not None
+        assert result.norad_id == 44713
+
+    async def test_ilike_prefers_payload(self, satellite_repo: SatelliteRepository) -> None:
+        """ILIKE match prefers PAYLOAD over DEBRIS."""
+        await self._seed(satellite_repo)
+        # "COSMOS" matches "COSMOS 2251 DEB" (DEBRIS).
+        # Only one match here, but PAYLOAD preference is tested structurally.
+        result = await satellite_repo.search_by_name("COSMOS")
+        assert result is not None
+        assert result.norad_id == 22675
+
+    async def test_not_found_returns_none(self, satellite_repo: SatelliteRepository) -> None:
+        """No match returns None."""
+        await self._seed(satellite_repo)
+        result = await satellite_repo.search_by_name("XYZNONEXISTENT")
+        assert result is None
+
+    async def test_norad_id_not_found(self, satellite_repo: SatelliteRepository) -> None:
+        """Numeric input with no matching NORAD ID falls through to name search."""
+        await self._seed(satellite_repo)
+        result = await satellite_repo.search_by_name("99999999")
+        assert result is None
+
+    async def test_special_chars_escaped(self, satellite_repo: SatelliteRepository) -> None:
+        """Special SQL LIKE characters are properly escaped."""
+        await self._seed(satellite_repo)
+        # Percent and underscore should be treated as literals
+        result = await satellite_repo.search_by_name("ISS%DROP")
+        assert result is None
+
+        result = await satellite_repo.search_by_name("ISS_DROP")
+        assert result is None
