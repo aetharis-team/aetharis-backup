@@ -519,18 +519,29 @@ class TestTierEnforcementPassthrough:
         resp = client.get("/api/v1/auth/me")
         assert resp.status_code == 200
 
-    def test_no_auth_header_passthrough(self) -> None:
+    def test_no_auth_premium_nonpublic_returns_401(self) -> None:
         client = TestClient(_make_tier_app())
         resp = client.get("/api/v1/modules/launch-risk/assess")
-        assert resp.status_code == 200  # Middleware passes through, endpoint handles 401
+        assert resp.status_code == 401
+        assert "Authentication required" in resp.json()["detail"]
 
-    def test_invalid_token_passthrough(self) -> None:
+    def test_invalid_token_premium_nonpublic_returns_401(self) -> None:
         client = TestClient(_make_tier_app())
         resp = client.get(
             "/api/v1/modules/launch-risk/assess",
             headers={"Authorization": "Bearer invalid.token.here"},
         )
-        assert resp.status_code == 200  # Middleware passes through
+        assert resp.status_code == 401
+
+    def test_no_auth_premium_public_passthrough(self) -> None:
+        client = TestClient(_make_tier_app())
+        resp = client.get("/api/v1/modules/launch-risk/sites")
+        assert resp.status_code == 200
+
+    def test_no_auth_free_module_passthrough(self) -> None:
+        client = TestClient(_make_tier_app())
+        resp = client.get("/api/v1/modules/cosmic-queries/ask")
+        assert resp.status_code == 200
 
     def test_health_endpoint_passthrough(self) -> None:
         client = TestClient(_make_tier_app())
@@ -910,14 +921,14 @@ class TestTierEnforcementApiKey:
         )
         tracker.check_and_increment.assert_called_once()
 
-    def test_regression_F316_invalid_api_key_passthrough(self) -> None:
-        """Invalid API key must pass through (endpoint handles 401)."""
+    def test_regression_F316_invalid_api_key_returns_401(self) -> None:
+        """Invalid API key on premium non-public endpoint returns 401."""
         client = TestClient(_make_tier_app(api_key_resolver=_mock_api_key_resolver))
         resp = client.get(
             "/api/v1/modules/launch-risk/assess",
             headers={"X-API-Key": "invalid-key"},
         )
-        assert resp.status_code == 200  # Passthrough, endpoint handles auth
+        assert resp.status_code == 401
 
 
 # -- _resolve_api_key_for_tier logging (issue #382) ---------------------------

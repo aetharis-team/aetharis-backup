@@ -59,6 +59,15 @@ class TierEnforcementMiddleware(BaseHTTPMiddleware):
         if isinstance(auth, Response):
             return auth
         if auth is None:
+            # For non-public premium endpoints, return 401 immediately so the
+            # global rate limiter cannot mask the auth requirement with 429.
+            module = self._registry.get(module_name)
+            if (
+                module
+                and module.manifest.tier == ModuleTier.PREMIUM
+                and not self._is_public_subpath(sub_path, module.manifest.public_endpoints)
+            ):
+                return self._json_response(401, {"detail": "Authentication required"})
             return await call_next(request)
         role, user_id = auth
 
