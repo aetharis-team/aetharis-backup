@@ -108,12 +108,14 @@ class OrbitalService:
         if count == 0:
             logger.debug("CZML cache hit with object_count=0 for %s, treating as miss", category)
             return None
+        provenance = None
+        if result.provenance is not None:
+            provenance = result.provenance.model_copy(update={"source": "celestrak"})
         if count <= max_objects:
-            provenance = None
-            if result.provenance is not None:
-                provenance = result.provenance.model_copy(update={"source": "celestrak"})
             return CZMLResponse(czml=czml, object_count=count, provenance=provenance)
-        return None
+        # Truncate: keep document header (czml[0]) + first max_objects entity packets
+        truncated_czml = czml[:1] + czml[1 : max_objects + 1]
+        return CZMLResponse(czml=truncated_czml, object_count=max_objects, provenance=provenance)
 
     @staticmethod
     def _apply_filters(

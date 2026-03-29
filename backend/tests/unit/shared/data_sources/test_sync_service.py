@@ -112,7 +112,7 @@ class TestSyncCelesTrak:
         result = await sync_service.sync_celestrak()
 
         assert result.source == "celestrak"
-        assert result.records_synced == 20  # 10 categories x 2
+        assert result.records_synced == 26  # 13 categories x 2
         assert result.errors is None
 
     @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
@@ -130,8 +130,8 @@ class TestSyncCelesTrak:
 
         result = await sync_service.sync_celestrak()
 
-        # 9 of 10 categories succeed (1 sat each)
-        assert result.records_synced == 9
+        # 12 of 13 categories succeed (1 sat each)
+        assert result.records_synced == 12
         assert result.errors is not None
         assert len(result.errors) == 1
         assert "starlink" in result.errors[0]
@@ -336,10 +336,10 @@ class TestSyncAll:
 
         total, errors = await sync_service.sync_all()
 
-        assert total == 13  # 3 SpaceTrack + 10 CelesTrak
+        assert total == 16  # 3 SpaceTrack + 13 CelesTrak
         assert errors == []
         count = await satellite_repo.count()
-        assert count == 13
+        assert count == 16
 
     @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
     @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
@@ -364,7 +364,7 @@ class TestSyncAll:
 
         total, errors = await sync_service.sync_all()
 
-        assert total == 10  # only CelesTrak
+        assert total == 13  # only CelesTrak
         assert len(errors) == 1
         assert "SpaceTrack" in errors[0]
 
@@ -597,7 +597,7 @@ class TestCircuitBreakerSkip:
         # SpaceTrackClient was never instantiated
         mock_st_cls.assert_not_called()
         # CelesTrak still ran
-        assert total == 10
+        assert total == 13
 
     @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
     @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")
@@ -730,7 +730,7 @@ class TestSyncMetadata:
         ct_meta = await cache.get(SYNC_METADATA_SOURCE, "last_sync:celestrak")
         assert ct_meta is not None
         assert ct_meta["source"] == "celestrak"
-        assert ct_meta["record_count"] == 10
+        assert ct_meta["record_count"] == 13
         assert "timestamp" in ct_meta
 
         st_meta = await cache.get(SYNC_METADATA_SOURCE, "last_sync:spacetrack")
@@ -770,7 +770,7 @@ class TestSyncMetadata:
         # CelesTrak succeeded -> metadata written
         ct_meta = await cache.get(SYNC_METADATA_SOURCE, "last_sync:celestrak")
         assert ct_meta is not None
-        assert ct_meta["record_count"] == 10
+        assert ct_meta["record_count"] == 13
 
     @patch("backend.shared.data_sources.sync_service.fetch_celestrak", new_callable=AsyncMock)
     @patch("backend.shared.data_sources.sync_service.SpaceTrackClient")

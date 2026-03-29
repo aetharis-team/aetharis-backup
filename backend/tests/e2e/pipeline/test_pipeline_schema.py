@@ -440,7 +440,7 @@ class TestLaunchRiskSchemas:
         )
         result = validate_schema(resp, TLECategoriesResponse)
         assert isinstance(result.categories, dict)
-        assert len(result.categories) == 10
+        assert len(result.categories) == 13
         expected = {
             "stations",
             "active",
@@ -452,6 +452,9 @@ class TestLaunchRiskSchemas:
             "gps-ops",
             "galileo",
             "debris",
+            "iridium-33-debris",
+            "fengyun-1c-debris",
+            "cosmos-1408-debris",
         }
         assert set(result.categories.keys()) == expected
 

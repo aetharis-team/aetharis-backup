@@ -158,6 +158,21 @@ class TestCZMLGenerateRequest:
         assert req.propagation_minutes == 90
         assert req.step_seconds == 60
 
+    def test_max_objects_accepts_15000(self):
+        """GH-547: max_objects upper bound raised to 15000."""
+        req = CZMLGenerateRequest(norad_ids=[25544], max_objects=15000)
+        assert req.max_objects == 15000
+
+    def test_max_objects_rejects_15001(self):
+        """GH-547: max_objects > 15000 is rejected."""
+        with pytest.raises(ValidationError):
+            CZMLGenerateRequest(norad_ids=[25544], max_objects=15001)
+
+    def test_max_objects_accepts_10000(self):
+        """GH-547: former limit 10000 still valid."""
+        req = CZMLGenerateRequest(norad_ids=[25544], max_objects=10000)
+        assert req.max_objects == 10000
+
 
 # -- GroundTrackParams --------------------------------------------------------
 

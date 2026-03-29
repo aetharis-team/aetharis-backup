@@ -48,6 +48,9 @@ _SPACETRACK_FALLBACK: dict[str, dict[str, str] | None] = {
     "gps-ops": {"method": "name", "pattern": "GPS~~,NAVSTAR~~"},
     "galileo": {"method": "name", "pattern": "GSAT~~"},
     "debris": {"method": "type", "object_type": "DEBRIS"},
+    "iridium-33-debris": {"method": "type", "object_type": "DEBRIS"},
+    "fengyun-1c-debris": {"method": "type", "object_type": "DEBRIS"},
+    "cosmos-1408-debris": {"method": "type", "object_type": "DEBRIS"},
 }
 
 
@@ -221,7 +224,7 @@ _RECATEGORIZE_SQL = text("""
         ))
     ),
     updated_at = now()
-    WHERE 'spacetrack' = ANY(categories)
+    WHERE 'spacetrack' = ANY(categories) OR categories = '{}'
 """)
 
 
@@ -252,9 +255,9 @@ async def _needs_recategorization(db: AsyncSession) -> bool:
         text(
             "SELECT EXISTS("
             "  SELECT 1 FROM shared_satellite_catalog"
-            "  WHERE 'spacetrack' = ANY(categories)"
-            "  AND categories = ARRAY['spacetrack']"
-            "  AND object_type = 'PAYLOAD'"
+            "  WHERE ('spacetrack' = ANY(categories) OR categories = '{}')"
+            "  AND (categories = ARRAY['spacetrack'] OR categories = '{}')"
+            "  AND object_type IN ('PAYLOAD', 'DEBRIS', 'ROCKET BODY')"
             "  LIMIT 1"
             ")"
         )

@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-_CATEGORY_LIMIT = 10_000
+_CATEGORY_LIMIT = 15_000
 _STEP_MINUTES = 1
 
 

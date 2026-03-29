@@ -57,6 +57,9 @@ SATELLITE_CATEGORIES: dict[str, str] = {
     "gps-ops": "Satellites GPS operationnels",
     "galileo": "Satellites Galileo",
     "debris": "Debris Cosmos-2251",
+    "iridium-33-debris": "Debris Iridium-33",
+    "fengyun-1c-debris": "Debris Fengyun-1C",
+    "cosmos-1408-debris": "Debris Cosmos-1408",
 }
 
 _CATEGORY_MAP: dict[str, str] = {
@@ -70,6 +73,9 @@ _CATEGORY_MAP: dict[str, str] = {
     "gps-ops": "gps-ops",
     "galileo": "galileo",
     "debris": "cosmos-2251-debris",
+    "iridium-33-debris": "iridium-33-debris",
+    "fengyun-1c-debris": "fengyun-1c-debris",
+    "cosmos-1408-debris": "cosmos-1408-debris",
 }
 
 # Single-flight locks to prevent thundering herd (lazily created inside the event loop)

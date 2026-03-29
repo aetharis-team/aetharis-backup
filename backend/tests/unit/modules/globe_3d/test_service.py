@@ -354,14 +354,17 @@ class TestTryServeFromCache:
 
         assert result is None
 
-    async def test_returns_none_when_count_exceeds_max_objects(
+    async def test_truncates_czml_when_count_exceeds_max_objects(
         self, test_session: AsyncSession, cache: RedisCache
     ) -> None:
+        """GH-547: when cached count > max_objects, truncate CZML instead of returning None."""
         svc = Globe3DService(db=test_session, cache=cache)
+        # Build a cache with 5 entity packets + 1 document header
+        cached_czml = [{"id": "document"}] + [{"id": f"sat_{i}"} for i in range(5)]
         await cache.set(
             "czml_precomputed",
             "stations",
-            {"czml": [{"id": "doc"}], "object_count": 1000},
+            {"czml": cached_czml, "object_count": 5},
             ttl=3600,
         )
 
@@ -371,10 +374,45 @@ class TestTryServeFromCache:
             object_type=None,
             altitude_min=None,
             altitude_max=None,
-            max_objects=500,
+            max_objects=3,
         )
 
-        assert result is None
+        assert result is not None
+        assert result.object_count == 3
+        # Document header + 3 entity packets
+        assert len(result.czml) == 4
+        assert result.czml[0] == {"id": "document"}
+
+    async def test_truncation_preserves_document_header(
+        self, test_session: AsyncSession, cache: RedisCache
+    ) -> None:
+        """GH-547: truncation keeps czml[0] (document) + czml[1:max_objects+1]."""
+        svc = Globe3DService(db=test_session, cache=cache)
+        cached_czml = [{"id": "document", "name": "Satellites", "version": "1.0"}] + [
+            {"id": f"sat_{i}", "name": f"SAT-{i}"} for i in range(10)
+        ]
+        await cache.set(
+            "czml_precomputed",
+            "debris",
+            {"czml": cached_czml, "object_count": 10},
+            ttl=3600,
+        )
+
+        result = await svc._try_serve_from_cache(
+            category="debris",
+            norad_ids=None,
+            object_type=None,
+            altitude_min=None,
+            altitude_max=None,
+            max_objects=2,
+        )
+
+        assert result is not None
+        assert result.object_count == 2
+        assert result.czml[0]["id"] == "document"
+        assert result.czml[1]["id"] == "sat_0"
+        assert result.czml[2]["id"] == "sat_1"
+        assert len(result.czml) == 3
 
 
 class TestApplyFilters:

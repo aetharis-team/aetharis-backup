@@ -664,3 +664,49 @@ class TestNeedsRecategorization:
         mock_db.execute = AsyncMock(return_value=mock_result)
 
         assert await _needs_recategorization(mock_db) is False
+
+    async def test_returns_true_when_uncategorized_debris_exist(self):
+        """GH-547: Returns True when DEBRIS entries have only ['spacetrack']."""
+        mock_db = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.scalar = MagicMock(return_value=True)
+        mock_db.execute = AsyncMock(return_value=mock_result)
+
+        result = await _needs_recategorization(mock_db)
+        assert result is True
+        # Verify the SQL checks for DEBRIS and ROCKET BODY (not just PAYLOAD)
+        sql_text = str(mock_db.execute.call_args[0][0].text)
+        assert "DEBRIS" in sql_text
+        assert "ROCKET BODY" in sql_text
+
+    async def test_returns_true_when_uncategorized_rocket_body_exist(self):
+        """GH-547: Returns True when ROCKET BODY entries have only ['spacetrack']."""
+        mock_db = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.scalar = MagicMock(return_value=True)
+        mock_db.execute = AsyncMock(return_value=mock_result)
+
+        result = await _needs_recategorization(mock_db)
+        assert result is True
+        sql_text = str(mock_db.execute.call_args[0][0].text)
+        assert "IN ('PAYLOAD', 'DEBRIS', 'ROCKET BODY')" in sql_text
+
+    async def test_sql_includes_empty_categories(self):
+        """GH-547: _needs_recategorization SQL also detects rows with categories = '{}'."""
+        mock_db = AsyncMock()
+        mock_result = MagicMock()
+        mock_result.scalar = MagicMock(return_value=False)
+        mock_db.execute = AsyncMock(return_value=mock_result)
+
+        await _needs_recategorization(mock_db)
+        sql_text = str(mock_db.execute.call_args[0][0].text)
+        assert "categories = '{}'" in sql_text
+
+
+class TestRecategorizeSQLIncludesEmptyCategories:
+    """GH-547: _RECATEGORIZE_SQL WHERE clause includes empty categories."""
+
+    def test_recategorize_sql_includes_empty_categories(self):
+        """The WHERE clause must match rows with categories = '{}'."""
+        sql_text = str(_RECATEGORIZE_SQL.text)
+        assert "OR categories = '{}'" in sql_text

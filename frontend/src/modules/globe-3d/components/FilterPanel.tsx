@@ -148,7 +148,7 @@ export default function FilterPanel({
           id="max-objects"
           type="range"
           min={100}
-          max={5000}
+          max={15000}
           step={100}
           value={maxObjects}
           onChange={(e) => setMaxObjects(Number(e.target.value))}

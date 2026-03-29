@@ -179,8 +179,8 @@ class CZMLGenerateRequest(BaseModel):
     max_objects: int = Field(
         500,
         ge=1,
-        le=10000,
-        description="Maximum number of objects to include in the CZML output; range 1-10000",
+        le=15000,
+        description="Maximum number of objects to include in the CZML output; range 1-15000",
     )
     altitude_min: float | None = Field(
         None,
